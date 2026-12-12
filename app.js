@@ -113,7 +113,7 @@ function render() {
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', () => { const id = +g.dataset.id; if (st.units[id].side === G.me && G.phase === 'plan') { G.sel = id; render(); } }));
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
-  $('#floors').innerHTML = [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
+  $('#floors').innerHTML = [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
   renderPanel();
 }
 function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); }
@@ -274,11 +274,16 @@ function commit() {
   const react = (s, u, v) => (u.side === G.me ? (G.react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) : E.aiReact(s, u, v));
   revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react }); startPlay(res); });
 }
+// 再生の速さ（ゆっくりほど、カードを開く間を長くする）。端末に覚える
+const SPDS = [['はやい', 1], ['ふつう', 1.6], ['ゆっくり', 2.3], ['とてもゆっくり', 3.2]];
+let SPDI = (() => { try { const r = localStorage.getItem('cb_speed'), v = r == null ? NaN : +r; return v >= 0 && v < SPDS.length ? v : 1; } catch (e) { return 1; } })();
+const SPD = () => SPDS[SPDI][1];
+function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
 function revealThen(plans, go) {
   G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), 250 + k * 90));
-  setTimeout(go, 1100);
+  document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
+  setTimeout(go, 1100 * SPD());
 }
 function startPlay(res) {
   const st = G.st;
@@ -298,7 +303,7 @@ function playStep() {
   G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
     render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); return; }
-  G.judgeLine = null; render(); playTimer = setTimeout(playStep, f.ev.length ? 1100 : 500);
+  G.judgeLine = null; render(); playTimer = setTimeout(playStep, (f.ev.length ? 1100 : 500) * SPD());
 }
 function nextJudge() { G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
@@ -315,7 +320,7 @@ function rollDie(k, s) {
   function fin() { G.rolled = G.rolled || {}; G.rolled[k + s] = true; G.rolling = false; render(); }
 }
 // 画面を描いたあと：次に振るのが相手なら自動で転がす
-function judgeAfterRender() { if (G.phase !== 'play' || !G.judge || G.rolling) return; const n = nextDie(); if (n && G.st.units[n.who].side !== G.me) setTimeout(() => rollDie(n.k, n.s), 350); }
+function judgeAfterRender() { if (G.phase !== 'play' || !G.judge || G.rolling) return; const n = nextDie(); if (n && G.st.units[n.who].side !== G.me) setTimeout(() => rollDie(n.k, n.s), 350 * SPD()); }
 function judgeHTML() {
   const U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, nx = nextDie();
   const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
@@ -345,3 +350,4 @@ function showTitle() { $('#game').style.display = 'none'; $('#title').style.disp
 window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 // 描くたびに、相手のサイコロを自動で振るか確かめる
 { const _render = render; render = function () { _render(); judgeAfterRender(); }; }
+
