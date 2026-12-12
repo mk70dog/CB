@@ -109,8 +109,10 @@ button.on{background:#ffd257}
 .syncbox label{display:block;margin:12px 0 4px;font-size:14px;color:#b8b2a0}.syncbox input{width:100%;box-sizing:border-box;background:#0b0f17;color:#fff;border:1px solid #333;border-radius:8px;padding:10px;font:15px ui-monospace,Menlo,monospace}
 .syncbox .sr{display:flex;gap:6px}.syncbox .sr button{flex:none;white-space:nowrap}.syncbox .sr button,.syncbox .sg button{background:#0b0f17;color:#e8e2d0;border:1px solid #333;border-radius:8px;padding:10px 12px;font-size:15px}
 .syncbox .sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.syncbox .sg .g{color:#3ccf6a}.syncbox .sd{font-size:13px;color:#b8b2a0;margin:8px 0}
-#floors .tblog{margin-left:auto;background:#1b2436;color:#7cc7e8;border-color:#2c3648}
+#floors .tblog{background:#1b2436;color:#7cc7e8;border-color:#2c3648}
 #report{z-index:50}
+.upbtn .upv{font-weight:900;color:#a3201a}
+#floors .tbup{margin-left:auto;background:#1b2436;color:#cfd6e2;border-color:#2c3648}#floors .tbup.new{background:#a3201a;color:#fff}
 </style></head><body>
 <div id="title">
   <h1>斬合　近江屋</h1>
@@ -130,6 +132,7 @@ button.on{background:#ffd257}
   <p id="netinfo" style="font-size:14px"></p>
   <p style="font-size:13px;opacity:.8">試作 <span id="appv"></span>。数値・ルールは調整中です。2台での対戦は、aslsk・sumo と同じ Firebase を使います（aslsk の設定が入っていれば、そのまま使えます）。</p>
   <button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>
+  <button class="repbtn upbtn" onclick="appUpdate()">⟳ アプリを更新 <span class="upv"></span></button>
 </div>
 <div id="game" style="display:none"><div id="left"><div id="floors"></div><div id="boardwrap"></div></div><div id="panel"></div></div>
 <div id="help" style="display:none" onclick="if(event.target===this)this.style.display='none'"><div>
@@ -149,5 +152,7 @@ button.on{background:#ffd257}
 <p><b>足音</b>：見えていない相手が動くと、近くにいれば足音で分かる（すり足1・後ろへ2・階段を用心して1・階段を駆ける4・走る4ヘクス。階をまたぐと1短い）。聞こえた場所に「音」が出る。</p>
 <p><b>敵を見つけたら</b>：人物ごとに「身構える」を選んでおくと、ターンの途中で敵が見えたとき、遅れ（RXの数）を払って受けと構えに切り替える。</p>
 <button class="big" onclick="$('#help').style.display='none'">閉じる</button></div></div>
-<script src="mapdata.js"></script><script src="engine.js"></script><script src="app.js"></script><script src="net.js"></script><script src="log.js"></script><script>netKeyInit();$("#appv").textContent="v"+APPV;</script>
+<script>/* アプリ更新：?v=番号 で開くと、プログラムも新しく読み直す（古いものがキャッシュに残らないように） */
+(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','engine.js','app.js','net.js','log.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
+<script>netKeyInit();$("#appv").textContent="v"+APPV;appCheck();</script>
 </body></html>

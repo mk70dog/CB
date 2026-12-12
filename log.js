@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 9; // 版の番号（version.json と合わせる）
+const APPV = 10; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -95,3 +95,17 @@ function showClaudeSet(msg) {
 function lsTokSave() { const v = $('#lstok').value.trim(); try { if (v) localStorage.setItem('cb_repo_token', v); else localStorage.removeItem('cb_repo_token'); } catch (e) {} sysLog('操作', 'Claude に送るトークンを保存'); lsMsg('保存しました。', '#3ccf6a'); lsCheck(); }
 function lsTokOut() { if (!lgTok()) { lsMsg('トークンが入っていません。', '#e0603a'); return; } dlFile('kiriai_claude_settings.json', JSON.stringify({ app: 'kiriai_claude_settings', version: 1, repoToken: lgTok() }), 'application/json'); lsMsg('書き出しました。もう1台で「読み込む」を押してください。', '#3ccf6a'); }
 function lsTokIn(inp) { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result), t = o.repoToken || o.aslsk_repo_token || o.token || ''; if (!t) throw new Error('トークンが入っていません'); $('#lstok').value = t; lsTokSave(); } catch (e) { lsMsg('読めないファイルでした：' + e.message, '#e0603a'); } inp.value = ''; }; rd.readAsText(f); }
+
+// ---- アプリを更新：GitHub の version.json を見て、新しい版があれば読み直す ----
+let NEWV = 0;
+async function appCheck() { if (location.protocol === 'file:') return; try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); NEWV = +j.v || 0; } catch (e) { NEWV = 0; }
+  document.querySelectorAll('.upv').forEach(el => el.textContent = NEWV > APPV ? `（新しい版 v${NEWV} があります）` : `（今は v${APPV}・最新）`);
+  document.querySelectorAll('.tbup').forEach(el => { el.classList.toggle('new', NEWV > APPV); el.textContent = NEWV > APPV ? `⟳ 更新 v${NEWV}` : '⟳ 更新'; }); }
+async function appUpdate() {
+  if (typeof G !== 'undefined' && G && !G.st.over && !confirmOK()) return;
+  await appCheck(); sysLog('操作', `アプリを更新 v${APPV}→v${NEWV || '?'}`);
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  location.replace(location.pathname + '?v=' + (NEWV || APPV) + '-' + Date.now().toString(36));
+}
+function confirmOK() { return window.confirm('今のゲームは終わります。アプリを更新しますか？'); }
+setInterval(appCheck, 10 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) appCheck(); });
