@@ -6,8 +6,8 @@ const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組�
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
-function newGame(me, seed) {
-  const st = E.scenario(); st.seed = seed ?? Math.floor(Math.random() * 1e9);
+function newGame(me, seed, kind) {
+  const st = E.scenario(kind || 'omiya'); st.seed = seed ?? Math.floor(Math.random() * 1e9);
   G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: false };
   st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
   const mine = st.units.filter(u => u.side === me);
@@ -113,7 +113,7 @@ function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); 
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
-function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
+function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg';
   if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg'; }
@@ -125,14 +125,14 @@ function unitStatus(u) {
 }
 function renderPanel() {
   const st = G.st, P = $('#panel');
-  if (st.over) { P.innerHTML = `<div class="over ${st.over.win === G.me ? 'win' : 'lose'}"><h2>${st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}（${SIDE_NAME[st.over.win]}の勝ち）</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
+  if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : SIDE_NAME[st.over.win]}の勝ち）`}</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx).flatMap(f => f.ev).reverse();
     const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">セグメント ${G.playFrame.seg} の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : 'サイコロを振ってください'}</button></div>` : '';
     P.innerHTML = `<div class="seg">解決中：セグメント ${G.playFrame ? G.playFrame.seg : '-'} / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">相手の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
-  let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${SIDE_NAME[G.me]}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
+  let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${st.kind === 'duel' ? '決闘　' + st.units.find(x => x.side === G.me).name + ' 対 ' + st.units.find(x => x.side !== G.me).name : SIDE_NAME[G.me]}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring"><img src="pt/p${m.id}.jpg" alt=""></span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id])}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
   h += `<div class="who"><b>${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・RX${u.rx}　${unitStatus(u)}</div>`;
@@ -145,14 +145,15 @@ function renderPanel() {
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button><button onclick="autoPlan(G.sel)">任せる</button><button class="r" onclick="autoAll()">全員<br>任せる</button></div>`;
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance']], ['攻め', ['cut', 'thrust']], ['受け', ['block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take', 'wait']], ['移動', ['fwd', 'tr', 'tl']]];
+  const groups = [['構え', ['stance']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take', 'wait']], ['移動', ['fwd', 'tr', 'tl']]];
   const left = 5 - u.delay - E.planTime(plan);
   let hint = '';
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
+  else if (st.kind === 'duel') hint = '間合い（相手との距離）が大事。2ヘクスで「踏み込む」と斬れる。打ってきそうなら「返す」、待っていそうなら「気攻め」。';
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは下の「用心して」「駆ける」のどちらかを押すか、黄色の階段のヘクスをタップします。';
   if (G.msg) hint = G.msg; else if (!hint) hint = '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。';
   if (hint) h += `<div class="hint">${hint}</div>`;
-  { const up = !s0.fl, sm = G.stairMode || 'stairs2';
+  if (st.kind !== 'duel') { const up = !s0.fl, sm = G.stairMode || 'stairs2';
     h += `<div class="stairrow"><span class="sti">${up ? '↑' : '↓'}</span><b>${up ? '二階へ' : '一階へ'}</b><button class="${sm === 'stairs2' ? 'on' : ''}" onclick="goStairs('stairs2')">用心して<small>時間3・足音小</small></button><button class="${sm === 'stairs' ? 'on' : ''}" onclick="goStairs('stairs')">駆ける<small>時間2・足音大・守−2</small></button></div>`; }
   h += '<div class="cards">';
   for (const [gname, list] of groups) { h += `<div class="cg"><span>${gname}</span>`;
@@ -286,7 +287,7 @@ function playStep() {
   f.units.forEach((v, k) => { const u = G.st.units[k]; if (f.ev.some(e => e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push({ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
   const mineFl = f.units.filter((v, k) => G.st.units[k].side === G.me && !v.out).map(v => v.fl);
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
-  G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
+  G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
     render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); return; }
   G.judgeLine = null; render(); playTimer = setTimeout(playStep, f.ev.length ? 1100 : 500);
@@ -318,9 +319,11 @@ function judgeHTML() {
     if (d && d.type === 'atk') { const hit = d.res !== 'はずれ', done = rolled(k, 'a') && rolled(k, 'd');
       return `<div class="jb ${done ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jt">⚔ <b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div>${row(e, k, 'a')}${row(e, k, 'd')}
         ${done ? `<div class="jd">差 <b>${d.diff}</b> → ${hit ? `<span class="hit">当たった</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
-        ${hit ? `<div class="jc"><span class="part">${d.part}</span><b class="res r${d.res}">${d.res}</b><span>${d.txt}</span></div><div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（3で倒れる）・` : ''}遅れ${d.dl}</div>` : ''}` : ''}
+        ${hit ? `<div class="jc"><span class="part">${d.part}</span><b class="res r${d.res}">${d.res}</b><span>${d.txt}</span></div><div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : ''}` : ''}
         <small>${RES_NOTE}</small></div>`; }
-    if (!judgeDiceDone()) return ''; // 後の出来事はサイコロを振り終えてから見せる
+    if (!judgeDiceDone() && !(d && ['oji', 'seme'].includes(d.type))) return ''; // 後の出来事はサイコロを振り終えてから見せる
+    if (d && d.type === 'oji') return `<div class="jb good"><div class="jt">⚡ <b>後の先</b>：<b>${nm(d.tgt)}</b> は「返す」で待っていた。<b>${nm(d.att)}</b> の${d.tech}を受けて、斬り返す</div><div class="jn">打ち込んだ${nm(d.att)}は遅れ2・気0。返しの攻めは＋2</div></div>`;
+    if (d && d.type === 'seme') return `<div class="jb"><div class="jt">🔥 <b>気攻め</b>：<b>${nm(d.who)}</b> が <b>${nm(d.tgt)}</b> を気で押した</div><div class="jn">${d.res === 'break' ? `「返す」で待っていた${nm(d.tgt)}は、待ちを崩された（遅れ2・気0）` : `構えて待っていた${nm(d.tgt)}は気−1`}</div></div>`;
     if (d && d.type === 'guard') return `<div class="jb"><div class="jt">🛡 <b>${nm(d.tgt)}</b> が <b>${d.guard}</b> で <b>${nm(d.att)}</b> の${d.tech}を止めた</div><div class="jn">止められた${nm(d.att)}は遅れ${d.pen}・気0</div></div>`;
     if (d && d.type === 'rx') return `<div class="jb"><div class="jt">👁 <b>${nm(d.who)}</b> が ${nm(d.saw)} を見つけて身構え直した</div><div class="jn">遅れ${U[d.who].rx}。残りのカードを「${d.cards.join('・')}」に入れ替え</div></div>`;
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
