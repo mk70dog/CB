@@ -111,7 +111,8 @@ function render() {
   if (G.phase === 'plan' && G.sel != null) { const u = st.units[G.sel]; const p = E.applyPlan(st, u, G.plans[u.id]);
     const pts = p.path.filter(q => q[0] === fl).map(q => `${E.cx(q[1])},${E.cy(q[1])}`);
     if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#ffd257" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/>`;
-    if (p.fl === fl && (p.i !== u.i || p.dir !== u.dir || p.fl !== u.fl)) s += `<g opacity=".55">${counterSVG(u, { i: p.i, dir: p.dir, armed: p.armed })}</g>`; }
+    if (p.fl === fl && (p.i !== u.i || p.fl !== u.fl)) s += `<g opacity=".55">${counterSVG(u, { i: p.i, dir: p.dir, armed: p.armed })}</g>`;
+    if (p.fl === fl && p.dir !== u.dir || (p.fl === fl && (p.i !== u.i || p.fl !== u.fl))) G.planMark = { fl, i: p.i, dir: p.dir }; else G.planMark = null; } else G.planMark = null;
   // 刀などの物
   for (const it of st.items) if (it.fl === fl) s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})"><path d="M-10 6 L10 -6" stroke="#14100b" stroke-width="3.2"/><path d="M-10 6 L10 -6" stroke="#d9dde0" stroke-width="1.4"/></g>`;
   // 見えていない敵の最後の位置
@@ -120,6 +121,8 @@ function render() {
   for (const u of st.units) { const v = view(u.id); if (v.fl !== fl) continue;
     if (u.side !== G.me && !(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over) continue;
     s += counterSVG(u, v, { sel: G.phase === 'plan' && u.id === G.sel }); }
+  // 計画のあとの向き：黄色の三角（同じヘクスで向きだけ変えるときも見える）
+  if (G.planMark) { const m = G.planMark; s += `<g transform="translate(${E.cx(m.i)} ${E.cy(m.i)}) rotate(${E.FA(m.dir)})"><path d="M27 0 L18 -7 L18 7Z" fill="#ffd257" stroke="#14100b" stroke-width="1.2"/></g>`; }
   if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
   if (G.flash) for (const f of G.flash) if (f.fl === fl) s += `<circle cx="${E.cx(f.i)}" cy="${E.cy(f.i)}" r="22" fill="none" stroke="${f.c}" stroke-width="5" opacity=".9"/>`;
   s += '</svg>';
