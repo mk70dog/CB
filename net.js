@@ -7,13 +7,20 @@
 const FB_DEF = { url: 'https://aslsk-sync-default-rtdb.asia-southeast1.firebasedatabase.app', key: 'AIzaSyBKatLIAv3gF6C8VkQuZ92LyzxEFbGGjRY' }; // API キーは公開してよい値。守りはルーム鍵
 const fbLS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === '' || v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return ''; } };
 const fbRoomOK = r => { r = String(r || ''); return r.length >= 20 && !/[.$#\[\]\/\s]/.test(r); };
-function fbRoom() { for (const k of ['kiriaiFb_room', 'gsmFb_room', 'aslsk_fb_room']) { const v = fbLS(k); if (fbRoomOK(v)) return v; } return ''; }
-function fbRoomSet(v) { fbLS('kiriaiFb_room', String(v || '').trim()); }
+// 設定：この端末の CB の設定 → なければ aslsk・sumo の設定（同じ github.io なので見える）→ 最初の値
+function fbGet(k) {
+  const own = fbLS('kiriaiFb_' + k); if (own) return own;
+  if (k === 'room') { for (const x of ['aslsk_fb_room', 'gsmFb_room']) { const v = fbLS(x); if (fbRoomOK(v)) return v; } return ''; }
+  for (const x of ['aslsk_fb_' + k, 'gsmFb_' + k]) { const v = fbLS(x); if (v) return v; } return FB_DEF[k] || '';
+}
+const fbRoom = () => { const r = fbGet('room'); return fbRoomOK(r) ? r : ''; };
+const fbUrl = () => { let u = String(fbGet('url')).trim().replace(/\/+$/, ''); if (u && !/^https:\/\//.test(u)) u = 'https://' + u.replace(/^http:\/\//, ''); return u; };
+const FBS = { recv: 0, sent: 0, last: 0, ok: null, err: '' }; // 受け取り・送信の回数と、つながっているか
 const FBA = { tok: '', exp: 0, pend: null };
 function fbAuth(force) {
   if (force) { FBA.tok = ''; FBA.exp = 0; }
   if (FBA.tok && Date.now() < FBA.exp - 120000) return Promise.resolve(FBA.tok); if (FBA.pend) return FBA.pend;
-  const key = encodeURIComponent(FB_DEF.key), rt = fbLS('kiriaiFb_rt');
+  const key = encodeURIComponent(fbGet('key')), rt = fbLS('kiriaiFb_rt');
   const ref = rt ? fetch('https://securetoken.googleapis.com/v1/token?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(rt) })
     .then(r => { if (!r.ok) throw new Error('token ' + r.status); return r.json(); }).then(j => ({ t: j.id_token, r: j.refresh_token, e: +j.expires_in })) : Promise.reject(new Error('no rt'));
   FBA.pend = ref.catch(() => fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) })
@@ -21,16 +28,16 @@ function fbAuth(force) {
     .then(x => { FBA.tok = x.t; FBA.exp = Date.now() + (x.e || 3600) * 1000; if (x.r) fbLS('kiriaiFb_rt', x.r); FBA.pend = null; return x.t; }, e => { FBA.pend = null; throw e; });
   return FBA.pend;
 }
-const fbBase = () => FB_DEF.url + '/kiriai/' + encodeURIComponent(fbRoom());
+const fbBase = () => fbUrl() + '/kiriai/' + encodeURIComponent(fbRoom());
 async function fbReq(m, p, body) {
-  if (!fbRoom()) throw new Error('ルーム鍵がありません（「2台で対戦」の合言葉を入れてください）');
+  if (!fbRoom()) throw new Error('ルーム鍵がありません（「🔥 同期の方法」で入れてください）');
   for (let i = 0; i < 2; i++) { const t = await fbAuth(i > 0);
     const o = { method: m, cache: 'no-store' }; if (body !== undefined) { o.headers = { 'Content-Type': 'application/json' }; o.body = JSON.stringify(body); }
-    const r = await fetch(fbBase() + p + '.json?auth=' + encodeURIComponent(t), o);
+    let r; try { r = await fetch(fbBase() + p + '.json?auth=' + encodeURIComponent(t), o); } catch (e) { FBS.ok = false; FBS.err = '電波がない・つながらない'; syncStat(); throw e; }
     if (r.status === 401 && i === 0) continue;
-    if (!r.ok) throw new Error('Firebase ' + m + ' ' + r.status); return r.json(); }
+    if (!r.ok) { FBS.ok = false; FBS.err = `Firebase ${m} ${r.status}${r.status === 401 || r.status === 403 ? '（ルールで kiriai が許可されていない・鍵が違う）' : ''}`; syncStat(); throw new Error(FBS.err); }
+    FBS.ok = true; FBS.err = ''; if (m === 'GET') { FBS.recv++; FBS.last = Date.now(); } else FBS.sent++; syncStat(); return r.json(); }
 }
-
 const NET = (() => {
   let room = null, side = null, salt = null, myPayload = null, es = null, poll = null, busy = false;
   async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -90,7 +97,46 @@ async function netJoin() {
   try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'join ' + e.message); }
 }
-// 合言葉（ルーム鍵）の欄
-function netKeyFromInput() { const el = $('#roomkey'); if (el && el.value && el.value !== '●●●●●●') fbRoomSet(el.value);
-  if (!fbRoom()) { $('#netinfo').textContent = '合言葉（ルーム鍵・20文字以上）を入れてください。2台とも同じものにします。'; return false; } return true; }
-function netKeyInit() { const el = $('#roomkey'); if (!el) return; el.value = fbRoom() ? '●●●●●●' : ''; el.onfocus = () => { if (el.value === '●●●●●●') el.value = ''; }; el.onblur = () => { if (!el.value && fbRoom()) el.value = '●●●●●●'; }; }
+// ---- 「🔥 同期の方法」（aslsk アプリと同じ作り）----
+function netKeyFromInput() { if (fbRoom()) return true; showSync('ルーム鍵を入れて「保存してつなぐ」を押してください。2台とも同じものにします。'); return false; }
+function fbRandKey() { const a = 'abcdefghijkmnpqrstuvwxyz23456789', r = new Uint32Array(22); crypto.getRandomValues(r); return [...r].map(x => a[x % a.length]).join(''); }
+const p2 = n => ('0' + n).slice(-2), hhmm = t => { const d = new Date(t); return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; };
+function syncStat() {
+  const st = FBS.ok === true ? ['つながっている', '#3ccf6a'] : FBS.ok === false ? ['つながっていない', '#e0603a'] : [fbRoom() ? 'まだ試していない' : '設定がない', '#cdbf9f'];
+  document.querySelectorAll('.fbstat').forEach(el => { el.textContent = st[0]; el.style.color = st[1]; });
+  const c = $('#fbcount'); if (c) c.textContent = `受け取り ${FBS.recv}回 / 送信 ${FBS.sent}回 / 最後に届いた ${FBS.last ? hhmm(FBS.last) : '−'}${FBS.err ? '　' + FBS.err : ''}`;
+}
+function showSync(msg) {
+  let d = $('#sync'); if (!d) { d = document.createElement('div'); d.id = 'sync'; d.onclick = e => { if (e.target === d) d.style.display = 'none'; }; document.body.appendChild(d); }
+  d.innerHTML = `<div class="syncbox"><div class="sh"><span>🔥 <b>同期の方法</b></span><span class="fbstat"></span><button class="sx" onclick="$('#sync').style.display='none'">×</button></div>
+    <p class="sd">2台の iPad の対戦は Firebase で同期します（aslsk・sumo と同じ Firebase。置き場所は kiriai）</p>
+    <label>データベースの URL</label><input id="fbu" value="${fbUrl()}">
+    <label>ウェブ API キー</label><input id="fbk" value="${fbGet('key')}">
+    <label>ルーム鍵（2台で同じもの・20文字以上）</label><div class="sr"><input id="fbr" value="${fbGet('room')}"><button onclick="$('#fbr').value=fbRandKey()">作る</button><button onclick="navigator.clipboard&&navigator.clipboard.writeText($('#fbr').value);this.textContent='コピーした'">コピー</button></div>
+    <div class="sg"><button class="g" onclick="syncSave()">保存してつなぐ</button><button onclick="syncTest()">テスト（書いて読む）</button>
+    <button onclick="syncExport()">📤 ファイルに書き出す</button><button onclick="$('#fbfile').click()">📥 ファイルから読み込む</button></div>
+    <input id="fbfile" type="file" accept=".json,application/json" style="display:none" onchange="syncImport(this)">
+    <p id="fbcount" class="sd"></p><p id="fbmsg" class="sd" style="color:#f0c75e">${msg || '2台とも同じ URL・API キー・ルーム鍵を入れて「保存してつなぐ」を押してください。'}</p></div>`;
+  d.style.display = ''; syncStat();
+}
+function syncPut() { const u = $('#fbu').value.trim(), k = $('#fbk').value.trim(), r = $('#fbr').value.trim();
+  if (!fbRoomOK(r)) { $('#fbmsg').textContent = 'ルーム鍵は20文字以上で、. $ # [ ] / と空白は使えません。「作る」でも作れます。'; return false; }
+  fbLS('kiriaiFb_url', u === FB_DEF.url ? '' : u); fbLS('kiriaiFb_key', k === FB_DEF.key ? '' : k); fbLS('kiriaiFb_room', r); FBA.tok = ''; FBA.exp = 0; fbLS('kiriaiFb_rt', ''); return true; }
+async function syncTest(saved) {
+  if (!saved && !syncPut()) return; const m = $('#fbmsg'); m.textContent = '試しています…';
+  try { const id = 't' + Date.now(); await fbReq('PUT', '/test/' + id, { at: Date.now() }); const v = await fbReq('GET', '/test/' + id); await fbReq('DELETE', '/test/' + id);
+    m.textContent = v && v.at ? 'つながっています。書いて読めました。' : '書けましたが、読み戻せませんでした。'; sysLog('通信', 'テスト ' + m.textContent);
+  } catch (e) { m.textContent = 'つながりません：' + e.message; sysLog('エラー', 'テスト ' + e.message); }
+}
+async function syncSave() { if (!syncPut()) return; sysLog('通信', '同期の設定を保存'); await syncTest(true); }
+function syncExport() { if (!syncPut()) return;
+  const j = JSON.stringify({ app: 'kiriai_fb_settings', version: 1, exportedAt: new Date().toISOString(), fbUrl: fbUrl(), fbKey: fbGet('key'), fbRoom: fbGet('room') }, null, 1);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = 'kiriai_firebase_settings.json'; a.click(); $('#fbmsg').textContent = '書き出しました。もう1台で「ファイルから読み込む」を押してください。'; }
+function syncImport(inp) { const f = inp.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { try { const o = JSON.parse(rd.result), g = (...ks) => { for (const k of ks) { const v = k.split('.').reduce((x, y) => x && x[y], o); if (v) return v; } return ''; };
+      const u = g('fbUrl', 'url', 'firebase.url', 'databaseURL'), k = g('fbKey', 'key', 'apiKey', 'firebase.key'), r = g('fbRoom', 'room', 'roomKey', 'firebase.room');
+      if (u) $('#fbu').value = u; if (k) $('#fbk').value = k; if (r) $('#fbr').value = r;
+      $('#fbmsg').textContent = r ? '読み込みました。「保存してつなぐ」を押してください。' : 'ルーム鍵が入っていないファイルでした。';
+    } catch (e) { $('#fbmsg').textContent = '読めないファイルでした：' + e.message; } inp.value = ''; };
+  rd.readAsText(f); }
+function netKeyInit() { syncStat(); }

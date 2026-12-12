@@ -64,7 +64,7 @@ button.on{background:#ffd257}
 .log{margin-top:10px;font-size:13px}.log summary{font-weight:900}.ev{padding:3px 0;border-bottom:1px dotted #bba}.ev.wound,.ev.heavy,.ev.out{color:var(--red);font-weight:900}.ev.guard{color:var(--blue);font-weight:900}.ev.broken{color:#7a3}
 .seg{font-size:20px;font-weight:900;margin:8px 0}
 .over{text-align:center;padding:16px}.over h2{font-size:40px;margin:.2em}.over.win h2{color:var(--blue)}.over.lose h2{color:var(--red)}
-#help,#report{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9}
+#help,#report,#sync{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9}
 #help>div,#report>div{background:var(--paper);max-width:640px;max-height:86vh;overflow:auto;padding:18px 20px;border-radius:10px;line-height:1.7;font-size:15px}
 @media (orientation:portrait),(max-width:900px){#game{grid-template-columns:1fr;grid-template-rows:55% 45%}#panel{border-left:0;border-top:3px solid var(--ink)}}
 .stairrow{display:flex;align-items:center;gap:6px;margin:6px 0;padding:4px 6px;border:2px solid #c98a00;border-radius:4px;background:#fff1c2;color:#5a3a00}
@@ -93,6 +93,11 @@ button.on{background:#ffd257}
 .go.off{background:#8a7a60}
 #report textarea{width:100%;box-sizing:border-box;font-size:15px;padding:8px;border-radius:6px;border:1.5px solid #6b4a2c}
 .repbtn{margin:10px 0;width:100%;padding:8px;border:1.5px dashed #6b4a2c;background:none;color:#6b4a2c;font-size:13px;border-radius:6px}
+.syncbox{background:#121722;color:#e8e2d0;width:min(92vw,620px);max-height:88vh;overflow:auto;border-radius:16px;padding:18px 20px;font-family:ui-monospace,Menlo,monospace}
+.syncbox .sh{display:flex;align-items:center;gap:10px;font-size:20px}.syncbox .sh .fbstat{margin-left:auto;font-weight:900}.syncbox .sx{width:40px;height:40px;border-radius:50%;border:1px solid #444;background:#1b2130;color:#fff;font-size:20px}
+.syncbox label{display:block;margin:12px 0 4px;font-size:14px;color:#b8b2a0}.syncbox input{width:100%;box-sizing:border-box;background:#0b0f17;color:#fff;border:1px solid #333;border-radius:8px;padding:10px;font:15px ui-monospace,Menlo,monospace}
+.syncbox .sr{display:flex;gap:6px}.syncbox .sr button{flex:none;white-space:nowrap}.syncbox .sr button,.syncbox .sg button{background:#0b0f17;color:#e8e2d0;border:1px solid #333;border-radius:8px;padding:10px 12px;font-size:15px}
+.syncbox .sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.syncbox .sg .g{color:#3ccf6a}.syncbox .sd{font-size:13px;color:#b8b2a0;margin:8px 0}
 </style></head><body>
 <div id="title">
   <h1>斬合　近江屋</h1>
@@ -104,10 +109,10 @@ button.on{background:#ffd257}
   </div>
   <h3 style="margin-top:28px">2台のiPadで対戦（Firebase）</h3>
   <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
-  <div class="sides" style="margin-top:10px"><input id="roomkey" type="password" placeholder="合言葉（ルーム鍵・20文字以上。2台とも同じ）" style="flex:1;font-size:16px;padding:10px;border-radius:8px;border:1.5px solid #14100b"></div>
+  <div class="sides" style="margin-top:10px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>
   <div class="sides" style="margin-top:10px"><input id="roomcode" placeholder="部屋番号" style="flex:1;font-size:20px;padding:10px;border-radius:8px;border:1.5px solid #14100b;text-transform:uppercase"><button onclick="netJoin()">部屋に入る</button></div>
   <p id="netinfo" style="font-size:14px"></p>
-  <p style="font-size:13px;opacity:.8">試作 <span id="appv"></span>。数値・ルールは調整中です。2台での対戦は、aslsk・sumo と同じ Firebase を使います（合言葉が入っていれば、そのまま使えます）。</p>
+  <p style="font-size:13px;opacity:.8">試作 <span id="appv"></span>。数値・ルールは調整中です。2台での対戦は、aslsk・sumo と同じ Firebase を使います（aslsk の設定が入っていれば、そのまま使えます）。</p>
   <button class="repbtn" onclick="showReport()">不具合の報告（GitHub に送る）</button>
 </div>
 <div id="game" style="display:none"><div id="left"><div id="floors"></div><div id="boardwrap"></div></div><div id="panel"></div></div>

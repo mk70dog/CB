@@ -187,7 +187,7 @@ function bottomButtons(u) {
   return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
 function logHTML(open) {
   const L = G.st.log.slice(-40).reverse();
-  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${e.t}</div>`).join('')}</details><button class="repbtn" onclick="showReport()">不具合の報告（GitHub に送る）</button>`;
+  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${e.t}</div>`).join('')}</details><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">不具合の報告（GitHub に送る）</button>`;
 }
 function addCard(a, el) {
   const r0 = el ? el.getBoundingClientRect() : null; G.plans[G.sel].push(a); G.justAdded = true; render(); G.justAdded = false;
