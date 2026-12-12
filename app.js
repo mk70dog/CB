@@ -178,6 +178,9 @@ function renderPanel() {
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
   else if (OPEN(st.kind)) hint = '正面の読み合い：2ヘクスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。駒は角（ヘクスの頂点）を向き、正面は角の両わきの2ヘクス。「右へ回る・左へ回る」で相手の横に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。';
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは下の「用心して」「駆ける」のどちらかを押すか、黄色の階段のヘクスをタップします。';
+  { // 計画の道すじに、いま人がいるマスがあれば知らせる（味方も動けば空くこともある）
+    const sim = E.applyPlan(st, u, plan), hit = sim.path.slice(1).map(([f, i]) => st.units.find(v => v !== u && !v.out && v.fl === f && v.i === i)).find(Boolean);
+    if (hit) hint = `<b>${hit.side === u.side ? `前が味方（${hit.short}）でふさがっています。${hit.short}が先に動かないと「進めない」になります。` : `${hit.short}のいるマスへは進めません。`}</b>` + (hint ? '<br>' + hint : ''); }
   if (G.msg) hint = G.msg; else if (!hint) hint = '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。';
   if (hint) h += `<div class="hint">${hint}</div>`;
   if (!OPEN(st.kind)) { const up = !s0.fl, sm = G.stairMode || 'stairs2';

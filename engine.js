@@ -416,11 +416,14 @@ const ENG = (() => {
       const s = applyPlan(st, u, plan), d = dist(s.i, v.i), want = angVert(s.i, v.i);
       if (Math.abs(relA(s.i, s.dir, v.i)) > 30.5) { const rel = (want - s.dir + 6) % 6; if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
       if (u.broken) { if (!add({ c: 'back' })) add({ c: 'wait' }); continue; }
-      const agg = v.stance === '上段' || v.ki >= 2; // 相手が打ってきそう→返す、待ちそう→気攻め
+      const agg = v.stance === '上段' || v.ki >= 2;
+      // 計画のあとの気（上限なら、構え直しや気を込めるのはむだ）
+      let kn = u.ki; for (const x of plan) { if (x.c === 'stance' || x.c === 'seme') kn = Math.min(kiCap(u), kn + 1); else if (['run', 'about', 'cut', 'thrust', 'lunge'].includes(x.c)) kn = 0; }
+      const full = kn >= kiCap(u); // 相手が打ってきそう→返す、待ちそう→気攻め
       let k;
-      if (d >= 3) { k = pick({ fwd: 5, stance: 2, seme: d === 3 ? 1 : 0 }); // 前がふさがっていたら横へ回る
+      if (d >= 3) { k = pick({ fwd: 5, stance: full ? 0 : 2, seme: d === 3 && !full ? 1 : 0, sider: full ? .7 : 0, sidel: full ? .7 : 0 }); // 前がふさがっていたら横へ回る
         if (k === 'fwd') { const j = NB[s.i * 6 + fdir(s.dir, lungeSide(st, u, s.fl, s.i, s.dir))]; if (j >= 0 && occupied(st, s.fl, j, u)) k = R() < .5 ? 'sider' : 'sidel'; } }
-      else if (d === 2) { const diag = zoneOf(v, s.i) !== '正面'; k = pick({ lunge: diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: 1, back: 1, sider: 1.5, sidel: 1.5 }); }
+      else if (d === 2) { const diag = zoneOf(v, s.i) !== '正面'; k = pick({ lunge: diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, sider: 1.5, sidel: 1.5 }); }
       else k = pick({ cut: 4, thrust: 2, oji: agg ? 3 : 2, block: 2, back: 1 });
       const a = k === 'stance' ? { c: 'stance', s: ['上段', '中段', '下段'][Math.floor(R() * 3)] } : k === 'cut' ? { c: 'cut', t: Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)) } : k === 'fwd' ? { c: k, s: lungeSide(st, u, s.fl, s.i, s.dir) } : k === 'back' ? { c: k, s: R() < .5 ? 'l' : 'r' } : { c: k };
       if (!add(a)) { if (!add({ c: 'wait' })) break; }
