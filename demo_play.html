@@ -5,9 +5,12 @@ h1{font-size:22px;margin:12px 0 4px}p{margin:4px 12px;font-size:15px;line-height
 .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px}.btns button{font-size:18px;padding:12px 18px;border-radius:10px;border:2px solid #6b4a2c;background:#efe2c2;color:#14100b;font-weight:700}.btns button.on{background:#a3201a;color:#fff;border-color:#a3201a}
 #wrap{max-width:900px;margin:0 auto}svg{width:100%;height:auto;display:block;border-radius:8px}
 #seg{font-size:20px;font-weight:900;color:#ffd257;min-height:28px}#note{min-height:52px}
+.big{font-size:9px;font-weight:900}.stamp{font-size:14px;font-weight:900}
 .tg rect{fill:#fff6d6;stroke:#14100b;stroke-width:.8}.tg text{font-size:7px;font-weight:900;fill:#14100b}</style></head><body>
 <h1>解決の見せ方（見本）</h1><p>同じ4セグメントを、3つの見せ方で再生します。ボタンを押してください。</p>
 <div class="btns"><button onclick="play(1)">案1 一人ずつ順に</button><button onclick="play(2)">案2 先に矢印</button><button onclick="play(3)">案3 足あとと札</button></div>
+<h1 style="margin-top:14px">斬る・守るの見せ方（移動は案3）</h1>
+<div class="btns"><button onclick="fight('A')">案A 刀の軌跡</button><button onclick="fight('B')">案B 大きな札</button><button onclick="fight('C')">案C 対決カード</button></div>
 <div id="seg"></div><div id="wrap"><svg id="sv"></svg></div><p id="note"></p>
 <script src="mapdata.js"></script><script src="engine.js"></script>
 <script>
@@ -71,7 +74,8 @@ async function slide(list, ms, my) { const t0 = performance.now(); const from = 
   list.forEach(([k, s]) => { U[k].i = s.i; U[k].dir = s.dir; }); }
 const say = t => document.getElementById('note').textContent = t;
 async function strike(k, tgt, my) { flash = [U[k].x, U[k].y, U[tgt].x, U[tgt].y]; draw(); await sleep(700); if (my !== token) return; flash = null; draw(); }
-async function play(mode) { const my = ++token; reset(); document.querySelectorAll('.btns button').forEach((b, n) => b.classList.toggle('on', n === mode - 1)); draw();
+const U00 = U0.map(u => Object.assign({}, u));
+async function play(mode) { const my = ++token; U0.splice(0, 3, ...U00.map(u => Object.assign({}, u))); reset(); fx = []; banner = null; duel = null; guardMark = null; document.querySelectorAll('.btns button').forEach(b => b.classList.toggle('on', b.textContent.startsWith('案' + mode + ' '))); draw();
   say(['', '同じセグメントの中で、速さの小さい（速い）人から一人ずつ動かします。', '動く前に、全員の動きを矢印とカード名で見せ、少し止めてから同時に動かします。', '同時に動かしますが、ゆっくりすべらせ、通った跡ともとの位置の薄い駒を残します。'][mode]);
   await sleep(900);
   if (mode === 3) ghosts = U.map(u => Object.assign({}, u));
@@ -93,6 +97,70 @@ async function play(mode) { const my = ++token; reset(); document.querySelectorA
       for (const [k, , , kind] of nx) { if (kind === 'lunge') await strike(1, 0, my); if (kind === 'hit1') await strike(0, 1, my); if (kind === 'hit0') await strike(2, 0, my); }
       await sleep(600); tags = []; draw(); }
   }
+  document.getElementById('seg').textContent = 'おわり（もう一度押すと最初から）'; }
+
+// ---------- 斬り合いの見本 ----------
+const IMG = { fwd: 13, block: 9, parry: 10, dodge: 11, oji: 28, lunge: 27, thrust: 8, men: 3, kote: 7 };
+const img = k => 'cards/k' + String(IMG[k]).padStart(2, '0') + '.jpg';
+const F0 = [{ n: '龍馬', sd: 'tosa', i: at(35, 7) }, { n: '沖田', sd: 'mima', i: at(34, 10) }, { n: '永倉', sd: 'mima', i: at(36, 9) }];
+// 各セグメント：動き（足あと）と、斬り合いの出来事
+const FSEG = [
+  { mv: [[0, null, '構える・中段'], [1, 'fwd', '前へ'], [2, 'fwd', '前へ']] },
+  { mv: [[0, null, '受け止める'], [1, null, '待つ']], guard: [0, '受'], ev: { a: 2, d: 0, an: '斬る・面', dn: '受け止める', ac: 'men', dc: 'block', kind: 'stop', res: '止めた（永倉に遅れ1）' } },
+  { mv: [[0, null, '返す'], [1, 'lunge', '踏み込む']], guard: [0, '返'], ev: { a: 1, d: 0, an: '踏み込む', dn: '返す', ac: 'lunge', dc: 'oji', kind: 'counter', res: '後の先！ 沖田に軽傷（小手）' } },
+  { mv: [[2, null, 'かわす']], guard: [2, 'か'], ev: { a: 0, d: 2, an: '突き', dn: 'かわす', ac: 'thrust', dc: 'dodge', kind: 'dodge', res: 'かわされた（龍馬に遅れ1）' } },
+  { mv: [], ev: { a: 1, d: 0, an: '斬る・小手', dn: '（受けなし）', ac: 'kote', dc: null, kind: 'hit', res: '当たり！ 龍馬に重傷（利き腕）' } }
+];
+let fx = [], banner = null, duel = null, guardMark = null;
+const drawBase = draw;
+draw = function () { drawBase(); const sv = document.getElementById('sv'); let s = '';
+  if (guardMark) { const u = U[guardMark[0]]; s += `<g transform="translate(${u.x} ${u.y})"><circle r="18.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="13" cy="-13" r="6" fill="#1b2436" stroke="#7cc7e8" stroke-width="1.2"/><text x="13" y="-10.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${guardMark[1]}</text></g>`; }
+  for (const f of fx) s += f;
+  if (banner) { const vb = sv.viewBox.baseVal; s += `<g transform="translate(${vb.x + vb.width / 2} ${vb.y + 16})"><rect x="-110" y="-11" width="220" height="22" rx="4" fill="#1b2436" stroke="#ffd257" stroke-width="1.5" opacity=".95"/><text y="4" text-anchor="middle" class="big" fill="#fff">${banner[0]}</text></g>`;
+    if (banner[1]) s += `<g transform="translate(${vb.x + vb.width / 2} ${vb.y + vb.height - 18})"><rect x="-90" y="-13" width="180" height="26" rx="5" fill="${banner[2]}" stroke="#fff" stroke-width="1.5"/><text y="5" text-anchor="middle" class="stamp" fill="#fff">${banner[1]}</text></g>`; }
+  if (duel) { const vb = sv.viewBox.baseVal, cx = vb.x + vb.width / 2, cy = vb.y + vb.height / 2;
+    s += `<rect x="${vb.x}" y="${vb.y}" width="${vb.width}" height="${vb.height}" fill="#000" opacity=".45"/>`;
+    const card = (x, k, nm, who) => k ? `<image href="${img(k)}" x="${x - 22}" y="${cy - 40}" width="44" height="64"/><text x="${x}" y="${cy + 36}" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${who}：${nm}</text>` : `<rect x="${x - 22}" y="${cy - 40}" width="44" height="64" rx="3" fill="#333" stroke="#777"/><text x="${x}" y="${cy - 4}" text-anchor="middle" font-size="7" fill="#ccc">受けなし</text><text x="${x}" y="${cy + 36}" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${who}</text>`;
+    s += card(cx - 40, duel.ac, duel.an, duel.aw) + `<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd257">→</text>` + card(cx + 40, duel.dc, duel.dn, duel.dw);
+    if (duel.res) s += `<g transform="translate(${cx} ${cy - 8}) rotate(-8)"><rect x="-80" y="-12" width="160" height="24" rx="4" fill="${duel.col}" stroke="#fff" stroke-width="1.5"/><text y="5" text-anchor="middle" class="stamp" fill="#fff" font-size="11">${duel.res}</text></g>`; }
+  sv.insertAdjacentHTML('beforeend', s); };
+const colOf = k => ({ stop: '#2f6d9a', counter: '#a3201a', dodge: '#5a6b3a', hit: '#a3201a' })[k];
+function swingPath(a, b, p) { // 攻める人から相手へ、刀を振る弧（p＝0〜1）
+  const ang = Math.atan2(b.y - a.y, b.x - a.x), r = Math.hypot(b.x - a.x, b.y - a.y) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
+  return `<path d="M${a.x} ${a.y} L${a.x + r * Math.cos(s0)} ${a.y + r * Math.sin(s0)} A${r} ${r} 0 0 1 ${a.x + r * Math.cos(s1)} ${a.y + r * Math.sin(s1)}Z" fill="#fff" opacity=".35" stroke="#fff" stroke-width="1.5"/>`; }
+const spark = (x, y) => `<g transform="translate(${x} ${y})">${[0, 45, 90, 135].map(r => `<line x1="-9" y1="0" x2="9" y2="0" transform="rotate(${r})" stroke="#ffd257" stroke-width="2.4" stroke-linecap="round"/>`).join('')}<circle r="3" fill="#fff"/></g>`;
+const slash = (x, y) => `<line x1="${x - 12}" y1="${y - 12}" x2="${x + 12}" y2="${y + 12}" stroke="#e0402a" stroke-width="4.5" stroke-linecap="round"/><line x1="${x - 12}" y1="${y - 12}" x2="${x + 12}" y2="${y + 12}" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`;
+async function showEvent(mode, e, my) { const A = U[e.a], D = U[e.d], who = k => U[k].n;
+  if (mode === 'A') { // 刀の軌跡
+    tags = [{ x: A.x, y: A.y - 22, t: e.an }, { x: D.x, y: D.y - 22, t: e.dn }];
+    for (let p = 0; p <= 1.001; p += .1) { if (my !== token) return; fx = [swingPath(A, D, p)]; draw(); await sleep(45); }
+    const mx = (A.x + D.x) / 2, my2 = (A.y + D.y) / 2;
+    if (e.kind === 'stop') fx = [spark(mx, my2)];
+    if (e.kind === 'hit') fx = [slash(D.x, D.y)];
+    if (e.kind === 'dodge') { fx = []; draw(); const j = E.NB[D.i * 6 + (D.dir + 2) % 6]; await slide([[e.d, { i: j, dir: D.dir }]], 400, my); }
+    if (e.kind === 'counter') { fx = [spark(mx, my2)]; draw(); await sleep(500); for (let p = 0; p <= 1.001; p += .1) { fx = [spark(mx, my2), swingPath(D, A, p)]; draw(); await sleep(45); } fx = [slash(A.x, A.y)]; }
+    tags.push({ x: (A.x + D.x) / 2, y: Math.max(A.y, D.y) + 26, t: e.res }); draw(); await sleep(1800); fx = []; tags = []; draw(); }
+  if (mode === 'B') { // 大きな札
+    fx = [`<line x1="${A.x}" y1="${A.y}" x2="${D.x}" y2="${D.y}" stroke="#e0402a" stroke-width="3" stroke-dasharray="5 3"/>`];
+    banner = [`${who(e.a)}の「${e.an}」 → ${who(e.d)}は「${e.dn}」`]; draw(); await sleep(1300); if (my !== token) return;
+    if (e.kind === 'dodge') { const j = E.NB[D.i * 6 + (D.dir + 2) % 6]; await slide([[e.d, { i: j, dir: D.dir }]], 400, my); }
+    banner = [banner[0], e.res, colOf(e.kind)]; draw(); await sleep(1800); banner = null; fx = []; draw(); }
+  if (mode === 'C') { // 対決カード
+    duel = { ac: e.ac, an: e.an, aw: who(e.a), dc: e.dc, dn: e.dn, dw: who(e.d) }; draw(); await sleep(1300); if (my !== token) return;
+    duel.res = e.res; duel.col = colOf(e.kind); draw(); await sleep(1700); duel = null; draw();
+    if (e.kind === 'dodge') { const j = E.NB[D.i * 6 + (D.dir + 2) % 6]; await slide([[e.d, { i: j, dir: D.dir }]], 400, my); } }
+}
+async function fight(mode) { const my = ++token; U0.splice(0, 3, ...F0.map(u => Object.assign({}, u))); U0.forEach((u, k) => u.dir = E.angVert(u.i, k ? U0[0].i : U0[1].i)); reset(); fx = []; banner = null; duel = null; guardMark = null;
+  document.querySelectorAll('.btns button').forEach(b => b.classList.toggle('on', b.textContent.startsWith('案' + mode)));
+  say({ A: '刀を振る弧を見せ、受けたら火花、当たったら赤い斬りあと。守っている人には水色の輪と「受・返・か」の札。', B: '盤の上に「誰の何 → 誰が何で受けた」を大きく出し、少し止めてから結果を出す。', C: '盤を暗くして、攻めるカードと守るカードを並べ、結果の判を押す。' }[mode]);
+  draw(); await sleep(800); ghosts = U.map(u => Object.assign({}, u));
+  for (let sg = 0; sg < FSEG.length; sg++) { if (my !== token) return; const S = FSEG[sg]; document.getElementById('seg').textContent = `セグメント ${sg + 1} / 5`;
+    guardMark = S.guard || null;
+    const nx = S.mv.map(([k, kind, name]) => [k, kind ? nextOf(k, kind) : { i: U[k].i, dir: U[k].dir }, name]);
+    for (const [k, s2] of nx) if (s2.i !== U[k].i) trails.push([U[k].x, U[k].y, E.cx(s2.i), E.cy(s2.i), COLOR[U[k].sd]]);
+    tags = nx.map(([k, s2, name]) => ({ x: E.cx(s2.i), y: E.cy(s2.i) - 22, t: name })); await slide(nx.map(([k, s2]) => [k, s2]), 900, my); await sleep(500); tags = []; draw();
+    if (S.ev) await showEvent(mode, S.ev, my);
+    guardMark = null; draw(); await sleep(400); }
   document.getElementById('seg').textContent = 'おわり（もう一度押すと最初から）'; }
 reset(); draw();
 </script></body></html>
