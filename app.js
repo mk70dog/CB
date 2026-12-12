@@ -26,24 +26,37 @@ function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.ma
 function scrollToHex(i) { const bw = $('#boardwrap'); bw.scrollLeft = E.cx(i) * G.zoom - bw.clientWidth / 2; bw.scrollTop = E.cy(i) * G.zoom - bw.clientHeight / 2; }
 function scrollToUnit() { const u = G.st.units[G.sel], bw = $('#boardwrap'); if (!u) return; bw.scrollLeft = E.cx(u.i) * G.zoom - bw.clientWidth / 2; bw.scrollTop = E.cy(u.i) * G.zoom - bw.clientHeight / 2; }
 const SIL = [0, 1, 2, 3, 4, 5, 6].map(k => { const im = new Image(); im.src = 's0' + k + '.png'; return im; });
+// 上から見た人（右向き）。両足→袴→羽織の肩→両腕→手と刀→頭（月代と髷）
+function topFig(c, armed) {
+  const ink = '#14100b', body = '#efe2c2', robe = '#cfc4ad';
+  const arm = y => `<path d="M-1.5 ${y * 8.6} L5 ${y * 7} L9 ${y * 1.6}" stroke="${ink}" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-1.5 ${y * 8.6} L5 ${y * 7} L9 ${y * 1.6}" stroke="${body}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<ellipse cx="4.5" cy="5.2" rx="2.8" ry="1.6" fill="${ink}"/><ellipse cx="-9.2" cy="-4.6" rx="2.6" ry="1.5" fill="${ink}"/>`
+    + `<path d="M-8 -5 C-9.5 -1 -9.5 1 -8 5 L2 7 L2 -7Z" fill="${robe}" stroke="${ink}" stroke-width=".7"/>`
+    + `<rect x="-5.5" y="-11" width="7.5" height="22" rx="3.6" fill="${body}" stroke="${ink}" stroke-width=".7"/>` + arm(1) + arm(-1)
+    + (armed ? `<path d="M9 0 L26 -1.8" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M12.5 -.4 L25.6 -1.75" stroke="#dfe3e6" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="12" cy="-.35" rx=".8" ry="2.3" fill="#b8902e" stroke="${ink}" stroke-width=".35"/>` : '')
+    + `<circle cx="9.6" cy="0" r="1.7" fill="${body}" stroke="${ink}" stroke-width=".45"/>`
+    + `<circle cx="-1.4" cy="0" r="4.2" fill="${ink}" stroke="${ink}" stroke-width=".5"/><ellipse cx="-.4" cy="0" rx="1.6" ry="2.4" fill="${body}"/><path d="M-3.6 0 L1.8 0" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
+}
+// 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
+function cntName(n, rot) {
+  const fs = n.length < 3 ? 4.6 : 3.9, a = (rot + 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+  const sg = (dy < -1e-6 || (Math.abs(dy) < 1e-6 && dx < 0)) ? -1 : 1;
+  return [...n].map((ch, k) => `<text transform="translate(-10.4 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" fill="#efe2c2" font-family="serif">${ch}</text>`).join('');
+}
 function counterSVG(u, view, opts = {}) {
-  const x = E.cx(view.i), y = E.cy(view.i), rot = view.dir * 60, c = COLOR[u.side], im = SIL[u.id];
-  const sel = opts.sel ? `<rect x="-17" y="-17" width="34" height="34" rx="4" fill="none" stroke="#ffd257" stroke-width="3.5"/>` : '';
-  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}">`;
-  s += `<rect x="-14" y="-14" width="28" height="28" rx="3" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/>`;
-  s += `<g transform="rotate(${rot})"><rect x="-14" y="-14" width="28" height="28" rx="3" fill="${view.out ? '#999' : (view.broken ? '#e3c9b4' : '#efe2c2')}" stroke="#6b4a2c" stroke-width="1.3"/><rect x="-12.5" y="-12.5" width="25" height="25" fill="none" stroke="#a3201a" stroke-width=".5"/>`;
-  const h = 22, w0 = im && im.naturalHeight ? im.naturalWidth / im.naturalHeight * h : 10, w = Math.min(w0, 20), hh = h * w / w0;
-  s += `<image href="s0${u.id}.png" x="${3.5 - w / 2}" y="${11 - hh}" width="${w}" height="${hh}" opacity="${view.broken ? .4 : 1}"/>`;
-  const fs = u.short.length <= 2 ? 6.2 : 5;
-  s += `<rect x="-12.5" y="-12.5" width="7" height="25" fill="${c}"/><text x="-9" y="-11" font-size="${fs}" font-weight="900" fill="#f6efe0" writing-mode="vertical-rl" font-family="serif">${u.short}</text>`;
-  s += `<path d="M14 -3.5 L19 0 L14 3.5Z" fill="#a3201a"/></g>`;
-  if (G.zoom < 1.3) s += `<text y="-17" text-anchor="middle" class="ulabel">${u.short}</text>`;
+  const x = E.cx(view.i), y = E.cy(view.i), rot = view.dir * 60, c = view.out ? '#8a8a8a' : COLOR[u.side];
+  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}"><g transform="rotate(${rot})">`;
+  s += `<rect x="-12" y="-12" width="24" height="24" rx="2.5" fill="#000" opacity=".35" transform="translate(1.5 1.5) rotate(45)"/>`;
+  s += `<g transform="rotate(45)"><rect x="-12" y="-12" width="24" height="24" rx="2.5" fill="${c}" stroke="#14100b" stroke-width="1.2"/><rect x="-10.6" y="-10.6" width="21.2" height="21.2" rx="1.6" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
+  if (opts.sel) s += `<rect x="-14.5" y="-14.5" width="29" height="29" rx="3.5" fill="none" stroke="#ffd257" stroke-width="3"/>`;
+  s += `</g><g transform="translate(.5 0) scale(.6)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, rot)}</g>`;
+  if (G.zoom < 1.3) s += `<text y="-19" text-anchor="middle" class="ulabel">${u.short}</text>`;
   if (view.broken) s += `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#c0201a" stroke="#fff" stroke-width="2.5" paint-order="stroke">崩</text>`;
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
-  for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="18" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
-  if (view.wounds) s += `<text x="16" y="14" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
-  if (!view.armed && !view.out) s += `<text x="-16" y="14" font-size="8" font-weight="900" fill="#14100b" stroke="#fff" stroke-width="2" paint-order="stroke">素</text>`;
-  return s + sel + '</g>';
+  for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="19" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
+  if (view.wounds) s += `<text x="13" y="16" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
+  if (!view.armed && !view.out) s += `<text x="-19" y="16" font-size="8" font-weight="900" fill="#14100b" stroke="#fff" stroke-width="2" paint-order="stroke">素</text>`;
+  return s + '</g>';
 }
 function render() {
   const st = G.st, fl = G.floor, z = G.zoom;
