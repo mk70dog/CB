@@ -3,6 +3,11 @@
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
+const SIDE_NAME2 = { brawl: { tosa: '浪人', mima: '新選組' } };
+const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
+const OPEN = k => k === 'duel' || k === 'brawl'; // 通りの場面（回り込みあり・階段なし）
+// 顔：絵がないときは、名前の一字を丸に
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/p${u.id}.jpg" alt="">`;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -144,15 +149,15 @@ function unitStatus(u) {
 }
 function renderPanel() {
   const st = G.st, P = $('#panel');
-  if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : SIDE_NAME[st.over.win]}の勝ち）`}</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
+  if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx).flatMap(f => f.ev).reverse();
     const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">セグメント ${G.playFrame.seg} の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : 'サイコロを振ってください'}</button></div>` : '';
     P.innerHTML = `<div class="seg">解決中：セグメント ${G.playFrame ? G.playFrame.seg : '-'} / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">相手の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
-  let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${st.kind === 'duel' ? '決闘　' + st.units.find(x => x.side === G.me).name + ' 対 ' + st.units.find(x => x.side !== G.me).name : SIDE_NAME[G.me]}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
-  h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring"><img src="pt/p${m.id}.jpg" alt=""></span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id])}/${5 - m.delay}</i></button>`).join('')}</div>`;
+  let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${st.kind === 'duel' ? '決闘　' + st.units.find(x => x.side === G.me).name + ' 対 ' + st.units.find(x => x.side !== G.me).name : sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
+  h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id])}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
   h += `<div class="who"><b>${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・RX${u.rx}　${unitStatus(u)}</div>`;
   // タイムライン
@@ -168,15 +173,15 @@ function renderPanel() {
   const left = 5 - u.delay - E.planTime(plan);
   let hint = '';
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
-  else if (st.kind === 'duel') hint = '正面の読み合い：2ヘクスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。「右へ回る・左へ回る」で相手の斜め前に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。';
+  else if (OPEN(st.kind)) hint = '正面の読み合い：2ヘクスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。「右へ回る・左へ回る」で相手の斜め前に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。';
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは下の「用心して」「駆ける」のどちらかを押すか、黄色の階段のヘクスをタップします。';
   if (G.msg) hint = G.msg; else if (!hint) hint = '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。';
   if (hint) h += `<div class="hint">${hint}</div>`;
-  if (st.kind !== 'duel') { const up = !s0.fl, sm = G.stairMode || 'stairs2';
+  if (!OPEN(st.kind)) { const up = !s0.fl, sm = G.stairMode || 'stairs2';
     h += `<div class="stairrow"><span class="sti">${up ? '↑' : '↓'}</span><b>${up ? '二階へ' : '一階へ'}</b><button class="${sm === 'stairs2' ? 'on' : ''}" onclick="goStairs('stairs2')">用心して<small>時間3・足音小</small></button><button class="${sm === 'stairs' ? 'on' : ''}" onclick="goStairs('stairs')">駆ける<small>時間2・足音大・守−2</small></button></div>`; }
   h += '<div class="cards">';
   for (const [gname, list] of groups) { h += `<div class="cg"><span>${gname}</span>`;
-    for (const k of list) { const c = E.CARDS[k]; if (st.kind === 'duel' ? ['stairs', 'stairs2', 'take'].includes(k) : ['sider', 'sidel'].includes(k)) continue;
+    for (const k of list) { const c = E.CARDS[k]; if (OPEN(st.kind) ? ['stairs', 'stairs2', 'take'].includes(k) : ['sider', 'sidel'].includes(k)) continue;
       if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; h += cardBtn(c, a, `構える・${sv}`); } continue; }
       if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; h += cardBtn(c, a, `斬る・${t}`); }  continue; }
       h += cardBtn(c, { c: k }, c.n); }
@@ -379,8 +384,8 @@ function drawBook() {
     else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : { c }, d = E.CARDS[c];
       return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${x && c === 'stance' ? x : x || d.n}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
   } else {
-    const us = E.scenario('omiya').units;
-    h = `<p class="bnote">攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　RX＝気のため方（小さいほど多くためられる・気の上限 ${[1, 2, 3].map(r => 'RX' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + ['tosa', 'mima'].map(sd => `<h4>${SIDE_NAME[sd]}</h4><div class="bchars">${us.filter(u => u.side === sd).map(u => `<div class="bch" style="border-color:${COLOR[sd]}"><img src="pt/p${u.id}.jpg"><div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>RX</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
+    const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['brawl', 'mima'], ['brawl', 'tosa']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
+    h = `<p class="bnote">攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　RX＝気のため方（小さいほど多くためられる・気の上限 ${[1, 2, 3].map(r => 'RX' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}">${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>RX</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
   }
   el.innerHTML = `<div class="bbox">${tabs}<div class="bbody">${h}</div></div>`;
 }

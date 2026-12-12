@@ -119,6 +119,7 @@ button.on{background:#ffd257}
 #book .bdet{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}#book .bdet img{width:220px;border-radius:10px;box-shadow:0 3px 8px rgba(0,0,0,.4)}#book .bdet>div{flex:1;min-width:240px;font-size:16px;line-height:1.7}#book .bdet h3{font-size:26px;margin:0}#book .bts b{background:#1b2436;color:#fff;padding:2px 10px;border-radius:6px;margin-right:6px}#book .bdet button{font-size:16px;padding:8px 14px}
 #book .bnote{font-size:13px;color:#5a4a36}
 #book .bchars{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}#book .bch{display:flex;gap:10px;border:2px solid;border-radius:10px;padding:8px;background:#f7efdc}#book .bch img{width:84px;height:84px;border-radius:50%;object-fit:cover}#book .bch b{font-size:17px}#book .bch table{border-collapse:collapse;margin:4px 0}#book .bch th,#book .bch td{border:1px solid #6b4a2c;padding:1px 9px;text-align:center}#book .bch th{background:#e7d9b8;font-size:12px}#book .bch td{font-size:17px;font-weight:900}#book .bch small{font-size:12px}
+.noface{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#2a2622;color:#efe2c2;font:900 28px serif}#book .bch .noface{width:84px;height:84px;flex:none;font-size:40px}
 .upbtn .upv{font-weight:900;color:#a3201a}
 #floors .tbup{margin-left:auto;background:#1b2436;color:#cfd6e2;border-color:#2c3648}#floors .tbup.new{background:#a3201a;color:#fff}
 </style></head><body>
@@ -134,6 +135,9 @@ button.on{background:#ffd257}
   <h3 style="margin-top:22px">決闘（1対1・試作）</h3>
   <p style="font-size:14px;margin:4px 0">河原町通で、坂本龍馬と佐々木只三郎が向かい合う。間合いを読み、「踏み込む」「返す」「気攻め」で駆け引きする。一太刀が重い（重傷1つか軽傷2つで倒れる）。</p>
   <div class="sides"><button onclick="newGame('tosa',undefined,'duel')"><b>坂本龍馬</b><small>攻5・守4・胆8・RX2</small></button><button onclick="newGame('mima',undefined,'duel')"><b>佐々木只三郎</b><small>攻6・守5・胆9・RX1（強い）</small></button></div>
+  <h3 style="margin-top:22px">乱戦（2対3・試作）</h3>
+  <p style="font-size:14px;margin:4px 0">夜明けの河原町通。見回りの新選組2人が、浪人3人と鉢合わせる。相手を全員倒すか、逃げ出させれば勝ち。</p>
+  <div class="sides"><button onclick="newGame('mima',undefined,'brawl')"><b>新選組</b>　2人<small>沖田総司・永倉新八（強い）</small></button><button onclick="newGame('tosa',undefined,'brawl')"><b>浪人</b>　3人<small>黒木・赤松・柴田（数で囲む）</small></button></div>
   <h3 style="margin-top:28px">2台のiPadで対戦（Firebase）</h3>
   <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
   <div class="sides" style="margin-top:10px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>

@@ -133,6 +133,19 @@ const ENG = (() => {
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: a } };
     }
+    if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
+      const r = 35, at = (rr, c) => rr * COLS + c;
+      XOBS.clear(); [[34, 9, '大八車'], [34, 10, '大八車'], [36, 8, '天水桶'], [36, 12, '天水桶'], [33, 6, '柳'], [37, 15, '柳'], [33, 13, '天水桶']].forEach(([rr, c, k]) => XOBS.set(at(rr, c), k));
+      const U = [
+        P('浪人 黒木弥十郎', 'tosa', 0, at(34, 3), 0, 5, 4, 7, 2, { short: '黒木', allround: true, pic: null }),
+        P('浪人 赤松源吾', 'tosa', 0, at(35, 4), 0, 5, 3, 7, 2, { short: '赤松', allround: true, pic: null }),
+        P('浪人 柴田小平太', 'tosa', 0, at(36, 3), 0, 4, 4, 6, 3, { short: '柴田', allround: true, pic: null }),
+        P('沖田総司', 'mima', 0, at(r - 1, 14), 3, 7, 5, 9, 1, { short: '沖田', allround: true, pic: null }),
+        P('永倉新八', 'mima', 0, at(r + 1, 14), 3, 6, 5, 9, 1, { short: '永倉', allround: true, pic: null })
+      ];
+      U.forEach((u, k) => { u.id = k; });
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: U[0].i }, maxTurn: 15 };
+    }
     XOBS.clear(); const free = new Set();
     const pickNear = (fl, area, nearPred, n = 1) => { const out = []; for (let i = 0; i < N && out.length < n; i++) { const h = HXI[fl][i]; if (h.name === area && h.walk && !free.has(fl * N + i) && nearPred(i)) { free.add(fl * N + i); out.push(i); } } return out; };
     const adjTo = (fl, test) => i => { for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && test(HXI[fl][j], j)) return true; } return false; };
@@ -363,6 +376,11 @@ const ENG = (() => {
       if (a.out && b.out) return st.over = { win: 'draw', why: '相打ち' };
       if (a.out) return st.over = { win: 'mima', why: `${a.name}が倒れた` }; if (b.out) return st.over = { win: 'tosa', why: `${b.name}が倒れた` };
       if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}ターンで決着つかず` }; return null; }
+    if (st.kind === 'brawl') { const down = sd => U.filter(u => u.side === sd).every(u => u.out || u.broken);
+      if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '両方とも崩れた' };
+      if (down('tosa')) return st.over = { win: 'mima', why: '浪人が全員倒れるか逃げ出した' };
+      if (down('mima')) return st.over = { win: 'tosa', why: '新選組が全員倒れるか逃げ出した' };
+      if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}ターンで決着つかず` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
     const esc = (ryoma.fl === 1 && HXI[1][ryoma.i].name === '飯塚家の屋根') || (ryoma.fl === 0 && HXI[0][ryoma.i].area === 'street');
     if (esc) return st.over = { win: 'tosa', why: '龍馬が逃げ切った' };
@@ -383,7 +401,7 @@ const ENG = (() => {
   // 決闘の AI：間合いで手を選ぶ（相手の構え・気を見て、踏み込む／返す／気攻めを散らす）
   function aiDuel(st, u, R) {
     const plan = []; const add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
-    const v = st.units.find(x => x.side !== u.side && alive(x)); if (!v) return [];
+    const v = st.units.filter(x => x.side !== u.side && alive(x)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i) || (a.broken - b.broken))[0]; if (!v) return [];
     const pick = w => { let t = Object.values(w).reduce((a, b) => a + b, 0) * R(); for (const k in w) { t -= w[k]; if (t <= 0) return k; } return Object.keys(w)[0]; };
     let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
@@ -392,7 +410,8 @@ const ENG = (() => {
       if (u.broken) { if (!add({ c: 'back' })) add({ c: 'wait' }); continue; }
       const agg = v.stance === '上段' || v.ki >= 2; // 相手が打ってきそう→返す、待ちそう→気攻め
       let k;
-      if (d >= 3) k = pick({ fwd: 5, stance: 2, seme: d === 3 ? 1 : 0 });
+      if (d >= 3) { k = pick({ fwd: 5, stance: 2, seme: d === 3 ? 1 : 0 }); // 前がふさがっていたら横へ回る
+        if (k === 'fwd') { const j = NB[s.i * 6 + s.dir]; if (j >= 0 && occupied(st, s.fl, j, u)) k = R() < .5 ? 'sider' : 'sidel'; } }
       else if (d === 2) { const diag = (angDir(v.i, s.i) - v.dir + 6) % 6 !== 0; k = pick({ lunge: diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: 1, back: 1, sider: 1.5, sidel: 1.5 }); }
       else k = pick({ cut: 4, thrust: 2, oji: agg ? 3 : 2, block: 2, back: 1 });
       const a = k === 'stance' ? { c: 'stance', s: ['上段', '中段', '下段'][Math.floor(R() * 3)] } : k === 'cut' ? { c: 'cut', t: Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)) } : { c: k };
@@ -402,7 +421,7 @@ const ENG = (() => {
   }
   function aiPlan(st, u, R) {
     if (!alive(u)) return [];
-    if (st.kind === 'duel') return aiDuel(st, u, R);
+    if (st.kind === 'duel' || st.kind === 'brawl') return aiDuel(st, u, R);
     const plan = []; const add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
     const foes = st.units.filter(v => v.side !== u.side && alive(v));
     const known = foes.map(v => { if (sees(u, v) || st.units.some(w => w.side === u.side && sees(w, v))) return { v, fl: v.fl, i: v.i }; const l = st.last[u.side + v.id]; return l ? { v, fl: l.fl, i: l.i } : null; }).filter(Boolean);
