@@ -1,0 +1,98 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>解決の見せ方（見本）</title>
+<style>body{margin:0;background:#1b1510;color:#f1e6cb;font-family:-apple-system,"Hiragino Sans",sans-serif;text-align:center}
+h1{font-size:22px;margin:12px 0 4px}p{margin:4px 12px;font-size:15px;line-height:1.6}
+.btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px}.btns button{font-size:18px;padding:12px 18px;border-radius:10px;border:2px solid #6b4a2c;background:#efe2c2;color:#14100b;font-weight:700}.btns button.on{background:#a3201a;color:#fff;border-color:#a3201a}
+#wrap{max-width:900px;margin:0 auto}svg{width:100%;height:auto;display:block;border-radius:8px}
+#seg{font-size:20px;font-weight:900;color:#ffd257;min-height:28px}#note{min-height:52px}
+.tg rect{fill:#fff6d6;stroke:#14100b;stroke-width:.8}.tg text{font-size:7px;font-weight:900;fill:#14100b}</style></head><body>
+<h1>解決の見せ方（見本）</h1><p>同じ4セグメントを、3つの見せ方で再生します。ボタンを押してください。</p>
+<div class="btns"><button onclick="play(1)">案1 一人ずつ順に</button><button onclick="play(2)">案2 先に矢印</button><button onclick="play(3)">案3 足あとと札</button></div>
+<div id="seg"></div><div id="wrap"><svg id="sv"></svg></div><p id="note"></p>
+<script src="mapdata.js"></script><script src="engine.js"></script>
+<script>
+const E = ENG;
+// 上から見た人（右向き）。両足→袴→羽織の肩→両腕→手と刀→頭（月代と髷）
+function topFig(c, armed) {
+  const ink = '#14100b', body = '#efe2c2', robe = '#cfc4ad';
+  const arm = y => `<path d="M-1.5 ${y * 8.6} L5 ${y * 7} L9 ${y * 1.6}" stroke="${ink}" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-1.5 ${y * 8.6} L5 ${y * 7} L9 ${y * 1.6}" stroke="${body}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<ellipse cx="4.5" cy="5.2" rx="2.8" ry="1.6" fill="${ink}"/><ellipse cx="-9.2" cy="-4.6" rx="2.6" ry="1.5" fill="${ink}"/>`
+    + `<path d="M-8 -5 C-9.5 -1 -9.5 1 -8 5 L2 7 L2 -7Z" fill="${robe}" stroke="${ink}" stroke-width=".7"/>`
+    + `<rect x="-5.5" y="-11" width="7.5" height="22" rx="3.6" fill="${body}" stroke="${ink}" stroke-width=".7"/>` + arm(1) + arm(-1)
+    + (armed ? `<path d="M9 0 L26 -1.8" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M12.5 -.4 L25.6 -1.75" stroke="#dfe3e6" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="12" cy="-.35" rx=".8" ry="2.3" fill="#b8902e" stroke="${ink}" stroke-width=".35"/>` : '')
+    + `<circle cx="9.6" cy="0" r="1.7" fill="${body}" stroke="${ink}" stroke-width=".45"/>`
+    + `<circle cx="-1.4" cy="0" r="4.2" fill="${ink}" stroke="${ink}" stroke-width=".5"/><ellipse cx="-.4" cy="0" rx="1.6" ry="2.4" fill="${body}"/><path d="M-3.6 0 L1.8 0" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
+}
+// 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
+function cntName(n, rot) {
+  const fs = n.length < 3 ? 4.6 : 3.9, a = (rot + 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+  const sg = (dy < -1e-6 || (Math.abs(dy) < 1e-6 && dx < 0)) ? -1 : 1;
+  return [...n].map((ch, k) => `<text transform="translate(-9.6 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" fill="#efe2c2" font-family="serif">${ch}</text>`).join('');
+}
+
+const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
+const at = (r, c) => r * E.COLS + c;
+// 登場：龍馬（土佐）対 沖田・永倉
+const U0 = [{ n: '龍馬', sd: 'tosa', i: at(35, 6) }, { n: '沖田', sd: 'mima', i: at(35, 11) }, { n: '永倉', sd: 'mima', i: at(37, 10) }];
+U0.forEach(u => u.dir = E.angVert(u.i, U0[1].i)); U0[1].dir = E.angVert(U0[1].i, U0[0].i); U0[2].dir = E.angVert(U0[2].i, U0[0].i);
+const near = (u, v) => { const d = s => E.dist(E.NB[u.i * 6 + E.fdir(u.dir, s)], v.i); return d('l') <= d('r') ? 'l' : 'r'; };
+// 台本：各セグメントの行動（速さ・名前・動き）
+const SEGS = [
+  [[0, 4, '前へ', 'fwd'], [1, 4, '前へ', 'fwd'], [2, 4, '前へ', 'fwd']],
+  [[0, 4, '構える・上段', null], [1, 4, '前へ', 'fwd'], [2, 3, '右を向く', 'face']],
+  [[0, 1, '返す（待つ）', null], [2, 4, '前へ', 'fwd'], [1, 3, '踏み込む', 'lunge']],
+  [[0, 3, '斬り返す・面', 'hit1'], [2, 4, '構える・中段', null]]
+];
+let U, trails, ghosts, tags, arrows, glow, flash, token = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function reset() { U = U0.map(u => Object.assign({}, u, { x: E.cx(u.i), y: E.cy(u.i), a: E.FA(u.dir) })); trails = []; ghosts = []; tags = []; arrows = []; glow = null; flash = null; }
+function nextOf(k, kind) { const u = U[k], foe = k === 0 ? U[1] : U[0]; const s = { i: u.i, dir: u.dir };
+  if (kind === 'fwd' || kind === 'lunge') { const j = E.NB[u.i * 6 + E.fdir(u.dir, near(u, foe))]; if (j >= 0 && !U.some(w => w !== u && w.i === j)) s.i = j; }
+  if (kind === 'face') s.dir = E.angVert(u.i, foe.i);
+  return s; }
+function draw() { const xs = U0.map(u => E.cx(u.i)), ys = U0.map(u => E.cy(u.i)), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, w = 260, h = 160;
+  let s = `<svg viewBox="${cx - w / 2} ${cy - h / 2} ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#ffd257" stroke="#14100b" stroke-width=".4"/></marker></defs>`;
+  s += `<image href="b1.jpg" width="${E.F[0].hex.W}" height="${E.F[0].hex.H}"/>`;
+  let g = ''; for (let i = 0; i < E.N; i++) { const x = E.cx(i), y = E.cy(i); if (Math.abs(x - cx) > w / 2 + 30 || Math.abs(y - cy) > h / 2 + 30) continue; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; g += (k ? 'L' : 'M') + (x + E.S * Math.cos(a)).toFixed(1) + ' ' + (y + E.S * Math.sin(a)).toFixed(1); } g += 'Z'; }
+  s += `<path d="${g}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
+  for (const t of trails) s += `<line x1="${t[0]}" y1="${t[1]}" x2="${t[2]}" y2="${t[3]}" stroke="${t[4]}" stroke-width="2.2" stroke-dasharray="3 3" opacity=".9"/>`;
+  for (const g of ghosts) s += `<g opacity=".3">${cnt(g)}</g>`;
+  for (const a of arrows) s += `<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="#14100b" stroke-width="4.4" stroke-linecap="round"/><line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="#ffd257" stroke-width="2.6" stroke-linecap="round" marker-end="url(#ah)"/>`;
+  if (glow != null) s += `<circle cx="${U[glow].x}" cy="${U[glow].y}" r="19" fill="none" stroke="#ffd257" stroke-width="3.5"/>`;
+  for (const u of U) s += cnt(u);
+  if (flash) s += `<line x1="${flash[0]}" y1="${flash[1]}" x2="${flash[2]}" y2="${flash[3]}" stroke="#e0402a" stroke-width="5" stroke-linecap="round"/><circle cx="${flash[2]}" cy="${flash[3]}" r="20" fill="none" stroke="#e0402a" stroke-width="4"/>`;
+  for (const t of tags) { const len = [...t.t].length * 7 + 8; s += `<g class="tg" transform="translate(${t.x} ${t.y})"><rect x="${-len / 2}" y="-6.5" width="${len}" height="12" rx="2.5"/><text y="3" text-anchor="middle">${t.t}</text></g>`; }
+  document.getElementById('sv').outerHTML = s.replace('<svg ', '<svg id="sv" ') + '</svg>'; }
+function cnt(u) { const c = COLOR[u.sd]; return `<g transform="translate(${u.x} ${u.y})"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${u.a})"><circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/><g transform="translate(-1 0) scale(.58)">${topFig(c, true)}</g>${cntName(u.n, u.a)}</g></g>`; }
+async function slide(list, ms, my) { const t0 = performance.now(); const from = list.map(([k]) => ({ x: U[k].x, y: U[k].y, a: U[k].a }));
+  const to = list.map(([k, s]) => { let a = E.FA(s.dir); while (a - from[list.findIndex(q => q[0] === k)].a > 180) a -= 360; while (a - from[list.findIndex(q => q[0] === k)].a < -180) a += 360; return { x: E.cx(s.i), y: E.cy(s.i), a }; });
+  while (true) { if (my !== token) return; const p = Math.min(1, (performance.now() - t0) / ms), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+    list.forEach(([k], n) => { U[k].x = from[n].x + (to[n].x - from[n].x) * e; U[k].y = from[n].y + (to[n].y - from[n].y) * e; U[k].a = from[n].a + (to[n].a - from[n].a) * e; }); draw(); if (p >= 1) break; await sleep(16); }
+  list.forEach(([k, s]) => { U[k].i = s.i; U[k].dir = s.dir; }); }
+const say = t => document.getElementById('note').textContent = t;
+async function strike(k, tgt, my) { flash = [U[k].x, U[k].y, U[tgt].x, U[tgt].y]; draw(); await sleep(700); if (my !== token) return; flash = null; draw(); }
+async function play(mode) { const my = ++token; reset(); document.querySelectorAll('.btns button').forEach((b, n) => b.classList.toggle('on', n === mode - 1)); draw();
+  say(['', '同じセグメントの中で、速さの小さい（速い）人から一人ずつ動かします。', '動く前に、全員の動きを矢印とカード名で見せ、少し止めてから同時に動かします。', '同時に動かしますが、ゆっくりすべらせ、通った跡ともとの位置の薄い駒を残します。'][mode]);
+  await sleep(900);
+  if (mode === 3) ghosts = U.map(u => Object.assign({}, u));
+  for (let sg = 0; sg < SEGS.length; sg++) { if (my !== token) return; document.getElementById('seg').textContent = `セグメント ${sg + 1} / 5`;
+    const acts = SEGS[sg].slice().sort((a, b) => a[1] - b[1]);
+    if (mode === 1) { for (const [k, sp, name, kind] of acts) { if (my !== token) return; glow = k; tags = [{ x: U[k].x, y: U[k].y + 24, t: `${name}（速${sp}）` }]; draw(); await sleep(700);
+        if (kind === 'hit1') await strike(0, 1, my); else if (kind === 'hit0') await strike(2, 0, my); else if (kind) await slide([[k, nextOf(k, kind)]], 600, my); if (kind === 'lunge') await strike(1, 0, my);
+        await sleep(350); } glow = null; tags = []; draw(); await sleep(400); }
+    if (mode === 2) { const nx = acts.map(([k, sp, name, kind]) => [k, kind ? nextOf(k, kind) : { i: U[k].i, dir: U[k].dir }, name, kind]);
+      arrows = nx.filter(([k, s]) => s.i !== U[k].i).map(([k, s]) => [U[k].x, U[k].y, U[k].x + (E.cx(s.i) - U[k].x) * .8, U[k].y + (E.cy(s.i) - U[k].y) * .8]);
+      tags = nx.map(([k, s, name]) => ({ x: U[k].x, y: U[k].y - 22, t: name })); draw(); await sleep(1500); if (my !== token) return;
+      arrows = []; await slide(nx.map(([k, s]) => [k, s]), 450, my);
+      for (const [k, , , kind] of nx) { if (kind === 'lunge') await strike(1, 0, my); if (kind === 'hit1') await strike(0, 1, my); if (kind === 'hit0') await strike(2, 0, my); }
+      tags = []; draw(); await sleep(500); }
+    if (mode === 3) { const nx = acts.map(([k, sp, name, kind]) => [k, kind ? nextOf(k, kind) : { i: U[k].i, dir: U[k].dir }, name, kind]);
+      for (const [k, s] of nx) if (s.i !== U[k].i) trails.push([U[k].x, U[k].y, E.cx(s.i), E.cy(s.i), COLOR[U[k].sd]]);
+      tags = nx.map(([k, s, name]) => ({ x: E.cx(s.i), y: E.cy(s.i) - 22, t: name }));
+      await slide(nx.map(([k, s]) => [k, s]), 1100, my);
+      for (const [k, , , kind] of nx) { if (kind === 'lunge') await strike(1, 0, my); if (kind === 'hit1') await strike(0, 1, my); if (kind === 'hit0') await strike(2, 0, my); }
+      await sleep(600); tags = []; draw(); }
+  }
+  document.getElementById('seg').textContent = 'おわり（もう一度押すと最初から）'; }
+reset(); draw();
+</script></body></html>
