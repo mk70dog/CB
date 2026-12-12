@@ -49,7 +49,7 @@ function cntName(n, rot) {
   return [...n].map((ch, k) => `<text transform="translate(-9.6 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" fill="#efe2c2" font-family="serif">${ch}</text>`).join('');
 }
 function counterSVG(u, view, opts = {}) {
-  const x = E.cx(view.i), y = E.cy(view.i), rot = view.dir * 60, c = view.out ? '#8a8a8a' : COLOR[u.side];
+  const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : COLOR[u.side];
   let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
   s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
   if (opts.sel) s += `<circle r="17.5" fill="none" stroke="#ffd257" stroke-width="3"/>`;
@@ -163,7 +163,7 @@ function renderPanel() {
   // タイムライン
   let tl = '<div class="tl">'; let used = 0;
   for (let k = 0; k < u.delay && k < 5; k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
-  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < c.t; q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : ''}</div>`; used += c.t; });
+  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < c.t; q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; used += c.t; });
   for (let k = used; k < 5; k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button><button onclick="autoPlan(G.sel)">任せる</button><button class="r" onclick="autoAll()">全員<br>任せる</button></div>`;
@@ -173,7 +173,7 @@ function renderPanel() {
   const left = 5 - u.delay - E.planTime(plan);
   let hint = '';
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
-  else if (OPEN(st.kind)) hint = '正面の読み合い：2ヘクスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。「右へ回る・左へ回る」で相手の斜め前に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。';
+  else if (OPEN(st.kind)) hint = '正面の読み合い：2ヘクスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。駒は角（ヘクスの頂点）を向き、正面は角の両わきの2ヘクス。「右へ回る・左へ回る」で相手の横に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。';
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは下の「用心して」「駆ける」のどちらかを押すか、黄色の階段のヘクスをタップします。';
   if (G.msg) hint = G.msg; else if (!hint) hint = '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。';
   if (hint) h += `<div class="hint">${hint}</div>`;
@@ -184,6 +184,7 @@ function renderPanel() {
     for (const k of list) { const c = E.CARDS[k]; if (OPEN(st.kind) ? ['stairs', 'stairs2', 'take'].includes(k) : ['sider', 'sidel'].includes(k)) continue;
       if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; h += cardBtn(c, a, `構える・${sv}`); } continue; }
       if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; h += cardBtn(c, a, `斬る・${t}`); }  continue; }
+      if (k === 'fwd' || k === 'back') { for (const sd of ['l', 'r']) h += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       h += cardBtn(c, { c: k }, c.n); }
     h += '</div>'; }
   h += '</div>';
@@ -197,13 +198,15 @@ function lanesHTML() {
   return '<div class="lanes">' + rows.map(u => { let t = G.delay0[u.id] || 0, cells = '';
     for (let k = 0; k < t && k < 5; k++) cells += `<div class="lc dl">遅</div>`;
     for (const a of G.lastPlans[u.id] || []) { const c = E.CARDS[a.c]; if (t >= 5) break; const end = t + c.t; const open = end <= seg, now = end === seg;
-      for (let q = 0; q < c.t && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : ''}</div>`; t = end; }
+      for (let q = 0; q < c.t && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; t = end; }
     for (let k = t; k < 5; k++) cells += `<div class="lc em"></div>`;
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
 }
+// 前へ・後ろへは、右か左かを小さな札で見せる
+const sideBadge = a => (a.c === 'fwd' || a.c === 'back') ? `<i class="sdb">${a.s === 'l' ? '左' : '右'}</i>` : '';
 function cardBtn(c, a, label) {
   const ok = E.canAdd(G.st, G.st.units[G.sel], G.plans[G.sel], a);
-  return `<button class="hcard" ${ok ? '' : 'disabled'} onclick='addCard(${JSON.stringify(a)}, this)' title="${label}：${c.d}"><img src="${cardImg(a)}" alt="${label}"></button>`;
+  return `<button class="hcard" ${ok ? '' : 'disabled'} onclick='addCard(${JSON.stringify(a)}, this)' title="${label}：${c.d}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}</button>`;
 }
 function bottomButtons(u) {
   let tags = '';
@@ -234,11 +237,14 @@ function routeCards(s0, fl, goal) {
   const cards = []; let dir = s0.dir;
   for (let n = 1; n < path.length; n++) { const [pf, pi] = path[n - 1], [nf, ni] = path[n];
     if (nf !== pf) { cards.push({ c: G.stairMode || 'stairs2' }); dir = E.stairDest(pf, pi).dir; continue; }
-    const d = E.dirTo(pi, ni), rel = (d - dir + 6) % 6;
-    if (rel === 3) { cards.push({ c: 'back' }); continue; }
-    if (rel === 1 || rel === 2) for (let r = 0; r < rel; r++) cards.push({ c: 'tr' });
-    if (rel === 4 || rel === 5) for (let r = 0; r < 6 - rel; r++) cards.push({ c: 'tl' });
-    dir = d; cards.push({ c: 'fwd' }); }
+    const d = E.dirTo(pi, ni);
+    if (d === E.bdir(dir, 'l')) { cards.push({ c: 'back', s: 'l' }); continue; }
+    if (d === E.bdir(dir, 'r')) { cards.push({ c: 'back', s: 'r' }); continue; }
+    if (d !== E.fdir(dir, 'l') && d !== E.fdir(dir, 'r')) { // 向きを変える：d が左前（角 d）か右前（角 d−1）になる近い方へ
+      const r1 = (d - dir + 6) % 6, r2 = (d + 5 - dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2;
+      if (rel <= 3) for (let r = 0; r < rel; r++) cards.push({ c: 'tr' }); else for (let r = 0; r < 6 - rel; r++) cards.push({ c: 'tl' });
+      dir = (dir + rel) % 6; }
+    cards.push({ c: 'fwd', s: d === E.fdir(dir, 'l') ? 'l' : 'r' }); }
   return cards;
 }
 // 計画にカードを順に足す（時間切れで止まる）。足した数と、階段を越えたかを返す
@@ -369,20 +375,22 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 { const _render = render; render = function () { _render(); judgeAfterRender(); }; }
 
 // ---------- カード帳（行動カード・人物カードの確認） ----------
-const CARD_ORDER = [['移動', ['fwd', 'run', 'back', 'sider', 'sidel', 'tr', 'tl', 'about', 'stairs', 'stairs2']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'sider', 'sidel', 'tr', 'tl', 'about', 'stairs', 'stairs2']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']]];
 let BOOK = { tab: 'card', pick: null };
+const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
+const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
 function showBook(tab) { if (tab) BOOK.tab = tab; BOOK.pick = null; drawBook(); }
 function drawBook() {
   let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
   const tabs = `<div class="btabs"><button class="${BOOK.tab === 'card' ? 'on' : ''}" onclick="showBook('card')">行動カード</button><button class="${BOOK.tab === 'char' ? 'on' : ''}" onclick="showBook('char')">人物カード</button><button class="bx" onclick="$('#book').remove()">✕</button></div>`;
   let h = '';
   if (BOOK.tab === 'card') {
-    if (BOOK.pick) { const [c, x] = BOOK.pick, a = c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : { c }, d = E.CARDS[c];
-      const name = c === 'stance' ? x + 'に構える' : c === 'cut' ? x + '（斬る）' : d.n;
+    if (BOOK.pick) { const [c, x] = BOOK.pick, a = bookA(c, x), d = E.CARDS[c];
+      const name = c === 'stance' ? x + 'に構える' : c === 'cut' ? x + '（斬る）' : bookName(c, x, d);
       const more = c === 'stance' ? `出せる技：${Object.keys(E.TECH).filter(t => E.TECH[t].includes(x)).join('・')}` : c === 'cut' ? `構え：${E.TECH[x].join('・')}` : E.STOPS[c] ? `止める技：${E.STOPS[c].join('・')}` : '';
-      h = `<div class="bdet"><img src="${cardImg(a)}"><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}</b>　<b>速 ${d.sp}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<p class="bnote">時間＝何セグメントかかるか。速＝同じセグメントで終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
-    else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : { c }, d = E.CARDS[c];
-      return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${x && c === 'stance' ? x : x || d.n}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
+      h = `<div class="bdet"><span class="bimg"><img src="${cardImg(a)}">${sideBadge(a)}</span><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}</b>　<b>速 ${d.sp}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<p class="bnote">時間＝何セグメントかかるか。速＝同じセグメントで終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
+    else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = bookA(c, x), d = E.CARDS[c];
+      return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
   } else {
     const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['brawl', 'mima'], ['brawl', 'tosa']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
     h = `<p class="bnote">攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　RX＝気のため方（小さいほど多くためられる・気の上限 ${[1, 2, 3].map(r => 'RX' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}">${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>RX</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
