@@ -209,8 +209,8 @@ const ENG = (() => {
 
   // ---- 視線 ----
   // 視野：正面180°（隣のヘクスは気配で分かる）
-  function inArc(u, i) { if (i === u.i) return true; const a = Math.atan2(cy(i) - cy(u.i), cx(i) - cx(u.i)) * 180 / Math.PI, f = u.dir * 60; let d = Math.abs(((a - f) % 360 + 540) % 360 - 180); return d <= 90.5; }
-  function canSee(u, fl, i) { return u.fl === fl && los(fl, u.i, i) && !xobsBlocks(fl, u.i, i) && (dist(u.i, i) <= 1 || u.allround || inArc(u, i)); }
+  function inArc(u, i, half = 90.5) { if (i === u.i) return true; const a = Math.atan2(cy(i) - cy(u.i), cx(i) - cx(u.i)) * 180 / Math.PI, f = u.dir * 60; let d = Math.abs(((a - f) % 360 + 540) % 360 - 180); return d <= half; }
+  function canSee(u, fl, i) { return u.fl === fl && los(fl, u.i, i) && !xobsBlocks(fl, u.i, i) && (dist(u.i, i) <= 1 || inArc(u, i, u.allround ? 150 : 90.5)); }
   function sees(u, v) { return alive(u) && alive(v) && canSee(u, v.fl, v.i); }
   const NOISE = { fwd: 1, back: 2, run: 4, stairs: 4, stairs2: 1, about: 0, take: 1 };
   function visibleTo(st, side) { const vis = new Set(); for (const v of st.units) if (v.side !== side && alive(v) && st.units.some(u => u.side === side && sees(u, v))) vis.add(v.id); return vis; }
