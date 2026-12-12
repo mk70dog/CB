@@ -160,8 +160,10 @@ const ENG = (() => {
     for (let k = 0; k < (upto ?? plan.length); k++) { const r = stepSim(st, u, s, plan[k]); if (!r) { s.ok = false; break; } s = r; s.path = s.path.concat([[s.fl, s.i]]); }
     return s;
   }
+  // 決闘では、向きはいつも自動で相手の方へ
+  const faceFoe = (st, u, n) => { if (st.kind !== 'duel') return; const v = st.units.find(x => x.side !== u.side && alive(x)); if (v) n.dir = angDir(n.i, v.i); };
   function stepSim(st, u, s, a) {
-    const c = CARDS[a.c]; const n = Object.assign({}, s);
+    const c = CARDS[a.c]; const n = Object.assign({}, s); faceFoe(st, u, n);
     const mv = d => { const j = NB[n.i * 6 + d]; if (j < 0 || !MOVE[n.fl][n.i * 6 + d]) return false; n.i = j; return true; };
     switch (a.c) {
       case 'fwd': if (!mv(n.dir)) return null; break;
@@ -179,7 +181,7 @@ const ENG = (() => {
       case 'take': if (n.armed || !st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1)) return null; n.armed = true; n.stance = '中段'; break;
       case 'stairs': case 'stairs2': { const t = stairDest(n.fl, n.i); if (!t) return null; n.fl = t.fl; n.i = t.i; n.dir = t.dir; break; }
     }
-    if (!c) return null; return n;
+    if (!c) return null; faceFoe(st, u, n); return n;
   }
   const planTime = plan => plan.reduce((t, a) => t + CARDS[a.c].t, 0);
   function canAdd(st, u, plan, a) {
@@ -194,7 +196,7 @@ const ENG = (() => {
   function canSee(u, fl, i) { return u.fl === fl && los(fl, u.i, i) && (dist(u.i, i) <= 1 || inArc(u, i)); }
   function sees(u, v) { return alive(u) && alive(v) && canSee(u, v.fl, v.i); }
   const NOISE = { fwd: 1, back: 2, run: 4, stairs: 4, stairs2: 1, about: 0, take: 1 };
-  function visibleTo(st, side) { const vis = new Set(); for (const v of st.units) if (v.side !== side && alive(v) && st.units.some(u => u.side === side && sees(u, v))) vis.add(v.id); return vis; }
+  function visibleTo(st, side) { const vis = new Set(); if (st.kind === 'duel') { for (const v of st.units) if (v.side !== side && alive(v)) vis.add(v.id); return vis; } /* 決闘は見通しのよい往来：いつも見えている */ for (const v of st.units) if (v.side !== side && alive(v) && st.units.some(u => u.side === side && sees(u, v))) vis.add(v.id); return vis; }
 
   // ---- 解決 ----
   function resolveTurn(st, plans, hooks = {}) {
@@ -206,7 +208,7 @@ const ENG = (() => {
     const frames = [];
     for (let seg = 1; seg <= 5; seg++) {
       const done = [], noisy = [];
-      for (const u of U) { if (!alive(u)) continue; u.guard = null; if (u.rush > 0) u.rush--; if (u.oji > 0) u.oji--; if (u.seme > 0) u.seme--;
+      for (const u of U) { if (!alive(u)) continue; faceFoe(st, u, u); u.guard = null; if (u.rush > 0) u.rush--; if (u.oji > 0) u.oji--; if (u.seme > 0) u.seme--;
         if (u.delay > 0) { u.delay--; continue; }
         const a = u.queue[0]; if (!a) continue; a.prog++;
         if (a.prog >= CARDS[a.c].t) { u.queue.shift(); done.push([u, a]); } }

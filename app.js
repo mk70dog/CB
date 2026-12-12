@@ -58,7 +58,7 @@ function render() {
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const eyes = G.losMode === 'one' && !frame ? [st.units[G.sel]] : eyesAll;
     let d = '', d2 = '';
-    for (let i = 0; i < E.N; i++) { if (!eyesAll.some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
+    if (st.kind !== 'duel') for (let i = 0; i < E.N; i++) { if (!eyesAll.some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
     s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".62" stroke-opacity=".62"/>`;
     if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".3" stroke-opacity=".3"/>`;
     if (G.losTarget != null && !frame) { const u = st.units[G.sel]; if (u.fl === fl) { const ok = E.canSee(u, fl, G.losTarget);
@@ -149,7 +149,7 @@ function renderPanel() {
   const left = 5 - u.delay - E.planTime(plan);
   let hint = '';
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
-  else if (st.kind === 'duel') hint = '間合い（相手との距離）が大事。2ヘクスで「踏み込む」と斬れる。打ってきそうなら「返す」、待っていそうなら「気攻め」。';
+  else if (st.kind === 'duel') hint = '向きは自動で相手の方を向きます。間合い（相手との距離）が大事：2ヘクスなら「踏み込む」で斬れる。相手が打ってきそうなら「返す」、待っていそうなら「気攻め」。';
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは下の「用心して」「駆ける」のどちらかを押すか、黄色の階段のヘクスをタップします。';
   if (G.msg) hint = G.msg; else if (!hint) hint = '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。';
   if (hint) h += `<div class="hint">${hint}</div>`;
@@ -157,7 +157,7 @@ function renderPanel() {
     h += `<div class="stairrow"><span class="sti">${up ? '↑' : '↓'}</span><b>${up ? '二階へ' : '一階へ'}</b><button class="${sm === 'stairs2' ? 'on' : ''}" onclick="goStairs('stairs2')">用心して<small>時間3・足音小</small></button><button class="${sm === 'stairs' ? 'on' : ''}" onclick="goStairs('stairs')">駆ける<small>時間2・足音大・守−2</small></button></div>`; }
   h += '<div class="cards">';
   for (const [gname, list] of groups) { h += `<div class="cg"><span>${gname}</span>`;
-    for (const k of list) { const c = E.CARDS[k];
+    for (const k of list) { const c = E.CARDS[k]; if (st.kind === 'duel' && ['tr', 'tl', 'about', 'stairs', 'stairs2', 'take'].includes(k)) continue;
       if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; h += cardBtn(c, a, `構える・${sv}`); } continue; }
       if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; h += cardBtn(c, a, `斬る・${t}`); }  continue; }
       h += cardBtn(c, { c: k }, c.n); }
@@ -229,7 +229,14 @@ function afterStairs(u, plan, r) {
 function moveTo(fl, goal) {
   const u = G.st.units[G.sel], plan = G.plans[G.sel]; if (!u || u.out) return;
   const s0 = E.applyPlan(G.st, u, plan); if (!s0.ok) return;
-  let cards = routeCards(s0, fl, goal);
+  let cards;
+  if (G.st.kind === 'duel') { // 決闘：向きは自動。近づくなら「前へ」、離れるなら「後ろへ」
+    cards = []; let p = Object.assign({}, s0);
+    for (let n = 0; n < 6; n++) { if (p.i === goal) break; let best = null;
+      for (const c of ['fwd', 'back']) { const q = E.applyPlan(G.st, u, plan.concat(cards, [{ c }])); if (q.ok && E.dist(q.i, goal) < E.dist(p.i, goal) && (!best || E.dist(q.i, goal) < E.dist(best.q.i, goal))) best = { c, q }; }
+      if (!best) break; cards.push({ c: best.c }); p = best.q; }
+    if (!cards.length) { flashMsg('決闘では前と後ろにしか動けません（向きは自動）'); return; }
+  } else cards = routeCards(s0, fl, goal);
   if (!cards) { flashMsg('そこへは行けません'); return; }
   // 階段のヘクスをタップしたら、着いたあとそのまま上り下りする
   if (E.isStairs(fl, goal)) cards.push({ c: G.stairMode || 'stairs2' });
@@ -274,7 +281,7 @@ function revealThen(plans, go) {
 }
 function startPlay(res) {
   const st = G.st;
-  G.frames = res.frames.map(f => { const fake = { units: st.units.map((u, k) => Object.assign({}, u, f.units[k])) }; return Object.assign(f, { vis: E.visibleTo(fake, G.me) }); });
+  G.frames = res.frames.map(f => { const fake = { kind: st.kind, units: st.units.map((u, k) => Object.assign({}, u, f.units[k])) }; return Object.assign(f, { vis: E.visibleTo(fake, G.me) }); });
   st.units.forEach(u => G.plans[u.id] = []);
   G.phase = 'play'; G.playIdx = 0; $('#panel').scrollTop = 0; playStep();
 }
