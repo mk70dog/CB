@@ -41,16 +41,15 @@ function topFig(c, armed) {
 function cntName(n, rot) {
   const fs = n.length < 3 ? 4.6 : 3.9, a = (rot + 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
   const sg = (dy < -1e-6 || (Math.abs(dy) < 1e-6 && dx < 0)) ? -1 : 1;
-  return [...n].map((ch, k) => `<text transform="translate(-10.4 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" fill="#efe2c2" font-family="serif">${ch}</text>`).join('');
+  return [...n].map((ch, k) => `<text transform="translate(-9.6 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" fill="#efe2c2" font-family="serif">${ch}</text>`).join('');
 }
 function counterSVG(u, view, opts = {}) {
   const x = E.cx(view.i), y = E.cy(view.i), rot = view.dir * 60, c = view.out ? '#8a8a8a' : COLOR[u.side];
-  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}"><g transform="rotate(${rot})">`;
-  s += `<rect x="-12" y="-12" width="24" height="24" rx="2.5" fill="#000" opacity=".35" transform="translate(1.5 1.5) rotate(45)"/>`;
-  s += `<g transform="rotate(45)"><rect x="-12" y="-12" width="24" height="24" rx="2.5" fill="${c}" stroke="#14100b" stroke-width="1.2"/><rect x="-10.6" y="-10.6" width="21.2" height="21.2" rx="1.6" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
-  if (opts.sel) s += `<rect x="-14.5" y="-14.5" width="29" height="29" rx="3.5" fill="none" stroke="#ffd257" stroke-width="3"/>`;
-  s += `</g><g transform="translate(.5 0) scale(.6)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, rot)}</g>`;
-  if (G.zoom < 1.3) s += `<text y="-19" text-anchor="middle" class="ulabel">${u.short}</text>`;
+  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
+  s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
+  if (opts.sel) s += `<circle r="17.5" fill="none" stroke="#ffd257" stroke-width="3"/>`;
+  s += `<g transform="translate(-1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, rot)}</g>`;
+  if (G.zoom < 1.3) s += `<text y="-20" text-anchor="middle" class="ulabel">${u.short}</text>`;
   if (view.broken) s += `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#c0201a" stroke="#fff" stroke-width="2.5" paint-order="stroke">崩</text>`;
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
   for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="19" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
