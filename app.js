@@ -125,7 +125,7 @@ function render() {
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', () => { const id = +g.dataset.id; if (st.units[id].side === G.me && G.phase === 'plan') { G.sel = id; render(); } }));
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
-  $('#floors').innerHTML = [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
+  $('#floors').innerHTML = [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button onclick="showBook()">📖 カード</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
   renderPanel();
 }
 function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); }
@@ -363,3 +363,24 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 // 描くたびに、相手のサイコロを自動で振るか確かめる
 { const _render = render; render = function () { _render(); judgeAfterRender(); }; }
 
+// ---------- カード帳（行動カード・人物カードの確認） ----------
+const CARD_ORDER = [['移動', ['fwd', 'run', 'back', 'sider', 'sidel', 'tr', 'tl', 'about', 'stairs', 'stairs2']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']]];
+let BOOK = { tab: 'card', pick: null };
+function showBook(tab) { if (tab) BOOK.tab = tab; BOOK.pick = null; drawBook(); }
+function drawBook() {
+  let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
+  const tabs = `<div class="btabs"><button class="${BOOK.tab === 'card' ? 'on' : ''}" onclick="showBook('card')">行動カード</button><button class="${BOOK.tab === 'char' ? 'on' : ''}" onclick="showBook('char')">人物カード</button><button class="bx" onclick="$('#book').remove()">✕</button></div>`;
+  let h = '';
+  if (BOOK.tab === 'card') {
+    if (BOOK.pick) { const [c, x] = BOOK.pick, a = c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : { c }, d = E.CARDS[c];
+      const name = c === 'stance' ? x + 'に構える' : c === 'cut' ? x + '（斬る）' : d.n;
+      const more = c === 'stance' ? `出せる技：${Object.keys(E.TECH).filter(t => E.TECH[t].includes(x)).join('・')}` : c === 'cut' ? `構え：${E.TECH[x].join('・')}` : E.STOPS[c] ? `止める技：${E.STOPS[c].join('・')}` : '';
+      h = `<div class="bdet"><img src="${cardImg(a)}"><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}</b>　<b>速 ${d.sp}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<p class="bnote">時間＝何セグメントかかるか。速＝同じセグメントで終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
+    else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : { c }, d = E.CARDS[c];
+      return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${x && c === 'stance' ? x : x || d.n}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
+  } else {
+    const us = E.scenario('omiya').units;
+    h = `<p class="bnote">攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　RX＝気のため方（小さいほど多くためられる・気の上限 ${[1, 2, 3].map(r => 'RX' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + ['tosa', 'mima'].map(sd => `<h4>${SIDE_NAME[sd]}</h4><div class="bchars">${us.filter(u => u.side === sd).map(u => `<div class="bch" style="border-color:${COLOR[sd]}"><img src="pt/p${u.id}.jpg"><div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>RX</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
+  }
+  el.innerHTML = `<div class="bbox">${tabs}<div class="bbody">${h}</div></div>`;
+}
