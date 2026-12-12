@@ -118,11 +118,19 @@ function render() {
   // 見えていない敵の最後の位置
   for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out) continue; const l = st.last[G.me + u.id];
     if (l && l.fl === fl) { if (l.heard) s += `<circle cx="${E.cx(l.i)}" cy="${E.cy(l.i)}" r="20" fill="none" stroke="#22252b" stroke-width="1.5" stroke-dasharray="2 4" opacity=".7"/>`; } if (l && l.fl === fl) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" opacity=".6"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="none" stroke="#22252b" stroke-width="2" stroke-dasharray="4 3"/><text y="6" text-anchor="middle" font-size="${l.heard ? 13 : 16}" font-weight="900" fill="#22252b">${l.heard ? '音' : '?'}</text><text y="-16" text-anchor="middle" class="ulabel">${u.short}?</text></g>`; }
+  const seen = id => st.units[id].side === G.me || (frame && frame.vis.has(id));
+  if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
+    G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
   for (const u of st.units) { const v = view(u.id); if (v.fl !== fl) continue;
     if (u.side !== G.me && !(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over) continue;
     s += counterSVG(u, v, { sel: G.phase === 'plan' && u.id === G.sel }); }
   // 計画のあとの向き：黄色の三角（同じヘクスで向きだけ変えるときも見える）
   if (G.planMark) { const m = G.planMark; s += `<g transform="translate(${E.cx(m.i)} ${E.cy(m.i)}) rotate(${E.FA(m.dir)})"><path d="M27 0 L18 -7 L18 7Z" fill="#ffd257" stroke="#14100b" stroke-width="1.2"/></g>`; }
+  if (frame) { // 受けの輪と札、いまのカード名
+    frame.units.forEach((v, k) => { if (v.fl !== fl || v.out || !seen(k)) return; const g = v.oji ? '返' : ({ block: '受', parry: '払', dodge: 'か', retreat: '下' })[v.guard];
+      if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="18.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="13" cy="-13" r="6" fill="#1b2436" stroke="#7cc7e8" stroke-width="1.2"/><text x="13" y="-10.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
+      const nm = cardNow(k, frame.seg); if (nm) s += tagSVG(E.cx(v.i), E.cy(v.i) - 24, nm); });
+    s += G.fxStatic || ''; }
   if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
   if (G.flash) for (const f of G.flash) if (f.fl === fl) s += `<circle cx="${E.cx(f.i)}" cy="${E.cy(f.i)}" r="22" fill="none" stroke="${f.c}" stroke-width="5" opacity=".9"/>`;
   s += '</svg>';
@@ -315,7 +323,7 @@ let SPDI = (() => { try { const r = localStorage.getItem('cb_speed'), v = r == n
 const SPD = () => SPDS[SPDI][1];
 function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
 function revealThen(plans, go) {
-  G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
+  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out })); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
   setTimeout(go, 1100 * SPD());
@@ -324,12 +332,14 @@ function startPlay(res) {
   const st = G.st;
   G.frames = res.frames.map(f => { const fake = { kind: st.kind, units: st.units.map((u, k) => Object.assign({}, u, f.units[k])) }; return Object.assign(f, { vis: E.visibleTo(fake, G.me) }); });
   st.units.forEach(u => G.plans[u.id] = []);
+  G.prevU = G.pre || st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir })); G.trails = []; G.fxStatic = '';
   G.phase = 'play'; G.playIdx = 0; $('#panel').scrollTop = 0; playStep();
 }
 let playTimer = null;
 function playStep() {
   if (G.playIdx >= G.frames.length) return endPlay();
-  const f = G.frames[G.playIdx++]; G.playFrame = f; G.everSeen = G.everSeen || new Set(); f.vis.forEach(id => G.everSeen.add(id));
+  const f = G.frames[G.playIdx++]; G.playFrame = f; const from = G.prevU; G.prevU = f.units; G.fxStatic = '';
+  f.units.forEach((v, k) => { const o = from[k]; if (o && o.fl === v.fl && o.i !== v.i) G.trails.push({ id: k, fl: v.fl, a: o.i, b: v.i }); }); G.everSeen = G.everSeen || new Set(); f.vis.forEach(id => G.everSeen.add(id));
   G.flash = []; for (const e of f.ev) { if (['wound', 'heavy', 'out', 'guard', 'broken'].includes(e.kind)) { /* 目立たせる */ } }
   // その場面で攻撃があった人の位置を光らせる
   f.units.forEach((v, k) => { const u = G.st.units[k]; if (f.ev.some(e => e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push({ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
@@ -337,8 +347,8 @@ function playStep() {
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
-    render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); return; }
-  G.judgeLine = null; render(); playTimer = setTimeout(playStep, (f.ev.length ? 1100 : 500) * SPD());
+    render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); animSeg(from, f); return; }
+  G.judgeLine = null; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
 }
 function nextJudge() { G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
@@ -377,7 +387,7 @@ function judgeHTML() {
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
 const judgeDiceDone = () => !nextDie();
-function skipPlay() { clearTimeout(playTimer); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
+function skipPlay() { clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan';
   const mine = G.st.units.filter(u => u.side === G.me && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
@@ -408,4 +418,44 @@ function drawBook() {
     h = `<p class="bnote">攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　RX＝気のため方（小さいほど多くためられる・気の上限 ${[1, 2, 3].map(r => 'RX' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}">${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>RX</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
   }
   el.innerHTML = `<div class="bbox">${tabs}<div class="bbody">${h}</div></div>`;
+}
+
+// ---------- 解決の見せ方（案3：足あと＋案A：刀の軌跡） ----------
+function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
+function cardNow(id, seg) { let t = (G.delay0 || [])[id] || 0; for (const a of (G.lastPlans || {})[id] || []) { const end = t + E.CARDS[a.c].t; if (t < seg && seg <= end) return cardLabel(a) + (end > seg ? '…' : ''); t = end; if (t >= 5) break; } return null; }
+function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
+const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
+  return `<path d="M${ax} ${ay} L${ax + r * Math.cos(s0)} ${ay + r * Math.sin(s0)} A${r} ${r} 0 0 1 ${ax + r * Math.cos(s1)} ${ay + r * Math.sin(s1)}Z" fill="#fff" opacity=".4" stroke="#fff" stroke-width="1.5"/>`; };
+const sparkSVG = (x, y, c = '#ffd257') => `<g transform="translate(${x} ${y})">${[0, 45, 90, 135].map(r => `<line x1="-9" y1="0" x2="9" y2="0" transform="rotate(${r})" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`).join('')}<circle r="3" fill="#fff"/></g>`;
+const slashSVG = (x, y) => `<line x1="${x - 12}" y1="${y - 12}" x2="${x + 12}" y2="${y + 12}" stroke="#e0402a" stroke-width="4.5" stroke-linecap="round"/><line x1="${x - 12}" y1="${y - 12}" x2="${x + 12}" y2="${y + 12}" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`;
+// 1つのセグメントを動かす：駒をすべらせ、そのあと斬り合いを刀の弧で見せる。かかる時間（ミリ秒）を返す
+function animSeg(from, f) {
+  const tok = G.animTok = (G.animTok || 0) + 1, svg = $('#board'); if (!svg) return 0; const fl = G.floor, k = SPD();
+  const units = [...svg.querySelectorAll(':scope > g.unit')], slideMs = 700 * k;
+  const moves = units.map(g => { const id = +g.dataset.id, o = from[id], v = f.units[id]; if (!o || o.fl !== v.fl || v.fl !== fl || (o.i === v.i && o.dir === v.dir)) return null;
+    let a0 = E.FA(o.dir), a1 = E.FA(v.dir); while (a1 - a0 > 180) a1 -= 360; while (a1 - a0 < -180) a1 += 360;
+    return { g, inner: g.firstElementChild && g.querySelector(':scope > g[transform^="rotate"]'), x0: E.cx(o.i), y0: E.cy(o.i), x1: E.cx(v.i), y1: E.cy(v.i), a0, a1 }; }).filter(Boolean);
+  const put = (m, e) => { m.g.setAttribute('transform', `translate(${m.x0 + (m.x1 - m.x0) * e} ${m.y0 + (m.y1 - m.y0) * e})`); if (m.inner) m.inner.setAttribute('transform', `rotate(${m.a0 + (m.a1 - m.a0) * e})`); };
+  moves.forEach(m => put(m, 0));
+  const t0 = performance.now();
+  const tick = () => { if (tok !== G.animTok) return; const p = Math.min(1, (performance.now() - t0) / slideMs), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2; moves.forEach(m => put(m, e)); if (p < 1) requestAnimationFrame(tick); };
+  if (moves.length) requestAnimationFrame(tick);
+  // 斬り合い
+  const seenId = id => G.st.units[id].side === G.me || f.vis.has(id);
+  const evs = f.ev.filter(e => e.d && ['atk', 'guard', 'oji'].includes(e.d.type) && f.units[e.d.att] && f.units[e.d.att].fl === fl && (seenId(e.d.att) || seenId(e.d.tgt)));
+  const swingMs = 420 * k, holdMs = 450 * k; let t = moves.length ? slideMs : 0;
+  const layer = () => { let L = svg.querySelector('#fxl'); if (!L) { L = document.createElementNS('http://www.w3.org/2000/svg', 'g'); L.id = 'fxl'; L.setAttribute('pointer-events', 'none'); svg.appendChild(L); } return L; };
+  for (const e of evs) { const A = f.units[e.d.att], T = f.units[e.d.tgt], ax = E.cx(A.i), ay = E.cy(A.i), bx = E.cx(T.i), by = E.cy(T.i), mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const counter = e.d.type === 'oji';
+    let mark = '', lab = '', col = '#14100b';
+    if (e.d.type === 'guard') { mark = sparkSVG(mx, my); lab = `${e.d.guard}で止めた`; col = '#2f6d9a'; }
+    else if (counter) { mark = sparkSVG(mx, my); lab = '返し！'; col = '#a3201a'; }
+    else if (e.d.res === 'はずれ') { mark = sparkSVG(mx, my, '#cfd6e2'); lab = 'しのいだ'; col = '#5a6b3a'; }
+    else { mark = slashSVG(bx, by); lab = e.d.res; col = '#a3201a'; }
+    const start = t;
+    setTimeout(() => { if (tok !== G.animTok) return; const L = layer(), t1 = performance.now();
+      const sw = () => { if (tok !== G.animTok) return; const p = Math.min(1, (performance.now() - t1) / swingMs); L.innerHTML = swingSVG(ax, ay, bx, by, p); if (p < 1) requestAnimationFrame(sw); else { const st = mark + tagSVG(bx, by + 25, lab, '#fff', col); G.fxStatic += st; L.innerHTML = st; } };
+      requestAnimationFrame(sw); }, start);
+    t += swingMs + holdMs; }
+  return t;
 }
