@@ -127,10 +127,16 @@ function render() {
   if (G.flash) for (const f of G.flash) if (f.fl === fl) s += `<circle cx="${E.cx(f.i)}" cy="${E.cy(f.i)}" r="22" fill="none" stroke="${f.c}" stroke-width="5" opacity=".9"/>`;
   s += '</svg>';
   const bw = $('#boardwrap'), sl = bw.scrollLeft, stp = bw.scrollTop; bw.innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; scrollToUnit(); }
-  const svg = $('#board'); svg.addEventListener('click', ev => { if (G.phase !== 'plan' || ev.target.closest('.unit')) return; const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const svg = $('#board');
+  const tapHex = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
-    if (G.tapMode === 'los') { G.losTarget = best; render(); } else moveTo(fl, best); });
-  $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', () => { const id = +g.dataset.id; if (st.units[id].side === G.me && G.phase === 'plan') { G.sel = id; render(); } }));
+    if (G.tapMode === 'los') { G.losTarget = best; render(); } else moveTo(fl, best); };
+  svg.addEventListener('click', ev => { if (G.phase !== 'plan' || ev.target.closest('.unit')) return; tapHex(ev); });
+  // 駒をタップ：計画を並べている最中（カードが1枚以上）や、選んでいる人自身なら、そのヘクスへの移動として扱う。そうでなければ、その味方を選ぶ
+  $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { if (G.phase !== 'plan') return; const id = +g.dataset.id;
+    if (G.tapMode === 'los') { tapHex(ev); return; } if (st.units[id].side !== G.me) return;
+    if (id === G.sel || (G.plans[G.sel] || []).length) { tapHex(ev); return; }
+    G.sel = id; render(); }));
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
   $('#floors').innerHTML = [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button onclick="showBook()">📖 カード</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
