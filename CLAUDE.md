@@ -20,9 +20,9 @@
 - コミットの最後には、そのときの system-reminder にある署名の行を付ける。
 
 ## ダルマさんが「ログを見て」と言ったとき
-ゲームの「不具合の報告（GitHub に送る）」で、`reports` 枝の `reports/日時_v版.txt`（ゲームの状態は `_save.json`）に入る。リポジトリ直下で `python3 tools/readlog.py`（新しい 1 件。`3` で 3 件）。
-鍵に CB への書き込みの許可がないときは、非公開の Gist「斬合 不具合の報告」に入る：`python3 tools/readlog.py gist 番号`。
-鍵（gsmTok）は sumo などと同じ github.io なので共用。
+ゲームの「🤖 システムログ（Claude に送る）」で、`logs` 枝の `logs/日時_v版/` に log.txt（ログ）・save.json（ゲームの状態）・shot1.jpg…（スクリーンショット）が入る（aslsk アプリと同じ作り）。
+リポジトリ直下で `python3 tools/readlog.py`（新しい 1 件。`3` で 3 件）。画像とゲームの状態は /tmp/cb_logs/日時_v版/ に出るので、画像は Read で見る。
+トークンは Fine-grained（Contents 読み書きに CB）。この端末の cb_repo_token、なければ aslsk の aslsk_repo_token を使う（同じ github.io）。aslsk のトークンに CB を足せば共用できる。
 
 ## 同期（Firebase）
 aslsk・sumo と同じ Firebase プロジェクト aslsk-sync（REST＋EventSource、匿名ログイン）。置き場所は `/kiriai/<ルーム鍵>/g/<部屋番号>/`。ルーム鍵は 20 文字以上で、aslsk・sumo の鍵（aslsk_fb_room・gsmFb_room）があればそれを使う。

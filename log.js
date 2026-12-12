@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 4; // 版の番号（version.json と合わせる）
+const APPV = 5; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -17,7 +17,9 @@ sysLog('起動', `v${APPV} ${navigator.userAgent} ${innerWidth}x${innerHeight}`)
 { const cm = commit; commit = function () { try { sysLog('操作', `T${G.st.turn} 決定 ` + JSON.stringify(Object.fromEntries(G.st.units.filter(u => u.side === G.me).map(u => [u.short || u.name, [G.plans[u.id].map(a => a.c + (a.t || a.s ? ':' + (a.t || a.s) : '')).join(','), G.react[u.id]]])))); } catch (e) {} return cm.apply(this, arguments); }; }
 { const sp = startPlay; startPlay = function (res) { try { sysLog('解決', `T${G.st.turn - 1 >= 1 ? G.st.turn - 1 : G.st.turn}\n` + res.frames.flatMap(f => f.ev).map(e => `${e.seg} ${e.t}`).join('\n') + (G.st.over ? `\n終わり：${G.st.over.why}` : '')); } catch (e) {} return sp.apply(this, arguments); }; }
 
-const lgTok = () => { try { return localStorage.getItem('gsmTok') || ''; } catch (e) { return ''; } };
+// ---- Claude に送る（aslsk アプリと同じ作り）：リポジトリ mk70dog/CB の logs 枝の logs/日時_v版/ に log.txt・save.json・shot1.jpg… ----
+LGR.br = 'logs';
+const lgTok = () => { try { return localStorage.getItem('cb_repo_token') || localStorage.getItem('aslsk_repo_token') || ''; } catch (e) { return ''; } };
 function lgStamp() { const d = new Date(), p = n => ('0' + n).slice(-2); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
 function lgB64(str) { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); }
 const lgH = () => ({ Authorization: 'Bearer ' + lgTok(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' });
@@ -25,46 +27,71 @@ function sysReport(note) {
   const p = n => ('0' + n).slice(-2), f = t => { const d = new Date(t); return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
   let L = []; try { L = JSON.parse(localStorage.getItem(LOGK) || '[]'); } catch (e) {}
   const g = typeof G !== 'undefined' && G ? `場面：${G.phase} T${G.st.turn} 自分=${G.me} 階=${G.floor + 1} 選択=${G.sel} ${G.net ? '通信対戦 ' + (NET.room || '') : 'AI対戦'}${G.st.over ? ' 終わり=' + G.st.over.why : ''}` : '場面：タイトル';
-  return [`斬合 不具合の報告 v${APPV}　${new Date().toLocaleString('ja-JP')}`, `メモ：${note || '（なし）'}`, `端末：${navigator.userAgent}`, `画面：${innerWidth}x${innerHeight} 向き=${innerWidth > innerHeight ? '横' : '縦'}`, g, '', '--- ログ（新しいものが下）---', ...L.map(([t, k, m]) => `${f(t)} [${k}] ${m}`)].join('\n');
+  return [`斬合 システムログ v${APPV}　${new Date().toLocaleString('ja-JP')}`, `コメント：${note || '（なし）'}`, `端末：${navigator.userAgent}`, `画面：${innerWidth}x${innerHeight} 向き=${innerWidth > innerHeight ? '横' : '縦'}`, g, `同期：${typeof FBS !== 'undefined' ? `つながり=${FBS.ok} 受け取り${FBS.recv} 送信${FBS.sent} ${FBS.err}` : ''}`, '', '--- ログ（新しいものが下）---', ...L.map(([t, k, m]) => `${f(t)} [${k}] ${m}`)].join('\n');
 }
-function sysSave() { try { if (typeof G === 'undefined' || !G) return ''; return JSON.stringify({ v: APPV, me: G.me, floor: G.floor, plans: G.plans, react: G.react, st: G.st }, (k, v) => v instanceof Set ? [...v] : v); } catch (e) { return '（保存データを作れません：' + e.message + '）'; } }
-async function lgRepoPut(path, text) {
-  const u = `https://api.github.com/repos/${LGR.owner}/${LGR.repo}/contents/${path}`, body = JSON.stringify({ message: '不具合の報告 ' + path, content: lgB64(text), branch: LGR.br });
+function sysSave() { try { if (typeof G === 'undefined' || !G) return ''; return JSON.stringify({ v: APPV, me: G.me, floor: G.floor, plans: G.plans, react: G.react, st: G.st }, (k, v) => v instanceof Set ? [...v] : v); } catch (e) { return ''; } }
+async function lgPut(path, b64) {
+  const u = `https://api.github.com/repos/${LGR.owner}/${LGR.repo}/contents/${path}`, body = JSON.stringify({ message: 'システムログ ' + path, content: b64, branch: LGR.br });
   let r = await fetch(u, { method: 'PUT', headers: lgH(), body });
-  if (r.status === 404 || r.status === 422) { // 枝がない → main から作る
+  if (r.status === 404 || r.status === 422) { // logs 枝がない → main から作る
     const m = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}/git/ref/heads/main`, { headers: lgH(), cache: 'no-store' });
     if (m.ok) { const sha = (await m.json()).object.sha; const c = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}/git/refs`, { method: 'POST', headers: lgH(), body: JSON.stringify({ ref: 'refs/heads/' + LGR.br, sha }) });
       if (c.ok || c.status === 422) r = await fetch(u, { method: 'PUT', headers: lgH(), body }); } }
-  return r;
+  if (!r.ok) throw new Error(r.status === 401 ? 'トークンが使えません（期限切れ・まちがい）' : r.status === 403 || r.status === 404 ? 'このトークンでは CB に書けません（Contents 読み書きに CB を入れてください）' : 'GitHub に送れませんでした（' + r.status + '）');
 }
-async function lgGist(files) {
-  let id = ''; try { id = localStorage.getItem('kiriaiRepGist') || ''; } catch (e) {} const w = {}; for (const k in files) w[k] = { content: files[k] };
-  if (id) { const r = await fetch('https://api.github.com/gists/' + id, { method: 'PATCH', headers: lgH(), body: JSON.stringify({ files: w }) }); if (r.ok) return id; }
-  const r = await fetch('https://api.github.com/gists', { method: 'POST', headers: lgH(), body: JSON.stringify({ description: '斬合 不具合の報告', public: false, files: w }) });
-  if (!r.ok) throw new Error('GitHub に送れませんでした（' + r.status + '）'); id = (await r.json()).id; try { localStorage.setItem('kiriaiRepGist', id); } catch (e) {} return id;
-}
+// スクリーンショット：写真から選ぶ（複数可）→ 長い辺 1800px の JPEG に
+const LS = { shots: [] };
+function lsPick(inp) { const fs = [...inp.files]; inp.value = ''; Promise.all(fs.map(f => new Promise(ok => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); ok(c.toDataURL('image/jpeg', .82)); }; im.onerror = () => ok(null); im.src = URL.createObjectURL(f); }))).then(a => { LS.shots.push(...a.filter(Boolean)); showReport(true); }); }
+function lsMsg(t, c) { const m = $('#lsmsg'); if (m) { m.textContent = t; m.style.color = c || '#f0c75e'; } }
 async function sysSendGH() {
-  const t = $('#reptok'); if (t && t.value.trim()) { try { localStorage.setItem('gsmTok', t.value.trim()); } catch (e) {} }
-  const out = $('#repmsg'); if (!lgTok()) { out.textContent = 'GitHub の鍵がありません。下の欄に鍵を入れてから送ってください。'; return; }
-  const name = lgStamp() + '_v' + APPV, rep = sysReport($('#repnote').value), sv = $('#repsave').checked ? sysSave() : '';
-  out.textContent = 'GitHub に送っています…';
-  try { const r = await lgRepoPut('reports/' + name + '.txt', rep);
-    if (r.ok) { if (sv) await lgRepoPut('reports/' + name + '_save.json', sv); sysLog('操作', 'GitHub に送った ' + name); out.textContent = `「${name}」を送りました。Claude のチャットで「ログを見て」と伝えてください。`; return; }
-    if (![401, 403, 404].includes(r.status)) throw new Error('GitHub に送れませんでした（' + r.status + '）');
-    const f = {}; f[name + '.txt'] = rep; if (sv) f[name + '_save.json'] = sv; await lgGist(f); sysLog('操作', 'Gist に送った ' + name);
-    out.textContent = `「${name}」を非公開の Gist（いつも同じ置き場所）に送りました。Claude のチャットで「ログを見て」と伝えてください。`;
-  } catch (e) { out.textContent = '送れませんでした：' + (e.message || e) + '。「記録をコピー」で貼り付けても大丈夫です。'; }
+  if (!lgTok()) { showClaudeSet('トークンが入っていません。入れてから送ってください。'); return; }
+  const note = $('#lsnote').value, name = lgStamp() + '_v' + APPV, dir = 'logs/' + name + '/'; const btn = $('#lssend'); btn.disabled = true;
+  try { lsMsg('送っています…（ログ）'); await lgPut(dir + 'log.txt', lgB64(sysReport(note)));
+    const sv = sysSave(); if (sv) { lsMsg('送っています…（ゲームの状態）'); await lgPut(dir + 'save.json', lgB64(sv)); }
+    for (let i = 0; i < LS.shots.length; i++) { lsMsg(`送っています…（画像 ${i + 1}/${LS.shots.length}）`); await lgPut(dir + `shot${i + 1}.jpg`, LS.shots[i].split(',')[1]); }
+    sysLog('操作', 'Claude に送った ' + name + (LS.shots.length ? `（画像${LS.shots.length}枚）` : '')); LS.shots = []; $('#lsnote').value = '';
+    lsMsg(`✓ 送りました（${name}）。Claude のチャットで「ログを見て」と伝えてください。`, '#3ccf6a');
+  } catch (e) { lsMsg('送れませんでした：' + (e.message || e), '#e0603a'); } finally { btn.disabled = false; }
 }
-function sysCopy() { const t = sysReport($('#repnote').value); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('#repmsg').textContent = 'コピーしました。チャットに貼り付けてください。'; }, () => { const a = $('#reptext'); a.style.display = ''; a.value = t; a.select(); $('#repmsg').textContent = '下の記録を全部選んでコピーしてください。'; }); }
-function showReport() {
-  let d = $('#report'); if (!d) { d = document.createElement('div'); d.id = 'report'; d.onclick = e => { if (e.target === d) d.style.display = 'none'; }; document.body.appendChild(d); }
-  d.innerHTML = `<div><h3>不具合の報告</h3><p style="font-size:14px">操作の記録（ログ）と今の場面を GitHub に送ります。送ったら Claude に「ログを見て」と伝えてください。</p>
-    <textarea id="repnote" placeholder="何が起きたか（ひとこと。なくても大丈夫）" rows="3"></textarea>
-    <label style="font-size:14px"><input type="checkbox" id="repsave" checked> 今のゲームの状態もいっしょに送る（同じ場面を Claude が開けます）</label>
-    <div class="row" style="gap:8px;margin-top:8px"><button class="big go" style="flex:1" onclick="sysSendGH()">GitHub に送る</button><button class="big" style="flex:1" onclick="sysCopy()">記録をコピー</button></div>
-    <div id="repmsg" style="font-size:14px;margin:8px 0;color:#a3201a"></div>
-    ${lgTok() ? '<p style="font-size:12px;opacity:.7">GitHub の鍵：入っています（ほかのアプリと共用）</p>' : '<input id="reptok" type="password" placeholder="GitHub の鍵（ghp_… または github_pat_…）" style="width:100%;font-size:15px;padding:8px;box-sizing:border-box">'}
-    <textarea id="reptext" rows="8" style="display:none;width:100%"></textarea>
-    <button class="big" onclick="$('#report').style.display='none'">閉じる</button></div>`;
-  d.style.display = '';
+function sysCopy() { const t = sysReport($('#lsnote').value); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => lsMsg('✓ コピーしました。チャットに貼り付けられます。', '#3ccf6a'), () => lsMsg('コピーできませんでした。「ファイル出力」を使ってください。', '#e0603a')); }
+function dlFile(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.download = name; a.click(); }
+function sysFileOut() { dlFile(`kiriai_log_${lgStamp()}.txt`, sysReport($('#lsnote').value)); lsMsg('ファイルに書き出しました。', '#3ccf6a'); }
+const IC = { cam: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  cmt: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h6"/></svg>',
+  info: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>' };
+function lsWin(html) { let d = $('#report'); if (!d) { d = document.createElement('div'); d.id = 'report'; d.onclick = e => { if (e.target === d) d.style.display = 'none'; }; document.body.appendChild(d); } d.innerHTML = `<div class="lsbox">${html}</div>`; d.style.display = ''; }
+// 🤖 システムログ → Claude
+function showReport(keep) {
+  const note = keep && $('#lsnote') ? $('#lsnote').value : ''; if (!keep) LS.shots = [];
+  const n = LS.shots.length;
+  lsWin(`<div class="lh"><button class="lb" onclick="showClaudeSet()" title="Claudeに送る設定">⚙</button><span class="lt">🤖 <b>システムログ</b> <small>→ Claude</small></span><button class="lb" onclick="$('#report').style.display='none'">×</button></div>
+    <div class="lr"><i>${IC.cam}</i><div><b>スクリーンショット</b><small>写真から選んで一緒に送る（何枚でも）。なくてもOK</small></div><span class="lbtns"><button class="${n ? '' : 'on'}" onclick="LS.shots=[];showReport(true)">${n ? 'やめる' : 'なし'}</button><button class="${n ? 'on' : ''}" onclick="$('#lsfile').click()">${n ? n + '枚 ＋' : '選択'}</button></span></div>
+    ${n ? `<div class="lshots">${LS.shots.map(u => `<img src="${u}">`).join('')}</div>` : ''}<input id="lsfile" type="file" accept="image/*" multiple style="display:none" onchange="lsPick(this)">
+    <div class="lr"><i>${IC.cmt}</i><div><b>コメント</b><small>どこで・何が起きたか。なくてもOK</small></div></div>
+    <textarea id="lsnote" rows="4" placeholder="例：T3 で階段を上ったら、二階の盤に駒が出なかった"></textarea>
+    <div class="lr"><i>${IC.info}</i><div><b>このiPadに残す</b><small>ログをコピー、またはファイルに書き出す</small></div><span class="lbtns"><button onclick="sysCopy()">📋 コピー</button><button onclick="sysFileOut()">💾 ファイル出力</button></span></div>
+    <div id="lsmsg" class="lmsg">${lgTok() ? '' : '⚠ トークンが入っていません（左上の ⚙ から入れてください）'}</div>
+    <div class="lsend"><button id="lssend" onclick="sysSendGH()"><b>送信</b><small>${n ? `ログ＋画像${n}枚` : 'ログだけ'}</small></button></div>`);
+  $('#lsnote').value = note;
 }
+// 🤖 Claude に送る設定
+async function lsCheck() { const el = $('#lsst'); if (!el) return; if (!lgTok()) { el.className = 'lst ng'; el.innerHTML = '⚠ トークンが入っていません'; return; }
+  const tail = lgTok().replace(/^(github_pat_|ghp_).*(.{4})$/, '$1····$2');
+  try { const r = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}`, { headers: lgH(), cache: 'no-store' }); const j = r.ok ? await r.json() : {};
+    const ok = r.ok && j.permissions && j.permissions.push; el.className = 'lst ' + (ok ? 'ok' : 'ng');
+    el.innerHTML = (ok ? '✓ Claude に送れます' : r.status === 401 ? '⚠ トークンが使えません（期限切れ・まちがい）' : '⚠ このトークンでは CB に書けません（GitHub でトークンに CB を足してください）') + `<small>${tail}</small>`;
+  } catch (e) { el.className = 'lst ng'; el.innerHTML = '⚠ GitHub につながりません' + `<small>${tail}</small>`; } }
+function showClaudeSet(msg) {
+  lsWin(`<div class="lh"><button class="lb" onclick="showReport()">←</button><span class="lt">🤖 <b>Claudeに送る設定</b></span><button class="lb" onclick="$('#report').style.display='none'">×</button></div>
+    <div id="lsst" class="lst">確かめています…</div>
+    <div class="lr"><i>${IC.info}</i><div><b>トークン</b><small>GitHub の Fine-grained token（CB・Contents 読み書き）。aslsk と同じトークンに CB を足せば共用できます</small></div></div>
+    <div class="lr"><span style="width:44px"></span><input id="lstok" type="password" value="${lgTok()}" placeholder="github_pat_…"><span class="lbtns"><button onclick="const t=$('#lstok');t.type=t.type==='password'?'text':'password'">表示</button><button class="on" onclick="lsTokSave()">保存</button></span></div>
+    <div class="lr"><i>${IC.cmt}</i><div><b>設定の書き出し・読み込み</b><small>もう1台の iPad にトークンを写す時に使う（ファイル）</small></div><span class="lbtns"><button onclick="lsTokOut()">書き出す</button><button onclick="$('#lstf').click()">読み込む</button></span></div>
+    <input id="lstf" type="file" accept=".json,application/json" style="display:none" onchange="lsTokIn(this)">
+    <div class="lr"><i>${IC.cam}</i><div><b>システムログ</b><small>記録の下の「🤖 システムログ」から送ります</small></div><span class="lbtns"><button onclick="showReport()">開く</button></span></div>
+    <div id="lsmsg" class="lmsg">${msg || ''}</div>`);
+  lsCheck();
+}
+function lsTokSave() { const v = $('#lstok').value.trim(); try { if (v) localStorage.setItem('cb_repo_token', v); else localStorage.removeItem('cb_repo_token'); } catch (e) {} sysLog('操作', 'Claude に送るトークンを保存'); lsMsg('保存しました。', '#3ccf6a'); lsCheck(); }
+function lsTokOut() { if (!lgTok()) { lsMsg('トークンが入っていません。', '#e0603a'); return; } dlFile('kiriai_claude_settings.json', JSON.stringify({ app: 'kiriai_claude_settings', version: 1, repoToken: lgTok() }), 'application/json'); lsMsg('書き出しました。もう1台で「読み込む」を押してください。', '#3ccf6a'); }
+function lsTokIn(inp) { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result), t = o.repoToken || o.aslsk_repo_token || o.token || ''; if (!t) throw new Error('トークンが入っていません'); $('#lstok').value = t; lsTokSave(); } catch (e) { lsMsg('読めないファイルでした：' + e.message, '#e0603a'); } inp.value = ''; }; rd.readAsText(f); }
