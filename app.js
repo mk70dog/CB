@@ -58,13 +58,20 @@ function render() {
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const eyes = G.losMode === 'one' && !frame ? [st.units[G.sel]] : eyesAll;
     let d = '', d2 = '';
-    if (st.kind !== 'duel') for (let i = 0; i < E.N; i++) { if (!eyesAll.some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
+    for (let i = 0; i < E.N; i++) { if (!eyesAll.some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
     s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".62" stroke-opacity=".62"/>`;
     if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".3" stroke-opacity=".3"/>`;
     if (G.losTarget != null && !frame) { const u = st.units[G.sel]; if (u.fl === fl) { const ok = E.canSee(u, fl, G.losTarget);
       s += `<line x1="${E.cx(u.i)}" y1="${E.cy(u.i)}" x2="${E.cx(G.losTarget)}" y2="${E.cy(G.losTarget)}" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3" stroke-dasharray="${ok ? '0' : '6 4'}"/><circle cx="${E.cx(G.losTarget)}" cy="${E.cy(G.losTarget)}" r="10" fill="none" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3"/><text x="${E.cx(G.losTarget)}" y="${E.cy(G.losTarget) - 14}" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${ok ? '見える・' : '見えない・'}${E.dist(u.i, G.losTarget)}ヘクス</text>`; } }
   }
   // 階段のヘクス
+  // 決闘の置き物（通れず、向こうも見えない）
+  if (st.obs && fl === 0) for (const o of st.obs) { const x = E.cx(o.i), y = E.cy(o.i), r = E.S;
+    s += `<path d="${hexPath(o.i)}" fill="#3a2a18" fill-opacity=".18"/>`;
+    if (o.k === '天水桶') s += `<circle cx="${x}" cy="${y}" r="${r * .62}" fill="#7a5a35" stroke="#2a1d10" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="${r * .42}" fill="#4a6a7a" stroke="#2a1d10" stroke-width="1.2"/><line x1="${x - r * .62}" y1="${y}" x2="${x + r * .62}" y2="${y}" stroke="#2a1d10" stroke-width="1"/>`;
+    else if (o.k === '大八車') s += `<rect x="${x - r * .75}" y="${y - r * .45}" width="${r * 1.5}" height="${r * .9}" rx="2" fill="#9a7444" stroke="#2a1d10" stroke-width="2"/><line x1="${x - r * .75}" y1="${y}" x2="${x + r * .75}" y2="${y}" stroke="#2a1d10" stroke-width="1"/><circle cx="${x}" cy="${y + r * .5}" r="${r * .38}" fill="none" stroke="#2a1d10" stroke-width="2.2"/>`;
+    else s += `<circle cx="${x - r * .25}" cy="${y - r * .1}" r="${r * .5}" fill="#6f8a4a" opacity=".85"/><circle cx="${x + r * .3}" cy="${y}" r="${r * .45}" fill="#5d7a3c" opacity=".85"/><circle cx="${x}" cy="${y - r * .4}" r="${r * .4}" fill="#86a05a" opacity=".85"/><path d="M${x} ${y + r * .2} v${r * .6}" stroke="#3a2a18" stroke-width="3"/>`;
+    s += `<text x="${x}" y="${y + r * .95}" text-anchor="middle" font-size="7" font-weight="900" fill="#2a1d10">${o.k}</text>`; }
   // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
   { const ST = E.STAIR, use = fl ? ST.top : ST.foot, dead = fl ? ST.foot : ST.top, open = fl ? ST.openDn : ST.openUp;
     const edge = (i, d, r = E.S) => { const p = k => [E.cx(i) + r * Math.cos(k * Math.PI / 180), E.cy(i) + r * Math.sin(k * Math.PI / 180)]; return [p(d * 60 - 30), p(d * 60 + 30)]; };
@@ -113,7 +120,7 @@ function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); 
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
-function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
+function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg';
   if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg'; }
@@ -145,11 +152,11 @@ function renderPanel() {
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button><button onclick="autoPlan(G.sel)">任せる</button><button class="r" onclick="autoAll()">全員<br>任せる</button></div>`;
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take', 'wait']], ['移動', ['fwd', 'tr', 'tl']]];
+  const groups = [['構え', ['stance']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take', 'wait']], ['移動', ['fwd', 'tr', 'tl', 'sider', 'sidel']]];
   const left = 5 - u.delay - E.planTime(plan);
   let hint = '';
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
-  else if (st.kind === 'duel') hint = '向きは自動で相手の方を向きます。間合い（相手との距離）が大事：2ヘクスなら「踏み込む」で斬れる。相手が打ってきそうなら「返す」、待っていそうなら「気攻め」。';
+  else if (st.kind === 'duel') hint = '正面の読み合い：2ヘクスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。「右へ回る・左へ回る」で相手の斜め前に回ると攻め＋1で「返す」も効かない。樽や大八車の陰から踏み込むと不意打ち（受けも返しも効かない）。';
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは下の「用心して」「駆ける」のどちらかを押すか、黄色の階段のヘクスをタップします。';
   if (G.msg) hint = G.msg; else if (!hint) hint = '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。';
   if (hint) h += `<div class="hint">${hint}</div>`;
@@ -157,7 +164,7 @@ function renderPanel() {
     h += `<div class="stairrow"><span class="sti">${up ? '↑' : '↓'}</span><b>${up ? '二階へ' : '一階へ'}</b><button class="${sm === 'stairs2' ? 'on' : ''}" onclick="goStairs('stairs2')">用心して<small>時間3・足音小</small></button><button class="${sm === 'stairs' ? 'on' : ''}" onclick="goStairs('stairs')">駆ける<small>時間2・足音大・守−2</small></button></div>`; }
   h += '<div class="cards">';
   for (const [gname, list] of groups) { h += `<div class="cg"><span>${gname}</span>`;
-    for (const k of list) { const c = E.CARDS[k]; if (st.kind === 'duel' && ['tr', 'tl', 'about', 'stairs', 'stairs2', 'take'].includes(k)) continue;
+    for (const k of list) { const c = E.CARDS[k]; if (st.kind === 'duel' ? ['stairs', 'stairs2', 'take'].includes(k) : ['sider', 'sidel'].includes(k)) continue;
       if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; h += cardBtn(c, a, `構える・${sv}`); } continue; }
       if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; h += cardBtn(c, a, `斬る・${t}`); }  continue; }
       h += cardBtn(c, { c: k }, c.n); }
@@ -230,13 +237,7 @@ function moveTo(fl, goal) {
   const u = G.st.units[G.sel], plan = G.plans[G.sel]; if (!u || u.out) return;
   const s0 = E.applyPlan(G.st, u, plan); if (!s0.ok) return;
   let cards;
-  if (G.st.kind === 'duel') { // 決闘：向きは自動。近づくなら「前へ」、離れるなら「後ろへ」
-    cards = []; let p = Object.assign({}, s0);
-    for (let n = 0; n < 6; n++) { if (p.i === goal) break; let best = null;
-      for (const c of ['fwd', 'back']) { const q = E.applyPlan(G.st, u, plan.concat(cards, [{ c }])); if (q.ok && E.dist(q.i, goal) < E.dist(p.i, goal) && (!best || E.dist(q.i, goal) < E.dist(best.q.i, goal))) best = { c, q }; }
-      if (!best) break; cards.push({ c: best.c }); p = best.q; }
-    if (!cards.length) { flashMsg('決闘では前と後ろにしか動けません（向きは自動）'); return; }
-  } else cards = routeCards(s0, fl, goal);
+  cards = routeCards(s0, fl, goal);
   if (!cards) { flashMsg('そこへは行けません'); return; }
   // 階段のヘクスをタップしたら、着いたあとそのまま上り下りする
   if (E.isStairs(fl, goal)) cards.push({ c: G.stairMode || 'stairs2' });
