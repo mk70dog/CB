@@ -1,0 +1,25 @@
+import asyncio
+from playwright.async_api import async_playwright
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch()
+    for name,vp in [('land',{'width':1180,'height':820}),('port',{'width':820,'height':1180})]:
+      pg=await b.new_page(viewport=vp,device_scale_factor=1)
+      errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
+      await pg.goto('file://'+__import__('os').path.abspath('index.html')+'');await pg.wait_for_timeout(300)
+      await pg.screenshot(path=f'/tmp/ui_title_{name}.png')
+      await pg.click('text=' + ('龍馬を守る' if name=='land' else '龍馬を討つ'));await pg.wait_for_timeout(500)
+      await pg.screenshot(path=f'/tmp/ui_plan_{name}.png')
+      # 手で数枚置いてみる
+      await pg.evaluate("addCard({c:'take'});addCard({c:'stance',s:'上段'})");await pg.wait_for_timeout(200)
+      await pg.screenshot(path=f'/tmp/ui_plan2_{name}.png')
+      for t in range(12):
+        over=await pg.evaluate("!!G.st.over")
+        if over: break
+        await pg.evaluate("autoAll();commit()");await pg.wait_for_timeout(1500)
+        if t==2: await pg.screenshot(path=f'/tmp/ui_play_{name}.png')
+        await pg.evaluate("skipPlay()")
+      await pg.screenshot(path=f'/tmp/ui_end_{name}.png')
+      print(name,'over',await pg.evaluate("JSON.stringify(G.st.over)"),'turn',await pg.evaluate("G.st.turn"),'errors',errs[:5])
+    await b.close()
+asyncio.run(main())

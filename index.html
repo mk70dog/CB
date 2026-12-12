@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>斬合 近江屋（試作 v0.1）</title>
+<meta name="claude:search" content="A hex-and-counter samurai sword-fighting board game set in a two-storey Kyoto merchant house in 1867. Each player secretly lines up timed action cards for their swordsmen, then both plans are revealed and resolved segment by segment with dice and result cards, against a computer opponent. Looks like a hand-painted Edo-period cutaway floor plan with wargame counters, in the spirit of Gunslinger.">
+<style>
+:root{--paper:#f1e6cb;--ink:#14100b;--red:#a3201a;--blue:#2f5d74}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#2a241c;color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
+button{font-family:inherit;font-size:15px;border:1.5px solid var(--ink);background:#fbf6ea;border-radius:8px;padding:8px 10px;min-height:42px;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.3}
+button.on{background:#ffd257}
+#title{max-width:720px;margin:0 auto;padding:28px 18px;color:#f1e6cb}
+#title h1{font-size:42px;margin:.2em 0}#title p{line-height:1.8}
+#title .sides{display:flex;gap:14px;flex-wrap:wrap}#title .sides button{flex:1;min-width:240px;font-size:19px;padding:18px;text-align:left}
+#title small{display:block;font-size:13px;margin-top:6px;color:#444}
+#game{display:grid;grid-template-columns:1fr 420px;height:100%;}
+#left{display:flex;flex-direction:column;min-width:0;min-height:0}
+#floors{display:flex;gap:6px;padding:6px;background:#1d1812}#floors button{min-height:38px}#floors span{color:var(--red);margin-left:4px;font-size:11px}
+#boardwrap{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#3a3127}
+.ulabel{font-size:9px;font-weight:900;fill:#14100b;stroke:#f6efe0;stroke-width:2.4px;paint-order:stroke}
+#panel{background:var(--paper);overflow:auto;padding:10px 10px 30px;border-left:3px solid var(--ink)}
+.head{display:flex;align-items:center;gap:6px;font-size:15px;margin-bottom:6px}.head .help{margin-left:auto;min-height:34px;padding:2px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:flex;flex-direction:column;align-items:flex-start;padding:6px 8px;min-width:120px;position:relative}
+.chip small{font-size:11px;color:#444}.chip i{position:absolute;right:6px;top:5px;font-style:normal;font-size:11px}.chip.out{opacity:.4}
+.roster{display:flex;gap:6px;padding:8px 4px 6px;margin:4px 0 8px;background:repeating-linear-gradient(0deg,#e8d9b5 0 2px,#efe2c2 2px 6px);border-top:3px solid #6b4a2c;border-bottom:3px solid #6b4a2c;overflow-x:auto}
+.seal{flex:1 0 76px;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:2px;position:relative;min-height:0}
+.seal .ring{width:60px;height:60px;border-radius:50%;border:3px solid #6b4a2c;overflow:hidden;background:#efe2c2;display:block}
+.seal .ring img{width:100%;height:100%;object-fit:cover;display:block}
+.seal.on{background:none}.seal.on .ring{border-color:#b3261e;box-shadow:0 0 0 2px #f1e6cb,0 0 0 5px #b3261e}
+.seal b{font-size:15px;margin-top:3px}.seal small{font-size:10px;color:#5a4630;white-space:nowrap}
+.seal i{position:absolute;right:2px;top:0;background:#b3261e;color:#fff;font:700 11px sans-serif;font-style:normal;border-radius:10px;padding:1px 6px}
+.seal.out{opacity:.35}.seal.out .ring img{filter:grayscale(1)}
+.inkbtns{display:flex;justify-content:space-between;margin:10px 2px}.inkbtns button{width:22%;aspect-ratio:1;max-width:76px;border-radius:50%;border:3px double #a3201a;background:#efe2c2;color:#a3201a;font-weight:900;font-size:14px;line-height:1.2;padding:0}
+.inkbtns button.r{background:#a3201a;color:#f6e9d0}
+.gorow{display:flex;align-items:center;gap:6px}.gorow .go{flex:1;width:auto;height:48px;padding:0 8px}
+.gorow .rlab{writing-mode:vertical-rl;font-size:11px;font-weight:900;color:#6b4a2c;height:50px;letter-spacing:-1px;flex:none}
+.rk{flex:none;width:64px;height:48px;border:2px solid #6b4a2c;border-radius:3px;background:#efe2c2;color:#6b4a2c;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1.15}
+.rk b{font-size:14px}.rk small{font-size:10px;font-weight:400}
+.rk.on{background:#a3201a;border-color:#a3201a;color:#f6e9d0}
+.who{margin:8px 0 4px;font-size:14px}
+.hint{background:#fff3c4;border:1.5px solid #e0a000;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:14px;line-height:1.5}
+.tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:6px 0;perspective:600px}.tl .slot{aspect-ratio:200/290;height:auto}
+.cardslot{padding:0;border:0;background:none;border-radius:6px;position:relative;transform-style:preserve-3d;transition:transform .45s}.cardslot img{width:100%;height:100%;display:block;border-radius:6px;box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.cardslot span{position:absolute;right:3px;bottom:3px;background:#a3201a;color:#fff;font-size:11px;padding:0 4px;border-radius:3px}
+.cardslot.down{transform:rotateY(180deg)}.cardslot.down img{content:url(cards/back.jpg)}.cardslot.cont img,.lc.cont img.f{filter:saturate(.4) brightness(.92);opacity:.55}.cardslot b,.lc b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#a3201a;color:#fff;font-size:13px;padding:2px 6px;border-radius:4px}.cardslot.down b{display:none}.lc b{transform:translate(-50%,-50%) rotateY(180deg);backface-visibility:hidden}.lc:not(.up) b{display:none}
+.cardslot.arrive{animation:land .38s}@keyframes land{0%{transform:translateY(-6px)}100%{transform:none}}
+.hcard{padding:0;border:0;background:none;width:64px;height:93px;position:relative;transition:transform .15s;min-height:0}.hcard img{width:100%;height:100%;border-radius:5px;box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.hcard:not(:disabled):hover,.hcard:not(:disabled):active{transform:translateY(-6px) scale(1.06)}.hcard:disabled{opacity:.28}
+.hcard i{position:absolute;right:2px;bottom:2px;background:#a3201a;color:#fff;font-style:normal;font-size:11px;padding:0 4px;border-radius:3px}
+.flycard{position:fixed;z-index:50;border-radius:6px;box-shadow:0 8px 18px rgba(0,0,0,.45);transition:all .36s cubic-bezier(.2,.8,.2,1);transform:rotate(-8deg);pointer-events:none}
+.lanes{display:flex;flex-direction:column;gap:5px;margin:8px 0}.lane{display:flex;align-items:center;gap:6px}.lane>b{width:42px;font-size:13px}.lane.foe>b{color:#a3201a}
+.lcs{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;perspective:500px}.lcs .lc{aspect-ratio:200/290}.lc{position:relative;transform-style:preserve-3d;transition:transform .5s}
+.lc{border-radius:4px}.lc img{position:absolute;inset:0;width:100%;height:100%;border-radius:4px;backface-visibility:hidden}.lc img.f{transform:rotateY(180deg)}
+.lc.up{transform:rotateY(180deg)}.lc.now{outline:3px solid #ffd257;outline-offset:1px;border-radius:4px}.lc.dl{background:#888;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;border-radius:4px}.lc.em{border:1px dashed #b8a888;border-radius:4px}
+@media (prefers-reduced-motion:reduce){.cardslot,.lc,.flycard,.hcard{transition:none;animation:none}}.slot{border:1.5px solid var(--ink);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:13px;font-weight:900;text-align:center;line-height:1.15}
+.slot.empty{border-style:dashed;color:#999;font-weight:400}.slot.delay{background:#888;color:#fff}
+.k-move{background:#e7d9b8}.k-turn{background:#e7d9b8}.k-stance{background:#f3c98a}.k-atk{background:#e8a59c}.k-def{background:#a9c4d1}.k-etc{background:#d6d2c8}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.row button{flex:1}
+.react{align-items:center;font-size:13px}.react button{flex:0 1 auto}
+.cards{display:flex;flex-direction:column;gap:5px}.cg{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.cg>span{width:44px;font-size:12px;font-weight:900}
+.card{display:flex;flex-direction:column;align-items:center;padding:4px 7px;min-height:46px;min-width:74px}.card b{font-size:14px}.card small{font-size:10px;color:#333}
+.big{font-size:18px;padding:12px;width:100%}.go{background:var(--red);color:#fff;border-radius:4px;letter-spacing:.2em;font-weight:900}
+.log{margin-top:10px;font-size:13px}.log summary{font-weight:900}.ev{padding:3px 0;border-bottom:1px dotted #bba}.ev.wound,.ev.heavy,.ev.out{color:var(--red);font-weight:900}.ev.guard{color:var(--blue);font-weight:900}.ev.broken{color:#7a3}
+.seg{font-size:20px;font-weight:900;margin:8px 0}
+.over{text-align:center;padding:16px}.over h2{font-size:40px;margin:.2em}.over.win h2{color:var(--blue)}.over.lose h2{color:var(--red)}
+#help,#report{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9}
+#help>div,#report>div{background:var(--paper);max-width:640px;max-height:86vh;overflow:auto;padding:18px 20px;border-radius:10px;line-height:1.7;font-size:15px}
+@media (orientation:portrait),(max-width:900px){#game{grid-template-columns:1fr;grid-template-rows:55% 45%}#panel{border-left:0;border-top:3px solid var(--ink)}}
+.stairrow{display:flex;align-items:center;gap:6px;margin:6px 0;padding:4px 6px;border:2px solid #c98a00;border-radius:4px;background:#fff1c2;color:#5a3a00}
+.stairrow .sti{width:26px;height:26px;border-radius:50%;background:#e0a000;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.stairrow>b{font-size:14px;flex:none}
+.stairrow button{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px;border:2px solid #c98a00;border-radius:3px;background:#fffaf0;color:#5a3a00;font-weight:900;font-size:14px;line-height:1.15}
+.stairrow button small{font-weight:400;font-size:10px}
+.stairrow button.on{background:#a3201a;border-color:#a3201a;color:#fff}
+.judge{border:3px solid #a3201a;border-radius:6px;background:#fffaf0;padding:8px;margin:6px 0}
+.jh{font-weight:900;color:#a3201a;font-size:15px;margin-bottom:4px}
+.jb{border:1px solid #cdbf9f;border-radius:4px;padding:8px;margin:6px 0;background:#f6ecd6}.jb.good{background:#eaf5e6;border-color:#6aa65a}.jb.bad{background:#fbe6e2;border-color:#c0503a}
+.jt{font-size:17px;margin-bottom:4px}.jr{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:3px 0}
+.jr em{font-style:normal;font-weight:900;width:36px}.dice{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;border-radius:6px;background:#fff;border:2px solid #14100b;font-weight:900;font-size:19px}
+.mod{font-style:normal;font-weight:900;font-size:18px}.op{color:#6b4a2c}.tot{font-size:24px;color:#a3201a;min-width:30px}
+.ml{flex-basis:100%;font-size:11px;color:#6b4a2c;padding-left:40px}.ml span{margin-right:8px;white-space:nowrap}
+.jd{font-size:16px;margin-top:4px}.jd b{font-size:22px}.hit{color:#a3201a;font-weight:900}.miss{color:#4a6a3a;font-weight:900}
+.jc{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:15px}.part{border:2px solid #6b4a2c;border-radius:3px;padding:0 6px;font-weight:900}
+.res{color:#fff;background:#a3201a;padding:1px 8px;border-radius:3px}.res.rかすり,.res.rはずれ{background:#8a7a60}
+.jn{font-size:13px;color:#4a3a28;margin-top:3px}.jb small{display:block;font-size:10.5px;color:#8a7a60;margin-top:4px}
+.dbox{display:inline-flex;gap:4px}.die{display:inline-grid;grid-template-columns:repeat(3,1fr);gap:2px;width:34px;height:34px;padding:4px;box-sizing:border-box;background:#fff;border:2px solid #14100b;border-radius:7px}
+.die i{display:block;border-radius:50%}.die i.p{background:#14100b}.die.blank{background:#e8dcc0;border-style:dashed;border-color:#8a7a60}
+.die.spin{transform:rotate(18deg)}.dbox.rolling .die:nth-child(2).spin{transform:rotate(-24deg)}
+.rollbtn{margin-left:6px;padding:6px 14px;border:0;border-radius:20px;background:#a3201a;color:#fff;font:900 17px serif;animation:pulse 1s infinite}
+.rollbtn.wait{background:#cdbf9f;color:#6b5a45;animation:none}.rollwait{margin-left:6px;font-size:12px;color:#8a7a60}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(163,32,26,.6)}50%{box-shadow:0 0 0 8px rgba(163,32,26,0)}}
+.go.off{background:#8a7a60}
+#report textarea{width:100%;box-sizing:border-box;font-size:15px;padding:8px;border-radius:6px;border:1.5px solid #6b4a2c}
+.repbtn{margin:10px 0;width:100%;padding:8px;border:1.5px dashed #6b4a2c;background:none;color:#6b4a2c;font-size:13px;border-radius:6px}
+</style></head><body>
+<div id="title">
+  <h1>斬合　近江屋</h1>
+  <p>慶応3年11月15日の夜。河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。</p>
+  <p>どちらの側で遊びますか？（相手はAIが動かします）</p>
+  <div class="sides">
+    <button onclick="newGame('tosa')"><b>土佐</b>　龍馬を守る<small>龍馬・中岡は刀が手元にない。10ターン守るか、龍馬が屋根伝い・表の通りへ逃げれば勝ち</small></button>
+    <button onclick="newGame('mima')"><b>京都見廻組</b>　龍馬を討つ<small>佐々木・今井・桂・渡辺の4人。10ターン以内に龍馬を倒せば勝ち</small></button>
+  </div>
+  <h3 style="margin-top:28px">2台のiPadで対戦（Firebase）</h3>
+  <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
+  <div class="sides" style="margin-top:10px"><input id="roomkey" type="password" placeholder="合言葉（ルーム鍵・20文字以上。2台とも同じ）" style="flex:1;font-size:16px;padding:10px;border-radius:8px;border:1.5px solid #14100b"></div>
+  <div class="sides" style="margin-top:10px"><input id="roomcode" placeholder="部屋番号" style="flex:1;font-size:20px;padding:10px;border-radius:8px;border:1.5px solid #14100b;text-transform:uppercase"><button onclick="netJoin()">部屋に入る</button></div>
+  <p id="netinfo" style="font-size:14px"></p>
+  <p style="font-size:13px;opacity:.8">試作 <span id="appv"></span>。数値・ルールは調整中です。2台での対戦は、aslsk・sumo と同じ Firebase を使います（合言葉が入っていれば、そのまま使えます）。</p>
+  <button class="repbtn" onclick="showReport()">不具合の報告（GitHub に送る）</button>
+</div>
+<div id="game" style="display:none"><div id="left"><div id="floors"></div><div id="boardwrap"></div></div><div id="panel"></div></div>
+<div id="help" style="display:none" onclick="if(event.target===this)this.style.display='none'"><div>
+<h3>遊び方（試作 v0.1）</h3>
+<p><b>1ターン＝5セグメント（約2秒）</b>。自分の人物ごとに行動カードを並べ、「行動を決定」を押すと、相手と同時に公開されます。</p>
+<p><b>カードの時間と速さ</b>：時間はかかるセグメント数。同じセグメントで終わる行動は、速さの数字が小さい方が先。同じ速さの斬りは同時（相打ちあり）。</p>
+<p><b>遅れ</b>：斬られる・受けられるなどで付き、行動が後ろへずれる。ターンの終わりに半分になる。</p>
+<p><b>構えと気</b>：構えるたびに気が1たまる（上限はRXで決まる）。斬るときに気を全部使って攻撃に足す。技は構えで決まる（上段＝面・袈裟、中段＝胴・小手・突き、下段＝逆袈裟・突き）。</p>
+<p><b>受け</b>：受け止める＝面・袈裟・逆袈裟・胴、払う＝小手・突き、かわす＝面・突き・胴、下がる＝面・小手・突き。止めればダイスなしではずれ、攻め手に遅れ。</p>
+<p><b>判定</b>：攻め 2d6＋攻撃＋気＋構えの相性（＋相手が受けていなければ2、背後から2）対 守り 2d6＋守備。差が1〜2はかすり、3〜5は軽傷、6以上は重傷。結果カードで当たった場所が決まる。軽傷1・重傷2で、合計3で倒れる。</p>
+<p><b>胆力</b>：傷を負うと2d6で胆力判定。失敗すると「崩」になり攻められない。ターンの終わりに立ち直り判定。</p>
+<p><b>階段</b>：一階は台所の板の間の東側にある黄色い「上り口」（緑の点線の辺からだけ入れる）。上ると西へ進み、二階の「下り口」に出る。階段の横は壁。上り口・下り口で「階段」カードを使うと、同じヘクスの上（下）の階へ出る。カードは2種類。<b>用心して</b>（時間3・足音1）は構えも気もそのまま。<b>駆ける</b>（時間2・足音4）は速いが、着いてから2マスの間は守り−2で、気は0になる。手札の上の「用心して」「駆ける」ボタンを押すと、近くの階段まで自動で進んで上り下りする。</p>
+<p><b>移動</b>：盤のヘクスをタップすると、選んでいる人がそこまで行く移動カード（向きを変える・前へ・後ろへ・階段）が自動で並ぶ。時間が足りない分は入らない。</p>
+<p><b>視界</b>：味方の誰からも見えないヘクスはいつも灰色で、そこにいる敵は見えない。「視界」ボタンで、選んだ人だけの視界も薄く重ねて出せる。「視線を測る」を押してから盤をタップすると、選んだ人からの視線（緑＝通る、赤＝さえぎられる）と距離が出る。「線を消す ×」で消える。</p>
+<p><b>見えない敵</b>：見えるのは正面の180°だけ（隣のヘクスは後ろでも気配で分かる）。壁・戸・障子の向こうも見えない。最後に見た場所に「？」が残る。</p>
+<p><b>足音</b>：見えていない相手が動くと、近くにいれば足音で分かる（すり足1・後ろへ2・階段を用心して1・階段を駆ける4・走る4ヘクス。階をまたぐと1短い）。聞こえた場所に「音」が出る。</p>
+<p><b>敵を見つけたら</b>：人物ごとに「身構える」を選んでおくと、ターンの途中で敵が見えたとき、遅れ（RXの数）を払って受けと構えに切り替える。</p>
+<button class="big" onclick="$('#help').style.display='none'">閉じる</button></div></div>
+<script src="mapdata.js"></script><script src="engine.js"></script><script src="app.js"></script><script src="net.js"></script><script src="log.js"></script><script>netKeyInit();$("#appv").textContent="v"+APPV;</script>
+</body></html>

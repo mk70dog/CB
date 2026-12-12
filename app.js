@@ -1,0 +1,336 @@
+'use strict';
+// 斬合 v0.1 画面
+const E = ENG;
+const $ = s => document.querySelector(s);
+const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
+const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
+let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
+
+function newGame(me, seed) {
+  const st = E.scenario(); st.seed = seed ?? Math.floor(Math.random() * 1e9);
+  G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: false };
+  st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
+  const mine = st.units.filter(u => u.side === me);
+  G.sel = mine[0].id; G.floor = mine[0].fl;
+  // 開始時点で見えている敵を記録
+  for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i };
+  $('#title').style.display = 'none'; $('#game').style.display = '';
+  fitZoom(); render();
+}
+
+// ---------- 盤 ----------
+const W = E.F[0].hex.W, H = E.F[0].hex.H;
+function hexPath(i) { let d = ''; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; d += (k ? 'L' : 'M') + (E.cx(i) + E.S * Math.cos(a)).toFixed(1) + ' ' + (E.cy(i) + E.S * Math.sin(a)).toFixed(1); } return d + 'Z'; }
+const GRID = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += hexPath(i); return d; })();
+function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.max(0.5, Math.min(2.5, w / W * 1.35)); G.scrollTo = true; }
+function scrollToHex(i) { const bw = $('#boardwrap'); bw.scrollLeft = E.cx(i) * G.zoom - bw.clientWidth / 2; bw.scrollTop = E.cy(i) * G.zoom - bw.clientHeight / 2; }
+function scrollToUnit() { const u = G.st.units[G.sel], bw = $('#boardwrap'); if (!u) return; bw.scrollLeft = E.cx(u.i) * G.zoom - bw.clientWidth / 2; bw.scrollTop = E.cy(u.i) * G.zoom - bw.clientHeight / 2; }
+const SIL = [0, 1, 2, 3, 4, 5, 6].map(k => { const im = new Image(); im.src = 's0' + k + '.png'; return im; });
+function counterSVG(u, view, opts = {}) {
+  const x = E.cx(view.i), y = E.cy(view.i), rot = view.dir * 60, c = COLOR[u.side], im = SIL[u.id];
+  const sel = opts.sel ? `<rect x="-17" y="-17" width="34" height="34" rx="4" fill="none" stroke="#ffd257" stroke-width="3.5"/>` : '';
+  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}">`;
+  s += `<rect x="-14" y="-14" width="28" height="28" rx="3" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/>`;
+  s += `<g transform="rotate(${rot})"><rect x="-14" y="-14" width="28" height="28" rx="3" fill="${view.out ? '#999' : (view.broken ? '#e3c9b4' : '#efe2c2')}" stroke="#6b4a2c" stroke-width="1.3"/><rect x="-12.5" y="-12.5" width="25" height="25" fill="none" stroke="#a3201a" stroke-width=".5"/>`;
+  const h = 22, w0 = im && im.naturalHeight ? im.naturalWidth / im.naturalHeight * h : 10, w = Math.min(w0, 20), hh = h * w / w0;
+  s += `<image href="s0${u.id}.png" x="${3.5 - w / 2}" y="${11 - hh}" width="${w}" height="${hh}" opacity="${view.broken ? .4 : 1}"/>`;
+  const fs = u.short.length <= 2 ? 6.2 : 5;
+  s += `<rect x="-12.5" y="-12.5" width="7" height="25" fill="${c}"/><text x="-9" y="-11" font-size="${fs}" font-weight="900" fill="#f6efe0" writing-mode="vertical-rl" font-family="serif">${u.short}</text>`;
+  s += `<path d="M14 -3.5 L19 0 L14 3.5Z" fill="#a3201a"/></g>`;
+  if (G.zoom < 1.3) s += `<text y="-17" text-anchor="middle" class="ulabel">${u.short}</text>`;
+  if (view.broken) s += `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#c0201a" stroke="#fff" stroke-width="2.5" paint-order="stroke">崩</text>`;
+  if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
+  for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="18" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
+  if (view.wounds) s += `<text x="16" y="14" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
+  if (!view.armed && !view.out) s += `<text x="-16" y="14" font-size="8" font-weight="900" fill="#14100b" stroke="#fff" stroke-width="2" paint-order="stroke">素</text>`;
+  return s + sel + '</g>';
+}
+function render() {
+  const st = G.st, fl = G.floor, z = G.zoom;
+  const vis = E.visibleTo(st, G.me);
+  const frame = G.playFrame; // 解決の再生中はその時点の状態
+  const view = id => frame ? frame.units[id] : st.units[id];
+  let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  s += `<image href="${fl ? 'b2.jpg' : 'b1.jpg'}" width="${W}" height="${H}"/>`;
+  s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
+  if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
+  // 霧：味方の誰からも見えないヘクスは灰色（解決中はその場面の位置で）
+  { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
+    const eyes = G.losMode === 'one' && !frame ? [st.units[G.sel]] : eyesAll;
+    let d = '', d2 = '';
+    for (let i = 0; i < E.N; i++) { if (!eyesAll.some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
+    s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".62" stroke-opacity=".62"/>`;
+    if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".3" stroke-opacity=".3"/>`;
+    if (G.losTarget != null && !frame) { const u = st.units[G.sel]; if (u.fl === fl) { const ok = E.canSee(u, fl, G.losTarget);
+      s += `<line x1="${E.cx(u.i)}" y1="${E.cy(u.i)}" x2="${E.cx(G.losTarget)}" y2="${E.cy(G.losTarget)}" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3" stroke-dasharray="${ok ? '0' : '6 4'}"/><circle cx="${E.cx(G.losTarget)}" cy="${E.cy(G.losTarget)}" r="10" fill="none" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3"/><text x="${E.cx(G.losTarget)}" y="${E.cy(G.losTarget) - 14}" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${ok ? '見える・' : '見えない・'}${E.dist(u.i, G.losTarget)}ヘクス</text>`; } }
+  }
+  // 階段のヘクス
+  // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
+  { const ST = E.STAIR, use = fl ? ST.top : ST.foot, dead = fl ? ST.foot : ST.top, open = fl ? ST.openDn : ST.openUp;
+    const edge = (i, d, r = E.S) => { const p = k => [E.cx(i) + r * Math.cos(k * Math.PI / 180), E.cy(i) + r * Math.sin(k * Math.PI / 180)]; return [p(d * 60 - 30), p(d * 60 + 30)]; };
+    for (const i of dead) s += `<path d="${hexPath(i)}" fill="#1c1712" fill-opacity=".75" stroke="#1c1712" stroke-width="1"/><text x="${E.cx(i)}" y="${E.cy(i) + 3}" text-anchor="middle" font-size="7" font-weight="900" fill="#cdbf9f">${fl ? '吹抜' : '階段の下'}</text>`;
+    for (const i of use) { const x = E.cx(i), y = E.cy(i); let ln = ''; for (let k = -2; k <= 2; k++) ln += `<line x1="${x + k * 6}" x2="${x + k * 6}" y1="${y - 13}" y2="${y + 13}" stroke="#a06a00" stroke-width="1.6"/>`;
+      s += `<path d="${hexPath(i)}" fill="#ffd257" fill-opacity=".6" stroke="none"/>${ln}`;
+      for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (use.includes(j)) continue; const [p, q] = edge(i, d);
+        if (open.includes(d) && E.canStep(fl, i, d)) { const [m1, m2] = edge(i, d, E.S * 1.25), mx = (m1[0] + m2[0]) / 2, my = (m1[1] + m2[1]) / 2, ang = (d * 60 + 180);
+          s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#3ccf6a" stroke-width="3" stroke-dasharray="4 3"/>`;
+          s += `<path d="M-5 -5 L1 0 L-5 5" transform="translate(${mx} ${my}) rotate(${ang})" fill="none" stroke="#1f9a4a" stroke-width="2.6" stroke-linecap="round"/>`; }
+        else s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#14100b" stroke-width="4.5" stroke-linecap="round"/>`; } }
+    // 上る向きの大きな矢印
+    const fx = use.reduce((t, i) => t + E.cx(i), 0) / use.length, fy = use.reduce((t, i) => t + E.cy(i), 0) / use.length;
+    const tx = dead.reduce((t, i) => t + E.cx(i), 0) / dead.length, ty = dead.reduce((t, i) => t + E.cy(i), 0) / dead.length;
+    const ax = fl ? fx : fx, ay = fy, ang = Math.atan2(ty - fy, tx - fx) * 180 / Math.PI;
+    if (!fl) s += `<path d="M14 -9 L-6 -9 L-6 -16 L-20 0 L-6 16 L-6 9 L14 9 Z" transform="translate(${ax} ${ay}) rotate(${ang + 180})" fill="#a3201a" stroke="#fff6d6" stroke-width="1.6"/>`;
+    const lx = fx + 8, ly = Math.max(...use.map(i => E.cy(i))) + 26;
+    s += `<rect x="${lx - 52}" y="${ly - 12}" width="104" height="22" rx="4" fill="#a3201a" stroke="#fff6d6" stroke-width="1.5"/><text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">${fl ? '下り口（一階へ↓）' : '上り口（二階へ↑）'}</text>`; }
+  // 計画のプレビュー
+  if (G.phase === 'plan' && G.sel != null) { const u = st.units[G.sel]; const p = E.applyPlan(st, u, G.plans[u.id]);
+    const pts = p.path.filter(q => q[0] === fl).map(q => `${E.cx(q[1])},${E.cy(q[1])}`);
+    if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#ffd257" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+    if (p.fl === fl && (p.i !== u.i || p.dir !== u.dir || p.fl !== u.fl)) s += `<g opacity=".55">${counterSVG(u, { i: p.i, dir: p.dir, armed: p.armed })}</g>`; }
+  // 刀などの物
+  for (const it of st.items) if (it.fl === fl) s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})"><path d="M-10 6 L10 -6" stroke="#14100b" stroke-width="3.2"/><path d="M-10 6 L10 -6" stroke="#d9dde0" stroke-width="1.4"/></g>`;
+  // 見えていない敵の最後の位置
+  for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out) continue; const l = st.last[G.me + u.id];
+    if (l && l.fl === fl) { if (l.heard) s += `<circle cx="${E.cx(l.i)}" cy="${E.cy(l.i)}" r="20" fill="none" stroke="#22252b" stroke-width="1.5" stroke-dasharray="2 4" opacity=".7"/>`; } if (l && l.fl === fl) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" opacity=".6"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="none" stroke="#22252b" stroke-width="2" stroke-dasharray="4 3"/><text y="6" text-anchor="middle" font-size="${l.heard ? 13 : 16}" font-weight="900" fill="#22252b">${l.heard ? '音' : '?'}</text><text y="-16" text-anchor="middle" class="ulabel">${u.short}?</text></g>`; }
+  for (const u of st.units) { const v = view(u.id); if (v.fl !== fl) continue;
+    if (u.side !== G.me && !(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over) continue;
+    s += counterSVG(u, v, { sel: G.phase === 'plan' && u.id === G.sel }); }
+  if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
+  if (G.flash) for (const f of G.flash) if (f.fl === fl) s += `<circle cx="${E.cx(f.i)}" cy="${E.cy(f.i)}" r="22" fill="none" stroke="${f.c}" stroke-width="5" opacity=".9"/>`;
+  s += '</svg>';
+  const bw = $('#boardwrap'), sl = bw.scrollLeft, stp = bw.scrollTop; bw.innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; scrollToUnit(); }
+  const svg = $('#board'); svg.addEventListener('click', ev => { if (G.phase !== 'plan' || ev.target.closest('.unit')) return; const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
+    if (G.tapMode === 'los') { G.losTarget = best; render(); } else moveTo(fl, best); });
+  $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', () => { const id = +g.dataset.id; if (st.units[id].side === G.me && G.phase === 'plan') { G.sel = id; render(); } }));
+  // 階のタブ
+  const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
+  $('#floors').innerHTML = [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}`;
+  renderPanel();
+}
+function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); }
+
+// ---------- カード画像 ----------
+const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
+function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
+  if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg';
+  if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg';
+  return 'cards/k' + String(n).padStart(2, '0') + '.jpg'; }
+// ---------- 計画パネル ----------
+function unitStatus(u) {
+  const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
+  if (u.delay) parts.push(`遅れ${u.delay}`); if (u.wounds) parts.push(`傷${u.wounds}/3`); if (u.broken) parts.push('崩れ'); if (u.out) parts.push('倒れた');
+  return parts.join('・');
+}
+function renderPanel() {
+  const st = G.st, P = $('#panel');
+  if (st.over) { P.innerHTML = `<div class="over ${st.over.win === G.me ? 'win' : 'lose'}"><h2>${st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}（${SIDE_NAME[st.over.win]}の勝ち）</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
+  if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx).flatMap(f => f.ev).reverse();
+    const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">セグメント ${G.playFrame.seg} の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : 'サイコロを振ってください'}</button></div>` : '';
+    P.innerHTML = `<div class="seg">解決中：セグメント ${G.playFrame ? G.playFrame.seg : '-'} / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
+  if (G.phase === 'wait') { P.innerHTML = `<div class="seg">相手の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
+  const mine = st.units.filter(u => u.side === G.me);
+  const u = st.units[G.sel], plan = G.plans[u.id];
+  let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${SIDE_NAME[G.me]}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
+  h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring"><img src="pt/p${m.id}.jpg" alt=""></span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id])}/${5 - m.delay}</i></button>`).join('')}</div>`;
+  if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
+  h += `<div class="who"><b>${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・RX${u.rx}　${unitStatus(u)}</div>`;
+  // タイムライン
+  let tl = '<div class="tl">'; let used = 0;
+  for (let k = 0; k < u.delay && k < 5; k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
+  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < c.t; q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : ''}</div>`; used += c.t; });
+  for (let k = used; k < 5; k++) tl += `<div class="slot empty">${k + 1}</div>`;
+  tl += '</div>';
+  h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button><button onclick="autoPlan(G.sel)">任せる</button><button class="r" onclick="autoAll()">全員<br>任せる</button></div>`;
+  // カード
+  const s0 = E.applyPlan(st, u, plan);
+  const groups = [['構え', ['stance']], ['攻め', ['cut', 'thrust']], ['受け', ['block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take', 'wait']], ['移動', ['fwd', 'tr', 'tl']]];
+  const left = 5 - u.delay - E.planTime(plan);
+  let hint = '';
+  if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
+  else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは下の「用心して」「駆ける」のどちらかを押すか、黄色の階段のヘクスをタップします。';
+  if (G.msg) hint = G.msg; else if (!hint) hint = '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。';
+  if (hint) h += `<div class="hint">${hint}</div>`;
+  { const up = !s0.fl, sm = G.stairMode || 'stairs2';
+    h += `<div class="stairrow"><span class="sti">${up ? '↑' : '↓'}</span><b>${up ? '二階へ' : '一階へ'}</b><button class="${sm === 'stairs2' ? 'on' : ''}" onclick="goStairs('stairs2')">用心して<small>時間3・足音小</small></button><button class="${sm === 'stairs' ? 'on' : ''}" onclick="goStairs('stairs')">駆ける<small>時間2・足音大・守−2</small></button></div>`; }
+  h += '<div class="cards">';
+  for (const [gname, list] of groups) { h += `<div class="cg"><span>${gname}</span>`;
+    for (const k of list) { const c = E.CARDS[k];
+      if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; h += cardBtn(c, a, `構える・${sv}`); } continue; }
+      if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; h += cardBtn(c, a, `斬る・${t}`); }  continue; }
+      h += cardBtn(c, { c: k }, c.n); }
+    h += '</div>'; }
+  h += '</div>';
+  const rg = G.react[u.id] === 'guard';
+  h += '';
+  P.innerHTML = h + bottomButtons(u) + logHTML();
+}
+function lanesHTML() {
+  const f = G.playFrame, seg = f ? f.seg : 0, st = G.st; if (!G.lastPlans) return '';
+  const rows = st.units.filter(u => u.side === G.me ? true : (f && f.vis.has(u.id)) || (G.everSeen && G.everSeen.has(u.id)));
+  return '<div class="lanes">' + rows.map(u => { let t = G.delay0[u.id] || 0, cells = '';
+    for (let k = 0; k < t && k < 5; k++) cells += `<div class="lc dl">遅</div>`;
+    for (const a of G.lastPlans[u.id] || []) { const c = E.CARDS[a.c]; if (t >= 5) break; const end = t + c.t; const open = end <= seg, now = end === seg;
+      for (let q = 0; q < c.t && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : ''}</div>`; t = end; }
+    for (let k = t; k < 5; k++) cells += `<div class="lc em"></div>`;
+    return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
+}
+function cardBtn(c, a, label) {
+  const ok = E.canAdd(G.st, G.st.units[G.sel], G.plans[G.sel], a);
+  return `<button class="hcard" ${ok ? '' : 'disabled'} onclick='addCard(${JSON.stringify(a)}, this)' title="${label}：${c.d}"><img src="${cardImg(a)}" alt="${label}"></button>`;
+}
+function bottomButtons(u) {
+  let tags = '';
+  if (u && !u.out) { const rg = G.react[u.id] === 'guard';
+    tags = `<span class="rlab">見つけたら</span><button class="rk ${rg ? 'on' : ''}" onclick="G.react[${u.id}]='guard';render()"><b>身構え</b><small>遅れ${u.rx || '−'}</small></button><button class="rk ${!rg ? 'on' : ''}" onclick="G.react[${u.id}]='keep';render()"><b>構わず</b><small>そのまま</small></button>`; }
+  return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
+function logHTML(open) {
+  const L = G.st.log.slice(-40).reverse();
+  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${e.t}</div>`).join('')}</details><button class="repbtn" onclick="showReport()">不具合の報告（GitHub に送る）</button>`;
+}
+function addCard(a, el) {
+  const r0 = el ? el.getBoundingClientRect() : null; G.plans[G.sel].push(a); G.justAdded = true; render(); G.justAdded = false;
+  const slots = document.querySelectorAll('.cardslot:not(.cont)'), dst = slots[slots.length - 1]; if (!r0 || !dst) return;
+  const r1 = dst.getBoundingClientRect(), f = document.createElement('img'); f.src = cardImg(a); f.className = 'flycard';
+  Object.assign(f.style, { left: r0.left + 'px', top: r0.top + 'px', width: r0.width + 'px', height: r0.height + 'px' }); document.body.appendChild(f);
+  dst.style.visibility = 'hidden';
+  requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(f.style, { left: r1.left + 'px', top: r1.top + 'px', width: r1.width + 'px', height: r1.height + 'px', transform: 'rotate(0deg)' })));
+  setTimeout(() => { f.remove(); dst.style.visibility = ''; }, 380);
+}
+function routeCards(s0, fl, goal) {
+  const key = (f, i) => f * E.N + i, prev = new Map([[key(s0.fl, s0.i), null]]), q = [[s0.fl, s0.i]];
+  let found = false;
+  while (q.length) { const [f, i] = q.shift(); if (f === fl && i === goal) { found = true; break; }
+    for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (j < 0 || !E.canStep(f, i, d)) continue; const k = key(f, j); if (!prev.has(k)) { prev.set(k, key(f, i)); q.push([f, j]); } }
+    { const t = E.stairDest(f, i); if (t) { const k = key(t.fl, t.i); if (!prev.has(k)) { prev.set(k, key(f, i)); q.push([t.fl, t.i]); } } } }
+  if (!found) return null;
+  const path = []; for (let k = key(fl, goal); k !== null; k = prev.get(k)) path.unshift([Math.floor(k / E.N), k % E.N]);
+  const cards = []; let dir = s0.dir;
+  for (let n = 1; n < path.length; n++) { const [pf, pi] = path[n - 1], [nf, ni] = path[n];
+    if (nf !== pf) { cards.push({ c: G.stairMode || 'stairs2' }); dir = E.stairDest(pf, pi).dir; continue; }
+    const d = E.dirTo(pi, ni), rel = (d - dir + 6) % 6;
+    if (rel === 3) { cards.push({ c: 'back' }); continue; }
+    if (rel === 1 || rel === 2) for (let r = 0; r < rel; r++) cards.push({ c: 'tr' });
+    if (rel === 4 || rel === 5) for (let r = 0; r < 6 - rel; r++) cards.push({ c: 'tl' });
+    dir = d; cards.push({ c: 'fwd' }); }
+  return cards;
+}
+// 計画にカードを順に足す（時間切れで止まる）。足した数と、階段を越えたかを返す
+function pushCards(u, plan, cards) { let added = 0, climbed = false;
+  for (const a of cards) { if (!E.canAdd(G.st, u, plan, a)) break; plan.push(a); added++; if (a.c === 'stairs' || a.c === 'stairs2') climbed = true; }
+  return { added, climbed, rest: cards.length - added, restT: cards.slice(added).reduce((t, a) => t + E.CARDS[a.c].t, 0) }; }
+function afterStairs(u, plan, r) {
+  const s1 = E.applyPlan(G.st, u, plan);
+  if (r.climbed) { G.floor = s1.fl; flashMsg(`${s1.fl ? '二階へ上がります' : '一階へ下ります'}。盤を${s1.fl ? '二階' : '一階'}に切り替えました`); }
+  else if (r.rest) flashMsg(`今ターンはここまで。続きはあと${Math.ceil(r.restT / 5)}ターンほど`);
+}
+function moveTo(fl, goal) {
+  const u = G.st.units[G.sel], plan = G.plans[G.sel]; if (!u || u.out) return;
+  const s0 = E.applyPlan(G.st, u, plan); if (!s0.ok) return;
+  let cards = routeCards(s0, fl, goal);
+  if (!cards) { flashMsg('そこへは行けません'); return; }
+  // 階段のヘクスをタップしたら、着いたあとそのまま上り下りする
+  if (E.isStairs(fl, goal)) cards.push({ c: G.stairMode || 'stairs2' });
+  if (!cards.length) return;
+  const r = pushCards(u, plan, cards);
+  G.justAdded = true; render(); G.justAdded = false;
+  if (!r.added) flashMsg('時間が足りません'); else afterStairs(u, plan, r);
+}
+// 「階段へ」ボタン：いちばん近い階段まで行って上り下りする
+function goStairs(m) { if (m) G.stairMode = m;
+  const u = G.st.units[G.sel], plan = G.plans[G.sel]; if (!u || u.out) return;
+  const s0 = E.applyPlan(G.st, u, plan); if (!s0.ok) return;
+  let best = null;
+  for (let i = 0; i < E.N; i++) if (E.isStairs(s0.fl, i)) { const c = routeCards(s0, s0.fl, i); if (c && (!best || c.length < best.length)) best = c; }
+  if (!best) { flashMsg('階段へは行けません'); return; }
+  best.push({ c: G.stairMode || 'stairs2' });
+  const r = pushCards(u, plan, best);
+  G.justAdded = true; render(); G.justAdded = false;
+  if (!r.added) flashMsg('時間が足りません'); else afterStairs(u, plan, r);
+}
+function flashMsg(t) { G.msg = t; render(); setTimeout(() => { G.msg = null; render(); }, 1500); }
+function removeAt(j) { G.plans[G.sel].splice(j); render(); }
+function undoCard() { G.plans[G.sel].pop(); render(); }
+const AIR = E.rng(Date.now() & 0xffffff);
+function autoPlan(id) { G.plans[id] = E.aiPlan(G.st, G.st.units[id], AIR); render(); }
+function autoAll() { G.st.units.filter(u => u.side === G.me).forEach(u => G.plans[u.id] = E.aiPlan(G.st, u, AIR)); render(); }
+
+// ---------- 決定と解決 ----------
+function commit() {
+  if (G.net) return NET.send();
+  const st = G.st;
+  for (const u of st.units) if (u.side !== G.me) G.plans[u.id] = E.aiPlan(st, u, AIR);
+  const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
+  const react = (s, u, v) => (u.side === G.me ? (G.react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) : E.aiReact(s, u, v));
+  revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react }); startPlay(res); });
+}
+function revealThen(plans, go) {
+  G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
+  const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), 250 + k * 90));
+  setTimeout(go, 1100);
+}
+function startPlay(res) {
+  const st = G.st;
+  G.frames = res.frames.map(f => { const fake = { units: st.units.map((u, k) => Object.assign({}, u, f.units[k])) }; return Object.assign(f, { vis: E.visibleTo(fake, G.me) }); });
+  st.units.forEach(u => G.plans[u.id] = []);
+  G.phase = 'play'; G.playIdx = 0; $('#panel').scrollTop = 0; playStep();
+}
+let playTimer = null;
+function playStep() {
+  if (G.playIdx >= G.frames.length) return endPlay();
+  const f = G.frames[G.playIdx++]; G.playFrame = f; G.everSeen = G.everSeen || new Set(); f.vis.forEach(id => G.everSeen.add(id));
+  G.flash = []; for (const e of f.ev) { if (['wound', 'heavy', 'out', 'guard', 'broken'].includes(e.kind)) { /* 目立たせる */ } }
+  // その場面で攻撃があった人の位置を光らせる
+  f.units.forEach((v, k) => { const u = G.st.units[k]; if (f.ev.some(e => e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push({ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
+  const mineFl = f.units.filter((v, k) => G.st.units[k].side === G.me && !v.out).map(v => v.fl);
+  // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
+  G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
+  if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
+    render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); return; }
+  G.judgeLine = null; render(); playTimer = setTimeout(playStep, f.ev.length ? 1100 : 500);
+}
+function nextJudge() { G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
+const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
+// ---- サイコロ：自分の駒の分は「振る」ボタン、相手の分は自動で転がる（出目は決定時に決まっている） ----
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const dieHTML = (n, cls = '') => `<span class="die ${cls}">${[...Array(9).keys()].map(k => `<i class="${n && PIPS[n].includes(k) ? 'p' : ''}"></i>`).join('')}</span>`;
+function diceQueue() { const q = []; (G.judge || []).forEach((e, k) => { if (e.d && e.d.type === 'atk') { q.push({ k, s: 'a', who: e.d.att, v: e.d.aD }); q.push({ k, s: 'd', who: e.d.tgt, v: e.d.dD }); } }); return q; }
+const rolled = (k, s) => G.rolled && G.rolled[k + s];
+function nextDie() { return diceQueue().find(x => !rolled(x.k, x.s)); }
+function rollDie(k, s) {
+  if (G.rolling) return; const x = diceQueue().find(y => y.k === k && y.s === s); if (!x) return;
+  const box = document.getElementById(`dice-${k}${s}`); G.rolling = true;
+  if (box) { box.classList.add('rolling'); let t = 0; const iv = setInterval(() => { box.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6), 'spin') + dieHTML(1 + Math.floor(Math.random() * 6), 'spin'); if (++t >= 10) { clearInterval(iv); fin(); } }, 70); } else fin();
+  function fin() { G.rolled = G.rolled || {}; G.rolled[k + s] = true; G.rolling = false; render(); }
+}
+// 画面を描いたあと：次に振るのが相手なら自動で転がす
+function judgeAfterRender() { if (G.phase !== 'play' || !G.judge || G.rolling) return; const n = nextDie(); if (n && G.st.units[n.who].side !== G.me) setTimeout(() => rollDie(n.k, n.s), 350); }
+function judgeHTML() {
+  const U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, nx = nextDie();
+  const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
+  const row = (e, k, s) => { const d = e.d, who = s === 'a' ? d.att : d.tgt, dv = s === 'a' ? d.aD : d.dD, m = s === 'a' ? d.am : d.dm, ok = rolled(k, s), turn = nx && nx.k === k && nx.s === s;
+    const dice = ok ? dieHTML(dv[0]) + dieHTML(dv[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank');
+    const btn = !ok && mine(who) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : (!ok ? `<span class="rollwait">${turn ? '相手が振っています…' : '相手'}</span>` : '');
+    return `<div class="jr"><em>${s === 'a' ? '攻め' : '守り'}</em><span class="dbox" id="dice-${k}${s}">${dice}</span>${ok ? `<span class="op">${dv[0] + dv[1]}＋</span><i class="mod">${m}</i><span class="op">＝</span><b class="tot">${dv[0] + dv[1] + m}</b>` : `<span class="op">＋</span><i class="mod">${m}</i>${btn}`}<div class="ml"><b>${nm(who)}</b>　${mods(s === 'a' ? d.aM : d.dM)}</div></div>`; };
+  return G.judge.map((e, k) => { const d = e.d;
+    if (d && d.type === 'atk') { const hit = d.res !== 'はずれ', done = rolled(k, 'a') && rolled(k, 'd');
+      return `<div class="jb ${done ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jt">⚔ <b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div>${row(e, k, 'a')}${row(e, k, 'd')}
+        ${done ? `<div class="jd">差 <b>${d.diff}</b> → ${hit ? `<span class="hit">当たった</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
+        ${hit ? `<div class="jc"><span class="part">${d.part}</span><b class="res r${d.res}">${d.res}</b><span>${d.txt}</span></div><div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（3で倒れる）・` : ''}遅れ${d.dl}</div>` : ''}` : ''}
+        <small>${RES_NOTE}</small></div>`; }
+    if (!judgeDiceDone()) return ''; // 後の出来事はサイコロを振り終えてから見せる
+    if (d && d.type === 'guard') return `<div class="jb"><div class="jt">🛡 <b>${nm(d.tgt)}</b> が <b>${d.guard}</b> で <b>${nm(d.att)}</b> の${d.tech}を止めた</div><div class="jn">止められた${nm(d.att)}は遅れ${d.pen}・気0</div></div>`;
+    if (d && d.type === 'rx') return `<div class="jb"><div class="jt">👁 <b>${nm(d.who)}</b> が ${nm(d.saw)} を見つけて身構え直した</div><div class="jn">遅れ${U[d.who].rx}。残りのカードを「${d.cards.join('・')}」に入れ替え</div></div>`;
+    return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
+}
+const judgeDiceDone = () => !nextDie();
+function skipPlay() { clearTimeout(playTimer); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
+function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan';
+  const mine = G.st.units.filter(u => u.side === G.me && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
+
+function showTitle() { $('#game').style.display = 'none'; $('#title').style.display = ''; }
+window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
+// 描くたびに、相手のサイコロを自動で振るか確かめる
+{ const _render = render; render = function () { _render(); judgeAfterRender(); }; }
