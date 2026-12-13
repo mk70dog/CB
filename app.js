@@ -13,7 +13,7 @@ let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
 function newGame(me, seed, kind) {
   const st = E.scenario(kind || 'omiya'); st.seed = seed ?? Math.floor(Math.random() * 1e9);
-  G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: false };
+  G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: false, panelOpen: true };
   st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
   const mine = st.units.filter(u => u.side === me);
   G.sel = mine[0].id; G.floor = mine[0].fl;
@@ -28,8 +28,11 @@ const W = E.F[0].hex.W, H = E.F[0].hex.H;
 function hexPath(i) { let d = ''; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; d += (k ? 'L' : 'M') + (E.cx(i) + E.S * Math.cos(a)).toFixed(1) + ' ' + (E.cy(i) + E.S * Math.sin(a)).toFixed(1); } return d + 'Z'; }
 const GRID = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += hexPath(i); return d; })();
 function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.max(0.5, Math.min(2.5, w / W * 1.35)); G.scrollTo = true; }
-function scrollToHex(i) { const bw = $('#boardwrap'); bw.scrollLeft = E.cx(i) * G.zoom - bw.clientWidth / 2; bw.scrollTop = E.cy(i) * G.zoom - bw.clientHeight / 2; }
-function scrollToUnit() { const u = G.st.units[G.sel], bw = $('#boardwrap'); if (!u) return; bw.scrollLeft = E.cx(u.i) * G.zoom - bw.clientWidth / 2; bw.scrollTop = E.cy(u.i) * G.zoom - bw.clientHeight / 2; }
+// 引き出しが開いているときは、その左の見える所の真ん中へ
+const visW = () => { const bw = $('#boardwrap'), p = $('#panel'); return G.panelOpen && p ? Math.max(200, bw.clientWidth - p.offsetWidth) : bw.clientWidth; };
+function togglePanel() { G.panelOpen = !G.panelOpen; render(); }
+function scrollToHex(i) { const bw = $('#boardwrap'); bw.scrollLeft = E.cx(i) * G.zoom - visW() / 2; bw.scrollTop = E.cy(i) * G.zoom - bw.clientHeight / 2; }
+function scrollToUnit() { const u = G.st.units[G.sel], bw = $('#boardwrap'); if (!u) return; bw.scrollLeft = E.cx(u.i) * G.zoom - visW() / 2; bw.scrollTop = E.cy(u.i) * G.zoom - bw.clientHeight / 2; }
 const SIL = [0, 1, 2, 3, 4, 5, 6].map(k => { const im = new Image(); im.src = 's0' + k + '.png'; return im; });
 // 上から見た人（右向き）。両足→袴→羽織の肩→両腕→手と刀→頭（月代と髷）
 function topFig(c, armed) {
@@ -147,7 +150,8 @@ function render() {
     G.sel = id; render(); }));
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
-  $('#floors').innerHTML = [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button onclick="showBook()">📖 カード</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
+  document.body.classList.toggle('pclosed', !G.panelOpen);
+  $('#floors').innerHTML = `<button class="tbplan" onclick="togglePanel()">${G.panelOpen ? '計画を閉じる ▶' : (G.phase === 'play' ? '◀ 判定・記録' : '◀ 計画')}</button>` + [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button onclick="showBook()">📖 カード</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
   renderPanel();
 }
 function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); }
@@ -335,7 +339,7 @@ function startPlay(res) {
   G.frames = res.frames.map(f => { const fake = { kind: st.kind, units: st.units.map((u, k) => Object.assign({}, u, f.units[k])) }; return Object.assign(f, { vis: E.visibleTo(fake, G.me) }); });
   st.units.forEach(u => G.plans[u.id] = []);
   G.prevU = G.pre || st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir })); G.trails = []; G.fxStatic = '';
-  G.phase = 'play'; G.playIdx = 0; $('#panel').scrollTop = 0; playStep();
+  G.phase = 'play'; G.panelOpen = false; G.playIdx = 0; $('#panel').scrollTop = 0; playStep();
 }
 let playTimer = null;
 function playStep() {
@@ -349,8 +353,8 @@ function playStep() {
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
-    render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); animSeg(from, f); return; }
-  G.judgeLine = null; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
+    G.panelOpen = true; render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); animSeg(from, f); return; }
+  G.judgeLine = null; G.panelOpen = false; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
 }
 function nextJudge() { G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
@@ -390,7 +394,7 @@ function judgeHTML() {
 }
 const judgeDiceDone = () => !nextDie();
 function skipPlay() { clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
-function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan';
+function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => u.side === G.me && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
 function showTitle() { $('#game').style.display = 'none'; $('#title').style.display = ''; }
