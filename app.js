@@ -224,6 +224,7 @@ function render() {
   { const bar = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}" aria-label="${lab}" title="${lab}">${barIcon(ic)}<small>${lab}</small></button>`;
     const up = NEWV > APPV;
     $('#floors').innerHTML = bar(G.panelOpen ? 'close' : 'open', G.panelOpen ? '閉じる' : (G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'), 'togglePanel()', 'tbplan')
+      + bar('home', '最初へ', 'goTitle()')
       + (st.kind === 'sakurada' ? [] : [0, 1]).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
       + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)') + bar('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : '')
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
@@ -236,7 +237,7 @@ function render() {
   renderPanel();
 }
 // 右のバーの絵（線の絵）
-const BAR_ICONS = { terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
+const BAR_ICONS = { home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
   coord: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="1.5"/>', eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>', ruler: '<path d="M4 18L18 4l2 2L6 20zM8 14l2 2M11 11l2 2M14 8l2 2"/>',
   cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>', log: '<path d="M7 3h10l2 4v14H5V7zM9 11h6M9 15h6"/>' };
@@ -270,7 +271,7 @@ function renderPanel() {
   if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx).flatMap(f => f.ev).reverse();
     const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">セグメント ${G.playFrame.seg} の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : 'サイコロを振ってください'}</button></div>` : '';
-    P.innerHTML = `<div class="seg">解決中：セグメント ${G.playFrame ? G.playFrame.seg : '-'} / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
+    P.innerHTML = `<div class="seg">解決中：セグメント ${G.playFrame ? G.playFrame.seg : '-'} / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">相手の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
@@ -327,7 +328,7 @@ function setupHTML() {
     <div class="inkbtns"><button onclick="turnUnit(-1)">左を<br>向く</button><button onclick="turnUnit(1)">右を<br>向く</button><button onclick="resetSetup()">最初の<br>配置</button></div>
     ${u && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
     <div class="hint">${Object.keys(TERR).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>
-    <div class="row gorow"><button class="big go" onclick="deployDone()">この配置で始める</button></div></div>`;
+    <div class="row gorow"><button class="big go" onclick="deployDone()">この配置で始める</button></div></div>` + logHTML();
 }
 function lanesHTML() {
   const f = G.playFrame, seg = f ? f.seg : 0, st = G.st; if (!G.lastPlans) return '';
@@ -352,7 +353,7 @@ function bottomButtons(u) {
   return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
 function logHTML(open) {
   const L = G.st.log.slice(-40).reverse();
-  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${e.t}</div>`).join('')}</details><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;
+  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${e.t}</div>`).join('')}</details><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;
 }
 function addCard(a, el) {
   const r0 = el ? el.getBoundingClientRect() : null; G.plans[G.sel].push(a); G.justAdded = true; render(); G.justAdded = false;
@@ -446,7 +447,7 @@ function revealThen(plans, go) {
   G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out })); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
-  setTimeout(go, 1100 * SPD());
+  G.revealing = true; setTimeout(() => { G.revealing = false; go(); }, 1100 * SPD());
 }
 function startPlay(res) {
   const st = G.st;
@@ -511,6 +512,13 @@ function skipPlay() { clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1;
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => u.side === G.me && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
+// 最初のメニューへ。途中経過は保存して、タイトルの「続きから」で戻れる（2台の対戦は保存しないので確かめる）
+function goTitle() {
+  if (G.revealing) return; // カードを伏せている一瞬は待つ
+  if (G.net && !G.st.over && !confirm('2台の対戦は保存されません。最初のメニューに戻りますか？')) return;
+  if (G.phase === 'play') skipPlay();
+  closeUnitMenu(); saveGame(); showTitle();
+}
 function showTitle() { $('#game').style.display = 'none'; $('#title').style.display = ''; showResume(); }
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
