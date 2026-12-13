@@ -81,12 +81,13 @@ function render() {
   if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
   // 霧：味方の誰からも見えないヘクスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
-    const eyes = G.losMode === 'one' && !frame ? [st.units[G.sel]] : eyesAll;
+    const eyes = G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
+    const foe = eyes[0] && eyes[0].side !== G.me; // 敵の視界：その人に見えない所だけを暗くする
     let d = '', d2 = '';
-    for (let i = 0; i < E.N; i++) { if (!eyesAll.some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
+    for (let i = 0; i < E.N; i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
     s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".62" stroke-opacity=".62"/>`;
     if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".3" stroke-opacity=".3"/>`;
-    if (G.losTarget != null && !frame) { const u = st.units[G.sel]; if (u.fl === fl) { const ok = E.canSee(u, fl, G.losTarget);
+    if (G.losTarget != null && !frame) { const u = st.units[G.losFrom ?? G.sel]; if (u.fl === fl) { const ok = E.canSee(u, fl, G.losTarget);
       s += `<line x1="${E.cx(u.i)}" y1="${E.cy(u.i)}" x2="${E.cx(G.losTarget)}" y2="${E.cy(G.losTarget)}" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3" stroke-dasharray="${ok ? '0' : '6 4'}"/><circle cx="${E.cx(G.losTarget)}" cy="${E.cy(G.losTarget)}" r="10" fill="none" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3"/><text x="${E.cx(G.losTarget)}" y="${E.cy(G.losTarget) - 14}" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${ok ? '見える・' : '見えない・'}${E.dist(u.i, G.losTarget)}ヘクス</text>`; } }
   }
   // 階段のヘクス
@@ -156,7 +157,7 @@ function render() {
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
   document.body.classList.toggle('pclosed', !G.panelOpen);
-  $('#floors').innerHTML = `<button class="tbplan" onclick="togglePanel()">${G.panelOpen ? '計画を閉じる ▶' : (G.phase === 'play' ? '◀ 判定・記録' : '◀ 計画')}</button>` + (st.kind === 'sakurada' ? [] : [0, 1]).map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button onclick="showBook()">📖 カード</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
+  $('#floors').innerHTML = `<button class="tbplan" onclick="togglePanel()">${G.panelOpen ? '計画を閉じる ▶' : (G.phase === 'play' ? '◀ 判定・記録' : '◀ 計画')}</button>` + (st.kind === 'sakurada' ? [] : [0, 1]).map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';G.losWho=null;render()">視界：${G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;G.losFrom=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button onclick="showBook()">📖 カード</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
   renderPanel();
 }
 function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); }
@@ -319,6 +320,7 @@ function autoAll() { G.st.units.filter(u => u.side === G.me).forEach(u => G.plan
 
 // ---------- 決定と解決 ----------
 function commit() {
+  closeUnitMenu(); G.losWho = null; G.losFrom = null;
   if (G.net) return NET.send();
   const st = G.st;
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
@@ -485,5 +487,37 @@ const boardPt = (x, y) => { const bw = $('#boardwrap'), r = bw.getBoundingClient
   for (const n of ['touchend', 'touchcancel']) bw.addEventListener(n, ev => { if (pinch && ev.touches.length < 2) { pinch = null; render(); } });
   for (const n of ['gesturestart', 'gesturechange']) bw.addEventListener(n, ev => ev.preventDefault());
   bw.addEventListener('wheel', ev => { if (!ev.ctrlKey || !G) return; ev.preventDefault(); const p = boardPt(ev.clientX, ev.clientY); zoomAt(G.zoom * Math.exp(-ev.deltaY * 0.01), p[0], p[1], ev.clientX, ev.clientY); }, { passive: false });
+}
+// 駒の長押し（パソコンは右クリック）メニュー
+function closeUnitMenu() { const m = $('#umenu'); if (m) m.remove(); }
+function openUnitMenu(id, x, y) {
+  closeUnitMenu(); const u = G.st.units[id], mine = u.side === G.me, plan = G.phase === 'plan', card = cardOf(u), items = [];
+  if (card) items.push(['📖 人物カード', () => showPCard(card)]);
+  const viewing = G.losMode === 'one' && (G.losWho ?? G.sel) === id;
+  items.push([viewing ? '👁 視界を全員に戻す' : '👁 この人の視界', () => {
+    if (viewing) { G.losMode = null; G.losWho = null; } else { G.losMode = 'one'; if (mine) { G.sel = id; G.losWho = null; } else G.losWho = id; } render(); }]);
+  if (plan) items.push(['📏 ここから視線を測る', () => { G.tapMode = 'los'; G.losFrom = id; G.losTarget = null; render(); }]);
+  if (plan && mine && !u.out) items.push(['🎲 任せる', () => { G.sel = id; autoPlan(id); }], ['✕ 計画を消す', () => { G.sel = id; G.plans[id] = []; render(); }]);
+  const el = document.createElement('div'); el.id = 'umenu';
+  el.innerHTML = `<div class="ubox"><div class="uhead">${u.name}${mine ? '' : '（敵）'}</div>${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}</div>`;
+  // 長押しの指を離したときの押し下げなしのクリックは無視する
+  let down = false; el.addEventListener('pointerdown', () => down = true);
+  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (b) { el.remove(); items[+b.dataset.k][1](); } else if (!ev.target.closest('.ubox')) el.remove(); });
+  el.addEventListener('contextmenu', ev => ev.preventDefault());
+  document.body.appendChild(el);
+  const box = el.firstChild; let left = x + 28; if (left + box.offsetWidth > innerWidth - 8) left = x - 28 - box.offsetWidth;
+  box.style.left = Math.max(8, left) + 'px'; box.style.top = Math.max(8, Math.min(y - 24, innerHeight - box.offsetHeight - 8)) + 'px';
+}
+{ const bw = $('#boardwrap'); let timer = 0, at = null, fired = false;
+  const stop = () => { clearTimeout(timer); timer = 0; };
+  const open = g => { const r = g.getBoundingClientRect(); openUnitMenu(+g.dataset.id, r.left + r.width / 2, r.top + r.height / 2); };
+  bw.addEventListener('pointerdown', ev => { stop(); fired = false; if (!ev.isPrimary || ev.button !== 0) return; const g = ev.target.closest('.unit'); if (!g || !G) return;
+    at = [ev.clientX, ev.clientY]; const r = g.getBoundingClientRect(), id = +g.dataset.id;
+    timer = setTimeout(() => { fired = true; openUnitMenu(id, r.left + r.width / 2, r.top + r.height / 2); }, 500); }, true);
+  bw.addEventListener('pointermove', ev => { if (timer && Math.hypot(ev.clientX - at[0], ev.clientY - at[1]) > 10) stop(); });
+  for (const n of ['pointerup', 'pointercancel', 'scroll']) bw.addEventListener(n, stop);
+  bw.addEventListener('touchstart', ev => { if (ev.touches.length > 1) stop(); }, { passive: true });
+  bw.addEventListener('click', ev => { if (fired) { fired = false; ev.stopPropagation(); } }, true);
+  bw.addEventListener('contextmenu', ev => { ev.preventDefault(); stop(); const g = ev.target.closest('.unit'); if (g && G) open(g); });
 }
 function showPCard(src) { const el = document.createElement('div'); el.id = 'pcard'; el.onclick = () => el.remove(); el.innerHTML = `<img src="${src}" alt="人物カード"><p>タップで閉じる</p>`; document.body.appendChild(el); }

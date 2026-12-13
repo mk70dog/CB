@@ -18,7 +18,7 @@ button.on{background:#ffd257}
 #game{display:grid;grid-template-columns:1fr 420px;height:100%;}
 #left{display:flex;flex-direction:column;min-width:0;min-height:0}
 #floors{display:flex;gap:6px;padding:6px;background:#1d1812}#floors button{min-height:38px}#floors span{color:var(--red);margin-left:4px;font-size:11px}
-#boardwrap{flex:1;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;background:#3a3127}
+#boardwrap{flex:1;overflow:auto;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-overflow-scrolling:touch;background:#3a3127}
 .ulabel{font-size:9px;font-weight:900;fill:#14100b;stroke:#f6efe0;stroke-width:2.4px;paint-order:stroke}
 #panel{background:var(--paper);overflow:auto;padding:10px 10px 30px;border-left:3px solid var(--ink)}
 .head{display:flex;align-items:center;gap:6px;font-size:15px;margin-bottom:6px}.head .help{margin-left:auto;min-height:34px;padding:2px 12px}
@@ -140,6 +140,11 @@ body:not(.pclosed) #boardwrap>svg{margin-right:min(400px,calc(100vw - 110px))}
 #pcard{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center}#pcard img{max-width:92vw;max-height:84vh;border-radius:12px;box-shadow:0 6px 24px #000}#pcard p{color:#eee;margin:8px}
 #book .bch[onclick]{cursor:pointer}
 .who .pcb{margin-left:8px;font-size:12px;padding:3px 8px;min-height:0}
+#umenu{position:fixed;inset:0;z-index:60;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#umenu .ubox{position:absolute;background:#fbf6ea;border:2px solid #14100b;border-radius:10px;box-shadow:0 6px 18px #0008;width:230px;overflow:hidden}
+#umenu .uhead{background:#14100b;color:#efe2c2;font-weight:900;padding:7px 14px}
+#umenu button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;font-size:17px;font-weight:700;padding:11px 14px;min-height:46px}
+#umenu button+button{border-top:1px solid #cdbf9f}
 </style></head><body>
 <div id="title">
   <h1>朝からちゃんばら</h1>
