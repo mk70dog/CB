@@ -672,12 +672,13 @@ function hexInfo(st, fl, i) {
   if (h.area === 'stairs') rows[1] = ['注意', '駆け上がると守り−2', 'bad'];
   return { title, rows, short: [title, h.area === 'stairs' ? '駆け上がると守り−2' : '効果なし', h.area === 'stairs' ? 'bad' : ''] };
 }
+const XBTN = '<button class="ux" data-k="x" aria-label="閉じる">✕</button>';
 const TONE = { bad: '#9c1c12', good: '#14663a', '': '#14100b' };
 function popMenu(html, x, y, onButton, width) {
   const el = document.createElement('div'); el.id = 'umenu'; el.innerHTML = `<div class="ubox"${width ? ` style="width:${width}px"` : ''}>${html}</div>`;
   // 長押しの指を離したときの押し下げなしのクリックは無視する
   let down = false; el.addEventListener('pointerdown', () => down = true);
-  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (b) { closeUnitMenu(); onButton(+b.dataset.k); } else if (!ev.target.closest('.ubox')) closeUnitMenu(); });
+  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (b) { closeUnitMenu(); if (b.dataset.k !== 'x') onButton(+b.dataset.k); } else if (!ev.target.closest('.ubox')) closeUnitMenu(); });
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   document.body.appendChild(el);
   const box = el.firstChild; let left = x + 28; if (left + box.offsetWidth > innerWidth - 8) left = x - 28 - box.offsetWidth;
@@ -687,7 +688,7 @@ function openHexMenu(i, x, y) {
   closeUnitMenu(); const st = G.st, fl = G.floor, v = hexInfo(st, fl, i), u = st.units[G.sel], plan = G.phase === 'plan' && u && u.fl === fl;
   const svg = $('#board'), mark = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   mark.id = 'hexmark'; mark.setAttribute('d', hexPath(i)); mark.setAttribute('fill', '#ffd35a'); mark.setAttribute('fill-opacity', '.35'); mark.setAttribute('stroke', '#c8261a'); mark.setAttribute('stroke-width', '3'); mark.setAttribute('pointer-events', 'none'); svg.appendChild(mark);
-  popMenu(`<div class="uhead">${v.title}<span class="hid">${E.idOf(i)}</span></div>${v.img ? `<div class="himg"><img src="parts/${v.img}.png?v=58" alt=""></div>` : ''}
+  popMenu(`<div class="uhead"><span>${v.title}</span><span class="hid">${E.idOf(i)}</span>${XBTN}</div>${v.img ? `<div class="himg"><img src="parts/${v.img}.png?v=58" alt=""></div>` : ''}
     ${v.rows.map(r => `<div class="hrow"><b>${r[0]}</b><span style="color:${TONE[r[2]]}">${r[1]}</span></div>`).join('')}
     ${u && u.fl === fl ? `<div class="hdist">${u.short || u.name}から ${E.dist(u.i, i)} マス</div>` : ''}${plan ? '<button data-k="0">📏 ここまでの視線を見る</button>' : ''}`,
     x, y, () => { G.tapMode = 'los'; G.losFrom = G.sel; G.losTarget = i; render(); }, 300);
@@ -702,7 +703,7 @@ function openUnitMenu(id, x, y) {
   if (plan) items.push(['📏 ここから視線を測る', () => { G.tapMode = 'los'; G.losFrom = id; G.losTarget = null; render(); }]);
   if (plan && mine && !u.out) items.push(['🎲 任せる', () => { G.sel = id; autoPlan(id); }], ['✕ 計画を消す', () => { G.sel = id; G.plans[id] = []; render(); }]);
   const v = hexInfo(G.st, u.fl, u.i);
-  popMenu(`<div class="uhead">${u.name}${mine ? '' : '（敵）'}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=58" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
+  popMenu(`<div class="uhead"><span>${u.name}${mine ? '' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=58" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
     ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 260);
 }
 { const bw = $('#boardwrap'); let timer = 0, at = null, fired = false;

@@ -166,9 +166,13 @@ body:not(.pclosed) #boardwrap>svg{margin-right:min(400px,calc(100vw - 110px))}
 #umenu .uhead{background:#14100b;color:#efe2c2;font-weight:900;padding:7px 14px}
 #umenu button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;font-size:17px;font-weight:700;padding:11px 14px;min-height:46px}
 #umenu button+button{border-top:1px solid #cdbf9f}
-#umenu .hid{float:right;font-weight:400;font-size:13px;opacity:.8}
+#umenu .uhead{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px}
+#umenu .uhead span:first-child{flex:1}
+#umenu .hid{font-weight:400;font-size:13px;opacity:.8}
+#umenu button.ux{flex:0 0 36px;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:2px solid #efe2c2;color:#efe2c2;background:none;font-size:18px;font-weight:900;text-align:center;line-height:32px}
+#umenu .uhead+button,#umenu .hfoot+button{border-top:0}
 #umenu .himg{display:flex;justify-content:center;padding:8px;background:#f3ead3;border-bottom:1px solid #cdbf9f}
-#umenu .himg img{max-height:76px;max-width:120px}
+#umenu .himg img{height:76px;width:120px;object-fit:contain}
 #umenu .hrow{display:flex;gap:10px;padding:8px 14px;border-bottom:1px solid #e3d8bd;font-size:15px;font-weight:700}
 #umenu .hrow b{flex:0 0 58px}
 #umenu .hdist{padding:8px 14px;font-size:14px;border-bottom:1px solid #e3d8bd}
