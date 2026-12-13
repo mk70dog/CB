@@ -147,6 +147,68 @@ body:not(.pclosed) #boardwrap>svg{margin-right:min(400px,calc(100vw - 110px))}
 #umenu button+button{border-top:1px solid #cdbf9f}
 /* 「行動を決定」が折り返さないように */
 .gorow .go.big{font-size:17px;letter-spacing:.06em}
+/* 行動パネル：すっきり（顔とボタンは小さく、決定の段は下に固定） */
+#floors{width:70px}
+#floors button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;word-break:normal}
+#floors button small{font-size:10px;line-height:1.2;white-space:nowrap}
+#floors button.floor{gap:0}
+#panel{padding:0 12px 20px;width:min(380px,calc(100vw - 110px))}
+body:not(.pclosed) #boardwrap>svg{margin-right:min(380px,calc(100vw - 110px))}
+#panel .head{position:static;margin:0 -12px 4px;padding:5px 12px;font-size:14px}
+#panel .head .help{min-height:30px;width:30px;padding:0;border-radius:50%}
+#panel .roster{padding:4px 0;margin:0 0 2px;gap:2px;background:none;border:0}
+#panel .seal{flex:1 0 56px}#panel .seal .ring{width:46px;height:46px;border-width:2px}#panel .seal b{font-size:13px}#panel .seal small{display:none}#panel .seal i{font-size:9px;padding:0 4px}
+#panel .who{display:flex;align-items:center;font-size:11.5px;margin:2px 0;gap:0 4px;white-space:nowrap}#panel .who b{font-size:14px}#panel .who .pcb{margin-left:auto;font-size:0;padding:2px 7px}#panel .who .pcb::after{content:"カード";font-size:11px}#panel .who b{overflow:hidden;text-overflow:ellipsis;min-width:0}#panel .who b.long{font-size:11.5px}
+#panel .tl{gap:5px;margin:3px 30px}
+#panel .inkbtns{margin:5px 0;gap:6px}
+#panel .inkbtns button{width:auto;flex:1;max-width:none;aspect-ratio:auto;height:36px;min-height:36px;border-radius:18px;border:1.5px solid #a3201a;font-size:13px;white-space:nowrap}
+#panel .inkbtns br{display:none}
+#panel .hint{font-size:13px;padding:5px 10px;margin:4px 0}
+#panel .cards{gap:2px}#panel .cg{gap:4px;flex-wrap:wrap}
+#panel .cg>span{width:16px;flex:none;writing-mode:vertical-rl;font-size:11px;letter-spacing:1px}
+#panel .hcard{width:calc((100% - 16px - 24px)/6);max-width:49px;height:auto;aspect-ratio:200/290;flex:none}
+#panel .gorow{position:sticky;bottom:0;z-index:4;margin:6px -12px 0;padding:8px 10px;flex-wrap:nowrap}
+/* 案1：漆と朱 */
+body.t-urushi #panel{background:#f3e9d2;border-left:2px solid #c9a24a}
+body.t-urushi #panel .head{background:linear-gradient(#211a15,#0f0c0a);color:#e8d29a;border-bottom:2px solid #c9a24a}
+body.t-urushi #panel .head .help{background:none;color:#e8d29a;border-color:#c9a24a}
+body.t-urushi #panel .hint.tip{background:none;border:0;border-bottom:1px solid #c9a24a;border-radius:0;color:#6b4a2c}
+body.t-urushi #panel .gorow{background:#17120e;border-top:2px solid #c9a24a}
+body.t-urushi #panel .gorow .rlab{color:#c9a24a}
+body.t-urushi #floors{background:linear-gradient(90deg,#241c16,#0d0a08);border-left:2px solid #c9a24a;gap:0}
+body.t-urushi #floors button{background:none;border:0;border-bottom:1px solid #4a3a20;border-radius:0;color:#e8d29a;min-height:54px}
+body.t-urushi #floors button.on{background:#4a3a20;color:#fff3cf}
+body.t-urushi #floors .tbplan{background:#a3201a;border-radius:8px;color:#fff;margin-bottom:4px}
+body.t-urushi #floors .tbup{margin-top:auto}
+body.t-urushi #floors .tbup.new{background:#a3201a;color:#fff}
+/* 案4：夜の藍 */
+body.t-ai #panel{background:#151c2c;color:#e8e2d0;border-left:1px solid #3a4763}
+body.t-ai #panel .head{background:#0e1422;border-bottom:1px solid #3a4763}
+body.t-ai #panel .head .help{background:none;color:#e8e2d0;border-color:#3a4763}
+body.t-ai #panel .seal{color:#e8e2d0}body.t-ai #panel .seal small{color:#9aa8c8}
+body.t-ai #panel .seal .ring{border-color:#3a4763}body.t-ai #panel .seal.on .ring{border-color:#e6c36a;box-shadow:0 0 0 2px #e6c36a}
+body.t-ai #panel .who{color:#cfd6e2}body.t-ai #panel .who .pcb{background:#1f2940;color:#e8e2d0;border-color:#3a4763}
+body.t-ai #panel .slot.empty{border-color:#3a4763;color:#5c6b8c}
+body.t-ai #panel .cg>span{color:#e6c36a}
+body.t-ai #panel .hint{color:#14100b}
+body.t-ai #panel .hint.tip{background:#1f2940;border:0;color:#e6c36a}
+body.t-ai #panel .inkbtns button{background:#1f2940;border-color:#3a4763;color:#e8e2d0}
+body.t-ai #panel .inkbtns button.r{background:#e6c36a;color:#151c2c}
+body.t-ai #panel .gorow{background:#0e1422;border-top:1px solid #3a4763}
+body.t-ai #panel .gorow .rlab{color:#9aa8c8}
+body.t-ai #panel .rk{background:#1f2940;color:#cfd6e2;border-color:#3a4763}
+body.t-ai #panel .rk.on{background:#a3201a;border-color:#a3201a;color:#f6e9d0}
+body.t-ai #panel .judge,body.t-ai #panel .jb,body.t-ai #panel .stairrow{color:#14100b}
+body.t-ai #panel .repbtn{color:#cfd6e2;border-color:#3a4763}
+body.t-ai #panel .ev.wound,body.t-ai #panel .ev.heavy,body.t-ai #panel .ev.out,body.t-ai #panel .lane.foe>b,body.t-ai #panel .over.lose h2{color:#ff7a6a}
+body.t-ai #panel .ev.guard,body.t-ai #panel .over.win h2{color:#7cc7e8}
+body.t-ai #panel .ev{border-color:#2c3854}
+body.t-ai #floors{background:#0e1422;border-left:1px solid #3a4763}
+body.t-ai #floors button{background:#1a2338;border:1px solid #2c3854;color:#cfd6e2;min-height:50px;border-radius:14px}
+body.t-ai #floors button.on{border-color:#e6c36a;color:#e6c36a}
+body.t-ai #floors .tbplan{background:#e6c36a;color:#151c2c}
+body.t-ai #floors .tbup{margin-top:auto}
+body.t-ai #floors .tbup.new{background:#a3201a;color:#fff}
 </style></head><body>
 <div id="title">
   <h1>朝からちゃんばら</h1>
