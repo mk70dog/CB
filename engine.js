@@ -314,6 +314,10 @@ const ENG = (() => {
   const NOISE = { fwd: 1, back: 2, run: 4, stairs: 4, stairs2: 1, about: 0, take: 1 };
   function visibleTo(st, side) { const vis = new Set(); for (const v of st.units) if (v.side !== side && alive(v) && st.units.some(u => u.side === side && sees(u, v))) vis.add(v.id); return vis; }
 
+  // 最後に見た（聞いた）マスが味方から見えて、そこに相手がいなければ「？」を消す。AI の記憶は残すので、印だけ付ける
+  function markGone(st) { for (const side of ['tosa', 'mima']) for (const v of st.units) { const l = st.last[side + v.id];
+    if (l && !(v.fl === l.fl && v.i === l.i) && st.units.some(u => u.side === side && alive(u) && canSee(u, l.fl, l.i))) l.gone = true; } }
+
   // ---- 解決 ----
   function resolveTurn(st, plans, hooks = {}) {
     const R = rng((st.seed * 7919 + st.turn * 104729) >>> 0);
@@ -351,6 +355,7 @@ const ENG = (() => {
             const choice = hooks.react(st, u, v, seg); if (choice && choice.length) { u.rxUsed = true; u.delay += u.rx; u.queue = choice.map(a => Object.assign({ prog: 0 }, a)); say(`${u.name}は${v.name}を見つけて身構え直した（遅れ${u.rx}）`, seg, 'rx', { type: 'rx', who: u.id, saw: v.id, cards: choice.map(a => CARDS[a.c].n) }); } } }
         seen0[side] = now; }
       for (const side of ['tosa', 'mima']) for (const id of visibleTo(st, side)) st.last[side + id] = { fl: U[id].fl, i: U[id].i };
+      markGone(st);
       frames.push({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, broken: u.broken, stance: u.stance, armed: u.armed, ki: u.ki, wounds: u.wounds, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, oji: (u.oji || 0) > 0, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
       if (checkOver(st)) break;
     }
@@ -603,6 +608,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     return best; }
-  return { setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

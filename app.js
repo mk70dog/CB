@@ -28,7 +28,7 @@ function newGame(me, seed, kind) {
 }
 
 // 開始時点で見えている敵を記録
-function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i }; }
+function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i }; E.markGone(st); }
 
 // ---------- 配置（開始前） ----------
 function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago) return;
@@ -212,7 +212,7 @@ function render() {
   for (const it of st.items) if (it.fl === fl) s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})"><path d="M-10 6 L10 -6" stroke="#14100b" stroke-width="3.2"/><path d="M-10 6 L10 -6" stroke="#d9dde0" stroke-width="1.4"/></g>`;
   // 見えていない敵の最後の位置
   for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out || G.phase === 'setup') continue; const l = st.last[G.me + u.id];
-    if (l && l.fl === fl) { if (l.heard) s += `<circle cx="${E.cx(l.i)}" cy="${E.cy(l.i)}" r="20" fill="none" stroke="#22252b" stroke-width="1.5" stroke-dasharray="2 4" opacity=".7"/>`; } if (l && l.fl === fl) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" opacity=".6"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="none" stroke="#22252b" stroke-width="2" stroke-dasharray="4 3"/><text y="6" text-anchor="middle" font-size="${l.heard ? 13 : 16}" font-weight="900" fill="#22252b">${l.heard ? '音' : '?'}</text><text y="-16" text-anchor="middle" class="ulabel">${u.short}?</text></g>`; }
+    if (l && !l.gone && l.fl === fl) { if (l.heard) s += `<circle cx="${E.cx(l.i)}" cy="${E.cy(l.i)}" r="20" fill="none" stroke="#22252b" stroke-width="1.5" stroke-dasharray="2 4" opacity=".7"/>`; } if (l && !l.gone && l.fl === fl) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" opacity=".6"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="none" stroke="#22252b" stroke-width="2" stroke-dasharray="4 3"/><text y="6" text-anchor="middle" font-size="${l.heard ? 13 : 16}" font-weight="900" fill="#22252b">${l.heard ? '音' : '?'}</text><text y="-16" text-anchor="middle" class="ulabel">${u.short}?</text></g>`; }
   const seen = id => st.units[id].side === G.me || (frame && frame.vis.has(id));
   if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
@@ -562,7 +562,7 @@ function resumeGame() {
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
-    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
+    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
 }
 function showResume() {
