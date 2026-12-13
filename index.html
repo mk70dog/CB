@@ -34,7 +34,7 @@ button.on{background:#ffd257}
 .seal.out{opacity:.35}.seal.out .ring img{filter:grayscale(1)}
 .inkbtns{display:flex;justify-content:space-between;margin:10px 2px}.inkbtns button{width:22%;aspect-ratio:1;max-width:76px;border-radius:50%;border:3px double #a3201a;background:#efe2c2;color:#a3201a;font-weight:900;font-size:14px;line-height:1.2;padding:0}
 .inkbtns button.r{background:#a3201a;color:#f6e9d0}
-.gorow{display:flex;align-items:center;gap:6px}.gorow .go{flex:1;width:auto;height:48px;padding:0 8px}
+.gorow{display:flex;align-items:center;gap:6px}.gorow .go{flex:1 0 auto;width:auto;height:48px;padding:0 10px;white-space:nowrap}
 .gorow .rlab{writing-mode:vertical-rl;font-size:11px;font-weight:900;color:#6b4a2c;height:50px;letter-spacing:-1px;flex:none}
 .rk{flex:none;width:64px;height:48px;border:2px solid #6b4a2c;border-radius:3px;background:#efe2c2;color:#6b4a2c;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1.15}
 .rk b{font-size:14px}.rk small{font-size:10px;font-weight:400}
@@ -145,6 +145,8 @@ body:not(.pclosed) #boardwrap>svg{margin-right:min(400px,calc(100vw - 110px))}
 #umenu .uhead{background:#14100b;color:#efe2c2;font-weight:900;padding:7px 14px}
 #umenu button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;font-size:17px;font-weight:700;padding:11px 14px;min-height:46px}
 #umenu button+button{border-top:1px solid #cdbf9f}
+/* 「行動を決定」が折り返さないように */
+.gorow .go.big{font-size:17px;letter-spacing:.06em}
 </style></head><body>
 <div id="title">
   <h1>朝からちゃんばら</h1>
