@@ -142,20 +142,20 @@ const ENG = (() => {
       const at = (rr, c) => rr * COLS + c; XOBS.clear(); Object.entries({"6": "柳", "166": "柳", "286": "柳", "386": "柳", "506": "柳", "626": "柳", "726": "柳", "826": "柳", "294": "天水桶", "474": "天水桶", "634": "天水桶", "553": "屋台"}).forEach(([i, k]) => XOBS.set(+i, k));
       const F2 = (n, sd, i, dir, a, d, m, rx, o = {}) => Object.assign(P(n, sd, 2, i, dir, a, d, m, rx, o), { norun: true, allround: true });
       const U = [
-        F2('関鉄之介', 'tosa', at(17, 9), 1, 5, 4, 8, 2, { short: '関', lead: true, pic: null }),
-        F2('森五六郎', 'tosa', at(18, 11), 1, 6, 4, 8, 2, { short: '森', pic: null }),
-        F2('黒沢忠三郎', 'tosa', at(16, 7), 1, 5, 4, 7, 2, { short: '黒沢', pic: null }),
-        F2('有村次左衛門', 'tosa', at(19, 13), 2, 6, 4, 8, 2, { short: '有村', pic: null }),
-        F2('稲田重蔵', 'tosa', at(20, 6), 0, 5, 4, 7, 2, { short: '稲田', pic: null }),
-        F2('広岡子之次郎', 'tosa', at(21, 14), 2, 5, 3, 7, 2, { short: '広岡', pic: null }),
-        F2('井伊直弼', 'mima', at(28, 10), 4, 0, 4, 9, 3, { short: '井伊', kago: true, armed: false, stance: 'なし', pic: null }),
-        F2('河西忠左衛門', 'mima', at(27, 9), 4, 6, 5, 9, 2, { short: '河西', pic: null }),
-        F2('永田太郎兵衛', 'mima', at(27, 11), 4, 5, 5, 8, 2, { short: '永田', pic: null }),
-        F2('日下部三郎右衛門', 'mima', at(25, 10), 4, 5, 4, 8, 2, { short: '日下部', fukuro: true, armed: false, stance: 'なし', pic: null }),
-        F2('小河原秀之丞', 'mima', at(26, 9), 4, 4, 4, 8, 3, { short: '小河原', fukuro: true, armed: false, stance: 'なし', pic: null }),
-        F2('加田九郎太', 'mima', at(26, 11), 4, 4, 4, 7, 3, { short: '加田', fukuro: true, armed: false, stance: 'なし', pic: null }),
-        F2('沢村軍六', 'mima', at(29, 9), 4, 4, 4, 7, 3, { short: '沢村', fukuro: true, armed: false, stance: 'なし', pic: null }),
-        F2('越石源次郎', 'mima', at(30, 10), 4, 4, 4, 7, 3, { short: '越石', fukuro: true, armed: false, stance: 'なし', pic: null })
+        F2('関鉄之介', 'tosa', at(17, 9), 1, 5, 4, 8, 2, { short: '関', lead: true, pic: 'sk00' }),
+        F2('森五六郎', 'tosa', at(18, 11), 1, 6, 4, 8, 2, { short: '森', pic: 'sk01' }),
+        F2('黒沢忠三郎', 'tosa', at(16, 7), 1, 5, 4, 7, 2, { short: '黒沢', pic: 'sk02' }),
+        F2('有村次左衛門', 'tosa', at(19, 13), 2, 6, 4, 8, 2, { short: '有村', pic: 'sk03' }),
+        F2('稲田重蔵', 'tosa', at(20, 6), 0, 5, 4, 7, 2, { short: '稲田', pic: 'sk04' }),
+        F2('広岡子之次郎', 'tosa', at(21, 14), 2, 5, 3, 7, 2, { short: '広岡', pic: 'sk05' }),
+        F2('井伊直弼', 'mima', at(28, 10), 4, 0, 4, 9, 3, { short: '井伊', kago: true, armed: false, stance: 'なし', pic: 'sk06' }),
+        F2('河西忠左衛門', 'mima', at(27, 9), 4, 6, 5, 9, 2, { short: '河西', pic: 'sk07' }),
+        F2('永田太郎兵衛', 'mima', at(27, 11), 4, 5, 5, 8, 2, { short: '永田', pic: 'sk08' }),
+        F2('日下部三郎右衛門', 'mima', at(25, 10), 4, 5, 4, 8, 2, { short: '日下部', fukuro: true, armed: false, stance: 'なし', pic: 'sk09' }),
+        F2('小河原秀之丞', 'mima', at(26, 9), 4, 4, 4, 8, 3, { short: '小河原', fukuro: true, armed: false, stance: 'なし', pic: 'sk10' }),
+        F2('加田九郎太', 'mima', at(26, 11), 4, 4, 4, 7, 3, { short: '加田', fukuro: true, armed: false, stance: 'なし', pic: 'sk11' }),
+        F2('沢村軍六', 'mima', at(29, 9), 4, 4, 4, 7, 3, { short: '沢村', fukuro: true, armed: false, stance: 'なし', pic: 'sk12' }),
+        F2('越石源次郎', 'mima', at(30, 10), 4, 4, 4, 7, 3, { short: '越石', fukuro: true, armed: false, stance: 'なし', pic: 'sk13' })
       ];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: U[6].i } };
