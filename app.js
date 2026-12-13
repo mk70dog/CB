@@ -49,10 +49,16 @@ function topFig(c, armed) {
     + `<circle cx="-1.4" cy="0" r="4.2" fill="${ink}" stroke="${ink}" stroke-width=".5"/><ellipse cx="-.4" cy="0" rx="1.6" ry="2.4" fill="${body}"/><path d="M-3.6 0 L1.8 0" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
 }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
-function cntName(n, rot) {
-  const fs = n.length < 3 ? 4.6 : 3.9, a = (rot + 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
-  const sg = (dy < -1e-6 || (Math.abs(dy) < 1e-6 && dx < 0)) ? -1 : 1;
-  return [...n].map((ch, k) => `<text transform="translate(-9.4 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="400" fill="#efe2c2" font-family="'Reggae One',serif">${ch}</text>`).join('');
+// 名前は駒といっしょに回る（下を向いた駒で、左から右へ読める向き）
+function cntName(n) {
+  const fs = n.length < 3 ? 4.6 : 3.9;
+  return [...n].map((ch, k) => `<text transform="translate(-9.4 ${(((n.length - 1) / 2 - k) * fs * 1.02).toFixed(2)}) rotate(-90)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="400" fill="#efe2c2" font-family="'Reggae One',serif">${ch}</text>`).join('');
+}
+// 両肩の横の漢数字：右手側の黒丸が攻、左手側の白丸が守（傷などで下がった今の値）。駒といっしょに回る
+const KANSU = '〇一二三四五六七八九十';
+function cntNums(u, view) {
+  const one = (y, v, bg, fg) => `<g transform="translate(.6 ${y}) rotate(-90)"><circle r="4.1" fill="${bg}"/><text y="2.2" text-anchor="middle" font-size="5.8" font-weight="900" fill="${fg}" font-family="'Hiragino Mincho ProN','Noto Serif CJK JP',serif">${KANSU[v] ?? v}</text></g>`;
+  return `<g transform="rotate(${E.FA(view.dir)})">${one(12.2, u.atk + (view.am ?? u.mods.atk), '#14100b', '#fff')}${one(-12.2, u.def + (view.dm ?? u.mods.def), '#fff', '#14100b')}</g>`;
 }
 // 駒の丸はヘクスの幅ぎりぎりまで（素の半径15を拡大する）
 const CS = (E.F[0].hex.HW / 2 - 0.6) / 15;
@@ -62,12 +68,13 @@ function counterSVG(u, view, opts = {}) {
   s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
   if (opts.sel) s += `<circle r="17.5" fill="none" stroke="#ffd257" stroke-width="3"/>`;
   s += `<path d="M-4.8 -14.3 A15 15 0 0 0 -4.8 14.3 Z" fill="#14100b"/>`;
-  s += `<g transform="translate(1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, rot)}</g></g>`;
+  s += `<g transform="translate(1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short)}</g></g>`;
+  if (!view.out) s += cntNums(u, view);
   if (view.broken) s += `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#c0201a" stroke="#fff" stroke-width="2.5" paint-order="stroke">崩</text>`;
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
-  for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="15" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
-  if (view.wounds) s += `<text x="11" y="15" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
-  if (!view.armed && !view.out) s += '<g transform="translate(-15 11.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
+  for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="-18.5" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
+  if (view.wounds) s += `<text x="12.5" y="18" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
+  if (!view.armed && !view.out) s += '<g transform="translate(-15.5 12.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
   return s + '</g>';
 }
 // 駒の下の札：1ターン5コマを1字ずつ（遅れは「遅」、2コマ以上かかる行動の続きは「…」）
