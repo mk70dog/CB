@@ -171,7 +171,7 @@ function render() {
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
   document.body.classList.toggle('pclosed', !G.panelOpen);
-  { const bar = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}">${barIcon(ic)}<small>${lab}</small></button>`;
+  { const bar = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}" aria-label="${lab}" title="${lab}">${barIcon(ic)}<small>${lab}</small></button>`;
     const up = NEWV > APPV;
     $('#floors').innerHTML = bar(G.panelOpen ? 'close' : 'open', G.panelOpen ? '閉じる' : (G.phase === 'play' ? '判定' : '計画'), 'togglePanel()', 'tbplan')
       + (st.kind === 'sakurada' ? [] : [0, 1]).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
@@ -179,7 +179,7 @@ function render() {
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
-      + bar('speed', SPDS[SPDI][0], 'cycleSpeed()')
+      + bar('speed', SPDS[SPDI][0], 'cycleSpeed()', 'tbspeed')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
       + bar('book', 'カード', 'showBook()') + bar('theme', THEMES[THEME][1], 'cycleTheme()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
@@ -249,18 +249,21 @@ function renderPanel() {
   if (hint) h += `<div class="hint">${hint}</div>`; else if (tip) h += tipHTML(tip[0], tip[1]);
   if (!OPEN(st.kind)) { const up = !s0.fl, sm = G.stairMode || 'stairs2';
     h += `<div class="stairrow"><span class="sti">${up ? '↑' : '↓'}</span><b>${up ? '二階へ' : '一階へ'}</b><button class="${sm === 'stairs2' ? 'on' : ''}" onclick="goStairs('stairs2')">用心して<small>時間3・足音小</small></button><button class="${sm === 'stairs' ? 'on' : ''}" onclick="goStairs('stairs')">駆ける<small>時間2・足音大・守−2</small></button></div>`; }
-  h += '<div class="cards">';
-  for (const [gname, list] of groups) { const h0 = h; h += `<div class="cg"><span>${gname}</span>`; const h1 = h;
+  // 札は種類ごとのタブで、選んでいる種類だけを大きく出す
+  const shown = [];
+  for (const [gname, list] of groups) { let body = '';
     for (const k of list) { const c = E.CARDS[k]; if (OPEN(st.kind) ? ['stairs', 'stairs2', 'take'].includes(k) : ['sider', 'sidel'].includes(k)) continue;
-      if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; h += cardBtn(c, a, `構える・${sv}`); } continue; }
-      if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; h += cardBtn(c, a, `斬る・${t}`); }  continue; }
-      if (k === 'fwd' || k === 'back') { for (const sd of ['l', 'r']) h += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
-      h += cardBtn(c, { c: k }, c.n); }
-    h = h === h1 ? h0 : h + '</div>'; }
-  h += '</div>';
+      if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; body += cardBtn(c, a, `構える・${sv}`); } continue; }
+      if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; body += cardBtn(c, a, `斬る・${t}`); }  continue; }
+      if (k === 'fwd' || k === 'back') { for (const sd of ['l', 'r']) body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
+      body += cardBtn(c, { c: k }, c.n); }
+    if (body) shown.push([gname, body]); }
+  const cur = shown.find(g => g[0] === G.ctab) || shown.find(g => g[0] === '攻め') || shown[0];
+  h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === '足運び' ? '足' : g[0] === 'その他' ? '他' : g[0]}</button>`).join('')}</div>`;
+  h += `<div class="cards"><div class="cg">${cur[1]}</div></div>`;
   const rg = G.react[u.id] === 'guard';
   h += '';
-  P.innerHTML = h + bottomButtons(u) + logHTML();
+  P.innerHTML = `<div class="pmain">${h}${bottomButtons(u)}</div>` + logHTML();
 }
 function lanesHTML() {
   const f = G.playFrame, seg = f ? f.seg : 0, st = G.st; if (!G.lastPlans) return '';
