@@ -210,10 +210,11 @@ body.t-ai #floors .tbplan{background:#e6c36a;color:#151c2c}
 body.t-ai #floors .tbup{margin-top:auto}
 body.t-ai #floors .tbup.new{background:#a3201a;color:#fff}
 /* 細いパネルと右の列：札は種類のタブで大きく */
-#floors{width:36px;padding:2px;gap:2px}
-#floors button{width:31px;min-height:39px!important;padding:1px 0;font-size:9px}
-#floors button small{display:none}#floors .tbspeed small{display:block;font-size:7.5px;letter-spacing:-.3px}
-#panel{right:36px;width:276px;padding:0 6px}
+#floors{width:48px;padding:2px;gap:1px;align-items:center}
+/* 正方形に絵と名前。ボタンが多くて入りきらないときだけ少し縮む */
+#floors button{width:43px;height:43px;min-height:39px!important;flex:0 1 43px;padding:0;gap:1px;font-size:9px}
+#floors button svg{width:19px;height:19px}#floors button small{font-size:9px;letter-spacing:-.3px;line-height:1.1}#floors .tbspeed small{font-size:8px}
+#panel{right:48px;width:276px;padding:0 6px}
 body:not(.pclosed) #boardwrap>svg{margin-right:276px}
 #panel .pmain{min-height:100%;display:flex;flex-direction:column}#panel .pmain>*{flex:none}
 #panel .head{margin:0 -6px 2px;padding:3px 8px;font-size:11px}
