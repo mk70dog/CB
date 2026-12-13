@@ -52,20 +52,21 @@ function topFig(c, armed) {
 function cntName(n, rot) {
   const fs = n.length < 3 ? 4.6 : 3.9, a = (rot + 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
   const sg = (dy < -1e-6 || (Math.abs(dy) < 1e-6 && dx < 0)) ? -1 : 1;
-  return [...n].map((ch, k) => `<text transform="translate(-9.6 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" fill="#efe2c2" font-family="serif">${ch}</text>`).join('');
+  return [...n].map((ch, k) => `<text transform="translate(-7.6 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" fill="#efe2c2" font-family="serif">${ch}</text>`).join('');
 }
+// 駒の丸はヘクスの幅ぎりぎりまで（素の半径15を拡大する）
+const CS = (E.F[0].hex.HW / 2 - 0.6) / 15;
 function counterSVG(u, view, opts = {}) {
   const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : COLOR[u.side];
-  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}">${u.kago ? `<g transform="rotate(${E.FA(view.dir)})"><rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/></g>` : ''}<circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
+  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}">${u.kago ? `<g transform="rotate(${E.FA(view.dir)})"><rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/></g>` : ''}<g transform="scale(${CS.toFixed(3)})"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
   s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
   if (opts.sel) s += `<circle r="17.5" fill="none" stroke="#ffd257" stroke-width="3"/>`;
-  s += `<g transform="translate(-1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, rot)}</g>`;
-  if (G.zoom < 1.3) s += `<text y="-20" text-anchor="middle" class="ulabel">${u.short}</text>`;
+  s += `<g transform="translate(1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, rot)}</g></g>`;
   if (view.broken) s += `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#c0201a" stroke="#fff" stroke-width="2.5" paint-order="stroke">崩</text>`;
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
-  for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="19" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
-  if (view.wounds) s += `<text x="13" y="16" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
-  if (!view.armed && !view.out) s += `<text x="-19" y="16" font-size="8" font-weight="900" fill="#14100b" stroke="#fff" stroke-width="2" paint-order="stroke">素</text>`;
+  for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="15" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
+  if (view.wounds) s += `<text x="11" y="15" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
+  if (!view.armed && !view.out) s += `<text x="-17" y="15" font-size="8" font-weight="900" fill="#14100b" stroke="#fff" stroke-width="2" paint-order="stroke">素</text>`;
   return s + '</g>';
 }
 function render() {
@@ -131,10 +132,10 @@ function render() {
     if (u.side !== G.me && !(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over) continue;
     s += counterSVG(u, v, { sel: G.phase === 'plan' && u.id === G.sel }); }
   // 計画のあとの向き：黄色の三角（同じヘクスで向きだけ変えるときも見える）
-  if (G.planMark) { const m = G.planMark; s += `<g transform="translate(${E.cx(m.i)} ${E.cy(m.i)}) rotate(${E.FA(m.dir)})"><path d="M27 0 L18 -7 L18 7Z" fill="#ffd257" stroke="#14100b" stroke-width="1.2"/></g>`; }
+  if (G.planMark) { const m = G.planMark; s += `<g transform="translate(${E.cx(m.i)} ${E.cy(m.i)}) rotate(${E.FA(m.dir)})"><path d="M29 0 L20 -7 L20 7Z" fill="#ffd257" stroke="#14100b" stroke-width="1.2"/></g>`; }
   if (frame) { // 受けの輪と札、いまのカード名
     frame.units.forEach((v, k) => { if (v.fl !== fl || v.out || !seen(k)) return; const g = v.oji ? '返' : ({ block: '受', parry: '払', dodge: 'か', retreat: '下' })[v.guard];
-      if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="18.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="13" cy="-13" r="6" fill="#1b2436" stroke="#7cc7e8" stroke-width="1.2"/><text x="13" y="-10.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
+      if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="20.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="14.5" cy="-14.5" r="6" fill="#1b2436" stroke="#7cc7e8" stroke-width="1.2"/><text x="14.5" y="-12" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
       const nm = cardNow(k, frame.seg); if (nm) s += tagSVG(E.cx(v.i), E.cy(v.i) - 24, nm); });
     s += G.fxStatic || ''; }
   if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
