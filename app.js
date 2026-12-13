@@ -3,7 +3,7 @@
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { brawl: { tosa: '浪人', mima: '新選組' } };
+const SIDE_NAME2 = { brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' } };
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k === 'duel' || k === 'brawl'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
@@ -53,7 +53,7 @@ function cntName(n, rot) {
 }
 function counterSVG(u, view, opts = {}) {
   const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : COLOR[u.side];
-  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
+  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}">${u.kago ? `<g transform="rotate(${E.FA(view.dir)})"><rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/></g>` : ''}<circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
   s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
   if (opts.sel) s += `<circle r="17.5" fill="none" stroke="#ffd257" stroke-width="3"/>`;
   s += `<g transform="translate(-1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, rot)}</g>`;
@@ -71,7 +71,7 @@ function render() {
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl ? 'b2.jpg' : 'b1.jpg'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 2 ? 'b3.jpg' : fl ? 'b2.jpg' : 'b1.jpg'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
   // 霧：味方の誰からも見えないヘクスは灰色（解決中はその場面の位置で）
@@ -93,7 +93,7 @@ function render() {
     else s += `<circle cx="${x - r * .25}" cy="${y - r * .1}" r="${r * .5}" fill="#6f8a4a" opacity=".85"/><circle cx="${x + r * .3}" cy="${y}" r="${r * .45}" fill="#5d7a3c" opacity=".85"/><circle cx="${x}" cy="${y - r * .4}" r="${r * .4}" fill="#86a05a" opacity=".85"/><path d="M${x} ${y + r * .2} v${r * .6}" stroke="#3a2a18" stroke-width="3"/>`;
     s += `<text x="${x}" y="${y + r * .95}" text-anchor="middle" font-size="7" font-weight="900" fill="#2a1d10">${o.k}</text>`; }
   // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
-  { const ST = E.STAIR, use = fl ? ST.top : ST.foot, dead = fl ? ST.foot : ST.top, open = fl ? ST.openDn : ST.openUp;
+  if (fl !== 2) { const ST = E.STAIR, use = fl ? ST.top : ST.foot, dead = fl ? ST.foot : ST.top, open = fl ? ST.openDn : ST.openUp;
     const edge = (i, d, r = E.S) => { const p = k => [E.cx(i) + r * Math.cos(k * Math.PI / 180), E.cy(i) + r * Math.sin(k * Math.PI / 180)]; return [p(d * 60 - 30), p(d * 60 + 30)]; };
     for (const i of dead) s += `<path d="${hexPath(i)}" fill="#1c1712" fill-opacity=".75" stroke="#1c1712" stroke-width="1"/><text x="${E.cx(i)}" y="${E.cy(i) + 3}" text-anchor="middle" font-size="7" font-weight="900" fill="#cdbf9f">${fl ? '吹抜' : '階段の下'}</text>`;
     for (const i of use) { const x = E.cx(i), y = E.cy(i); let ln = ''; for (let k = -2; k <= 2; k++) ln += `<line x1="${x + k * 6}" x2="${x + k * 6}" y1="${y - 13}" y2="${y + 13}" stroke="#a06a00" stroke-width="1.6"/>`;
@@ -151,7 +151,7 @@ function render() {
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
   document.body.classList.toggle('pclosed', !G.panelOpen);
-  $('#floors').innerHTML = `<button class="tbplan" onclick="togglePanel()">${G.panelOpen ? '計画を閉じる ▶' : (G.phase === 'play' ? '◀ 判定・記録' : '◀ 計画')}</button>` + [0, 1].map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button onclick="showBook()">📖 カード</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
+  $('#floors').innerHTML = `<button class="tbplan" onclick="togglePanel()">${G.panelOpen ? '計画を閉じる ▶' : (G.phase === 'play' ? '◀ 判定・記録' : '◀ 計画')}</button>` + (st.kind === 'sakurada' ? [] : [0, 1]).map(f => `<button class="${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('') + `<button onclick="zoomBy(1.25)">＋</button><button onclick="zoomBy(0.8)">−</button><button onclick="G.showIds=!G.showIds;render()">座標</button><button class="${G.losMode ? 'on' : ''}" onclick="G.losMode=G.losMode?null:'one';render()">視界：${G.losMode ? '選んだ人' : '全員'}</button><button class="${G.tapMode === 'los' ? 'on' : ''}" onclick="G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;render()">${G.tapMode === 'los' ? '視線を測る（タップ）' : '視線を測る'}</button>${G.losTarget != null ? '<button onclick="G.losTarget=null;G.tapMode=null;render()">線を消す ×</button>' : ''}<button onclick="cycleSpeed()">速さ：${SPDS[SPDI][0]}</button><button class="tbup${NEWV > APPV ? ' new' : ''}" onclick="appUpdate()">${NEWV > APPV ? '⟳ 更新 v' + NEWV : '⟳ 更新'}</button><button onclick="showBook()">📖 カード</button><button class="tblog" onclick="showReport()">🤖 ログ</button>`;
   renderPanel();
 }
 function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); }
@@ -420,7 +420,7 @@ function drawBook() {
     else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = bookA(c, x), d = E.CARDS[c];
       return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
   } else {
-    const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['brawl', 'mima'], ['brawl', 'tosa']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
+    const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['brawl', 'mima'], ['brawl', 'tosa'], ['sakurada', 'tosa'], ['sakurada', 'mima']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
     h = `<p class="bnote">攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　RX＝気のため方（小さいほど多くためられる・気の上限 ${[1, 2, 3].map(r => 'RX' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}">${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>RX</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
   }
   el.innerHTML = `<div class="bbox">${tabs}<div class="bbody">${h}</div></div>`;

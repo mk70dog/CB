@@ -1,7 +1,7 @@
 // 斬合 v0.1 ゲームエンジン（画面とは独立。同じ種と同じ計画なら、どの端末でも同じ結果になる）
 'use strict';
 const ENG = (() => {
-  const F = [MAPDATA.f1, MAPDATA.f2];
+  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3];
   const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = HX.cols, ROWS = HX.rows;
   const N = COLS * ROWS;
   const cx = i => OX + (i % COLS) * HW + ((Math.floor(i / COLS) & 1) ? HW / 2 : 0);
@@ -45,11 +45,11 @@ const ENG = (() => {
     for (const i of foot) HXI[1][i].walk = false;  // 二階：吹き抜け（入れない）
     return { foot, top, up, dn, dirUp: 3, dirDn: 0, openUp: [0, 5], openDn: [3, 4, 5] }; })();
   // 階段の横は壁。上り口は東・北東から、下り口は西・北西・北東からだけ出入りできる
-  const stairEdgeOK = (fl, i, d, j) => { const S0 = fl === 0 ? STAIR.foot : STAIR.top, open = fl === 0 ? STAIR.openUp : STAIR.openDn;
+  const stairEdgeOK = (fl, i, d, j) => { if (fl === 2) return true; const S0 = fl === 0 ? STAIR.foot : STAIR.top, open = fl === 0 ? STAIR.openUp : STAIR.openDn;
     if (S0.includes(i) && !S0.includes(j) && !open.includes(d)) return false;
     if (S0.includes(j) && !S0.includes(i) && !open.includes((d + 3) % 6)) return false; return true; };
   // 隣どうしの移動の可否（壁・格子は通れない。戸・障子は通れる）
-  const MOVE = [0, 1].map(fl => { const m = new Uint8Array(N * 6), G = F[fl].G;
+  const MOVE = [0, 1, 2].map(fl => { const m = new Uint8Array(N * 6), G = F[fl].G;
     for (let i = 0; i < N; i++) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0) continue;
       const A = [cx(i), cy(i)], B = [cx(j), cy(j)]; let ok = HXI[fl][j].walk && HXI[fl][i].walk && stairEdgeOK(fl, i, d, j);
       if (ok) for (const g of G) if ((g[0] === 'wall' || g[0] === 'window') && segX(A, B, [g[1], g[2]], [g[3], g[4]])) { ok = false; break; }
@@ -57,17 +57,17 @@ const ENG = (() => {
     return m; });
   // 決闘の場の置き物（樽・大八車・柳）：通れず、向こうも見えない。一階だけ
   const XOBS = new Map();
-  const mvOK = (fl, i, d) => { const j = NB[i * 6 + d]; return !!MOVE[fl][i * 6 + d] && !(fl === 0 && XOBS.has(j)); };
-  function xobsBlocks(fl, a, b) { if (fl !== 0 || !XOBS.size) return false; const A = [cx(a), cy(a)], B = [cx(b), cy(b)], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
+  const mvOK = (fl, i, d) => { const j = NB[i * 6 + d]; return !!MOVE[fl][i * 6 + d] && !(fl !== 1 && XOBS.has(j)); };
+  function xobsBlocks(fl, a, b) { if (fl === 1 || !XOBS.size) return false; const A = [cx(a), cy(a)], B = [cx(b), cy(b)], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
     for (let t = 1; t < n; t++) { const h = hexAt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n); if (h !== a && h !== b && XOBS.has(h)) return true; } return false; }
   // 斬りが届くか（壁・戸・障子・格子をはさむと斬れない）
-  const CUT = [0, 1].map(fl => { const m = new Uint8Array(N * 6), G = F[fl].G;
+  const CUT = [0, 1, 2].map(fl => { const m = new Uint8Array(N * 6), G = F[fl].G;
     for (let i = 0; i < N; i++) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0) continue;
       const A = [cx(i), cy(i)], B = [cx(j), cy(j)]; let ok = true;
       for (const g of G) if (segX(A, B, [g[1], g[2]], [g[3], g[4]])) { ok = false; break; }
       m[i * 6 + d] = ok ? 1 : 0; }
     return m; });
-  const losCache = [new Map(), new Map()];
+  const losCache = [new Map(), new Map(), new Map()];
   function los(fl, a, b) {
     if (a === b) return true; const k = a < b ? a * N + b : b * N + a; const c = losCache[fl].get(k); if (c !== undefined) return c;
     const A = [cx(a), cy(a)], B = [cx(b), cy(b)]; let ok = true;
@@ -76,7 +76,7 @@ const ENG = (() => {
       for (let t = 1; t < n; t++) { const h = hexAt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n); if (h !== a && h !== b && h >= 0 && HXI[fl][h].tall) { ok = false; break; } } }
     losCache[fl].set(k, ok); return ok;
   }
-  const stairDest = (fl, i) => fl === 0 ? (STAIR.up[i] != null ? { fl: 1, i: STAIR.up[i], dir: STAIR.dirUp } : null) : (STAIR.dn[i] != null ? { fl: 0, i: STAIR.dn[i], dir: STAIR.dirDn } : null);
+  const stairDest = (fl, i) => fl === 2 ? null : fl === 0 ? (STAIR.up[i] != null ? { fl: 1, i: STAIR.up[i], dir: STAIR.dirUp } : null) : (STAIR.dn[i] != null ? { fl: 0, i: STAIR.dn[i], dir: STAIR.dirDn } : null);
   const isStairs = (fl, i) => !!stairDest(fl, i);
   const outdoor = (fl, i) => ['street', 'garden', 'roof', 'engawa'].includes(HXI[fl][i].area);
 
@@ -137,6 +137,28 @@ const ENG = (() => {
       const U = [P('坂本龍馬', 'tosa', 0, a, 0, 5, 4, 8, 2, { short: '龍馬', allround: true }), P('佐々木只三郎', 'mima', 0, b, 3, 6, 5, 9, 1, { short: '佐々木', allround: true })];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: a } };
+    }
+    if (kind === 'sakurada') { // 桜田門外の変：雪の朝、浪士が井伊大老の駕籠を襲う
+      const at = (rr, c) => rr * COLS + c; XOBS.clear(); Object.entries({"6": "柳", "166": "柳", "286": "柳", "386": "柳", "506": "柳", "626": "柳", "726": "柳", "826": "柳", "294": "天水桶", "474": "天水桶", "634": "天水桶", "553": "屋台"}).forEach(([i, k]) => XOBS.set(+i, k));
+      const F2 = (n, sd, i, dir, a, d, m, rx, o = {}) => Object.assign(P(n, sd, 2, i, dir, a, d, m, rx, o), { norun: true, allround: true });
+      const U = [
+        F2('関鉄之介', 'tosa', at(17, 9), 1, 5, 4, 8, 2, { short: '関', lead: true, pic: null }),
+        F2('森五六郎', 'tosa', at(18, 11), 1, 6, 4, 8, 2, { short: '森', pic: null }),
+        F2('黒沢忠三郎', 'tosa', at(16, 7), 1, 5, 4, 7, 2, { short: '黒沢', pic: null }),
+        F2('有村次左衛門', 'tosa', at(19, 13), 2, 6, 4, 8, 2, { short: '有村', pic: null }),
+        F2('稲田重蔵', 'tosa', at(20, 6), 0, 5, 4, 7, 2, { short: '稲田', pic: null }),
+        F2('広岡子之次郎', 'tosa', at(21, 14), 2, 5, 3, 7, 2, { short: '広岡', pic: null }),
+        F2('井伊直弼', 'mima', at(28, 10), 4, 0, 4, 9, 3, { short: '井伊', kago: true, armed: false, stance: 'なし', pic: null }),
+        F2('河西忠左衛門', 'mima', at(27, 9), 4, 6, 5, 9, 2, { short: '河西', pic: null }),
+        F2('永田太郎兵衛', 'mima', at(27, 11), 4, 5, 5, 8, 2, { short: '永田', pic: null }),
+        F2('日下部三郎右衛門', 'mima', at(25, 10), 4, 5, 4, 8, 2, { short: '日下部', fukuro: true, armed: false, stance: 'なし', pic: null }),
+        F2('供侍 一', 'mima', at(26, 9), 4, 4, 4, 7, 3, { short: '供一', fukuro: true, armed: false, stance: 'なし', pic: null }),
+        F2('供侍 二', 'mima', at(26, 11), 4, 4, 4, 7, 3, { short: '供二', fukuro: true, armed: false, stance: 'なし', pic: null }),
+        F2('供侍 三', 'mima', at(29, 9), 4, 4, 4, 7, 3, { short: '供三', fukuro: true, armed: false, stance: 'なし', pic: null }),
+        F2('供侍 四', 'mima', at(30, 10), 4, 4, 4, 7, 3, { short: '供四', fukuro: true, armed: false, stance: 'なし', pic: null })
+      ];
+      U.forEach((u, k) => { u.id = k; });
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: U[6].i } };
     }
     if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
       const r = 35, at = (rr, c) => rr * COLS + c;
@@ -215,14 +237,14 @@ const ENG = (() => {
       case 'lunge': if (!n.armed || u.fist) return null; mv(fdir(n.dir, lungeSide(st, u, n.fl, n.i, n.dir))); break;
       case 'sider': case 'sidel': { const j = sideHex(st, u, n.fl, n.i, a.c === 'sider' ? 1 : -1); if (j < 0) return null; n.i = j; break; }
       case 'oji': if (!n.armed) return null; break;
-      case 'take': if (n.armed || !st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1)) return null; n.armed = true; n.stance = '中段'; break;
+      case 'take': if (n.armed || !(u.fukuro || st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1))) return null; n.armed = true; n.stance = '中段'; break;
       case 'stairs': case 'stairs2': { const t = stairDest(n.fl, n.i); if (!t) return null; n.fl = t.fl; n.i = t.i; n.dir = t.dir; break; }
     }
     if (!c) return null; faceFoe(st, u, n); return n;
   }
   const planTime = plan => plan.reduce((t, a) => t + CARDS[a.c].t, 0);
   function canAdd(st, u, plan, a) {
-    if (u.out) return false; if (u.broken && ['cut', 'thrust', 'stance'].includes(a.c)) return false;
+    if (u.out) return false; if (u.kago && a.c !== 'wait') return false; if (u.broken && ['cut', 'thrust', 'stance'].includes(a.c)) return false;
     if (planTime(plan) + CARDS[a.c].t > 5 - (u.delay || 0)) return false;
     const s = applyPlan(st, u, plan); if (!s.ok) return false; return !!stepSim(st, u, s, a);
   }
@@ -303,7 +325,7 @@ const ENG = (() => {
         if (t.oji > 0) { t.oji = 0; t.delay += 2; t.ki = 0; say(`${u.name}の気攻めで、${t.name}は待ちを崩された（遅れ2・気0）`, seg, 'seme', { type: 'seme', who: u.id, tgt: t.id, res: 'break' }); break; }
         const h = t.queue[0]; if (!h || ['stance', 'wait', 'seme'].includes(h.c)) { t.ki = Math.max(0, t.ki - 1); say(`${u.name}の気攻めに、${t.name}は押された（気−1）`, seg, 'seme', { type: 'seme', who: u.id, tgt: t.id, res: 'push' }); }
         else say(`${u.name}は気で攻めた（気${u.ki}）`, seg, 'ki'); break; }
-      case 'take': { const k = st.items.findIndex(it => it.fl === u.fl && dist(it.i, u.i) <= 1); if (k >= 0 && !u.armed) { u.armed = true; u.stance = '中段'; say(`${u.name}は${st.items[k].what}を取った`, seg, 'take'); st.items.splice(k, 1); } break; }
+      case 'take': { if (u.fukuro && !u.armed) { u.armed = true; u.fukuro = false; u.stance = '中段'; say(`${u.name}は柄袋を外して刀を抜いた`, seg, 'take'); break; } const k = st.items.findIndex(it => it.fl === u.fl && dist(it.i, u.i) <= 1); if (k >= 0 && !u.armed) { u.armed = true; u.stance = '中段'; say(`${u.name}は${st.items[k].what}を取った`, seg, 'take'); st.items.splice(k, 1); } break; }
       case 'stairs': case 'stairs2': { const t = stairDest(u.fl, u.i); if (t && !occupied(st, t.fl, t.i, u)) { u.fl = t.fl; u.i = t.i; u.dir = t.dir;
         if (a.c === 'stairs') { u.ki = 0; u.rush = 3; say(`${u.name}は階段を${u.fl ? '駆け上がった' : '駆け下りた'}（守り−2）`, seg); }
         else say(`${u.name}は用心して階段を${u.fl ? '上った' : '下りた'}`, seg); }
@@ -384,6 +406,10 @@ const ENG = (() => {
       if (a.out && b.out) return st.over = { win: 'draw', why: '相打ち' };
       if (a.out) return st.over = { win: 'mima', why: `${a.name}が倒れた` }; if (b.out) return st.over = { win: 'tosa', why: `${b.name}が倒れた` };
       if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}ターンで決着つかず` }; return null; }
+    if (st.kind === 'sakurada') { const ii = U.find(u => u.kago), ronin = U.filter(u => u.side === 'tosa');
+      if (ii.out) return st.over = { win: 'tosa', why: '井伊大老を討ち取った' };
+      if (ronin.every(u => u.out || u.broken)) return st.over = { win: 'mima', why: '浪士が全員倒れるか逃げ出した' };
+      if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}ターン、駕籠を守り切った（門の番兵が駆けつけた）` }; return null; }
     if (st.kind === 'brawl') { const down = sd => U.filter(u => u.side === sd).every(u => u.out || u.broken);
       if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '両方とも崩れた' };
       if (down('tosa')) return st.over = { win: 'mima', why: '浪人が全員倒れるか逃げ出した' };
@@ -409,7 +435,9 @@ const ENG = (() => {
   // 決闘の AI：間合いで手を選ぶ（相手の構え・気を見て、踏み込む／返す／気攻めを散らす）
   function aiDuel(st, u, R) {
     const plan = []; const add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
-    const v = st.units.filter(x => x.side !== u.side && alive(x)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i) || (a.broken - b.broken))[0]; if (!v) return [];
+    let v = st.units.filter(x => x.side !== u.side && alive(x)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i) || (a.broken - b.broken))[0]; if (!v) return [];
+    if (st.kind === 'sakurada' && u.side === 'tosa') { const ii = st.units.find(x => x.kago && alive(x)); if (ii && dist(u.i, ii.i) <= dist(u.i, v.i) + 2) v = ii; } // 浪士は駕籠をねらう
+    if (!u.armed && u.fukuro) return [{ c: 'take' }, ...[1, 2, 3].map(() => ({ c: 'stance', s: '中段' }))];
     const pick = w => { let t = Object.values(w).reduce((a, b) => a + b, 0) * R(); for (const k in w) { t -= w[k]; if (t <= 0) return k; } return Object.keys(w)[0]; };
     let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
@@ -432,7 +460,8 @@ const ENG = (() => {
   }
   function aiPlan(st, u, R) {
     if (!alive(u)) return [];
-    if (st.kind === 'duel' || st.kind === 'brawl') return aiDuel(st, u, R);
+    if (u.kago) return [1, 2, 3, 4, 5].map(() => ({ c: 'wait' }));
+    if (st.kind === 'duel' || st.kind === 'brawl' || st.kind === 'sakurada') return aiDuel(st, u, R);
     const plan = []; const add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
     const foes = st.units.filter(v => v.side !== u.side && alive(v));
     const known = foes.map(v => { if (sees(u, v) || st.units.some(w => w.side === u.side && sees(w, v))) return { v, fl: v.fl, i: v.i }; const l = st.last[u.side + v.id]; return l ? { v, fl: l.fl, i: l.i } : null; }).filter(Boolean);
@@ -481,6 +510,9 @@ const ENG = (() => {
 
   // ---------- 強い AI：候補の計画を、相手の手をいくつか想定して試し、平均でいちばん得なものを選ぶ ----------
   function sideScore(st, sd) { let v = 0;
+    if (st.kind === 'sakurada') { const ii = st.units.find(u => u.kago), rs = st.units.filter(u => u.side === 'tosa' && alive(u)); // 浪士は駕籠に近づくほど得
+      if (ii && !ii.out && rs.length) { const d = Math.min(...rs.map(u => dist(u.i, ii.i))); v += (sd === 'tosa' ? -1 : 1) * d * 2; }
+      if (ii) v += (sd === 'tosa' ? 1 : -1) * ((ii.wounds || 0) * 15 + (ii.out ? 60 : 0)); }
     if (st.over) v += st.over.win === sd ? 200 : st.over.win === 'draw' ? 0 : -200;
     for (const u of st.units) { const sg = u.side === sd ? 1 : -1; let x = 0;
       x -= u.out ? 30 : 0; x -= (u.wounds || 0) * 6; x -= u.broken ? 10 : 0; x -= Math.min(u.delay || 0, 4) * 1.2; x += (u.ki || 0) * .8; x -= u.armed || u.fist ? 0 : 4;
