@@ -208,8 +208,8 @@ const ENG = (() => {
       stalls.push(...trees);
       for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : '屋台'); delete terr[i]; }
       for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j] && !U.some(u => u.i === j)) terr[j] = 'cover'; }
-      // 3対4（盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
-      const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部'].includes(u.short));
+      // 3対5（井伊を含む。盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
+      const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
       const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && d >= a && d <= b) out.push(i); } return out; };
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, terr, stalls, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
