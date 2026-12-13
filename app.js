@@ -45,6 +45,21 @@ const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.
 const TERR = { moat: ['落', '#9c1c12', '#e8695a', '濠ぎわ：傷を受けると濠に落ちる'], deep: ['遅', '#9c1c12', '#e8695a', '深い雪：踏み込むと1コマよけいにかかる'], ice: ['滑', '#9c1c12', '#e8695a', '凍った地面：足場が悪く、攻め・守り−1'], mud: ['守−1', '#9c1c12', '#e8695a', 'ぬかるみ：守り−1'],
   cover: ['守+1', '#14663a', '#3fae6a', '物陰：守り＋1'], back: ['背', '#14663a', '#3fae6a', '壁ぎわ：背後を取られない'], high: ['高', '#14663a', '#3fae6a', '雪の山：攻め・守り＋1'] };
 // 地形はふだん地図の絵（b3.jpg）で見せる。「地形」を押したとき（labels）だけ字と色で効果を出す
+// 雪の地図（b3.jpg）は雪と建物だけ。地形と置き物は、マスごとの部品（parts/）を重ねる。[幅, 高さ] は画像の画素
+const PARTS = { deep: [240, 237], ice: [240, 239], mud: [240, 230], high: [240, 218], barrel: [240, 166], willow: [231, 240], soba: [352, 169], tempura: [344, 277], chaya: [508, 427] };
+const OBJ = { 天水桶: ['barrel', 1.8], 柳: ['willow', 3.0], 屋台: ['soba', 2.4] }; // 屋台は、前の版の続き（stalls がない）だけここで描く
+const STALLW = { soba: 74, tempura: 72, chaya: 113 }; // 屋台の盤の上の幅 // 置き物の種類 → 部品と大きさ（E.S の何倍か）
+function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
+  return `<image href="parts/${n}.png?v=55" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
+function partsSVG(st, fl) {
+  if (!st.terr || fl !== 2) return ''; let s = '<g pointer-events="none">';
+  for (const k in st.terr) if (PARTS[st.terr[k]]) s += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2);
+  for (const o of [...st.obs].sort((a, b) => a.i - b.i)) if (OBJ[o.k] && !(o.k === '屋台' && st.stalls)) s += partSVG(OBJ[o.k][0], o.i, OBJ[o.k][1]);
+  for (const t of st.stalls || []) { const [pw, ph] = PARTS[t.n], w = STALLW[t.n] * (1 + 56 / (pw - 56)), h = ph * w / pw, n = t.cells.length;
+    const x = t.cells.reduce((v, i) => v + E.cx(i), 0) / n, y = t.cells.reduce((v, i) => v + E.cy(i), 0) / n;
+    s += `<image href="parts/${t.n}.png?v=55" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; }
+  return s + '</g>';
+}
 function terrainSVG(st, fl, labels) {
   if (!st.terr || fl !== 2 || !labels) return ''; let s = '<g pointer-events="none">';
   for (const k in st.terr) { const i = +k, t = st.terr[k], x = E.cx(i), y = E.cy(i);
@@ -133,8 +148,9 @@ function render() {
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 2 ? 'b3.jpg?v=54' : fl ? 'b2.jpg?v=53' : 'b1.jpg?v=53'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=53' : 'b1.jpg?v=53'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
+  s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.phase === 'setup') s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
@@ -539,6 +555,7 @@ function resumeGame() {
   const d = savedGame(); if (!d) return showResume();
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
+    E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
     G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
 }

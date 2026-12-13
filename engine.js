@@ -181,7 +181,7 @@ const ENG = (() => {
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: a } };
     }
     if (kind === 'sakurada') { // 桜田門外の変：雪の朝、浪士が井伊大老の駕籠を襲う
-      const at = (rr, c) => rr * COLS + c; XOBS.clear(); Object.entries({"6": "柳", "166": "柳", "286": "柳", "386": "柳", "506": "柳", "626": "柳", "726": "柳", "826": "柳", "294": "天水桶", "474": "天水桶", "634": "天水桶", "553": "屋台"}).forEach(([i, k]) => XOBS.set(+i, k));
+      const at = (rr, c) => rr * COLS + c; XOBS.clear(); Object.entries({"6": "柳", "166": "柳", "286": "柳", "506": "柳", "626": "柳", "726": "柳", "826": "柳", "294": "天水桶", "474": "天水桶", "634": "天水桶"}).forEach(([i, k]) => XOBS.set(+i, k));
       const F2 = (n, sd, i, dir, a, d, m, rx, o = {}) => Object.assign(P(n, sd, 2, i, dir, a, d, m, rx, o), { norun: true, allround: true });
       const U = [
         F2('関鉄之介', 'tosa', at(17, 9), 1, 5, 4, 8, 2, { short: '関', lead: true, pic: 'sk00' }),
@@ -200,11 +200,16 @@ const ENG = (() => {
         F2('越石源次郎', 'mima', at(30, 10), 4, 4, 4, 7, 3, { short: '越石', fukuro: true, armed: false, stance: 'なし', pic: 'sk13' })
       ];
       const terr = sakuradaTerr(U);
+      // 屋台はマス数ぶんを通れなくする。地形は先に決めて、屋台の下だけ消し、まわりを物陰にする（偶数の行を起点に並べる）
+      const stalls = [['soba', 12, 6, [[0, 0], [0, 1]]], ['tempura', 18, 6, [[0, 0], [0, 1], [1, 0]]], ['chaya', 24, 13, [[0, 0], [0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]]]
+        .map(([n, r, c, off]) => ({ n, cells: off.map(([dr, dc]) => at(r + dr, c + dc)) }));
+      for (const s of stalls) for (const i of s.cells) { XOBS.set(i, '屋台'); delete terr[i]; }
+      for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j] && !U.some(u => u.i === j)) terr[j] = 'cover'; }
       // 3対4（盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
       const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && d >= a && d <= b) out.push(i); } return out; };
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, terr, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, terr, stalls, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
     }
     if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
       const r = 35, at = (rr, c) => rr * COLS + c;
@@ -595,6 +600,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     return best; }
-  return { aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
