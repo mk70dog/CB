@@ -447,10 +447,37 @@ function skipPlay() { clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1;
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => u.side === G.me && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
-function showTitle() { $('#game').style.display = 'none'; $('#title').style.display = ''; }
+function showTitle() { $('#game').style.display = 'none'; $('#title').style.display = ''; showResume(); }
+
+// ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
+const SAVEK = 'cb_game', SAVEV = 1; // 保存の形を変えたら SAVEV を上げる
+const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦' };
+function saveGame() {
+  if (!G || G.net) return false;
+  try {
+    if (G.st.over) { localStorage.removeItem(SAVEK); return false; }
+    const plans = {}, react = {}; G.st.units.filter(u => u.side === G.me).forEach(u => { plans[u.id] = G.plans[u.id]; react[u.id] = G.react[u.id]; });
+    localStorage.setItem(SAVEK, JSON.stringify({ v: SAVEV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds }));
+    return true;
+  } catch (e) { return false; }
+}
+function savedGame() { try { const d = JSON.parse(localStorage.getItem(SAVEK) || 'null'); return d && d.v === SAVEV && d.st && !d.st.over ? d : null; } catch (e) { return null; } }
+function resumeGame() {
+  const d = savedGame(); if (!d) return showResume();
+  try {
+    newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
+    G.st = d.st; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
+  } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
+}
+function showResume() {
+  const d = savedGame(), box = $('#resume'); if (!box) return; box.style.display = d ? '' : 'none';
+  if (d) box.querySelector('small').textContent = `${KINDN[d.st.kind] || ''}　ターン ${d.st.turn} / ${d.st.maxTurn}`;
+}
+window.addEventListener('load', () => { let go = false; try { go = sessionStorage.getItem('cb_resume') === '1'; sessionStorage.removeItem('cb_resume'); } catch (e) {} showResume(); if (go) resumeGame(); });
+window.addEventListener('pagehide', () => saveGame());
 window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 // 描くたびに、相手のサイコロを自動で振るか確かめる
-{ const _render = render; render = function () { _render(); judgeAfterRender(); }; }
+{ const _render = render; let saveT = null; render = function () { _render(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（行動カード・人物カードの確認） ----------
 const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'sider', 'sidel', 'tr', 'tl', 'about', 'stairs', 'stairs2']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']]];
