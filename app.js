@@ -67,7 +67,7 @@ function counterSVG(u, view, opts = {}) {
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
   for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="15" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
   if (view.wounds) s += `<text x="11" y="15" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
-  if (!view.armed && !view.out) s += `<text x="-17" y="15" font-size="8" font-weight="900" fill="#14100b" stroke="#fff" stroke-width="2" paint-order="stroke">素</text>`;
+  if (!view.armed && !view.out) s += '<g transform="translate(-15 11.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
   return s + '</g>';
 }
 // 駒の下の札：1ターン5コマを1字ずつ（遅れは「遅」、2コマ以上かかる行動の続きは「…」）
