@@ -170,11 +170,11 @@ function render() {
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
     if (G.tapMode === 'los') { G.losTarget = best; render(); } else moveTo(fl, best); };
   svg.addEventListener('click', ev => { if (G.phase !== 'plan' || ev.target.closest('.unit')) return; tapHex(ev); });
-  // 駒をタップ：計画を並べている最中（カードが1枚以上）や、選んでいる人自身なら、そのヘクスへの移動として扱う。そうでなければ、その味方を選ぶ
+  // 駒をタップ：ほかの味方なら、その人に切り替える。選んでいる人自身なら、そのヘクスへの移動として扱う
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { if (G.phase !== 'plan') return; const id = +g.dataset.id;
     if (G.tapMode === 'los') { tapHex(ev); return; } if (st.units[id].side !== G.me) return;
-    if (id === G.sel || (G.plans[G.sel] || []).length) { tapHex(ev); return; }
-    G.sel = id; render(); }));
+    if (id === G.sel) { tapHex(ev); return; }
+    if (!st.units[id].out) { G.sel = id; render(); } }));
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
   document.body.classList.toggle('pclosed', !G.panelOpen);
