@@ -132,7 +132,7 @@ function render() {
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 2 ? 'b3.jpg' : fl ? 'b2.jpg' : 'b1.jpg'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 2 ? 'b3.jpg?v=53' : fl ? 'b2.jpg?v=53' : 'b1.jpg?v=53'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   s += terrainSVG(st, fl, G.terrOn);
   if (G.phase === 'setup') s += `<path d="${st.deploy[G.me].map(i => hexPath(i, .97)).join('')}" fill="#ffd257" fill-opacity=".12" stroke="#c8901a" stroke-width="1.4" pointer-events="none"/>`;
