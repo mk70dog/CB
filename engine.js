@@ -152,10 +152,10 @@ const ENG = (() => {
         F2('河西忠左衛門', 'mima', at(27, 9), 4, 6, 5, 9, 2, { short: '河西', pic: null }),
         F2('永田太郎兵衛', 'mima', at(27, 11), 4, 5, 5, 8, 2, { short: '永田', pic: null }),
         F2('日下部三郎右衛門', 'mima', at(25, 10), 4, 5, 4, 8, 2, { short: '日下部', fukuro: true, armed: false, stance: 'なし', pic: null }),
-        F2('供侍 一', 'mima', at(26, 9), 4, 4, 4, 7, 3, { short: '供一', fukuro: true, armed: false, stance: 'なし', pic: null }),
-        F2('供侍 二', 'mima', at(26, 11), 4, 4, 4, 7, 3, { short: '供二', fukuro: true, armed: false, stance: 'なし', pic: null }),
-        F2('供侍 三', 'mima', at(29, 9), 4, 4, 4, 7, 3, { short: '供三', fukuro: true, armed: false, stance: 'なし', pic: null }),
-        F2('供侍 四', 'mima', at(30, 10), 4, 4, 4, 7, 3, { short: '供四', fukuro: true, armed: false, stance: 'なし', pic: null })
+        F2('小河原秀之丞', 'mima', at(26, 9), 4, 4, 4, 8, 3, { short: '小河原', fukuro: true, armed: false, stance: 'なし', pic: null }),
+        F2('加田九郎太', 'mima', at(26, 11), 4, 4, 4, 7, 3, { short: '加田', fukuro: true, armed: false, stance: 'なし', pic: null }),
+        F2('沢村軍六', 'mima', at(29, 9), 4, 4, 4, 7, 3, { short: '沢村', fukuro: true, armed: false, stance: 'なし', pic: null }),
+        F2('越石源次郎', 'mima', at(30, 10), 4, 4, 4, 7, 3, { short: '越石', fukuro: true, armed: false, stance: 'なし', pic: null })
       ];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: U[6].i } };
