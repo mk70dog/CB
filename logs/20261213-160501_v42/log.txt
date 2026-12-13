@@ -1,0 +1,77 @@
+朝からちゃんばら システムログ v42　2026/12/13 16:05:01
+コメント：（なし）
+端末：Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15
+画面：944x630 向き=横
+場面：plan T2 自分=tosa 階=3 選択=5 AI対戦
+同期：つながり=null 受け取り0 送信0 
+
+--- ログ（新しいものが下）---
+12/13 12:40:00 [起動] v28 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1 944x630
+12/13 12:40:04 [操作] 新しいゲーム tosa 種=319647744
+12/13 13:16:12 [起動] v31 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 13:16:21 [操作] 新しいゲーム tosa 種=370753236
+12/13 14:09:52 [操作] アプリを更新 v31→v34
+12/13 14:09:53 [起動] v34 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 14:09:58 [操作] 新しいゲーム tosa 種=997555859
+12/13 14:48:06 [操作] アプリを更新 v34→v35
+12/13 14:48:07 [起動] v35 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 14:48:13 [操作] アプリを更新 v35→v36
+12/13 14:48:14 [起動] v36 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 14:48:17 [操作] 新しいゲーム tosa 種=360538674
+12/13 15:08:49 [操作] アプリを更新 v36→v39
+12/13 15:08:50 [起動] v39 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 15:08:56 [操作] アプリを更新 v39→v40
+12/13 15:08:57 [起動] v40 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 15:09:06 [操作] 新しいゲーム tosa 種=708978922
+12/13 15:44:04 [操作] アプリを更新 v40→v40
+12/13 15:44:05 [起動] v40 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 15:44:06 [操作] 新しいゲーム tosa 種=708978922
+12/13 15:45:09 [操作] アプリを更新 v40→v40
+12/13 15:45:10 [起動] v40 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 15:45:10 [操作] 新しいゲーム tosa 種=708978922
+12/13 15:46:29 [操作] アプリを更新 v40→v41
+12/13 15:46:31 [起動] v41 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 15:46:31 [操作] 新しいゲーム tosa 種=708978922
+12/13 15:53:20 [操作] アプリを更新 v41→v42
+12/13 15:53:21 [起動] v42 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 15:53:21 [操作] 新しいゲーム tosa 種=708978922
+12/13 16:01:10 [操作] T1 決定 {"関":["fwd:l,fwd:r,fwd:r,fwd:r,oji","keep"],"森":["fwd:r,fwd:l,fwd:r,oji,seme","keep"],"黒沢":["fwd:l,fwd:l,fwd:r,fwd:r,fwd:l","keep"],"有村":["fwd:l,fwd:l,oji,stance:中段,seme","keep"],"稲田":["tr,fwd:r,fwd:l,stance:中段,oji","keep"],"広岡":["fwd:l,stance:中段,seme,seme,oji","keep"]}
+12/13 16:01:14 [解決] T1
+1 永田太郎兵衛は下段に構えた（気1）
+2 日下部三郎右衛門は柄袋を外して刀を抜いた
+2 加田九郎太は柄袋を外して刀を抜いた
+2 越石源次郎は柄袋を外して刀を抜いた
+2 広岡子之次郎は中段に構えた（気1）
+2 沢村軍六は柄袋を外して刀を抜いた
+2 小河原秀之丞は柄袋を外して刀を抜いた
+3 有村次左衛門は相手の出方を待つ（返す）
+3 広岡子之次郎は気を込めた（気2）
+3 沢村軍六は中段に構えた（気1）
+3 越石源次郎は中段に構えた（気1）
+3 日下部三郎右衛門は中段に構えた（気1）
+3 小河原秀之丞は中段に構えた（気1）
+3 河西忠左衛門は下段に構えた（気1）
+3 加田九郎太は中段に構えた（気1）
+4 森五六郎は相手の出方を待つ（返す）
+4 広岡子之次郎は気を込めた（気3）
+4 沢村軍六は中段に構えた（気2）
+4 日下部三郎右衛門は中段に構えた（気2）
+4 加田九郎太は中段に構えた（気2）
+4 河西忠左衛門は中段に構えた（気2）
+4 稲田重蔵は中段に構えた（気1）
+4 有村次左衛門は中段に構えた（気1）
+4 永田太郎兵衛は下段に構えた（気2）
+4 小河原秀之丞は中段に構えた（気2）
+4 越石源次郎は中段に構えた（気2）
+5 広岡子之次郎は相手の出方を待つ（返す）
+5 関鉄之介は相手の出方を待つ（返す）
+5 稲田重蔵は相手の出方を待つ（返す）
+5 有村次左衛門は気を込めた（気2）
+5 森五六郎は気を込めた（気1）
+5 越石源次郎は中段に構えた（気2）
+5 加田九郎太は中段に構えた（気2）
+5 沢村軍六は中段に構えた（気2）
+5 小河原秀之丞は中段に構えた（気2）
+5 永田太郎兵衛は下段に構えた（気3）
+5 日下部三郎右衛門は中段に構えた（気3）
+12/13 16:04:46 [操作] Claude に送るトークンを保存
