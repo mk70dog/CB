@@ -312,7 +312,9 @@ function autoAll() { G.st.units.filter(u => u.side === G.me).forEach(u => G.plan
 function commit() {
   if (G.net) return NET.send();
   const st = G.st;
-  for (const u of st.units) if (u.side !== G.me) G.plans[u.id] = E.aiPlan(st, u, AIR);
+  // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
+  const smart = u => st.kind !== 'omiya' || u.side === 'tosa';
+  for (const u of st.units) if (u.side !== G.me) G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR) : E.aiPlan(st, u, AIR);
   const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
   const react = (s, u, v) => (u.side === G.me ? (G.react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) : E.aiReact(s, u, v));
   revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react }); startPlay(res); });

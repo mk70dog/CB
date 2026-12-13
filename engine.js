@@ -478,6 +478,31 @@ const ENG = (() => {
   }
   function aiReact(st, u, v) { if (dist(u.i, v.i) <= 2 && u.armed) return [{ c: 'block' }, { c: 'stance', s: '中段' }]; return null; }
   const canStep = (fl, i, d) => !!mvOK(fl, i, d);
-  return { FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs };
+
+  // ---------- 強い AI：候補の計画を、相手の手をいくつか想定して試し、平均でいちばん得なものを選ぶ ----------
+  function sideScore(st, sd) { let v = 0;
+    if (st.over) v += st.over.win === sd ? 200 : st.over.win === 'draw' ? 0 : -200;
+    for (const u of st.units) { const sg = u.side === sd ? 1 : -1; let x = 0;
+      x -= u.out ? 30 : 0; x -= (u.wounds || 0) * 6; x -= u.broken ? 10 : 0; x -= Math.min(u.delay || 0, 4) * 1.2; x += (u.ki || 0) * .8; x -= u.armed || u.fist ? 0 : 4;
+      if (!u.out) { // 位置：相手を正面に置き、相手の正面には立たない
+        for (const w of st.units) { if (w.side === u.side || w.out || w.fl !== u.fl) continue; const d = dist(u.i, w.i);
+          if (d <= 2) { if (frontArc(u, w)) x += 1.2; const z = zoneOf(w, u.i); if (z === '横') x += 1.5; if (z === '背後') x += 3; } } }
+      v += sg * x; }
+    return v; }
+  function aiSmart(st, u, R, opt = {}) {
+    if (!alive(u)) return aiPlan(st, u, R);
+    const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
+    for (let t = 0; t < N * 3 && cands.length < N; t++) { const p = aiPlan(st, u, R), key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
+    // 受けて待つ手も必ず候補に
+    for (const extra of [[{ c: 'oji' }, { c: 'oji' }], [{ c: 'block' }, { c: 'block' }, { c: 'block' }], [{ c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]]) { const key = JSON.stringify(extra); if (!seen.has(key) && applyPlan(st, u, extra).ok) { seen.add(key); cands.push(extra); } }
+    // 相手と味方の手は、ふつうの AI からいくつか引いておき、どの候補にも同じものを当てる（比べやすく）
+    const worlds = []; for (let k = 0; k < K; k++) { const pl = {}; for (const w of st.units) if (w !== u) pl[w.id] = aiPlan(st, w, R); worlds.push({ pl, seed: Math.floor(R() * 1e9) }); }
+    let best = cands[0], bv = -1e9;
+    for (const c of cands) { let sum = 0;
+      for (const W of worlds) { const sim = JSON.parse(JSON.stringify(st)); sim.seed = W.seed; const pl = Object.assign({}, W.pl, { [u.id]: c });
+        try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
+      if (sum > bv) { bv = sum; best = c; } }
+    return best; }
+  return { aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
