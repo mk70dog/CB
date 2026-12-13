@@ -122,7 +122,7 @@ const ENG = (() => {
     ['脚', 4, ['かすり', 1, 'すねをかすめる'], ['軽傷', 2, '足を斬られる（走れない）', { norun: 1 }], ['重傷', 3, '膝をつく', { def: -2 }]],
     ['肩', 4, ['かすり', 1, '肩口をかすめる'], ['軽傷', 2, '肩から背へ斬られる'], ['重傷', 3, '肩を割られる', { atk: -2 }]],
     ['背', 2, ['かすり', 1, '羽織が裂ける'], ['軽傷', 2, '背中を斬られる'], ['重傷', 4, '背から深く斬られる']],
-    ['刀', 3, ['はずれ', 1, '刀と刀がぶつかる'], ['かすり', 1, '刃が鍔元で止まる'], ['軽傷', 2, '押し切られて指を斬る', { nick: 1 }]],
+    ['刀', 3, ['はずれ', 1, '刀と刀がぶつかる'], ['かすり', 1, '刃が鍔元で止まる'], ['軽傷', 2, '押し切られて指を斬る', { atk: -1 }]],
     ['鴨居', 2, ['はずれ', 1, '切っ先が鴨居に食い込む', { self: 1 }], ['はずれ', 2, '刀が鴨居に食い込んで抜けない', { self: 2 }], ['かすり', 1, '鴨居をかすめて浅く当たる']]
   ];
 
@@ -428,7 +428,7 @@ const ENG = (() => {
     const tu = terrAt(st, u.fl, u.i), tv = terrAt(st, v.fl, v.i);
     const behind = fromBehind(u, v) && tv !== 'back';
     const aM = [['攻撃力', u.atk]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
-    P0(aM, '傷', u.mods.atk); P0(aM, '気', u.ki); P0(aM, '突き', -1, a.c === 'thrust'); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '指の傷', -1, !!u.nick); P0(aM, '踏み込み', 1, a.c === 'lunge'); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
+    P0(aM, '傷', u.mods.atk); P0(aM, '気', u.ki); P0(aM, '突き', -1, a.c === 'thrust'); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge'); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
     if (beats[u.stance] === v.stance) aM.push([`構え（${u.stance}は${v.stance}に強い）`, 1]); else if (beats[v.stance] === u.stance) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
     P0(dM, '傷', v.mods.def); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0);
     P0(aM, '雪の山の上から', 1, tu === 'high'); P0(aM, '凍った足場', -1, tu === 'ice');
@@ -456,7 +456,6 @@ const ENG = (() => {
       const row = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4]; const [res, dl, txt, eff = {}] = row;
       say(`${u.name}の${tech}が${v.name}に当たった「${card[0]}」${res}：${txt}（攻め${ar + am} 対 守り${dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
       if (eff.self) { u.delay += eff.self; return; }
-      if (eff.nick) u.nick = 1;
       v.delay += dl; if (res === 'はずれ') return;
       if (res === 'かすり') return;
       v.ki = 0; v.wounds += res === '重傷' ? 2 : 1;
