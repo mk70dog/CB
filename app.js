@@ -517,7 +517,9 @@ function drawBook() {
 
 // ---------- 解決の見せ方（案3：足あと＋案A：刀の軌跡） ----------
 function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
-function cardNow(id, seg) { let t = (G.delay0 || [])[id] || 0; for (const a of (G.lastPlans || {})[id] || []) { const end = t + E.CARDS[a.c].t; if (t < seg && seg <= end) return cardLabel(a) + (end > seg ? '…' : ''); t = end; if (t >= 5) break; } return null; }
+// 再生中の札は斬り合いの行動だけ（移動・向き・構え・待つは出さない。人数が多いと盤が札で埋まるため）
+const FIGHT_CARDS = ['cut', 'thrust', 'block', 'parry', 'dodge', 'retreat', 'oji', 'lunge', 'seme', 'take'];
+function cardNow(id, seg) { let t = (G.delay0 || [])[id] || 0; for (const a of (G.lastPlans || {})[id] || []) { const end = t + E.CARDS[a.c].t; if (t < seg && seg <= end) return FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (end > seg ? '…' : '') : null; t = end; if (t >= 5) break; } return null; }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
   return `<path d="M${ax} ${ay} L${ax + r * Math.cos(s0)} ${ay + r * Math.sin(s0)} A${r} ${r} 0 0 1 ${ax + r * Math.cos(s1)} ${ay + r * Math.sin(s1)}Z" fill="#fff" opacity=".4" stroke="#fff" stroke-width="1.5"/>`; };
