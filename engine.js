@@ -157,13 +157,12 @@ const ENG = (() => {
   function deploy(st, side, R) {
     if (!st.deploy) return; const kago = st.units.find(u => u.kago), Z = st.deploy[side];
     const mine = st.units.filter(u => u.side === side && !u.kago).sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
-    const taken = new Set(st.units.filter(u => u.side !== side || u.kago).map(u => u.i)); let lead = null;
+    const taken = new Set(st.units.filter(u => u.side !== side || u.kago).map(u => u.i));
     for (const u of mine) {
       let c = Z.filter(i => !taken.has(i) && !['moat', 'deep', 'mud'].includes(st.terr[i]));
-      if (side === 'tosa') c = c.filter(i => lead == null ? dist(i, kago.i) <= 9 : dist(i, lead) <= 4 && dist(i, lead) >= 2);
-      else c = c.filter(i => dist(i, kago.i) >= 2);
+      if (side !== 'tosa') c = c.filter(i => dist(i, kago.i) >= 2); // 浪士は範囲内のどこにでも置く（勝ち負けがほぼ五分になる）
       if (!c.length) c = Z.filter(i => !taken.has(i));
-      u.i = c[Math.floor(R() * c.length)]; taken.add(u.i); if (lead == null) lead = u.i;
+      u.i = c[Math.floor(R() * c.length)]; taken.add(u.i);
       u.dir = side === 'tosa' ? angVert(u.i, kago.i) : angVert(kago.i, u.i);
     }
   }
