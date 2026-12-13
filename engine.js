@@ -420,6 +420,8 @@ const ENG = (() => {
     P0(dM, '傷', v.mods.def); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0);
     P0(aM, '雪の山の上から', 1, tu === 'high'); P0(aM, '凍った足場', -1, tu === 'ice');
     P0(dM, '物陰', 1, tv === 'cover'); P0(dM, '雪の山', 1, tv === 'high'); P0(dM, 'ぬかるみ', -1, tv === 'mud'); P0(dM, '凍った足場', -1, tv === 'ice');
+    // 挟み撃ち：相手をはさんで反対側（120°以上）にも、刀を持って崩れていない味方が接している
+    P0(aM, '挟み撃ち', 1, st.units.some(w => w !== u && w.side === u.side && alive(w) && !w.broken && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1 && [2, 3, 4].includes((dirTo(v.i, w.i) - dirTo(v.i, u.i) + 6) % 6)));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     const a1 = d6(R), a2 = d6(R), d1 = d6(R), d2 = d6(R), ar = a1 + a2, dr = d1 + d2, diff = ar + am - (dr + dm);
     const kiUsed = u.ki; u.ki = 0;
