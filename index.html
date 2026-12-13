@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>朝からちゃんばら</title>
+<title>真昼のチャンバラ</title>
 <meta name="claude:search" content="A hex-and-counter samurai sword-fighting board game set in a two-storey Kyoto merchant house in 1867. Each player secretly lines up timed action cards for their swordsmen, then both plans are revealed and resolved segment by segment with dice and result cards, against a computer opponent. Looks like a hand-painted Edo-period cutaway floor plan with wargame counters, in the spirit of Gunslinger.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reggae+One&display=swap">
 <style>
@@ -11,10 +11,28 @@ html,body{margin:0;height:100%;background:#2a241c;color:var(--ink);font-family:"
 button{font-family:inherit;font-size:15px;border:1.5px solid var(--ink);background:#fbf6ea;border-radius:8px;padding:8px 10px;min-height:42px;color:var(--ink);cursor:pointer}
 button:disabled{opacity:.3}
 button.on{background:#ffd257}
-#title{max-width:720px;margin:0 auto;padding:28px 18px;color:#f1e6cb}
-#title h1{font-size:42px;margin:.2em 0}#title p{line-height:1.8}
-#title .sides{display:flex;gap:14px;flex-wrap:wrap}#title .sides button{flex:1;min-width:240px;font-size:19px;padding:18px;text-align:left}
-#title small{display:block;font-size:13px;margin-top:6px;color:#444}
+/* 最初のメニュー：絵（3:2）の下の欄にボタンを重ねる */
+#title{--h:min(100dvh,66.667vw);position:fixed;inset:0;overflow:auto;background:linear-gradient(#df0013 calc(var(--h)*.593),#fff 0);font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif}
+#poster{position:relative;width:calc(var(--h)*1.5);margin:0 auto}#poster img{display:block;width:100%;height:var(--h)}
+.tver{position:absolute;left:8px;top:6px;color:#fff;font-size:11px;opacity:.85}
+#tmenu{position:absolute;left:0;right:0;top:calc(var(--h)*.854);height:calc(var(--h)*.146);background:#fff;display:flex;flex-direction:column;gap:6px;padding:2px calc((100% - var(--h)*1.5)/2 + 14px) 6px}
+#tmenu button{font-weight:900;line-height:1.15;min-height:0;padding:0 4px;border-radius:6px;white-space:nowrap;overflow:hidden}
+.tsc{flex:46;display:flex;gap:11px;min-height:0}.tsc button{flex:1;background:#111;border-color:#111;color:#fff;font-size:17px}
+.tsc small{display:block;font-size:11px;color:#ccc}
+.tut{flex:32;display:flex;gap:8px;min-height:0}.tut button{flex:1;background:#fff;border:2px solid #111;font-size:13px}
+.tut #resume{background:#df0013;border-color:#df0013;color:#fff}.tut #resume small{font-size:10px;margin-left:6px;font-weight:700}
+.tut .upv{font-size:10px;font-weight:700}
+@media (orientation:portrait){#title{--h:66.667vw;background:linear-gradient(#df0013 calc(var(--h)*.593),#fff 0)}
+#tmenu{position:static;height:auto;padding:16px 20px 30px;gap:14px}
+.tsc{flex:none;display:grid;grid-template-columns:1fr 1fr}#tmenu .tsc button{height:96px;font-size:23px}.tsc small{font-size:14px;margin-top:6px}
+.tut{flex:none;flex-wrap:wrap}#tmenu .tut button{height:52px;font-size:16px;min-width:30%}}
+.tpop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.65);align-items:center;justify-content:center;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
+.tpop>div{background:var(--paper);width:min(92vw,680px);max-height:92dvh;overflow:auto;padding:14px 22px 18px;border-radius:12px;border-top:10px solid #df0013}
+#title .tpop .fbstat{background:#222;border-radius:6px;padding:4px 10px}#title .tpop .fbstat:empty{display:none}
+.tpop h3{margin:4px 0;font-size:24px}.tpop p{line-height:1.7;margin:8px 0;font-size:15px}.tpop .tnote{font-size:12px;color:#5a4a36}
+#title .sides{display:flex;gap:14px;flex-wrap:wrap}#title .sides button{flex:1;min-width:240px;font-size:19px;padding:14px;text-align:left}
+#title .sides small{display:block;font-size:13px;margin-top:6px;color:#444}
+.tpop .tback{display:block;margin:14px auto 0;min-width:180px}
 #game{display:grid;grid-template-columns:1fr 420px;height:100%;}
 #left{display:flex;flex-direction:column;min-width:0;min-height:0}
 #floors{display:flex;gap:6px;padding:6px;background:#1d1812}#floors button{min-height:38px}#floors span{color:var(--red);margin-left:4px;font-size:11px}
@@ -243,33 +261,44 @@ body.t-ai #panel .tabs button{background:#1f2940;color:#9aa8c8}body.t-ai #panel 
 #panel .gorow .go{height:36px;min-height:36px;font-size:13px;padding:0 4px;letter-spacing:0}
 </style></head><body>
 <div id="title">
-  <h1>朝からちゃんばら</h1>
-  <div class="sides" id="resume" style="display:none"><button onclick="resumeGame()"><b>▶ 続きから</b><small></small></button></div>
-  <h3 style="margin-top:6px">近江屋事件</h3>
-  <p>慶応3年11月15日の夜。河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。</p>
-  <p>どちらの側で遊びますか？（相手はAIが動かします）</p>
-  <div class="sides">
+  <div id="poster"><img src="title.jpg" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>
+  <div id="tmenu">
+    <div class="tsc"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>龍馬 対 佐々木</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-brawl').style.display='flex'"><b>乱戦</b><small>新選組 対 浪人</small></button></div>
+    <div class="tut">
+      <button id="resume" style="display:none" onclick="resumeGame()"><b>▶ 続きから</b><small></small></button>
+      <button onclick="$('#pk-net').style.display='flex'">2台で対戦</button>
+      <button onclick="showBook()">カードと人物</button>
+      <button onclick="showReport()">ログ</button>
+      <button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button>
+    </div>
+  </div>
+  <div class="tpop" id="pk-omiya" onclick="if(event.target===this)this.style.display='none'"><div><h3>近江屋事件</h3>
+    <p>慶応3年11月15日の夜。河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。</p>
+    <p>どちらの側で遊びますか？（相手はAIが動かします）</p>
+    <div class="sides">
     <button onclick="newGame('tosa')"><b>土佐</b>　龍馬を守る<small>龍馬・中岡は刀が手元にない。10ターン守るか、龍馬が屋根伝い・表の通りへ逃げれば勝ち</small></button>
     <button onclick="newGame('mima')"><b>京都見廻組</b>　龍馬を討つ<small>佐々木・今井・桂・渡辺の4人。10ターン以内に龍馬を倒せば勝ち</small></button>
   </div>
-  <h3 style="margin-top:22px">決闘（1対1・試作）</h3>
-  <p style="font-size:14px;margin:4px 0">河原町通で、坂本龍馬と佐々木只三郎が向かい合う。間合いを読み、「踏み込む」「返す」「気攻め」で駆け引きする。一太刀が重い（重傷1つか軽傷2つで倒れる）。</p>
-  <div class="sides"><button onclick="newGame('tosa',undefined,'duel')"><b>坂本龍馬</b><small>攻5・守4・胆8・反応2</small></button><button onclick="newGame('mima',undefined,'duel')"><b>佐々木只三郎</b><small>攻6・守5・胆9・反応1（強い）</small></button></div>
-  <h3 style="margin-top:22px">桜田門外の変（試作）</h3>
-  <p style="font-size:14px;margin:4px 0">万延元年三月三日、雪の朝。桜田門へ向かう井伊大老の行列を、水戸・薩摩の浪士3人が襲う。始める前に自分の駒の配置を決める。深い雪や濠ぎわなど、有利な場所と不利な場所がある。雪で誰も走れない。浪士は駕籠の井伊を討てば勝ち。行列は8ターン守り切るか、浪士を全員倒すか逃げ出させれば勝ち。</p>
-  <div class="sides"><button onclick="newGame('tosa',undefined,'sakurada')"><b>浪士</b>　3人<small>関鉄之介（隊長）・森五六郎・有村次左衛門（駕籠へ届け）</small></button><button onclick="newGame('mima',undefined,'sakurada')"><b>井伊家の行列</b>　3人＋駕籠<small>河西忠左衛門（隊長）・永田太郎兵衛・日下部三郎右衛門（柄袋を外して守れ）</small></button></div>
-  <h3 style="margin-top:22px">乱戦（2対3・試作）</h3>
-  <p style="font-size:14px;margin:4px 0">夜明けの河原町通。見回りの新選組2人が、浪人3人と鉢合わせる。相手を全員倒すか、逃げ出させれば勝ち。</p>
-  <div class="sides"><button onclick="newGame('mima',undefined,'brawl')"><b>新選組</b>　2人<small>沖田総司・永倉新八（強い）</small></button><button onclick="newGame('tosa',undefined,'brawl')"><b>浪人</b>　3人<small>黒木・赤松・柴田（数で囲む）</small></button></div>
-  <h3 style="margin-top:28px">2台のiPadで対戦（Firebase）</h3>
-  <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
+    <button class="tback" onclick="$('#pk-omiya').style.display='none'">戻る</button></div></div>
+  <div class="tpop" id="pk-duel" onclick="if(event.target===this)this.style.display='none'"><div><h3>決闘（1対1・試作）</h3>
+    <p>河原町通で、坂本龍馬と佐々木只三郎が向かい合う。間合いを読み、「踏み込む」「返す」「気攻め」で駆け引きする。一太刀が重い（重傷1つか軽傷2つで倒れる）。</p>
+    <div class="sides"><button onclick="newGame('tosa',undefined,'duel')"><b>坂本龍馬</b><small>攻5・守4・胆8・反応2</small></button><button onclick="newGame('mima',undefined,'duel')"><b>佐々木只三郎</b><small>攻6・守5・胆9・反応1（強い）</small></button></div>
+    <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div></div>
+  <div class="tpop" id="pk-sakurada" onclick="if(event.target===this)this.style.display='none'"><div><h3>桜田門外の変（試作）</h3>
+    <p>万延元年三月三日、雪の朝。桜田門へ向かう井伊大老の行列を、水戸・薩摩の浪士3人が襲う。始める前に自分の駒の配置を決める。深い雪や濠ぎわなど、有利な場所と不利な場所がある。雪で誰も走れない。浪士は駕籠の井伊を討てば勝ち。行列は8ターン守り切るか、浪士を全員倒すか逃げ出させれば勝ち。</p>
+    <div class="sides"><button onclick="newGame('tosa',undefined,'sakurada')"><b>浪士</b>　3人<small>関鉄之介（隊長）・森五六郎・有村次左衛門（駕籠へ届け）</small></button><button onclick="newGame('mima',undefined,'sakurada')"><b>井伊家の行列</b>　3人＋駕籠<small>河西忠左衛門（隊長）・永田太郎兵衛・日下部三郎右衛門（柄袋を外して守れ）</small></button></div>
+    <button class="tback" onclick="$('#pk-sakurada').style.display='none'">戻る</button></div></div>
+  <div class="tpop" id="pk-brawl" onclick="if(event.target===this)this.style.display='none'"><div><h3>乱戦（2対3・試作）</h3>
+    <p>夜明けの河原町通。見回りの新選組2人が、浪人3人と鉢合わせる。相手を全員倒すか、逃げ出させれば勝ち。</p>
+    <div class="sides"><button onclick="newGame('mima',undefined,'brawl')"><b>新選組</b>　2人<small>沖田総司・永倉新八（強い）</small></button><button onclick="newGame('tosa',undefined,'brawl')"><b>浪人</b>　3人<small>黒木・赤松・柴田（数で囲む）</small></button></div>
+    <button class="tback" onclick="$('#pk-brawl').style.display='none'">戻る</button></div></div>
+  <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div><h3>2台のiPadで対戦（Firebase）</h3>
+    <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
   <div class="sides" style="margin-top:10px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>
   <div class="sides" style="margin-top:10px"><input id="roomcode" placeholder="部屋番号" style="flex:1;font-size:20px;padding:10px;border-radius:8px;border:1.5px solid #14100b;text-transform:uppercase"><button onclick="netJoin()">部屋に入る</button></div>
   <p id="netinfo" style="font-size:14px"></p>
-  <p style="font-size:13px;opacity:.8">試作 <span id="appv"></span>。数値・ルールは調整中です。2台での対戦は、aslsk・sumo と同じ Firebase を使います（aslsk の設定が入っていれば、そのまま使えます）。</p>
-  <button class="repbtn" onclick="showBook()">📖 カードと人物を見る</button>
-  <button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>
-  <button class="repbtn upbtn" onclick="appUpdate()">⟳ アプリを更新 <span class="upv"></span></button>
+    <p class="tnote">2台での対戦は、aslsk・sumo と同じ Firebase を使います（aslsk の設定が入っていれば、そのまま使えます）。</p>
+    <button class="tback" onclick="$('#pk-net').style.display='none'">戻る</button></div></div>
 </div>
 <div id="game" style="display:none"><div id="left"><div id="floors"></div><div id="boardwrap"></div></div><div id="panel"></div></div>
 <div id="help" style="display:none" onclick="if(event.target===this)this.style.display='none'"><div>

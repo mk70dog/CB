@@ -519,7 +519,7 @@ function goTitle() {
   if (G.phase === 'play') skipPlay();
   closeUnitMenu(); saveGame(); showTitle();
 }
-function showTitle() { $('#game').style.display = 'none'; $('#title').style.display = ''; showResume(); }
+function showTitle() { $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 1; // 保存の形を変えたら SAVEV を上げる

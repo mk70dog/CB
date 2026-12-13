@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 49; // 版の番号（version.json と合わせる）
+const APPV = 50; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -27,7 +27,7 @@ function sysReport(note) {
   const p = n => ('0' + n).slice(-2), f = t => { const d = new Date(t); return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
   let L = []; try { L = JSON.parse(localStorage.getItem(LOGK) || '[]'); } catch (e) {}
   const g = typeof G !== 'undefined' && G ? `場面：${G.phase} T${G.st.turn} 自分=${G.me} 階=${G.floor + 1} 選択=${G.sel} ${G.net ? '通信対戦 ' + (NET.room || '') : 'AI対戦'}${G.st.over ? ' 終わり=' + G.st.over.why : ''}` : '場面：タイトル';
-  return [`朝からちゃんばら システムログ v${APPV}　${new Date().toLocaleString('ja-JP')}`, `コメント：${note || '（なし）'}`, `端末：${navigator.userAgent}`, `画面：${innerWidth}x${innerHeight} 向き=${innerWidth > innerHeight ? '横' : '縦'}`, g, `同期：${typeof FBS !== 'undefined' ? `つながり=${FBS.ok} 受け取り${FBS.recv} 送信${FBS.sent} ${FBS.err}` : ''}`, '', '--- ログ（新しいものが下）---', ...L.map(([t, k, m]) => `${f(t)} [${k}] ${m}`)].join('\n');
+  return [`真昼のチャンバラ システムログ v${APPV}　${new Date().toLocaleString('ja-JP')}`, `コメント：${note || '（なし）'}`, `端末：${navigator.userAgent}`, `画面：${innerWidth}x${innerHeight} 向き=${innerWidth > innerHeight ? '横' : '縦'}`, g, `同期：${typeof FBS !== 'undefined' ? `つながり=${FBS.ok} 受け取り${FBS.recv} 送信${FBS.sent} ${FBS.err}` : ''}`, '', '--- ログ（新しいものが下）---', ...L.map(([t, k, m]) => `${f(t)} [${k}] ${m}`)].join('\n');
 }
 function sysSave() { try { if (typeof G === 'undefined' || !G) return ''; return JSON.stringify({ v: APPV, me: G.me, floor: G.floor, plans: G.plans, react: G.react, st: G.st }, (k, v) => v instanceof Set ? [...v] : v); } catch (e) { return ''; } }
 async function lgPut(path, b64) {
