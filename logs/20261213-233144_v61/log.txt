@@ -1,0 +1,53 @@
+真昼のチャンバラ システムログ v61　2026/12/13 23:31:44
+コメント：見えているのになぜ❓
+端末：Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15
+画面：944x630 向き=横
+場面：plan T2 自分=tosa 階=3 選択=0 AI対戦
+同期：つながり=null 受け取り0 送信0 
+
+--- ログ（新しいものが下）---
+12/13 19:06:48 [起動] v52 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 19:08:19 [操作] 新しいゲーム tosa 種=187405653
+12/13 19:09:40 [操作] 新しいゲーム mima 種=296816825
+12/13 20:25:48 [起動] v54 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 20:25:51 [操作] アプリを更新 v54→v54
+12/13 20:25:51 [起動] v54 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 20:25:53 [操作] アプリを更新 v54→v54
+12/13 20:25:54 [起動] v54 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 20:26:11 [操作] 新しいゲーム tosa 種=331566012
+12/13 22:23:49 [操作] アプリを更新 v54→v56
+12/13 22:23:50 [起動] v56 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 22:23:50 [操作] 新しいゲーム tosa 種=331566012
+12/13 22:24:16 [操作] アプリを更新 v56→v56
+12/13 22:24:16 [起動] v56 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 22:24:16 [操作] 新しいゲーム tosa 種=331566012
+12/13 22:24:57 [操作] 新しいゲーム tosa 種=48868432
+12/13 22:35:09 [操作] アプリを更新 v56→v57
+12/13 22:35:10 [起動] v57 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 22:35:11 [操作] 新しいゲーム tosa 種=48868432
+12/13 22:36:00 [操作] 新しいゲーム tosa 種=888137132
+12/13 22:37:39 [操作] アプリを更新 v57→v58
+12/13 22:37:40 [起動] v58 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 22:37:40 [操作] 新しいゲーム tosa 種=888137132
+12/13 23:01:43 [操作] T1 決定 {"関":["fwd:r,fwd:r,fwd:l,fwd:l,stance:中段","keep"],"森":["fwd:l,fwd:r,fwd:r,fwd:l,stance:中段","keep"],"有村":["tl,fwd:l,fwd:r,fwd:r,tr","keep"]}
+12/13 23:01:45 [解決] T1
+2 河西忠左衛門は下段に構えた（気1）
+3 日下部三郎右衛門は柄袋を外して刀を抜いた
+3 河西忠左衛門は中段に構えた（気2）
+4 日下部三郎右衛門は中段に構えた（気1）
+4 永田太郎兵衛は下段に構えた（気1）
+4 河西忠左衛門は上段に構えた（気3）
+5 森五六郎は中段に構えた（気1）
+5 日下部三郎右衛門は中段に構えた（気2）
+5 永田太郎兵衛は下段に構えた（気2）
+5 関鉄之介は中段に構えた（気1）
+12/13 23:27:11 [操作] アプリを更新 v58→v61
+12/13 23:27:13 [起動] v61 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 23:27:14 [操作] 新しいゲーム tosa 種=888137132
+12/13 23:27:38 [操作] アプリを更新 v61→v61
+12/13 23:27:39 [起動] v61 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 23:27:39 [操作] 新しいゲーム tosa 種=888137132
+12/13 23:27:43 [操作] アプリを更新 v61→v61
+12/13 23:27:44 [起動] v61 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/13 23:27:44 [操作] 新しいゲーム tosa 種=888137132
+12/13 23:30:53 [操作] Claude に送るトークンを保存
