@@ -203,7 +203,11 @@ const ENG = (() => {
       // 屋台はマス数ぶんを通れなくする。地形は先に決めて、屋台の下だけ消し、まわりを物陰にする（偶数の行を起点に並べる）
       const stalls = [['soba', 12, 6, [[0, 0], [0, 1]]], ['tempura', 18, 6, [[0, 0], [0, 1], [1, 0]]], ['chaya', 24, 13, [[0, 0], [0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]]]
         .map(([n, r, c, off]) => ({ n, cells: off.map(([dr, dc]) => at(r + dr, c + dc)) }));
-      for (const s of stalls) for (const i of s.cells) { XOBS.set(i, '屋台'); delete terr[i]; }
+      // 大きい木も同じ扱い
+      const trees = [['keyaki', 6, 13, 7], ['ume', 10, 12, 3], ['matsu', 16, 13, 1], ['take', 33, 12, 1], ['oomatsu', 38, 8, 7]].map(([n, r, c, k]) => ({ n, tree: true,
+        cells: (k === 1 ? [[0, 0]] : k === 3 ? [[0, 0], [0, 1], [1, 0]] : [[0, 0], [0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]).map(([dr, dc]) => at(r + dr, c + dc)) }));
+      stalls.push(...trees);
+      for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : '屋台'); delete terr[i]; }
       for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j] && !U.some(u => u.i === j)) terr[j] = 'cover'; }
       // 3対4（盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部'].includes(u.short));

@@ -35,6 +35,18 @@ for r, row in enumerate([['deep', 'ice', 'mud', 'high'], ['barrel', 'willow']]):
         c, al = fit(*mask_cut(g[r*H//2:(r+1)*H//2, i*W//4:(i+1)*W//4], 'tree' if n == 'willow' else 'solid'), 240)
         cv2.imwrite(f'parts/{n}.png', np.dstack([c, al])); print(n, al.shape[1], al.shape[0])
 
+# 白い地面（深雪・氷・雪の山）は、白を透かして線と陰だけを地図にのせる
+for n in ('deep', 'ice', 'high'):
+    im = cv2.imread(f'parts/{n}.png', -1); c, al = im[..., :3], im[..., 3]
+    L = cv2.cvtColor(c, cv2.COLOR_BGR2GRAY).astype(np.float32); t = np.clip(L / np.percentile(L[al > 200], 92), 0, 1)
+    a = np.clip((1 - t) * 1.35, .12 if n == 'ice' else 0, 1)
+    k = (78, 70, 58) if n == 'ice' else (52, 55, 58)
+    cv2.imwrite(f'parts/{n}.png', np.dstack([np.full(c.shape, k, np.float32), a * al]).astype(np.uint8))
+
+t = cv2.imread('src/gemini/parts_trees.jpg'); H, W = t.shape[:2]
+for n, (x0, y0, x1, y1) in dict(matsu=(.05, .08, .29, .46), take=(.36, .05, .64, .47), ume=(.69, .07, .96, .47), oomatsu=(.14, .43, .47, .98), keyaki=(.51, .43, .85, .98)).items():
+    c, al = fit(*mask_cut(t[int(y0*H):int(y1*H), int(x0*W):int(x1*W)], 'tree'), 360); cv2.imwrite(f'parts/{n}.png', np.dstack([c, al])); print(n, al.shape[1], al.shape[0])
+
 s = cv2.imread('src/gemini/parts_stalls.jpg'); H, W = s.shape[:2]
 # 切り出す範囲, 盤の上の幅
 for n, (x0, y0, x1, y1), units in [('soba', (0, 0, .5, .45), 74), ('tempura', (.5, 0, 1, .46), 72), ('chaya', (.5, .47, 1, 1), 113)]:
