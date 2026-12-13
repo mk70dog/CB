@@ -28,7 +28,7 @@ function newGame(me, seed, kind) {
 
 // ---------- 盤 ----------
 const W = E.F[0].hex.W, H = E.F[0].hex.H;
-function hexPath(i) { let d = ''; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; d += (k ? 'L' : 'M') + (E.cx(i) + E.S * Math.cos(a)).toFixed(1) + ' ' + (E.cy(i) + E.S * Math.sin(a)).toFixed(1); } return d + 'Z'; }
+function hexPath(i, k1 = 1) { let d = '', r = E.S * k1; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; d += (k ? 'L' : 'M') + (E.cx(i) + r * Math.cos(a)).toFixed(1) + ' ' + (E.cy(i) + r * Math.sin(a)).toFixed(1); } return d + 'Z'; }
 const GRID = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += hexPath(i); return d; })();
 function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.max(0.5, Math.min(2.5, w / W * 1.35)); G.scrollTo = true; }
 // 引き出しが開いているときは、その左の見える所の真ん中へ
@@ -69,6 +69,15 @@ function counterSVG(u, view, opts = {}) {
   if (view.wounds) s += `<text x="11" y="15" font-size="9" font-weight="900" fill="#a3201a" stroke="#fff" stroke-width="2" paint-order="stroke">傷${view.wounds}</text>`;
   if (!view.armed && !view.out) s += `<text x="-17" y="15" font-size="8" font-weight="900" fill="#14100b" stroke="#fff" stroke-width="2" paint-order="stroke">素</text>`;
   return s + '</g>';
+}
+// 駒の下の札：1ターン5コマを1字ずつ（遅れは「遅」、2コマ以上かかる行動の続きは「…」）
+const PLAN_CH = { fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', dodge: '避', retreat: '下', take: '取', stairs: '階', stairs2: '階', wait: '待', lunge: '踏', oji: '返', seme: '気', sider: '回', sidel: '回' };
+function planTag(u, plan, sel) {
+  const cells = Array(u.delay || 0).fill('遅');
+  for (const a of plan) for (let q = 0; q < E.CARDS[a.c].t; q++) cells.push(q ? '…' : PLAN_CH[a.c]);
+  const x = E.cx(u.i) - 25, y = E.cy(u.i) + 19, c = sel ? '#ffd257' : '#efe2c2';
+  return `<g class="plantag" pointer-events="none"><rect x="${x - 1}" y="${y - 1}" width="52" height="12" rx="2" fill="#14100b"/>` + [0, 1, 2, 3, 4].map(n => { const t = cells[n];
+    return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
 }
 function render() {
   const st = G.st, fl = G.floor, z = G.zoom;
@@ -116,12 +125,18 @@ function render() {
     if (!fl) s += `<path d="M14 -9 L-6 -9 L-6 -16 L-20 0 L-6 16 L-6 9 L14 9 Z" transform="translate(${ax} ${ay}) rotate(${ang + 180})" fill="#a3201a" stroke="#fff6d6" stroke-width="1.6"/>`;
     const lx = fx + 8, ly = Math.max(...use.map(i => E.cy(i))) + 26;
     s += `<rect x="${lx - 52}" y="${ly - 12}" width="104" height="22" rx="4" fill="#a3201a" stroke="#fff6d6" stroke-width="1.5"/><text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">${fl ? '下り口（一階へ↓）' : '上り口（二階へ↑）'}</text>`; }
-  // 計画のプレビュー
-  if (G.phase === 'plan' && G.sel != null) { const u = st.units[G.sel]; const p = E.applyPlan(st, u, G.plans[u.id]);
+  // 行動の予定：味方全員ぶんを出したままにする（道すじと行き先は駒の下、向きと5コマの札は駒の上）
+  let planTop = '';
+  if (G.phase === 'plan' || G.phase === 'wait') for (const u of st.units) { const plan = G.plans[u.id];
+    if (u.side !== G.me || u.out || !plan || !plan.length) continue;
+    const p = E.applyPlan(st, u, plan), sel = G.phase === 'plan' && u.id === G.sel;
     const pts = p.path.filter(q => q[0] === fl).map(q => `${E.cx(q[1])},${E.cy(q[1])}`);
-    if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#ffd257" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/>`;
-    if (p.fl === fl && (p.i !== u.i || p.fl !== u.fl)) s += `<g opacity=".55">${counterSVG(u, { i: p.i, dir: p.dir, armed: p.armed })}</g>`;
-    if (p.fl === fl && p.dir !== u.dir || (p.fl === fl && (p.i !== u.i || p.fl !== u.fl))) G.planMark = { fl, i: p.i, dir: p.dir }; else G.planMark = null; } else G.planMark = null;
+    if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#a3201a" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round" pointer-events="none"/>`;
+    const moved = p.i !== u.i || p.fl !== u.fl;
+    if (p.fl === fl && moved) s += `<path d="${hexPath(p.i, .92)}" fill="${sel ? '#ffd257' : '#efe2c2'}" fill-opacity=".4" stroke="#a3201a" stroke-width="1.6" pointer-events="none"/>`;
+    if (p.fl === fl && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/></g>`;
+    if (u.fl === fl) planTop += planTag(u, plan, sel);
+  }
   // 刀などの物
   for (const it of st.items) if (it.fl === fl) s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})"><path d="M-10 6 L10 -6" stroke="#14100b" stroke-width="3.2"/><path d="M-10 6 L10 -6" stroke="#d9dde0" stroke-width="1.4"/></g>`;
   // 見えていない敵の最後の位置
@@ -133,8 +148,7 @@ function render() {
   for (const u of st.units) { const v = view(u.id); if (v.fl !== fl) continue;
     if (u.side !== G.me && !(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over) continue;
     s += counterSVG(u, v, { sel: G.phase === 'plan' && u.id === G.sel }); }
-  // 計画のあとの向き：黄色の三角（同じヘクスで向きだけ変えるときも見える）
-  if (G.planMark) { const m = G.planMark; s += `<g transform="translate(${E.cx(m.i)} ${E.cy(m.i)}) rotate(${E.FA(m.dir)})"><path d="M29 0 L20 -7 L20 7Z" fill="#ffd257" stroke="#14100b" stroke-width="1.2"/></g>`; }
+  s += planTop;
   if (frame) { // 受けの輪と札、いまのカード名
     frame.units.forEach((v, k) => { if (v.fl !== fl || v.out || !seen(k)) return; const g = v.oji ? '返' : ({ block: '受', parry: '払', dodge: 'か', retreat: '下' })[v.guard];
       if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="20.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="14.5" cy="-14.5" r="6" fill="#1b2436" stroke="#7cc7e8" stroke-width="1.2"/><text x="14.5" y="-12" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
