@@ -87,7 +87,7 @@ const ENG = (() => {
   // ---- カード ----
   const CARDS = {
     fwd: { n: '前へ', t: 1, sp: 4, k: 'move', d: '正面の角の左前か右前のヘクスへ1つ（すり足・気を保つ）' },
-    run: { n: '走る', t: 1, sp: 2, k: 'move', d: '正面の角の方へまっすぐ2ヘクス（左前・右前と1つずつ）。気は0' },
+    run: { n: '走る', t: 1, sp: 2, k: 'move', d: '正面の角の方へまっすぐ2ヘクス（左前・右前と1つずつ。味方がいれば避ける順で）。気は0' },
     back: { n: '後ろへ', t: 1, sp: 4, k: 'move', d: '向きを変えずに、左後ろか右後ろへ1ヘクス下がる' },
     tr: { n: '右を向く', t: 1, sp: 3, k: 'turn', d: '右へ60°' },
     tl: { n: '左を向く', t: 1, sp: 3, k: 'turn', d: '左へ60°' },
@@ -275,13 +275,16 @@ const ENG = (() => {
   function lungeSide(st, u, fl, i, f) { const v = st.units.filter(x => x.side !== u.side && alive(x) && x.fl === fl).sort((a, b) => dist(i, a.i) - dist(i, b.i))[0]; if (!v) return 'r';
     const at = sd => NB[i * 6 + fdir(f, sd)], dd = sd => at(sd) < 0 ? 99 : dist(at(sd), v.i), open = sd => at(sd) >= 0 && mvOK(fl, i, fdir(f, sd)) && !occupied(st, fl, at(sd), u);
     const a = dd('l') < dd('r') ? 'l' : 'r', b = a === 'l' ? 'r' : 'l'; return !open(a) && open(b) && dd(b) < dist(i, v.i) ? b : a; } // ふさがっていたら、近づけるもう一方へ
+  // 走る順：右前→左前が基本。ふさがっていて、左前→右前の方が先へ進めるなら入れ替える（着くマスは同じ）
+  function runFirst(st, u, fl, i, dir) { const reach = first => { let k = i, n = 0; for (const sd of [first, other(first)]) { const d = fdir(dir, sd), j = NB[k * 6 + d]; if (j < 0 || !mvOK(fl, k, d) || occupied(st, fl, j, u)) break; k = j; n++; } return n; };
+    return reach('l') > reach('r') ? 'l' : 'r'; }
   function stepSim(st, u, s, a) {
     const c = CARDS[a.c]; const n = Object.assign({}, s); faceFoe(st, u, n);
     const mv = d => { const j = NB[n.i * 6 + d]; if (j < 0 || !mvOK(n.fl, n.i, d)) return false; n.i = j; return true; };
     const i0 = n.i;
     switch (a.c) {
       case 'fwd': if (!mv(fdir(n.dir, a.s))) return null; break;
-      case 'run': { if (u.norun || !mv(fdir(n.dir, a.s))) return null; mv(fdir(n.dir, other(a.s))); break; }
+      case 'run': { const f = runFirst(st, u, n.fl, n.i, n.dir); if (u.norun || !mv(fdir(n.dir, f))) return null; mv(fdir(n.dir, other(f))); break; }
       case 'back': if (!mv(bdir(n.dir, a.s))) return null; break;
       case 'tr': n.dir = (n.dir + 1) % 6; break;
       case 'tl': n.dir = (n.dir + 5) % 6; break;
@@ -375,7 +378,7 @@ const ENG = (() => {
     const i0 = u.i;
     switch (a.c) {
       case 'fwd': if (!mv(fdir(u.dir, a.s))) say(`${u.name}は進めない`, seg); break;
-      case 'run': u.ki = 0; if (!mv(fdir(u.dir, a.s)) || !mv(fdir(u.dir, other(a.s)))) say(`${u.name}は途中で止まった`, seg); break;
+      case 'run': { u.ki = 0; const f = runFirst(st, u, u.fl, u.i, u.dir); if (!mv(fdir(u.dir, f)) || !mv(fdir(u.dir, other(f)))) say(`${u.name}は途中で止まった`, seg); break; }
       case 'back': mv(bdir(u.dir, a.s)); break;
       case 'tr': u.dir = (u.dir + 1) % 6; break;
       case 'tl': u.dir = (u.dir + 5) % 6; break;
