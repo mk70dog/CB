@@ -185,7 +185,7 @@ function renderPanel() {
   let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${st.kind === 'duel' ? '決闘　' + st.units.find(x => x.side === G.me).name + ' 対 ' + st.units.find(x => x.side !== G.me).name : sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id])}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
-  h += `<div class="who"><b>${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・RX${u.rx}　${unitStatus(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">人物カード</button>` : ''}</div>`;
+  h += `<div class="who"><b>${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・反応${u.rx}　${unitStatus(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">人物カード</button>` : ''}</div>`;
   // タイムライン
   let tl = '<div class="tl">'; let used = 0;
   for (let k = 0; k < u.delay && k < 5; k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
@@ -426,7 +426,7 @@ function drawBook() {
       return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
   } else {
     const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['brawl', 'mima'], ['brawl', 'tosa'], ['sakurada', 'tosa'], ['sakurada', 'mima']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
-    h = `<p class="bnote">顔を押すと人物カードが開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　RX＝気のため方（小さいほど多くためられる・気の上限 ${[1, 2, 3].map(r => 'RX' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>RX</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
+    h = `<p class="bnote">顔を押すと人物カードが開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　反応＝敵に気づいて身構えるまでにかかるマス数（1マス約0.4秒。小さいほど速く、気も多くためられる・気の上限 ${[1, 2, 3].map(r => '反応' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>反応</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
   }
   el.innerHTML = `<div class="bbox">${tabs}<div class="bbody">${h}</div></div>`;
 }

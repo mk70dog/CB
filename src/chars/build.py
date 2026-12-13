@@ -61,7 +61,7 @@ def card(p):
     x=320+j*0; y=110+j*92
     s+=f'<g transform="translate(330 {y})"><rect width="84" height="84" rx="6" fill="#b3261e"/><text x="42" y="28" text-anchor="middle" {F} font-size="20" fill="#f6e9d0">{l}</text><text x="42" y="70" text-anchor="middle" {F} font-size="40" font-weight="900" fill="#f6e9d0">{kan[v]}</text></g>'
   s+=f'<text x="372" y="404" text-anchor="middle" {F} font-size="14" fill="#6b4a2c">崩れると{kan[m-2]}</text>'
-  s+=f'<g transform="translate(330 418)"><circle cx="42" cy="38" r="36" fill="#efe2c2" stroke="#b3261e" stroke-width="4"/><text x="42" y="32" text-anchor="middle" {F} font-size="16" fill="#b3261e">反応</text><text x="42" y="62" text-anchor="middle" {F} font-size="26" font-weight="900" fill="#b3261e">{"RX"+str(rx) if rx else "なし"}</text></g>'
+  s+=f'<g transform="translate(330 418)"><circle cx="42" cy="38" r="36" fill="#efe2c2" stroke="#b3261e" stroke-width="4"/><text x="42" y="32" text-anchor="middle" {F} font-size="16" fill="#b3261e">反応</text><text x="42" y="62" text-anchor="middle" {F} font-size="26" font-weight="900" fill="#b3261e">{kan[rx] if rx else "なし"}</text></g>'
   if ld: s+=f'<g transform="translate(430 430)"><rect width="66" height="56" rx="6" fill="none" stroke="#b3261e" stroke-width="3"/><text x="33" y="22" text-anchor="middle" {F} font-size="15" fill="#b3261e">指揮</text><text x="33" y="48" text-anchor="middle" {N} font-size="22" font-weight="700" fill="#b3261e">{ld}</text></g>'
   # 下段
   y0=512; s+=f'<line x1="46" y1="{y0}" x2="{W-46}" y2="{y0}" stroke="#a3201a" stroke-width="1.2"/>'
