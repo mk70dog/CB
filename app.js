@@ -113,7 +113,7 @@ function counterSVG(u, view, opts = {}) {
   const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : COLOR[u.side];
   let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}">${u.kago ? `<g transform="rotate(${E.FA(view.dir)})"><rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/></g>` : ''}<g transform="scale(${CS.toFixed(3)})"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
   s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
-  if (opts.sel) s += `<circle r="17.5" fill="none" stroke="#ffd257" stroke-width="3"/>`;
+  if (opts.sel) s += `<circle class="selring" r="${(17 / CS).toFixed(2)}" fill="none" stroke="#c8261a" stroke-width="${(2 / CS).toFixed(2)}"/>`;
   s += `<path d="M-4.8 -14.3 A15 15 0 0 0 -4.8 14.3 Z" fill="#14100b"/>`;
   s += `<g transform="translate(1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short)}</g></g>`;
   if (!view.out) s += cntNums(u, view);
