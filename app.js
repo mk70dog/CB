@@ -97,37 +97,42 @@ function topFig(c, armed) {
 }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
 // 名前は駒といっしょに回る（下を向いた駒で、左から右へ読める向き）
-function cntName(n) {
+function cntName(n, dy = 0) { // dy：胆の丸を横に置くぶん、名前を寄せる
   const fs = n.length < 3 ? 4.6 : 3.9;
-  return [...n].map((ch, k) => `<text transform="translate(-9.4 ${(((n.length - 1) / 2 - k) * fs * 1.02).toFixed(2)}) rotate(-90)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="400" fill="#efe2c2" font-family="'Reggae One',serif">${ch}</text>`).join('');
+  return [...n].map((ch, k) => `<text transform="translate(-9.4 ${(((n.length - 1) / 2 - k) * fs * 1.02 + dy).toFixed(2)}) rotate(-90)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="400" fill="#efe2c2" font-family="'Reggae One',serif">${ch}</text>`).join('');
 }
 // 両肩の横の漢数字：右手側の黒丸が攻、左手側の白丸が守（傷などで下がった今の値）。駒といっしょに回る
 const KANSU = '〇一二三四五六七八九十';
 function cntNums(u, view) {
-  const one = (y, v, bg, fg) => `<g transform="translate(.6 ${y}) rotate(-90)"><circle r="3.4" fill="${bg}"/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${KANSU[v] ?? v}</text></g>`;
-  return `<g transform="rotate(${E.FA(view.dir)})">${one(12.2, u.atk + (view.am ?? u.mods.atk), '#14100b', '#fff')}${one(-12.2, u.def + (view.dm ?? u.mods.def), '#fff', '#14100b')}</g>`;
+  const one = (x, y, v, bg, fg) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(-90)"><circle r="3.4" fill="${bg}"/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
+  const num = v => KANSU[v] ?? v, len = u.short.length, half = len * (len < 3 ? 4.6 : 3.9) / 2 * CS;
+  let s = one(.6, 12.2, num(u.atk + (view.am ?? u.mods.atk)), '#14100b', '#fff') + one(.6, -12.2, num(u.def + (view.dm ?? u.mods.def)), '#fff', '#14100b');
+  s += one(-9.4 * CS - .55, -(half + .4), num(u.mor), '#fff', '#14100b'); // 名前の横の胆
+  if (view.armed && !u.fist) s += one(11, 6.2, (view.stance ?? u.stance)[0], '#14100b', '#fff'); // 刀の左の構え
+  const at = d => `${(14.6 * Math.cos(d * Math.PI / 180)).toFixed(2)} ${(14.6 * Math.sin(d * Math.PI / 180)).toFixed(2)}`;
+  for (let k = 0; k < (view.ki || 0); k++) s += `<path class="kimark" d="M${at(-10 - k * 16)}A14.6 14.6 0 0 0 ${at(-22 - k * 16)}" fill="none" stroke="#fff" stroke-width="2.8"/>`; // 気の刻み
+  return `<g transform="rotate(${E.FA(view.dir)})">${s}</g>`;
 }
 // 駒の丸はヘクスの幅ぎりぎりまで（素の半径15を拡大する）
 const CS = (E.F[0].hex.HW / 2 - 0.6) / 15;
 function counterSVG(u, view, opts = {}) {
   const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : COLOR[u.side];
+  const lead = u.lead && G.st.command; // 隊長は名前の半円が朱色
   let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}">${u.kago ? `<g transform="rotate(${E.FA(view.dir)})"><rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/></g>` : ''}<g transform="scale(${CS.toFixed(3)})"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
   s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
   if (opts.sel) s += `<circle class="selring" r="${(17 / CS).toFixed(2)}" fill="none" stroke="#c8261a" stroke-width="${(2 / CS).toFixed(2)}"/>`;
-  s += `<path d="M-4.8 -14.3 A15 15 0 0 0 -4.8 14.3 Z" fill="#14100b"/>`;
-  s += `<g transform="translate(1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short)}</g></g>`;
+  s += `<path d="M-4.8 -14.3 A15 15 0 0 0 -4.8 14.3 Z" fill="${lead && !view.out ? '#c8261a' : '#14100b'}"/>`;
+  s += `<g transform="translate(1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, view.out ? 0 : 3.8 / CS)}</g></g>`;
   if (!view.out) s += cntNums(u, view);
   if (view.broken) s += `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#c0201a" stroke="#fff" stroke-width="2.5" paint-order="stroke">崩</text>`;
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
-  for (let k = 0; k < (view.ki || 0); k++) s += `<circle cx="${-10 + k * 6.5}" cy="-18.5" r="2.6" fill="#e39a2a" stroke="#14100b" stroke-width=".6"/>`;
   if (!view.armed && !view.out) s += '<g transform="translate(-15.5 12.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
   return s + '</g>';
 }
-// 手傷の朱印と隊長の印：隣の駒に隠れないよう、駒とは別の層に重ねる（倒れるのは傷2なので、生きている駒の傷は1だけ）
+// 手傷の朱印：隣の駒に隠れないよう、駒とは別の層に重ねる（倒れるのは傷2なので、生きている駒の傷は1だけ）
 function unitMarks(u, view) {
   if (view.out) return ''; let m = '';
   if (view.wounds) m += `<g transform="translate(11 10) rotate(-8) scale(.7)"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#c22b1d" stroke="#fff6d6" stroke-width=".9"/><rect x="-4.3" y="-4.3" width="8.6" height="8.6" rx=".6" fill="none" stroke="#fff6d6" stroke-width=".5"/><text y="2.5" text-anchor="middle" font-size="7" font-weight="900" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN',serif" fill="#fff6d6">傷</text></g>`;
-  if (u.lead && G.st.command) m += `<g transform="translate(-11 ${view.armed ? 10 : -10})"><circle r="4.2" fill="#e8b93c" stroke="#14100b" stroke-width=".8"/><text y="2.1" text-anchor="middle" font-size="5.6" font-weight="900" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN',serif" fill="#14100b">隊</text></g>`;
   return m && `<g class="wound" data-id="${u.id}" pointer-events="none" transform="translate(${E.cx(view.i)} ${E.cy(view.i)})"><g transform="scale(${CS.toFixed(3)})">${m}</g></g>`;
 }
 // 計画の各カードまでで、深い雪のためによけいにかかるコマ数
