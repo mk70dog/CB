@@ -471,4 +471,19 @@ function animSeg(from, f) {
   return t;
 }
 
+// 盤の拡大縮小：2本指のピンチ（指の間の場所が動かないように）。パソコンは ctrl＋ホイール
+function zoomAt(z, bx, by, x, y) { // 盤の座標 (bx,by) を画面の (x,y) に置いたまま倍率を z にする
+  const bw = $('#boardwrap'), svg = $('#board'), r = bw.getBoundingClientRect(); if (!svg) return;
+  G.zoom = Math.max(0.4, Math.min(3, z)); svg.setAttribute('width', W * G.zoom); svg.setAttribute('height', H * G.zoom);
+  bw.scrollLeft = bx * G.zoom - (x - r.left); bw.scrollTop = by * G.zoom - (y - r.top);
+}
+const boardPt = (x, y) => { const bw = $('#boardwrap'), r = bw.getBoundingClientRect(); return [(bw.scrollLeft + x - r.left) / G.zoom, (bw.scrollTop + y - r.top) / G.zoom]; };
+{ const bw = $('#boardwrap'); let pinch = null;
+  const two = t => ({ d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+  bw.addEventListener('touchstart', ev => { if (ev.touches.length !== 2 || !G) return; ev.preventDefault(); const m = two(ev.touches); pinch = { d: m.d || 1, z: G.zoom, p: boardPt(m.x, m.y) }; }, { passive: false });
+  bw.addEventListener('touchmove', ev => { if (!pinch || ev.touches.length < 2) return; ev.preventDefault(); const m = two(ev.touches); zoomAt(pinch.z * m.d / pinch.d, pinch.p[0], pinch.p[1], m.x, m.y); }, { passive: false });
+  for (const n of ['touchend', 'touchcancel']) bw.addEventListener(n, ev => { if (pinch && ev.touches.length < 2) { pinch = null; render(); } });
+  for (const n of ['gesturestart', 'gesturechange']) bw.addEventListener(n, ev => ev.preventDefault());
+  bw.addEventListener('wheel', ev => { if (!ev.ctrlKey || !G) return; ev.preventDefault(); const p = boardPt(ev.clientX, ev.clientY); zoomAt(G.zoom * Math.exp(-ev.deltaY * 0.01), p[0], p[1], ev.clientX, ev.clientY); }, { passive: false });
+}
 function showPCard(src) { const el = document.createElement('div'); el.id = 'pcard'; el.onclick = () => el.remove(); el.innerHTML = `<img src="${src}" alt="人物カード"><p>タップで閉じる</p>`; document.body.appendChild(el); }
