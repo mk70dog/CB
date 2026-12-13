@@ -104,7 +104,7 @@ function cntName(n, dy = 0) { // dy：胆の丸を横に置くぶん、名前を
 // 両肩の横の漢数字：右手側の黒丸が攻、左手側の白丸が守（傷などで下がった今の値）。駒といっしょに回る
 const KANSU = '〇一二三四五六七八九十';
 function cntNums(u, view) {
-  const one = (x, y, v, bg, fg) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(-90)"><circle r="3.4" fill="${bg}"${bg === '#d0261a' ? ' stroke="#fff" stroke-width=".7"' : ''}/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
+  const one = (x, y, v, bg, fg) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(-90)"><circle r="3.4" fill="${bg}"/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
   const num = v => KANSU[v] ?? v, len = u.short.length, half = len * (len < 3 ? 4.6 : 3.9) / 2 * CS;
   const am = view.am ?? u.mods.atk;
   // 手傷の太刀傷：数字の丸より下に敷く。傷などで攻が下がった丸は朱にする
