@@ -20,10 +20,41 @@ function newGame(me, seed, kind) {
   st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
   const mine = st.units.filter(u => u.side === me);
   const first = mine.find(u => !u.kago) || mine[0]; G.sel = first.id; G.floor = first.fl;
-  // 開始時点で見えている敵を記録
-  for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i };
+  // 配置を選ぶ場面（桜田門）は、相手の駒を先に置いてから、自分の駒を置く
+  if (st.deploy) { G.phase = 'setup'; G.terrOn = true; E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', AIR); G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); }
+  else noteSeen(st);
   $('#title').style.display = 'none'; $('#game').style.display = '';
   fitZoom(); render();
+}
+
+// 開始時点で見えている敵を記録
+function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i }; }
+
+// ---------- 配置（開始前） ----------
+function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago) return;
+  if (i === u.i) { u.dir = (u.dir + 1) % 6; render(); return; }
+  if (!st.deploy[G.me].includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
+  if (st.units.some(w => w !== u && w.i === i)) { flashMsg('そこには味方がいます'); return; }
+  u.i = i; render(); }
+function turnUnit(k) { const u = G.st.units[G.sel]; if (!u || u.kago) return; u.dir = (u.dir + k + 6) % 6; render(); }
+function resetSetup() { G.st.units.forEach(u => { if (u.side === G.me) Object.assign(u, G.start[u.id]); }); render(); }
+function deployDone() { const st = G.st; st.deployed = true; E.command(st); noteSeen(st); G.phase = 'plan'; G.terrOn = false; G.msg = null; G.scrollTo = true; render(); }
+const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.id);
+
+// ---------- 地形 ----------
+const TERR = { moat: ['落', '#9c1c12', '#e8695a', '濠ぎわ：傷を受けると濠に落ちる'], deep: ['遅', '#9c1c12', '#e8695a', '深い雪：踏み込むと1コマよけいにかかる'], ice: ['滑', '#9c1c12', '#e8695a', '凍った地面：足場が悪く、攻め・守り−1'], mud: ['守−1', '#9c1c12', '#e8695a', 'ぬかるみ：守り−1'],
+  cover: ['守+1', '#14663a', '#3fae6a', '物陰：守り＋1'], back: ['背', '#14663a', '#3fae6a', '壁ぎわ：背後を取られない'], high: ['高', '#14663a', '#3fae6a', '雪の山：攻め・守り＋1'] };
+// ふだんは地面の絵だけ。labels のときは字と色で効果を出す
+function terrainSVG(st, fl, labels) {
+  if (!st.terr || fl !== 2) return ''; let s = '<g pointer-events="none">';
+  for (const k in st.terr) { const i = +k, t = st.terr[k], x = E.cx(i), y = E.cy(i);
+    if (t === 'deep') s += `<path d="M${x - 14} ${y + 8} q6 -12 12 -3 q5 -9 16 3 z" fill="#fff" stroke="#7d9ab4" stroke-width=".9"/><path d="M${x - 8} ${y - 4} q4 -8 9 -2 q3 -5 8 2 z" fill="#fff" stroke="#7d9ab4" stroke-width=".7"/>`;
+    else if (t === 'ice') s += `<path d="${hexPath(i, .9)}" fill="#8fd0e0" fill-opacity=".34"/><path d="M${x - 10} ${y + 5} L${x - 2} ${y - 7} M${x + 1} ${y + 9} L${x + 10} ${y - 4}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
+    else if (t === 'mud') s += `<g fill="#8a6a45" fill-opacity=".38"><ellipse cx="${x - 3}" cy="${y + 2}" rx="12" ry="7"/><ellipse cx="${x + 8}" cy="${y - 7}" rx="5" ry="3.4"/><circle cx="${x - 10}" cy="${y - 8}" r="2.4"/></g>`;
+    else if (t === 'high') s += `<ellipse cx="${x + 1}" cy="${y + 8}" rx="15" ry="6" fill="#4d6680" opacity=".3"/><path d="M${x - 15} ${y + 8} C${x - 11} ${y - 13} ${x + 8} ${y - 15} ${x + 15} ${y + 8} Z" fill="#fbfdff" stroke="#6f879d" stroke-width="1.1"/>`;
+    else if (t === 'moat') s += `<path d="${hexPath(i, .9)}" fill="none" stroke="#a3201a" stroke-opacity=".3" stroke-width="1.4" stroke-dasharray="3 4"/>`;
+    if (labels) { const [ch, edge, fill] = TERR[t]; s += `<path d="${hexPath(i, .9)}" fill="${fill}" fill-opacity=".34" stroke="${edge}" stroke-width="1.2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${ch.length > 1 ? 9 : 12}" font-weight="900" fill="${edge}" stroke="#fff" stroke-width="2.4" paint-order="stroke">${ch}</text>`; } }
+  return s + '</g>';
 }
 
 // ---------- 盤 ----------
@@ -76,16 +107,21 @@ function counterSVG(u, view, opts = {}) {
   if (!view.armed && !view.out) s += '<g transform="translate(-15.5 12.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
   return s + '</g>';
 }
-// 手傷の朱印：隣の駒に隠れないよう、駒とは別の層に重ねる（倒れるのは傷2なので、生きている駒の傷は1だけ）
-function woundMark(id, view) {
-  if (!view.wounds || view.out) return '';
-  return `<g class="wound" data-id="${id}" pointer-events="none" transform="translate(${E.cx(view.i)} ${E.cy(view.i)})"><g transform="scale(${CS.toFixed(3)}) translate(11 10) rotate(-8) scale(.7)"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#c22b1d" stroke="#fff6d6" stroke-width=".9"/><rect x="-4.3" y="-4.3" width="8.6" height="8.6" rx=".6" fill="none" stroke="#fff6d6" stroke-width=".5"/><text y="2.5" text-anchor="middle" font-size="7" font-weight="900" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN',serif" fill="#fff6d6">傷</text></g></g>`;
+// 手傷の朱印と隊長の印：隣の駒に隠れないよう、駒とは別の層に重ねる（倒れるのは傷2なので、生きている駒の傷は1だけ）
+function unitMarks(u, view) {
+  if (view.out) return ''; let m = '';
+  if (view.wounds) m += `<g transform="translate(11 10) rotate(-8) scale(.7)"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#c22b1d" stroke="#fff6d6" stroke-width=".9"/><rect x="-4.3" y="-4.3" width="8.6" height="8.6" rx=".6" fill="none" stroke="#fff6d6" stroke-width=".5"/><text y="2.5" text-anchor="middle" font-size="7" font-weight="900" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN',serif" fill="#fff6d6">傷</text></g>`;
+  if (u.lead && G.st.command) m += `<g transform="translate(-11 ${view.armed ? 10 : -10})"><circle r="4.2" fill="#e8b93c" stroke="#14100b" stroke-width=".8"/><text y="2.1" text-anchor="middle" font-size="5.6" font-weight="900" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN',serif" fill="#14100b">隊</text></g>`;
+  return m && `<g class="wound" data-id="${u.id}" pointer-events="none" transform="translate(${E.cx(view.i)} ${E.cy(view.i)})"><g transform="scale(${CS.toFixed(3)})">${m}</g></g>`;
 }
+// 計画の各カードまでで、深い雪のためによけいにかかるコマ数
+const lagsOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lag || 0);
 // 駒の下の札：1ターン5コマを1字ずつ（遅れは「遅」、2コマ以上かかる行動の続きは「…」）
 const PLAN_CH = { fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', dodge: '避', retreat: '下', take: '取', stairs: '階', stairs2: '階', wait: '待', lunge: '踏', oji: '返', seme: '気', sider: '回', sidel: '回' };
 function planTag(u, plan, sel) {
   const cells = Array(u.delay || 0).fill('遅');
-  for (const a of plan) for (let q = 0; q < E.CARDS[a.c].t; q++) cells.push(q ? '…' : PLAN_CH[a.c]);
+  const lags = lagsOf(u, plan);
+  plan.forEach((a, j) => { for (let q = 0; q < E.CARDS[a.c].t; q++) cells.push(q ? '…' : PLAN_CH[a.c]); if (lags[j] > (lags[j - 1] || 0)) cells.push('遅'); });
   const x = E.cx(u.i) - 25, y = E.cy(u.i) + 19, c = sel ? '#ffd257' : '#efe2c2';
   return `<g class="plantag" pointer-events="none"><rect x="${x - 1}" y="${y - 1}" width="52" height="12" rx="2" fill="#14100b"/>` + [0, 1, 2, 3, 4].map(n => { const t = cells[n];
     return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
@@ -98,13 +134,15 @@ function render() {
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   s += `<image href="${fl === 2 ? 'b3.jpg' : fl ? 'b2.jpg' : 'b1.jpg'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
+  s += terrainSVG(st, fl, G.terrOn);
+  if (G.phase === 'setup') s += `<path d="${st.deploy[G.me].map(i => hexPath(i, .97)).join('')}" fill="#ffd257" fill-opacity=".12" stroke="#c8901a" stroke-width="1.4" pointer-events="none"/>`;
   if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
   // 霧：味方の誰からも見えないヘクスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const eyes = G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
     const foe = eyes[0] && eyes[0].side !== G.me; // 敵の視界：その人に見えない所だけを暗くする
     let d = '', d2 = '';
-    for (let i = 0; i < E.N; i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
+    for (let i = 0; i < (G.phase === 'setup' ? 0 : E.N); i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
     s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".62" stroke-opacity=".62"/>`;
     if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".3" stroke-opacity=".3"/>`;
     if (G.losTarget != null && !frame) { const u = st.units[G.losFrom ?? G.sel]; if (u.fl === fl) { const ok = E.canSee(u, fl, G.losTarget);
@@ -151,20 +189,20 @@ function render() {
   // 刀などの物
   for (const it of st.items) if (it.fl === fl) s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})"><path d="M-10 6 L10 -6" stroke="#14100b" stroke-width="3.2"/><path d="M-10 6 L10 -6" stroke="#d9dde0" stroke-width="1.4"/></g>`;
   // 見えていない敵の最後の位置
-  for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out) continue; const l = st.last[G.me + u.id];
+  for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out || G.phase === 'setup') continue; const l = st.last[G.me + u.id];
     if (l && l.fl === fl) { if (l.heard) s += `<circle cx="${E.cx(l.i)}" cy="${E.cy(l.i)}" r="20" fill="none" stroke="#22252b" stroke-width="1.5" stroke-dasharray="2 4" opacity=".7"/>`; } if (l && l.fl === fl) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" opacity=".6"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="none" stroke="#22252b" stroke-width="2" stroke-dasharray="4 3"/><text y="6" text-anchor="middle" font-size="${l.heard ? 13 : 16}" font-weight="900" fill="#22252b">${l.heard ? '音' : '?'}</text><text y="-16" text-anchor="middle" class="ulabel">${u.short}?</text></g>`; }
   const seen = id => st.units[id].side === G.me || (frame && frame.vis.has(id));
   if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
   let wounds = '';
   for (const u of st.units) { const v = view(u.id); if (v.fl !== fl) continue;
-    if (u.side !== G.me && !(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over) continue;
-    s += counterSVG(u, v, { sel: G.phase === 'plan' && u.id === G.sel }); wounds += woundMark(u.id, v); }
+    if (u.side !== G.me && (G.phase === 'setup' || (!(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over))) continue;
+    s += counterSVG(u, v, { sel: (G.phase === 'plan' || G.phase === 'setup') && u.id === G.sel }); wounds += unitMarks(u, v); }
   s += wounds + planTop;
   if (frame) { // 受けの輪と札、いまのカード名
     frame.units.forEach((v, k) => { if (v.fl !== fl || v.out || !seen(k)) return; const g = v.oji ? '返' : ({ block: '受', parry: '払', dodge: 'か', retreat: '下' })[v.guard];
       if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="20.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="14.5" cy="-14.5" r="6" fill="#1b2436" stroke="#7cc7e8" stroke-width="1.2"/><text x="14.5" y="-12" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
-      const nm = cardNow(k, frame.seg); if (nm) s += tagSVG(E.cx(v.i), E.cy(v.i) - 24, nm); });
+      const nm = cardNow(k); if (nm) s += tagSVG(E.cx(v.i), E.cy(v.i) - 24, nm); });
     s += G.fxStatic || ''; }
   if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
   if (G.flash) for (const f of G.flash) if (f.fl === fl) s += `<circle cx="${E.cx(f.i)}" cy="${E.cy(f.i)}" r="22" fill="none" stroke="${f.c}" stroke-width="5" opacity=".9"/>`;
@@ -173,10 +211,10 @@ function render() {
   const svg = $('#board');
   const tapHex = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
-    if (G.tapMode === 'los') { G.losTarget = best; render(); } else moveTo(fl, best); };
-  svg.addEventListener('click', ev => { if (G.phase !== 'plan' || ev.target.closest('.unit')) return; tapHex(ev); });
+    if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else moveTo(fl, best); };
+  svg.addEventListener('click', ev => { if ((G.phase !== 'plan' && G.phase !== 'setup') || ev.target.closest('.unit')) return; tapHex(ev); });
   // 駒をタップ：ほかの味方なら、その人に切り替える。選んでいる人自身なら、そのヘクスへの移動として扱う
-  $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { if (G.phase !== 'plan') return; const id = +g.dataset.id;
+  $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { if (G.phase !== 'plan' && G.phase !== 'setup') return; const id = +g.dataset.id;
     if (G.tapMode === 'los') { tapHex(ev); return; } if (st.units[id].side !== G.me) return;
     if (id === G.sel) { tapHex(ev); return; }
     if (!st.units[id].out) { G.sel = id; render(); } }));
@@ -185,19 +223,20 @@ function render() {
   document.body.classList.toggle('pclosed', !G.panelOpen);
   { const bar = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}" aria-label="${lab}" title="${lab}">${barIcon(ic)}<small>${lab}</small></button>`;
     const up = NEWV > APPV;
-    $('#floors').innerHTML = bar(G.panelOpen ? 'close' : 'open', G.panelOpen ? '閉じる' : (G.phase === 'play' ? '判定' : '計画'), 'togglePanel()', 'tbplan')
+    $('#floors').innerHTML = bar(G.panelOpen ? 'close' : 'open', G.panelOpen ? '閉じる' : (G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'), 'togglePanel()', 'tbplan')
       + (st.kind === 'sakurada' ? [] : [0, 1]).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
       + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)') + bar('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : '')
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
+      + (st.terr ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
       + bar('speed', SPDS[SPDI][0], 'cycleSpeed()', 'tbspeed')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
       + bar('book', 'カード', 'showBook()') + bar('theme', THEMES[THEME][1], 'cycleTheme()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
 }
 // 右のバーの絵（線の絵）
-const BAR_ICONS = { close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
+const BAR_ICONS = { terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
   coord: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="1.5"/>', eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>', ruler: '<path d="M4 18L18 4l2 2L6 20zM8 14l2 2M11 11l2 2M14 8l2 2"/>',
   cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>', log: '<path d="M7 3h10l2 4v14H5V7zM9 11h6M9 15h6"/>' };
@@ -223,7 +262,7 @@ function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, ab
 // ---------- 計画パネル ----------
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
-  if (u.delay) parts.push(`遅れ${u.delay}`); if (u.wounds) parts.push(`傷${u.wounds}/2`); if (u.broken) parts.push('崩れ'); if (u.out) parts.push('倒れた');
+  if (u.delay) parts.push(`遅れ${u.delay}`); if (u.wounds) parts.push(`傷${u.wounds}/2`); if (u.broken) parts.push('崩れ'); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.out) parts.push('倒れた');
   return parts.join('・');
 }
 function renderPanel() {
@@ -232,24 +271,26 @@ function renderPanel() {
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx).flatMap(f => f.ev).reverse();
     const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">セグメント ${G.playFrame.seg} の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : 'サイコロを振ってください'}</button></div>` : '';
     P.innerHTML = `<div class="seg">解決中：セグメント ${G.playFrame ? G.playFrame.seg : '-'} / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
+  if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">相手の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
   let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${st.kind === 'duel' ? '決闘　' + st.units.find(x => x.side === G.me).name + ' 対 ' + st.units.find(x => x.side !== G.me).name : sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
-  h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id])}/${5 - m.delay}</i></button>`).join('')}</div>`;
+  h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
   h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・反応${u.rx}　${unitStatus(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">人物カード</button>` : ''}</div>`;
   // タイムライン
   let tl = '<div class="tl">'; let used = 0;
   for (let k = 0; k < u.delay && k < 5; k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
-  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < c.t; q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; used += c.t; });
+  const lags = lagsOf(u, plan);
+  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < c.t; q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; used += c.t; if (lags[j] > (lags[j - 1] || 0) && used < 5) { tl += `<div class="slot delay">雪</div>`; used++; } });
   for (let k = used; k < 5; k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button><button onclick="autoPlan(G.sel)">任せる</button><button class="r" onclick="autoAll()">全員<br>任せる</button></div>`;
   // カード
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take']], ['移動', ['fwd', 'tr', 'tl', 'sider', 'sidel']]];
-  const left = 5 - u.delay - E.planTime(plan);
+  const left = 5 - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
   else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2ヘクスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。駒は角（ヘクスの頂点）を向き、正面は角の両わきの2ヘクス。「右へ回る・左へ回る」で相手の横に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。'];
@@ -258,6 +299,7 @@ function renderPanel() {
     const sim = E.applyPlan(st, u, plan), hit = sim.path.slice(1).map(([f, i]) => st.units.find(v => v !== u && !v.out && v.fl === f && v.i === i)).find(Boolean);
     if (hit) hint = `<b>${hit.side === u.side ? `前が味方（${hit.short}）でふさがっています。${hit.short}が先に動かないと「進めない」になります。` : `${hit.short}のいるマスへは進めません。`}</b>` + (hint ? '<br>' + hint : ''); }
   if (G.msg) hint = G.msg; else if (!hint && !tip) tip = ['操作のコツ', '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。'];
+  const tn = E.terrAt(st, s0.fl, s0.i); if (tn) h += `<div class="hint">${plan.length ? '行き先' : '足もと'}：${TERR[tn][3]}</div>`;
   if (hint) h += `<div class="hint">${hint}</div>`; else if (tip) h += tipHTML(tip[0], tip[1]);
   if (!OPEN(st.kind)) { const up = !s0.fl, sm = G.stairMode || 'stairs2';
     h += `<div class="stairrow"><span class="sti">${up ? '↑' : '↓'}</span><b>${up ? '二階へ' : '一階へ'}</b><button class="${sm === 'stairs2' ? 'on' : ''}" onclick="goStairs('stairs2')">用心して<small>時間3・足音小</small></button><button class="${sm === 'stairs' ? 'on' : ''}" onclick="goStairs('stairs')">駆ける<small>時間2・足音大・守−2</small></button></div>`; }
@@ -277,13 +319,23 @@ function renderPanel() {
   h += '';
   P.innerHTML = `<div class="pmain">${h}${bottomButtons(u)}</div>` + logHTML();
 }
+function setupHTML() {
+  const st = G.st, mine = st.units.filter(u => u.side === G.me && !u.kago), u = st.units[G.sel], far = outOfCommand(st), lead = mine.find(m => m.lead);
+  return `<div class="pmain"><div class="head"><b>配置</b>　${sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>
+    <div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''}" onclick="G.sel=${m.id};G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${m.lead ? '隊長' : far.includes(m.id) ? '指揮外（遅れ1）' : '指揮内'}</small></button>`).join('')}</div>
+    <div class="hint">${G.msg || `駒を選んで、<b>黄色の枠の中</b>のヘクスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead ? `隊長の${lead.short}から6ヘクス以上離れた駒は、動き出しが1遅れます。` : ''}`}</div>
+    <div class="inkbtns"><button onclick="turnUnit(-1)">左を<br>向く</button><button onclick="turnUnit(1)">右を<br>向く</button><button onclick="resetSetup()">最初の<br>配置</button></div>
+    ${u && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
+    <div class="hint">${Object.keys(TERR).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>
+    <div class="row gorow"><button class="big go" onclick="deployDone()">この配置で始める</button></div></div>`;
+}
 function lanesHTML() {
   const f = G.playFrame, seg = f ? f.seg : 0, st = G.st; if (!G.lastPlans) return '';
   const rows = st.units.filter(u => u.side === G.me ? true : (f && f.vis.has(u.id)) || (G.everSeen && G.everSeen.has(u.id)));
   return '<div class="lanes">' + rows.map(u => { let t = G.delay0[u.id] || 0, cells = '';
     for (let k = 0; k < t && k < 5; k++) cells += `<div class="lc dl">遅</div>`;
-    for (const a of G.lastPlans[u.id] || []) { const c = E.CARDS[a.c]; if (t >= 5) break; const end = t + c.t; const open = end <= seg, now = end === seg;
-      for (let q = 0; q < c.t && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; t = end; }
+    for (const [j, a] of (G.lastPlans[u.id] || []).entries()) { const c = E.CARDS[a.c]; if (t >= 5) break; const end = t + c.t; const open = end <= seg, now = end === seg;
+      for (let q = 0; q < c.t && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">雪</div>`; t++; } }
     for (let k = t; k < 5; k++) cells += `<div class="lc em"></div>`;
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
 }
@@ -391,7 +443,7 @@ let SPDI = (() => { try { const r = localStorage.getItem('cb_speed'), v = r == n
 const SPD = () => SPDS[SPDI][1];
 function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
 function revealThen(plans, go) {
-  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out })); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
+  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out })); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
   setTimeout(go, 1100 * SPD());
@@ -478,7 +530,7 @@ function resumeGame() {
   const d = savedGame(); if (!d) return showResume();
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
-    G.st = d.st; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
+    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; G.terrOn = G.phase === 'setup'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
 }
 function showResume() {
@@ -509,7 +561,9 @@ function drawBook() {
     else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = bookA(c, x), d = E.CARDS[c];
       return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
   } else {
+    const xo = [...E.XOBS];
     const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['brawl', 'mima'], ['brawl', 'tosa'], ['sakurada', 'tosa'], ['sakurada', 'mima']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
+    E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k));
     h = `<p class="bnote">顔を押すと人物カードが開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　反応＝敵に気づいて身構えるまでにかかるマス数（1マス約0.4秒。小さいほど速く、気も多くためられる・気の上限 ${[1, 2, 3].map(r => '反応' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>反応</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
   }
   el.innerHTML = `<div class="bbox">${tabs}<div class="bbody">${h}</div></div>`;
@@ -519,7 +573,7 @@ function drawBook() {
 function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
 // 再生中の札は斬り合いの行動だけ（移動・向き・構え・待つは出さない。人数が多いと盤が札で埋まるため）
 const FIGHT_CARDS = ['cut', 'thrust', 'block', 'parry', 'dodge', 'retreat', 'oji', 'lunge', 'seme', 'take'];
-function cardNow(id, seg) { let t = (G.delay0 || [])[id] || 0; for (const a of (G.lastPlans || {})[id] || []) { const end = t + E.CARDS[a.c].t; if (t < seg && seg <= end) return FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (end > seg ? '…' : '') : null; t = end; if (t >= 5) break; } return null; }
+function cardNow(id) { const a = G.playFrame && G.playFrame.units[id].now; return a && FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (a.more ? '…' : '') : null; }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
   return `<path d="M${ax} ${ay} L${ax + r * Math.cos(s0)} ${ay + r * Math.sin(s0)} A${r} ${r} 0 0 1 ${ax + r * Math.cos(s1)} ${ay + r * Math.sin(s1)}Z" fill="#fff" opacity=".4" stroke="#fff" stroke-width="1.5"/>`; };
