@@ -104,9 +104,12 @@ function cntName(n, dy = 0) { // dy：胆の丸を横に置くぶん、名前を
 // 両肩の横の漢数字：右手側の黒丸が攻、左手側の白丸が守（傷などで下がった今の値）。駒といっしょに回る
 const KANSU = '〇一二三四五六七八九十';
 function cntNums(u, view) {
-  const one = (x, y, v, bg, fg) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(-90)"><circle r="3.4" fill="${bg}"/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
+  const one = (x, y, v, bg, fg) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(-90)"><circle r="3.4" fill="${bg}"${bg === '#d0261a' ? ' stroke="#fff" stroke-width=".7"' : ''}/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
   const num = v => KANSU[v] ?? v, len = u.short.length, half = len * (len < 3 ? 4.6 : 3.9) / 2 * CS;
-  let s = one(.6, 12.2, num(u.atk + (view.am ?? u.mods.atk)), '#14100b', '#fff') + one(.6, -12.2, num(u.def + (view.dm ?? u.mods.def)), '#fff', '#14100b');
+  const am = view.am ?? u.mods.atk;
+  // 手傷の太刀傷：数字の丸より下に敷く。傷などで攻が下がった丸は朱にする
+  let s = view.wounds ? '<path class="slash" d="M-6 -8Q2 -1 8 8Q0 2 -6 -8Z" fill="#e0261a" stroke="#e0261a" stroke-width="1" stroke-linejoin="round"/>' : '';
+  s += one(.6, 12.2, num(u.atk + am), am < 0 ? '#d0261a' : '#14100b', '#fff') + one(.6, -12.2, num(u.def + (view.dm ?? u.mods.def)), '#fff', '#14100b');
   s += one(-9.4 * CS - .55, -(half + .4), num(u.mor), '#fff', '#14100b'); // 名前の横の胆
   if (view.armed && !u.fist) s += one(11, 6.2, (view.stance ?? u.stance)[0], '#14100b', '#fff'); // 刀の左の構え
   const at = d => `${(14.6 * Math.cos(d * Math.PI / 180)).toFixed(2)} ${(14.6 * Math.sin(d * Math.PI / 180)).toFixed(2)}`;
@@ -128,12 +131,6 @@ function counterSVG(u, view, opts = {}) {
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
   if (!view.armed && !view.out) s += '<g transform="translate(-15.5 12.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
   return s + '</g>';
-}
-// 手傷の朱印：隣の駒に隠れないよう、駒とは別の層に重ねる（倒れるのは傷2なので、生きている駒の傷は1だけ）
-function unitMarks(u, view) {
-  if (view.out) return ''; let m = '';
-  if (view.wounds) m += `<g transform="translate(11 10) rotate(-8) scale(.7)"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#c22b1d" stroke="#fff6d6" stroke-width=".9"/><rect x="-4.3" y="-4.3" width="8.6" height="8.6" rx=".6" fill="none" stroke="#fff6d6" stroke-width=".5"/><text y="2.5" text-anchor="middle" font-size="7" font-weight="900" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN',serif" fill="#fff6d6">傷</text></g>`;
-  return m && `<g class="wound" data-id="${u.id}" pointer-events="none" transform="translate(${E.cx(view.i)} ${E.cy(view.i)})"><g transform="scale(${CS.toFixed(3)})">${m}</g></g>`;
 }
 // 計画の各カードまでで、深い雪のためによけいにかかるコマ数
 const lagsOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lag || 0);
@@ -216,11 +213,10 @@ function render() {
   const seen = id => st.units[id].side === G.me || (frame && frame.vis.has(id));
   if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
-  let wounds = '';
   for (const u of st.units) { const v = view(u.id); if (v.fl !== fl) continue;
     if (u.side !== G.me && (G.phase === 'setup' || (!(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over))) continue;
-    s += counterSVG(u, v, { sel: (G.phase === 'plan' || G.phase === 'setup') && u.id === G.sel }); wounds += unitMarks(u, v); }
-  s += wounds + planTop;
+    s += counterSVG(u, v, { sel: (G.phase === 'plan' || G.phase === 'setup') && u.id === G.sel }); }
+  s += planTop;
   if (frame) { // 受けの輪と札、いまのカード名
     frame.units.forEach((v, k) => { if (v.fl !== fl || v.out || !seen(k)) return; const g = v.oji ? '返' : ({ block: '受', parry: '払', dodge: 'か', retreat: '下' })[v.guard];
       if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="20.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="14.5" cy="-14.5" r="6" fill="#1b2436" stroke="#7cc7e8" stroke-width="1.2"/><text x="14.5" y="-12" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
@@ -617,8 +613,8 @@ function animSeg(from, f) {
   const units = [...svg.querySelectorAll(':scope > g.unit')], slideMs = 700 * k;
   const moves = units.map(g => { const id = +g.dataset.id, o = from[id], v = f.units[id]; if (!o || o.fl !== v.fl || v.fl !== fl || (o.i === v.i && o.dir === v.dir)) return null;
     let a0 = E.FA(o.dir), a1 = E.FA(v.dir); while (a1 - a0 > 180) a1 -= 360; while (a1 - a0 < -180) a1 += 360;
-    return { g, w: svg.querySelector(`:scope > g.wound[data-id="${id}"]`), inner: g.firstElementChild && g.querySelector(':scope > g[transform^="rotate"]'), x0: E.cx(o.i), y0: E.cy(o.i), x1: E.cx(v.i), y1: E.cy(v.i), a0, a1 }; }).filter(Boolean);
-  const put = (m, e) => { const at = `translate(${m.x0 + (m.x1 - m.x0) * e} ${m.y0 + (m.y1 - m.y0) * e})`; m.g.setAttribute('transform', at); if (m.w) m.w.setAttribute('transform', at); if (m.inner) m.inner.setAttribute('transform', `rotate(${m.a0 + (m.a1 - m.a0) * e})`); };
+    return { g, inner: g.firstElementChild && g.querySelector(':scope > g[transform^="rotate"]'), x0: E.cx(o.i), y0: E.cy(o.i), x1: E.cx(v.i), y1: E.cy(v.i), a0, a1 }; }).filter(Boolean);
+  const put = (m, e) => { const at = `translate(${m.x0 + (m.x1 - m.x0) * e} ${m.y0 + (m.y1 - m.y0) * e})`; m.g.setAttribute('transform', at); if (m.inner) m.inner.setAttribute('transform', `rotate(${m.a0 + (m.a1 - m.a0) * e})`); };
   moves.forEach(m => put(m, 0));
   const t0 = performance.now();
   const tick = () => { if (tok !== G.animTok) return; const p = Math.min(1, (performance.now() - t0) / slideMs), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2; moves.forEach(m => put(m, e)); if (p < 1) requestAnimationFrame(tick); };
