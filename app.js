@@ -57,7 +57,7 @@ function cntName(n) {
 // 両肩の横の漢数字：右手側の黒丸が攻、左手側の白丸が守（傷などで下がった今の値）。駒といっしょに回る
 const KANSU = '〇一二三四五六七八九十';
 function cntNums(u, view) {
-  const one = (y, v, bg, fg) => `<g transform="translate(.6 ${y}) rotate(-90)"><circle r="4.1" fill="${bg}"/><text y="2.2" text-anchor="middle" font-size="5.8" font-weight="900" fill="${fg}" font-family="'Hiragino Mincho ProN','Noto Serif CJK JP',serif">${KANSU[v] ?? v}</text></g>`;
+  const one = (y, v, bg, fg) => `<g transform="translate(.6 ${y}) rotate(-90)"><circle r="3.4" fill="${bg}"/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${KANSU[v] ?? v}</text></g>`;
   return `<g transform="rotate(${E.FA(view.dir)})">${one(12.2, u.atk + (view.am ?? u.mods.atk), '#14100b', '#fff')}${one(-12.2, u.def + (view.dm ?? u.mods.def), '#fff', '#14100b')}</g>`;
 }
 // 駒の丸はヘクスの幅ぎりぎりまで（素の半径15を拡大する）
