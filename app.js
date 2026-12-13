@@ -52,7 +52,7 @@ function topFig(c, armed) {
 function cntName(n, rot) {
   const fs = n.length < 3 ? 4.6 : 3.9, a = (rot + 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
   const sg = (dy < -1e-6 || (Math.abs(dy) < 1e-6 && dx < 0)) ? -1 : 1;
-  return [...n].map((ch, k) => `<text transform="translate(-9.4 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" fill="#efe2c2" font-family="serif">${ch}</text>`).join('');
+  return [...n].map((ch, k) => `<text transform="translate(-9.4 ${((k - (n.length - 1) / 2) * fs * 1.02 * sg).toFixed(2)}) rotate(${-rot})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="400" fill="#efe2c2" font-family="'Reggae One',serif">${ch}</text>`).join('');
 }
 // 駒の丸はヘクスの幅ぎりぎりまで（素の半径15を拡大する）
 const CS = (E.F[0].hex.HW / 2 - 0.6) / 15;
