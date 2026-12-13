@@ -21,7 +21,7 @@ function newGame(me, seed, kind) {
   const mine = st.units.filter(u => u.side === me);
   const first = mine.find(u => !u.kago) || mine[0]; G.sel = first.id; G.floor = first.fl;
   // 配置を選ぶ場面（桜田門）は、相手の駒を先に置いてから、自分の駒を置く
-  if (st.deploy) { G.phase = 'setup'; G.terrOn = true; E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', AIR); G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); }
+  if (st.deploy) { G.phase = 'setup'; E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', AIR); G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); }
   else noteSeen(st);
   $('#title').style.display = 'none'; $('#game').style.display = '';
   fitZoom(); render();
@@ -44,15 +44,10 @@ const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.
 // ---------- 地形 ----------
 const TERR = { moat: ['落', '#9c1c12', '#e8695a', '濠ぎわ：傷を受けると濠に落ちる'], deep: ['遅', '#9c1c12', '#e8695a', '深い雪：踏み込むと1コマよけいにかかる'], ice: ['滑', '#9c1c12', '#e8695a', '凍った地面：足場が悪く、攻め・守り−1'], mud: ['守−1', '#9c1c12', '#e8695a', 'ぬかるみ：守り−1'],
   cover: ['守+1', '#14663a', '#3fae6a', '物陰：守り＋1'], back: ['背', '#14663a', '#3fae6a', '壁ぎわ：背後を取られない'], high: ['高', '#14663a', '#3fae6a', '雪の山：攻め・守り＋1'] };
-// ふだんは地面の絵だけ。labels のときは字と色で効果を出す
+// 地形はふだん地図の絵（b3.jpg）で見せる。「地形」を押したとき（labels）だけ字と色で効果を出す
 function terrainSVG(st, fl, labels) {
-  if (!st.terr || fl !== 2) return ''; let s = '<g pointer-events="none">';
+  if (!st.terr || fl !== 2 || !labels) return ''; let s = '<g pointer-events="none">';
   for (const k in st.terr) { const i = +k, t = st.terr[k], x = E.cx(i), y = E.cy(i);
-    if (t === 'deep') s += `<path d="M${x - 14} ${y + 8} q6 -12 12 -3 q5 -9 16 3 z" fill="#fff" stroke="#7d9ab4" stroke-width=".9"/><path d="M${x - 8} ${y - 4} q4 -8 9 -2 q3 -5 8 2 z" fill="#fff" stroke="#7d9ab4" stroke-width=".7"/>`;
-    else if (t === 'ice') s += `<path d="${hexPath(i, .9)}" fill="#8fd0e0" fill-opacity=".34"/><path d="M${x - 10} ${y + 5} L${x - 2} ${y - 7} M${x + 1} ${y + 9} L${x + 10} ${y - 4}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
-    else if (t === 'mud') s += `<g fill="#8a6a45" fill-opacity=".38"><ellipse cx="${x - 3}" cy="${y + 2}" rx="12" ry="7"/><ellipse cx="${x + 8}" cy="${y - 7}" rx="5" ry="3.4"/><circle cx="${x - 10}" cy="${y - 8}" r="2.4"/></g>`;
-    else if (t === 'high') s += `<ellipse cx="${x + 1}" cy="${y + 8}" rx="15" ry="6" fill="#4d6680" opacity=".3"/><path d="M${x - 15} ${y + 8} C${x - 11} ${y - 13} ${x + 8} ${y - 15} ${x + 15} ${y + 8} Z" fill="#fbfdff" stroke="#6f879d" stroke-width="1.1"/>`;
-    else if (t === 'moat') s += `<path d="${hexPath(i, .9)}" fill="none" stroke="#a3201a" stroke-opacity=".3" stroke-width="1.4" stroke-dasharray="3 4"/>`;
     if (labels) { const [ch, edge, fill] = TERR[t]; s += `<path d="${hexPath(i, .9)}" fill="${fill}" fill-opacity=".34" stroke="${edge}" stroke-width="1.2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${ch.length > 1 ? 9 : 12}" font-weight="900" fill="${edge}" stroke="#fff" stroke-width="2.4" paint-order="stroke">${ch}</text>`; } }
   return s + '</g>';
 }
@@ -60,6 +55,12 @@ function terrainSVG(st, fl, labels) {
 // ---------- 盤 ----------
 const W = E.F[0].hex.W, H = E.F[0].hex.H;
 function hexPath(i, k1 = 1) { let d = '', r = E.S * k1; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; d += (k ? 'L' : 'M') + (E.cx(i) + r * Math.cos(a)).toFixed(1) + ' ' + (E.cy(i) + r * Math.sin(a)).toFixed(1); } return d + 'Z'; }
+// ヘクスの集まりの外周だけ（となりと共有する辺は消す）
+function outline(list) { const seen = {};
+  for (const i of list) { const q = hexPath(i).slice(1, -1).split('L').map(c => c.trim().split(' ').map(Number));
+    q.forEach((a, k) => { const b = q[(k + 1) % 6], key = [a, b].map(v => Math.round(v[0] / 2) + ',' + Math.round(v[1] / 2)).sort().join('|'); seen[key] = seen[key] ? 0 : `M${a.join(' ')}L${b.join(' ')}`; }); }
+  return Object.values(seen).filter(x => x).join('');
+}
 const GRID = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += hexPath(i); return d; })();
 function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.max(0.5, Math.min(2.5, w / W * 1.35)); G.scrollTo = true; }
 // 引き出しが開いているときは、その左の見える所の真ん中へ
@@ -132,10 +133,10 @@ function render() {
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 2 ? 'b3.jpg?v=53' : fl ? 'b2.jpg?v=53' : 'b1.jpg?v=53'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 2 ? 'b3.jpg?v=54' : fl ? 'b2.jpg?v=53' : 'b1.jpg?v=53'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   s += terrainSVG(st, fl, G.terrOn);
-  if (G.phase === 'setup') s += `<path d="${st.deploy[G.me].map(i => hexPath(i, .97)).join('')}" fill="#ffd257" fill-opacity=".12" stroke="#c8901a" stroke-width="1.4" pointer-events="none"/>`;
+  if (G.phase === 'setup') s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
   // 霧：味方の誰からも見えないヘクスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
@@ -538,7 +539,7 @@ function resumeGame() {
   const d = savedGame(); if (!d) return showResume();
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
-    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; G.terrOn = G.phase === 'setup'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
+    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
 }
 function showResume() {
