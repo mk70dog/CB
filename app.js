@@ -42,8 +42,8 @@ function deployDone() { const st = G.st; st.deployed = true; E.command(st); note
 const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.id);
 
 // ---------- 地形 ----------
-const TERR = { moat: ['落', '#9c1c12', '#e8695a', '濠ぎわ：傷を受けると濠に落ちる'], deep: ['遅', '#9c1c12', '#e8695a', '深い雪：踏み込むと1コマよけいにかかる'], ice: ['滑', '#9c1c12', '#e8695a', '凍った地面：足場が悪く、攻め・守り−1'], mud: ['守−1', '#9c1c12', '#e8695a', 'ぬかるみ：守り−1'],
-  cover: ['守+1', '#14663a', '#3fae6a', '物陰：守り＋1'], back: ['背', '#14663a', '#3fae6a', '壁ぎわ：背後を取られない'], high: ['高', '#14663a', '#3fae6a', '雪の山：攻め・守り＋1'] };
+const TERR = { moat: ['落', '#9c1c12', '#e8695a', '濠ぎわ：傷を受けると濠に落ちる'], deep: ['遅', '#9c1c12', '#e8695a', '深い雪：走れない。踏み込むと1コマよけいにかかる'], ice: ['滑', '#9c1c12', '#e8695a', '凍った地面：足場が悪く、攻め・守り−2'], mud: ['守−2', '#9c1c12', '#e8695a', 'ぬかるみ：走れず、踏み込むと遅れる。守り−2'],
+  cover: ['守+2', '#14663a', '#3fae6a', '物陰：守り＋2'], back: ['背', '#14663a', '#3fae6a', '壁ぎわ：背後を取られない'], high: ['高', '#14663a', '#3fae6a', '雪の山：攻め・守り＋2'] };
 // 地形はふだん地図の絵（b3.jpg）で見せる。「地形」を押したとき（labels）だけ字と色で効果を出す
 // 雪の地図（b3.jpg）は雪と建物だけ。地形と置き物は、マスごとの部品（parts/）を重ねる。[幅, 高さ] は画像の画素
 const PARTS = { deep: [240, 237], ice: [240, 239], mud: [240, 230], high: [240, 218], barrel: [240, 166], willow: [231, 240], soba: [352, 169], tempura: [344, 277], chaya: [508, 427], matsu: [360, 350], take: [360, 309], ume: [360, 325], oomatsu: [360, 336], keyaki: [360, 345] };
@@ -656,14 +656,14 @@ const boardPt = (x, y) => { const bw = $('#boardwrap'), r = bw.getBoundingClient
 }
 // マスの説明（長押し・右クリック）。桜田門の地形、置き物、屋内の家具など
 const PROPN = { soba: '担ぎそば屋台', tempura: '天ぷら屋台', chaya: 'よしず張りの茶屋', keyaki: '欅の大木', ume: '紅梅', matsu: '小さい松', take: '竹', oomatsu: '大きな松' };
-const TERRI = { moat: ['濠ぎわ', '傷を受けると濠に落ちる', 'bad', '注意'], deep: ['深い雪', '踏み込むと1コマよけいにかかる', 'bad', '移動'], ice: ['凍った地面', '攻め・守り−1', 'bad', '効果'], mud: ['ぬかるみ', '守り−1', 'bad', '効果'],
-  cover: ['物陰', '守り＋1', 'good', '効果'], back: ['壁ぎわ', '背後を取られない', 'good', '効果'], high: ['雪の山', '攻め・守り＋1', 'good', '効果'] };
+const TERRI = { moat: ['濠ぎわ', '傷を受けると濠に落ちる', 'bad', '注意'], deep: ['深い雪', '走れない。踏み込むと1コマよけいにかかる', 'bad', '移動'], ice: ['凍った地面', '攻め・守り−2', 'bad', '効果'], mud: ['ぬかるみ', '走れず遅れる。守り−2', 'bad', '効果'],
+  cover: ['物陰', '守り＋2', 'good', '効果'], back: ['壁ぎわ', '背後を取られない', 'good', '効果'], high: ['雪の山', '攻め・守り＋2', 'good', '効果'] };
 function hexInfo(st, fl, i) {
   const h = E.HXI[fl][i], obs = fl !== 1 ? E.XOBS.get(i) : null;
   if (obs) { const s = fl === 2 && (st.stalls || []).find(t => t.cells.includes(i));
     const title = s ? PROPN[s.n] : obs, img = s ? s.n : fl === 2 ? { 天水桶: 'barrel', 柳: 'willow', 屋台: 'soba' }[obs] : null;
     const rows = [['移動', s && s.cells.length > 1 ? `通れない（${s.cells.length}マス）` : '通れない', 'bad'], ['見通し', '向こう側は見えない', 'bad']];
-    if (fl === 2) rows.push(['まわり', 'となりは物陰：守り＋1', 'good']);
+    if (fl === 2) rows.push(['まわり', 'となりは物陰：守り＋2', 'good']);
     return { title, img, rows, short: [title, '通れない', 'bad'] }; }
   if (!h.walk) { const title = h.obs || h.name;
     return { title, rows: [['移動', '通れない', 'bad'], ['見通し', h.tall ? '向こう側は見えない' : 'さえぎらない', h.tall ? 'bad' : '']], short: [title, '通れない', 'bad'] }; }
