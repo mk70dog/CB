@@ -103,7 +103,7 @@ const ENG = (() => {
     stairs: { n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2マスの間は守り−2・気0' },
     stairs2: { n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
-    lunge: { n: '踏み込む', t: 2, sp: 3, k: 'atk', d: '一歩踏み込んで斬る（2ヘクス先の相手に届く）。攻め＋1。「返す」で待つ相手には返される' },
+    lunge: { n: '踏み込む', t: 2, sp: 3, k: 'atk', d: '一歩踏み込んで斬る（2ヘクス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
     oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。このマスと次のマスの間に正面から斬られたら、受けて斬り返す（攻め＋2）。「気攻め」には崩される' },
     sider: { n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1ヘクス回り込む（向きは変わらない）' },
     sidel: { n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1ヘクス回り込む（向きは変わらない）' },
@@ -273,7 +273,8 @@ const ENG = (() => {
   const faceFoe = (st, u, n) => { return; // v9 から向きは手で（回り込みと斜め前を入れたため）
     if (st.kind !== 'duel') return; const v = st.units.find(x => x.side !== u.side && alive(x)); if (v) n.dir = angDir(n.i, v.i); };
   function lungeSide(st, u, fl, i, f) { const v = st.units.filter(x => x.side !== u.side && alive(x) && x.fl === fl).sort((a, b) => dist(i, a.i) - dist(i, b.i))[0]; if (!v) return 'r';
-    const dd = sd => { const j = NB[i * 6 + fdir(f, sd)]; return j < 0 ? 99 : dist(j, v.i); }; return dd('l') < dd('r') ? 'l' : 'r'; }
+    const at = sd => NB[i * 6 + fdir(f, sd)], dd = sd => at(sd) < 0 ? 99 : dist(at(sd), v.i), open = sd => at(sd) >= 0 && mvOK(fl, i, fdir(f, sd)) && !occupied(st, fl, at(sd), u);
+    const a = dd('l') < dd('r') ? 'l' : 'r', b = a === 'l' ? 'r' : 'l'; return !open(a) && open(b) && dd(b) < dist(i, v.i) ? b : a; } // ふさがっていたら、近づけるもう一方へ
   function stepSim(st, u, s, a) {
     const c = CARDS[a.c]; const n = Object.assign({}, s); faceFoe(st, u, n);
     const mv = d => { const j = NB[n.i * 6 + d]; if (j < 0 || !mvOK(n.fl, n.i, d)) return false; n.i = j; return true; };
