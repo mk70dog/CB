@@ -92,7 +92,7 @@ const ENG = (() => {
     tr: { n: '右を向く', t: 1, sp: 3, k: 'turn', d: '右へ60°' },
     tl: { n: '左を向く', t: 1, sp: 3, k: 'turn', d: '左へ60°' },
     about: { n: '振り返る', t: 2, sp: 4, k: 'turn', d: '180°。気は0' },
-    stance: { n: '構える', t: 1, sp: 4, k: 'stance', d: '構えを選ぶ。気＋1' },
+    stance: { n: '構える', t: 1, sp: 4, k: 'stance', d: '構えを選ぶ。気＋1。上段と下段は直接変えられず、中段を通る' },
     cut: { n: '斬る', t: 2, sp: 3, k: 'atk', d: '前の相手を斬る。技は構えで決まる' },
     thrust: { n: '突き', t: 1, sp: 2, k: 'atk', d: '速いが攻撃−1。外すと遅れ1（中段・下段）' },
     block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '面・袈裟・逆袈裟・胴を止める' },
@@ -104,7 +104,7 @@ const ENG = (() => {
     stairs2: { n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
     lunge: { n: '踏み込む', t: 2, sp: 3, k: 'atk', d: '一歩踏み込んで斬る（2ヘクス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
-    oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。このマスと次のマスの間に正面から斬られたら、受けて斬り返す（攻め＋2）。「気攻め」には崩される' },
+    oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。このマスと次のマスの間に正面から斬られたら、受けて斬り返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
     sider: { n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1ヘクス回り込む（向きは変わらない）' },
     sidel: { n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1ヘクス回り込む（向きは変わらない）' },
     seme: { n: '気攻め', t: 1, sp: 2, k: 'etc', d: '2ヘクス以内の正面の相手を気で押す。待つ・構える相手は気−1、「返す」で待つ相手は崩す（遅れ2・気0）。自分の気＋1。ただしこのマスと次のマスは、踏み込みに弱い（相手の攻め＋2）' }
@@ -125,6 +125,22 @@ const ENG = (() => {
     ['刀', 3, ['はずれ', 1, '刀と刀がぶつかる'], ['かすり', 1, '刃が鍔元で止まる'], ['軽傷', 2, '押し切られて指を斬る', { atk: -1 }]],
     ['鴨居', 2, ['はずれ', 1, '切っ先が鴨居に食い込む', { self: 1 }], ['はずれ', 2, '刀が鴨居に食い込んで抜けない', { self: 2 }], ['かすり', 1, '鴨居をかすめて浅く当たる']]
   ];
+
+  // ---- 駕籠の行き先（桜田門の方）。ターンの終わりに、浪士がとなりにいなければ1歩進む ----
+  const GOAL_R = 24;
+  function moveKago(st, say, frames) {
+    const k = st.units.find(u => u.kago); if (st.goal == null || !k || k.out || k.i === st.goal) return;
+    // かついで進めるのは、刀を持った護衛が2ヘクス以内にいるときだけ
+    if (!st.units.some(w => w !== k && w.side === k.side && !w.out && !w.broken && w.armed && dist(w.i, k.i) <= 2)) { say('護衛が離れて、駕籠は進めない', 5, 'info'); return; }
+    if (st.units.some(w => w.side !== k.side && !w.out && !w.broken && dist(w.i, k.i) === 1)) { say('浪士に取りつかれて、駕籠は動けない', 5, 'info'); return; }
+    const path = kagoPath(st, k); if (!path) { say('道がふさがって、駕籠は動けない', 5, 'info'); return; }
+    k.dir = dirTo(k.i, path[1][1]); k.i = path[1][1]; st.ryomaHint = { fl: 2, i: k.i };
+    const left = kagoPath(st, k); say(left ? `駕籠が桜田門の方へ進んだ（あと${left.length - 1}歩）` : '駕籠が桜田門の方へ着いた', 5, 'info');
+    const f = frames[frames.length - 1]; if (f) { f.units[k.id].i = k.i; f.units[k.id].dir = k.dir; } }
+  function kagoPath(st, k) { if (k.i === st.goal) return null; const busy = new Set(st.units.filter(w => w !== k && !w.out).map(w => w.i)); const prev = new Map([[k.i, null]]), q = [k.i];
+    while (q.length) { const i = q.shift(); if (i === st.goal) { const path = []; for (let x = i; x !== null; x = prev.get(x)) path.unshift([2, x]); return path; }
+      for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || prev.has(j) || !mvOK(2, i, d) || (busy.has(j) && j !== st.goal)) continue; prev.set(j, i); q.push(j); } }
+    return null; }
 
   // ---- 地形（桜田門）：有利な場所と不利な場所 ----
   // moat=濠端（傷を受けると落ちる） deep=深い雪（踏み込むと1コマ遅れる） ice=凍った地面（攻め・守り−1）
@@ -217,7 +233,7 @@ const ENG = (() => {
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
       const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && d >= a && d <= b) out.push(i); } return out; };
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, terr, stalls, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: at(GOAL_R, 10), terr, stalls, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
     }
     if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
       const r = 35, at = (rr, c) => rr * COLS + c;
@@ -294,7 +310,7 @@ const ENG = (() => {
       case 'tr': n.dir = (n.dir + 1) % 6; break;
       case 'tl': n.dir = (n.dir + 5) % 6; break;
       case 'about': n.dir = (n.dir + 3) % 6; break;
-      case 'stance': if (!n.armed) return null; n.stance = a.s; break;
+      case 'stance': if (!n.armed || !canShift(n.stance, a.s)) return null; n.stance = a.s; break;
       case 'cut': if (!n.armed || u.fist || !TECH[a.t] || !TECH[a.t].includes(n.stance)) return null; break;
       case 'thrust': if (!n.armed || !['中段', '下段'].includes(n.stance)) return null; break;
       case 'block': case 'parry': if (!n.armed) return null; break;
@@ -338,7 +354,7 @@ const ENG = (() => {
     for (let seg = 1; seg <= 5; seg++) {
       const done = [], noisy = [], now = {};
       { const vt = visibleTo(st, 'tosa'), vm = visibleTo(st, 'mima'); for (const u of U) u.hidden = !(u.side === 'tosa' ? vm : vt).has(u.id); } // このマスの始めに相手から見えていない＝物陰
-      for (const u of U) { if (!alive(u)) continue; faceFoe(st, u, u); u.guard = null; if (u.rush > 0) u.rush--; if (u.oji > 0) u.oji--; if (u.seme > 0) u.seme--;
+      for (const u of U) { if (!alive(u)) continue; faceFoe(st, u, u); u.guard = null; if (u.rush > 0) u.rush--; if (u.oji > 0 && --u.oji === 0) { u.delay += 1; say(`${u.name}の「返す」は空振り（遅れ1）`, seg, 'info'); } if (u.seme > 0) u.seme--;
         if (u.delay > 0) { u.delay--; continue; }
         const a = u.queue[0]; if (!a) continue; a.prog++; now[u.id] = { c: a.c, s: a.s, t: a.t, more: a.prog < CARDS[a.c].t };
         if (a.prog >= CARDS[a.c].t) { u.queue.shift(); done.push([u, a]); } }
@@ -372,6 +388,7 @@ const ENG = (() => {
     for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2);
       if (u.broken) { const lead = U.some(l => l.side === u.side && alive(l) && l.lead && !l.broken && l.fl === u.fl && dist(l.i, u.i) <= 3) ? (st.command ? 2 : 1) : 0;
         const r = d6(R) + d6(R); if (r <= u.mor - 2 + lead) { u.broken = false; say(`${u.name}は立ち直った（${r}）`, 5, 'rally'); } } }
+    if (!st.over) moveKago(st, say, frames);
     st.turn++; checkOver(st);
     if (!st.over) for (const u of command(st)) say(`${u.name}は指揮が届かず、次の動き出しが遅れる`, 5, 'info');
     st.log.push(...ev.map(e => Object.assign({ turn: st.turn - 1 }, e)));
@@ -388,7 +405,7 @@ const ENG = (() => {
       case 'tr': u.dir = (u.dir + 1) % 6; break;
       case 'tl': u.dir = (u.dir + 5) % 6; break;
       case 'about': u.dir = (u.dir + 3) % 6; u.ki = 0; break;
-      case 'stance': if (u.armed && !u.broken) { u.stance = a.s; u.ki = Math.min(kiCap(u), u.ki + 1); say(`${u.name}は${a.s}に構えた（気${u.ki}）`, seg, 'ki'); } break;
+      case 'stance': if (u.armed && !u.broken && !canShift(u.stance, a.s)) say(`${u.name}は${u.stance}から${a.s}へは直接構えられない`, seg); else if (u.armed && !u.broken) { u.stance = a.s; u.ki = Math.min(kiCap(u), u.ki + 1); say(`${u.name}は${a.s}に構えた（気${u.ki}）`, seg, 'ki'); } break;
       case 'block': case 'parry': case 'dodge': case 'retreat': u.guard = a.c; break;
       case 'sider': case 'sidel': { const j = sideHex(st, u, u.fl, u.i, a.c === 'sider' ? 1 : -1); if (j >= 0 && !occupied(st, u.fl, j, u)) u.i = j; else say(`${u.name}は回り込めない`, seg); break; }
       case 'oji': if (u.armed && !u.broken) { u.oji = 2; say(`${u.name}は相手の出方を待つ（返す）`, seg, 'ki'); } break;
@@ -410,6 +427,7 @@ const ENG = (() => {
   function frontArc(u, v) { return Math.abs(relA(u.i, u.dir, v.i)) <= 60.5; }
   function fromBehind(att, tgt) { return Math.abs(relA(tgt.i, tgt.dir, att.i)) > 90.5; }
   const zoneOf = (v, i) => { const r = Math.abs(relA(v.i, v.dir, i)); return r <= 30.5 ? '正面' : r <= 90.5 ? '横' : '背後'; };
+  const canShift = (a, b) => !((a === '上段' && b === '下段') || (a === '下段' && b === '上段')); // 上段と下段は中段を通る
   const bestTech = u => ({ 上段: '面', 中段: '小手', 下段: '逆袈裟' })[u.stance] || '面';
   function attack(st, u, a, seg, say, R, ex = {}) {
     if (!u.armed || u.broken || u.fist) return null;
@@ -489,6 +507,7 @@ const ENG = (() => {
       if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}ターンで決着つかず` }; return null; }
     if (st.kind === 'sakurada') { const ii = U.find(u => u.kago), ronin = U.filter(u => u.side === 'tosa');
       if (ii.out) return st.over = { win: 'tosa', why: '井伊大老を討ち取った' };
+      if (st.goal != null && ii.i === st.goal) return st.over = { win: 'mima', why: '駕籠が桜田門の番所にたどり着いた' };
       if (ronin.every(u => u.out || u.broken)) return st.over = { win: 'mima', why: '浪士が全員倒れるか逃げ出した' };
       if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}ターン、駕籠を守り切った（門の番兵が駆けつけた）` }; return null; }
     if (st.kind === 'brawl') { const down = sd => U.filter(u => u.side === sd).every(u => u.out || u.broken);
@@ -519,6 +538,7 @@ const ENG = (() => {
     let v = st.units.filter(x => x.side !== u.side && alive(x)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i) || (a.broken - b.broken))[0]; if (!v) return [];
     if (st.kind === 'sakurada' && u.side === 'tosa') { const ii = st.units.find(x => x.kago && alive(x)); if (ii && dist(u.i, ii.i) <= dist(u.i, v.i) + 2) v = ii; } // 浪士は駕籠をねらう
     if (!u.armed && u.fukuro) return [{ c: 'take' }, ...[1, 2, 3].map(() => ({ c: 'stance', s: '中段' }))];
+    const anyStance = cur => { const l = ['上段', '中段', '下段'].filter(x => canShift(cur, x)); return l[Math.floor(R() * l.length)]; };
     const pick = w => { let t = Object.values(w).reduce((a, b) => a + b, 0) * R(); for (const k in w) { t -= w[k]; if (t <= 0) return k; } return Object.keys(w)[0]; };
     let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
@@ -530,16 +550,21 @@ const ENG = (() => {
       let kn = u.ki; for (const x of plan) { if (x.c === 'stance' || x.c === 'seme') kn = Math.min(kiCap(u), kn + 1); else if (['run', 'about', 'cut', 'thrust', 'lunge'].includes(x.c)) kn = 0; }
       const full = kn >= kiCap(u); // 相手が打ってきそう→返す、待ちそう→気攻め
       let k;
+      // 護衛は進む駕籠についていく
+      if (st.goal != null && u.side === 'mima' && d > 2) { const ii = st.units.find(x => x.kago && alive(x));
+        if (ii && dist(s.i, ii.i) > 2) { const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => dist(i, ii.i) <= 1 && !occupied(st, fl, i, u));
+          if (path && path.length > 1) { const nd = dirTo(s.i, path[1][1]), sd = nd === s.dir ? 'l' : nd === (s.dir + 1) % 6 ? 'r' : null;
+            if (add(sd ? { c: 'fwd', s: sd } : { c: (nd - s.dir + 6) % 6 < 3 ? 'tr' : 'tl' })) continue; } } }
       // 場所選び：となりに今より良い足場があり、間合いが離れないなら移る
       if (st.terr && d >= 2 && d <= 4) { const here = tval(st, s.fl, s.i);
         const opts = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'sider' }, { c: 'sidel' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }].map(a => { const n = canAdd(st, u, plan, a) && stepSim(st, u, s, a); return n && n.i !== s.i && dist(n.i, v.i) <= Math.max(d, 2) ? { a, g: tval(st, n.fl, n.i) - here + (d - dist(n.i, v.i)) * .3 } : null; }).filter(x => x && x.g > .8).sort((x, y) => y.g - x.g);
         if (opts.length && R() < .6 && add(opts[0].a)) continue;
-        if (here >= 1.5 && d <= 3 && R() < (u.side === 'mima' ? .7 : .3) && add(full ? { c: 'oji' } : { c: 'stance', s: ['上段', '中段', '下段'][Math.floor(R() * 3)] })) continue; } // 良い場所では待ち受ける
+        if (here >= 1.5 && d <= 3 && R() < (u.side === 'mima' ? .7 : .3) && add(full ? { c: 'oji' } : { c: 'stance', s: anyStance(s.stance) })) continue; } // 良い場所では待ち受ける
       if (d >= 3) { k = pick({ fwd: 5, stance: full ? 0 : 2, seme: d === 3 && !full ? 1 : 0, sider: full ? .7 : 0, sidel: full ? .7 : 0 }); // 前がふさがっていたら横へ回る
         if (k === 'fwd') { const j = NB[s.i * 6 + fdir(s.dir, lungeSide(st, u, s.fl, s.i, s.dir))]; if (j >= 0 && (occupied(st, s.fl, j, u) || (tval(st, s.fl, j) < 0 && R() < .7))) k = R() < .5 ? 'sider' : 'sidel'; } }
       else if (d === 2) { const diag = zoneOf(v, s.i) !== '正面'; k = pick({ lunge: diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, sider: 1.5, sidel: 1.5 }); }
       else k = pick({ cut: 4, thrust: 2, oji: agg ? 3 : 2, block: 2, back: 1 });
-      const a = k === 'stance' ? { c: 'stance', s: ['上段', '中段', '下段'][Math.floor(R() * 3)] } : k === 'cut' ? { c: 'cut', t: Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)) } : k === 'fwd' ? { c: k, s: lungeSide(st, u, s.fl, s.i, s.dir) } : k === 'back' ? { c: k, s: R() < .5 ? 'l' : 'r' } : { c: k };
+      const a = k === 'stance' ? { c: 'stance', s: anyStance(s.stance) } : k === 'cut' ? { c: 'cut', t: Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)) } : k === 'fwd' ? { c: k, s: lungeSide(st, u, s.fl, s.i, s.dir) } : k === 'back' ? { c: k, s: R() < .5 ? 'l' : 'r' } : { c: k };
       if (!add(a)) { if (!add({ c: 'wait' })) break; }
     }
     return plan;
@@ -567,7 +592,7 @@ const ENG = (() => {
         const techs = Object.keys(TECH).filter(x => x !== '突き' && TECH[x].includes(s.stance));
         const tech = techs.length ? techs[Math.floor(R() * techs.length)] : null;
         if (r < 0.3 && left >= 3 && tech) { add({ c: R() < 0.5 ? 'block' : 'parry' }); add({ c: 'cut', t: tech }); }
-        else if (r < 0.5 && left >= 3 && u.ki < kiCap(u)) { const st2 = ['上段', '中段', '下段'][Math.floor(R() * 3)]; add({ c: 'stance', s: st2 }); const t2 = Object.keys(TECH).filter(x => x !== '突き' && TECH[x].includes(st2)); if (t2.length) add({ c: 'cut', t: t2[0] }); }
+        else if (r < 0.5 && left >= 3 && u.ki < kiCap(u)) { const st2 = ['上段', '中段', '下段'].filter(x => canShift(s.stance, x))[Math.floor(R() * 2)]; add({ c: 'stance', s: st2 }); const t2 = Object.keys(TECH).filter(x => x !== '突き' && TECH[x].includes(st2)); if (t2.length) add({ c: 'cut', t: t2[0] }); }
         else if (r < 0.65 && ['中段', '下段'].includes(s.stance)) { add({ c: 'thrust' }); add({ c: 'parry' }); }
         else if (tech) { if (!add({ c: 'cut', t: tech })) add({ c: 'block' }); }
         else { add({ c: 'stance', s: '上段' }); }
