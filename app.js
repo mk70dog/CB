@@ -652,8 +652,47 @@ const boardPt = (x, y) => { const bw = $('#boardwrap'), r = bw.getBoundingClient
   for (const n of ['gesturestart', 'gesturechange']) bw.addEventListener(n, ev => ev.preventDefault());
   bw.addEventListener('wheel', ev => { if (!ev.ctrlKey || !G) return; ev.preventDefault(); const p = boardPt(ev.clientX, ev.clientY); zoomAt(G.zoom * Math.exp(-ev.deltaY * 0.01), p[0], p[1], ev.clientX, ev.clientY); }, { passive: false });
 }
-// 駒の長押し（パソコンは右クリック）メニュー
-function closeUnitMenu() { const m = $('#umenu'); if (m) m.remove(); }
+// マスの説明（長押し・右クリック）。桜田門の地形、置き物、屋内の家具など
+const PROPN = { soba: '担ぎそば屋台', tempura: '天ぷら屋台', chaya: 'よしず張りの茶屋', keyaki: '欅の大木', ume: '紅梅', matsu: '小さい松', take: '竹', oomatsu: '大きな松' };
+const TERRI = { moat: ['濠ぎわ', '傷を受けると濠に落ちる', 'bad', '注意'], deep: ['深い雪', '踏み込むと1コマよけいにかかる', 'bad', '移動'], ice: ['凍った地面', '攻め・守り−1', 'bad', '効果'], mud: ['ぬかるみ', '守り−1', 'bad', '効果'],
+  cover: ['物陰', '守り＋1', 'good', '効果'], back: ['壁ぎわ', '背後を取られない', 'good', '効果'], high: ['雪の山', '攻め・守り＋1', 'good', '効果'] };
+function hexInfo(st, fl, i) {
+  const h = E.HXI[fl][i], obs = fl !== 1 ? E.XOBS.get(i) : null;
+  if (obs) { const s = fl === 2 && (st.stalls || []).find(t => t.cells.includes(i));
+    const title = s ? PROPN[s.n] : obs, img = s ? s.n : fl === 2 ? { 天水桶: 'barrel', 柳: 'willow', 屋台: 'soba' }[obs] : null;
+    const rows = [['移動', s && s.cells.length > 1 ? `通れない（${s.cells.length}マス）` : '通れない', 'bad'], ['見通し', '向こう側は見えない', 'bad']];
+    if (fl === 2) rows.push(['まわり', 'となりは物陰：守り＋1', 'good']);
+    return { title, img, rows, short: [title, '通れない', 'bad'] }; }
+  if (!h.walk) { const title = h.obs || h.name;
+    return { title, rows: [['移動', '通れない', 'bad'], ['見通し', h.tall ? '向こう側は見えない' : 'さえぎらない', h.tall ? 'bad' : '']], short: [title, '通れない', 'bad'] }; }
+  const t = fl === 2 && st.terr ? TERRI[st.terr[i]] : null;
+  if (t) { const k = st.terr[i], rows = [[t[3], t[1], t[2]]]; if (k !== 'deep') rows.unshift(['移動', 'ふつうに通れる', '']); rows.push(['見通し', 'さえぎらない', '']);
+    return { title: t[0], img: ['deep', 'ice', 'mud', 'high'].includes(k) ? k : null, rows, short: [t[0], t[1], t[2]] }; }
+  const title = fl === 2 ? 'ふつうの地面' : h.name, rows = [['移動', 'ふつうに通れる', ''], ['効果', 'なし', '']];
+  if (h.area === 'stairs') rows[1] = ['注意', '駆け上がると守り−2', 'bad'];
+  return { title, rows, short: [title, h.area === 'stairs' ? '駆け上がると守り−2' : '効果なし', h.area === 'stairs' ? 'bad' : ''] };
+}
+const TONE = { bad: '#9c1c12', good: '#14663a', '': '#14100b' };
+function popMenu(html, x, y, onButton, width) {
+  const el = document.createElement('div'); el.id = 'umenu'; el.innerHTML = `<div class="ubox"${width ? ` style="width:${width}px"` : ''}>${html}</div>`;
+  // 長押しの指を離したときの押し下げなしのクリックは無視する
+  let down = false; el.addEventListener('pointerdown', () => down = true);
+  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (b) { closeUnitMenu(); onButton(+b.dataset.k); } else if (!ev.target.closest('.ubox')) closeUnitMenu(); });
+  el.addEventListener('contextmenu', ev => ev.preventDefault());
+  document.body.appendChild(el);
+  const box = el.firstChild; let left = x + 28; if (left + box.offsetWidth > innerWidth - 8) left = x - 28 - box.offsetWidth;
+  box.style.left = Math.max(8, left) + 'px'; box.style.top = Math.max(8, Math.min(y - 40, innerHeight - box.offsetHeight - 8)) + 'px';
+}
+function openHexMenu(i, x, y) {
+  closeUnitMenu(); const st = G.st, fl = G.floor, v = hexInfo(st, fl, i), u = st.units[G.sel], plan = G.phase === 'plan' && u && u.fl === fl;
+  const svg = $('#board'), mark = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  mark.id = 'hexmark'; mark.setAttribute('d', hexPath(i)); mark.setAttribute('fill', '#ffd35a'); mark.setAttribute('fill-opacity', '.35'); mark.setAttribute('stroke', '#c8261a'); mark.setAttribute('stroke-width', '3'); mark.setAttribute('pointer-events', 'none'); svg.appendChild(mark);
+  popMenu(`<div class="uhead">${v.title}<span class="hid">${E.idOf(i)}</span></div>${v.img ? `<div class="himg"><img src="parts/${v.img}.png?v=58" alt=""></div>` : ''}
+    ${v.rows.map(r => `<div class="hrow"><b>${r[0]}</b><span style="color:${TONE[r[2]]}">${r[1]}</span></div>`).join('')}
+    ${u && u.fl === fl ? `<div class="hdist">${u.short || u.name}から ${E.dist(u.i, i)} マス</div>` : ''}${plan ? '<button data-k="0">📏 ここまでの視線を見る</button>' : ''}`,
+    x, y, () => { G.tapMode = 'los'; G.losFrom = G.sel; G.losTarget = i; render(); }, 300);
+}
+function closeUnitMenu() { const m = $('#umenu'); if (m) m.remove(); const h = $('#hexmark'); if (h) h.remove(); }
 function openUnitMenu(id, x, y) {
   closeUnitMenu(); const u = G.st.units[id], mine = u.side === G.me, plan = G.phase === 'plan', card = cardOf(u), items = [];
   if (card) items.push(['📖 人物カード', () => showPCard(card)]);
@@ -662,26 +701,25 @@ function openUnitMenu(id, x, y) {
     if (viewing) { G.losMode = null; G.losWho = null; } else { G.losMode = 'one'; if (mine) { G.sel = id; G.losWho = null; } else G.losWho = id; } render(); }]);
   if (plan) items.push(['📏 ここから視線を測る', () => { G.tapMode = 'los'; G.losFrom = id; G.losTarget = null; render(); }]);
   if (plan && mine && !u.out) items.push(['🎲 任せる', () => { G.sel = id; autoPlan(id); }], ['✕ 計画を消す', () => { G.sel = id; G.plans[id] = []; render(); }]);
-  const el = document.createElement('div'); el.id = 'umenu';
-  el.innerHTML = `<div class="ubox"><div class="uhead">${u.name}${mine ? '' : '（敵）'}</div>${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}</div>`;
-  // 長押しの指を離したときの押し下げなしのクリックは無視する
-  let down = false; el.addEventListener('pointerdown', () => down = true);
-  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (b) { el.remove(); items[+b.dataset.k][1](); } else if (!ev.target.closest('.ubox')) el.remove(); });
-  el.addEventListener('contextmenu', ev => ev.preventDefault());
-  document.body.appendChild(el);
-  const box = el.firstChild; let left = x + 28; if (left + box.offsetWidth > innerWidth - 8) left = x - 28 - box.offsetWidth;
-  box.style.left = Math.max(8, left) + 'px'; box.style.top = Math.max(8, Math.min(y - 24, innerHeight - box.offsetHeight - 8)) + 'px';
+  const v = hexInfo(G.st, u.fl, u.i);
+  popMenu(`<div class="uhead">${u.name}${mine ? '' : '（敵）'}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=58" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
+    ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 260);
 }
 { const bw = $('#boardwrap'); let timer = 0, at = null, fired = false;
   const stop = () => { clearTimeout(timer); timer = 0; };
-  const open = g => { const r = g.getBoundingClientRect(); openUnitMenu(+g.dataset.id, r.left + r.width / 2, r.top + r.height / 2); };
-  bw.addEventListener('pointerdown', ev => { stop(); fired = false; if (!ev.isPrimary || ev.button !== 0) return; const g = ev.target.closest('.unit'); if (!g || !G) return;
-    at = [ev.clientX, ev.clientY]; const r = g.getBoundingClientRect(), id = +g.dataset.id;
-    timer = setTimeout(() => { fired = true; openUnitMenu(id, r.left + r.width / 2, r.top + r.height / 2); }, 500); }, true);
+  // 押した所が駒なら駒のメニュー、そうでなければマスの説明
+  const target = ev => { if (!G) return null; const g = ev.target.closest('.unit');
+    if (g) { const id = +g.dataset.id, r = g.getBoundingClientRect(); return () => openUnitMenu(id, r.left + r.width / 2, r.top + r.height / 2); }
+    const svg = $('#board'); if (!svg || !ev.target.closest('#board')) return null;
+    const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse()); let best = -1, bd = E.S;
+    for (let i = 0; i < E.N; i++) { const d = Math.hypot(E.cx(i) - p.x, E.cy(i) - p.y); if (d < bd) { bd = d; best = i; } }
+    const x = ev.clientX, y = ev.clientY; return best < 0 ? null : () => openHexMenu(best, x, y); };
+  bw.addEventListener('pointerdown', ev => { stop(); fired = false; if (!ev.isPrimary || ev.button !== 0) return; const open = target(ev); if (!open) return;
+    at = [ev.clientX, ev.clientY]; timer = setTimeout(() => { fired = true; open(); }, 500); }, true);
   bw.addEventListener('pointermove', ev => { if (timer && Math.hypot(ev.clientX - at[0], ev.clientY - at[1]) > 10) stop(); });
   for (const n of ['pointerup', 'pointercancel', 'scroll']) bw.addEventListener(n, stop);
   bw.addEventListener('touchstart', ev => { if (ev.touches.length > 1) stop(); }, { passive: true });
   bw.addEventListener('click', ev => { if (fired) { fired = false; ev.stopPropagation(); } }, true);
-  bw.addEventListener('contextmenu', ev => { ev.preventDefault(); stop(); const g = ev.target.closest('.unit'); if (g && G) open(g); });
+  bw.addEventListener('contextmenu', ev => { ev.preventDefault(); stop(); if ($('#umenu')) return; const open = target(ev); if (open) open(); });
 }
 function showPCard(src) { const el = document.createElement('div'); el.id = 'pcard'; el.onclick = () => el.remove(); el.innerHTML = `<img src="${src}" alt="人物カード"><p>タップで閉じる</p>`; document.body.appendChild(el); }
