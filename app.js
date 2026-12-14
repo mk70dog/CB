@@ -819,6 +819,21 @@ function cardRows(a, u) {
   if (a.c === 'take') rows.push(['使える所', '刀のとなりのマス（柄袋の護衛はどこでも）']);
   return rows;
 }
+// 手札の詳細は要点だけ（長い説明は「カードと人物」の一覧）
+const PART_SHORT = { '面': '頭', '袈裟': '肩', '逆袈裟': '胴', '胴': '胴', '小手': '利き腕', '突き': '胴' };
+function tipLines(a, u, off) {
+  const c = E.CARDS[a.c], L = [], stops = t => Object.keys(E.STOPS).filter(k => E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).concat('返す').join('・');
+  if (a.c === 'cut' || a.c === 'thrust' || a.c === 'lunge') {
+    const t = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? ({ '上段': '面', '中段': '小手', '下段': '逆袈裟' })[u.stance] || '面' : a.t;
+    L.push([a.c === 'lunge' ? '2ヘクス先まで届く・<b>攻め＋1</b>' : a.c === 'thrust' ? '正面を突く・攻め−1。外すと遅れ1' : '正面の敵を斬る']);
+    L.push([`技：${t}${a.c === 'lunge' ? `（${u.stance}）` : ''}→${PART_SHORT[t]}`], ['弱：' + stops(t), 1]);
+  } else if (E.STOPS[a.c]) L.push(['止める：' + E.STOPS[a.c].join('・')], [a.c === 'retreat' ? '決まると相手の気0・後ろへ1' : `決まると相手は遅れ1・気0${a.c === 'dodge' ? '・横へ1' : ''}`], ['同じマスの技だけ', 1]);
+  else if (a.c === 'oji') L.push(['正面の斬りを止めて斬り返す（<b>攻め＋2</b>）'], ['相手は遅れ2'], ['弱：気攻め。空振りは遅れ1', 1]);
+  else if (a.c === 'stance') L.push(['技：' + Object.keys(E.TECH).filter(t => E.TECH[t].includes(a.s)).join('・')], [STANCE_TIP[a.s]]);
+  else { L.push([c.d]); for (const [k, v] of cardRows(a, u)) L.push([k === '足音' ? '足音：' + v.replace(/（.*/, '') : v, k === '注意']); }
+  if (off) L.push(['今は置けません', 1]);
+  return L;
+}
 function placeFloat(el, x, y) { el.style.left = Math.max(10, Math.min(innerWidth - el.offsetWidth - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - el.offsetHeight - 10, y)) + 'px'; }
 function showCardTip(btn) {
   if (!G || G.phase !== 'plan' || !btn.dataset.a) return;
@@ -829,8 +844,7 @@ function showCardTip(btn) {
     el.addEventListener('pointerup', () => { if (!at) return; at = null; try { localStorage.setItem('cb_ctip', JSON.stringify([parseFloat(el.style.left), parseFloat(el.style.top)])); } catch (e) {} });
     el.addEventListener('pointercancel', () => at = null); }
   TIPC.innerHTML = `<div class="mgrip">⠿</div><button class="mx" aria-label="閉じる" onclick="closeCardTip()">✕</button>
-    <div class="ctimg"><img src="${cardImg(a)}" alt="" draggable="false">${sideBadge(a)}</div><div class="ctbody"><h3>${btn.dataset.l}</h3><p class="ctchips"><span>時間 ${c.t}マス（約${(c.t * .4).toFixed(1)}秒）</span><span>速さ ${c.sp}</span></p><p>${c.d}</p>
-    <table>${cardRows(a, u).map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}${btn.classList.contains('off') ? '<tr><th>今は</th><td>置けません</td></tr>' : ''}</table></div>`;
+    <div class="ctimg"><img src="${cardImg(a)}" alt="" draggable="false"></div><div class="ctbody"><h3>${btn.dataset.l}</h3><p class="ctchips"><span>時${c.t}</span><span>速${c.sp}</span></p>${tipLines(a, u, btn.classList.contains('off')).map(([t, red]) => `<div class="${red ? 'red' : ''}">${t}</div>`).join('')}</div>`;
   let pos = null; try { pos = JSON.parse(localStorage.getItem('cb_ctip')); } catch (e) {}
   if (!pos) { const P = $('#panel').getBoundingClientRect(); pos = [P.left - 345, 80]; }
   placeFloat(TIPC, ...pos);
