@@ -52,11 +52,8 @@ def card(k, p):
     dr.text((112, y + (23 - fs) / 2), v, font=f(fs), fill=INK)
   dr.text((50, yw + 4), '傷', font=f(19), fill=RED)
   for j, t in enumerate(['軽', '軽', '重', '瀕']): dr.rounded_rectangle((104 + j * 62, yw, 156 + j * 62, yw + 32), 4, outline=RED, width=2); dr.text((130 + j * 62, yw + 7), t, font=f(16), fill=RED, anchor='ma')
-  # 駒の印（丸い駒に顔と名前）
-  cx, cy, r = W - 90, yw + 2, 36; ring = Image.new('L', (2 * r, 2 * r), 0); ImageDraw.Draw(ring).ellipse((0, 0, 2 * r - 1, 2 * r - 1), fill=255)
-  dr.ellipse((cx - r - 3, cy - r - 3, cx + r + 3, cy + r + 3), fill=c)
-  fc = face(k).resize((2 * r, 2 * r), Image.LANCZOS); im.paste(fc, (cx - r, cy - r), ring)
-  dr.rounded_rectangle((cx - 26, cy + r - 16, cx + 26, cy + r + 4), 6, fill=c); dr.text((cx, cy + r - 15), short, font=f(14), fill=CRM, anchor='ma')
+  # 駒の印（ゲームの丸い駒。桜田門外のカードと同じ。shot_yagi_counters.py で作った画像）
+  cn = Image.open(f'yagi/cnt_yg{k:02d}.png').convert('RGBA').resize((97, 97), Image.LANCZOS); im.paste(cn, (W - 90 - 48, yw + 10 - 48), cn)
   return im
 def face(k):  # 顔の印：似顔絵の上の方
   im = Image.open(f'yagi/yg{k:02d}.jpg').convert('RGB'); return im.crop((120, 20, 380, 280)).resize((150, 150), Image.LANCZOS)
