@@ -1,0 +1,40 @@
+// シナリオカード（シナリオを選ぶ窓の中身）。能力の数字はルール（E.scenario）から読む
+(function () {
+  const BLUE = '#2f5f73', RED = '#a3201a';
+  const S = [
+    { k: 'omiya', t: '近江屋事件', date: '慶応三年十一月十五日　夜', map: 'b2.jpg?v=83', pos: '50% 42%/170%',
+      story: '河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。',
+      sides: [['tosa', '土佐　龍馬を守る', ['龍馬', '中岡', '藤吉'], '10ターン守り切る／龍馬が屋根伝いか表の通りへ逃げる'],
+        ['mima', '京都見廻組　龍馬を討つ', ['佐々木', '今井', '桂', '渡辺'], '10ターン以内に龍馬を倒す']],
+      note: { 龍馬: '刀は床の間', 中岡: '刀は屏風の陰', 藤吉: '素手・一階', 佐々木: '隊長' },
+      rules: ['龍馬と中岡は、刀を取るまで素手', '屏風は見通しをさえぎる', '火鉢と軍鶏鍋は通れない', '座布団と膳は踏むと1コマ遅れる', '階段を駆けると足音が大きく、守り−2'] },
+    { k: 'duel', t: '決闘', date: '慶応三年　秋の夕暮れ', map: 'b1.jpg?v=83', pos: '50% 84%/150%',
+      story: '河原町通の往来で、坂本龍馬と佐々木只三郎が向かい合う。間合いを読み合う一対一の勝負。',
+      sides: [['tosa', '坂本龍馬', ['龍馬'], '佐々木を倒す'], ['mima', '佐々木只三郎', ['佐々木'], '龍馬を倒す']],
+      note: { 龍馬: '北辰一刀流', 佐々木: '小太刀の名手' },
+      rules: ['4ヘクス離れて向かい合って始める', '一太刀が重い（重傷1つか軽傷2つで倒れる）', '「踏み込む」「返す」「気攻め」で駆け引き', '大八車・天水桶・柳は通れない'] },
+    { k: 'sakurada', t: '桜田門外の変', date: '万延元年三月三日　雪の朝', map: 'b3.jpg?v=55', pos: '50% 2%/100%',
+      story: '桜田門へ向かう井伊大老の行列を、水戸・薩摩の浪士が襲う。雪の中、護衛の刀は柄袋に包まれている。',
+      sides: [['tosa', '浪士　駕籠を襲う', ['関', '森', '有村'], '駕籠の井伊を討つ'],
+        ['mima', '井伊家の行列　駕籠を守る', ['井伊', '河西', '永田', '日下部', '小河原'], '橋へ着く／8ターン守る／浪士を全員倒すか退ける']],
+      note: { 関: '隊長', 井伊: '駕籠の中', 河西: '隊長', 日下部: '柄袋', 小河原: '柄袋' },
+      rules: ['始める前に自分の駒の配置を決める', '駕籠は護衛が2ヘクス以内で浪士がとなりにいなければ1歩進む（4歩で橋）', '井伊は守り＋4。となりの護衛が身代わりに受ける', '雪で誰も走れない', '深い雪や濠ぎわなど、有利な場所と不利な場所がある', '隊長から離れると動き出しが1遅れる'] },
+    { k: 'brawl', t: '乱戦', date: '慶応三年　夜明け', map: 'b1.jpg?v=83', pos: '50% 86%/125%',
+      story: '夜明けの河原町通。見回りの新選組二人が、浪人三人と鉢合わせた。',
+      sides: [['tosa', '浪人　数で囲む', ['黒木', '赤松', '柴田'], '相手を全員倒すか退ける'], ['mima', '新選組　二人で斬り抜ける', ['沖田', '永倉'], '相手を全員倒すか退ける']],
+      note: {},
+      rules: ['浪人は数で囲み、背後を狙う', '挟み撃ちは攻め＋1', '新選組の二人は強い', '胆力が尽きると逃げ出す'] }
+  ];
+  for (const x of S) {
+    const sc = E.scenario(x.k), box = document.querySelector('#pk-' + x.k + '>div');
+    const table = ([, name, members, win], n) => `<h4 style="color:${n ? RED : BLUE}">${name}</h4><table><colgroup><col style="width:52px"><col style="width:104px">${'<col style="width:52px">'.repeat(4)}<col></colgroup><tr><th></th><th></th><th>攻</th><th>守</th><th>胆</th><th>反応</th><th></th></tr>${members.map(m => {
+      const u = sc.units.find(u => u.short === m);
+      return `<tr><td>${face(u)}</td><td class="n">${m}</td><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td><td class="nt">${x.note[m] || ''}</td></tr>`; }).join('')}</table><div class="win">勝ち：${win}</div>`;
+    const arg = x.k === 'omiya' ? '' : `,undefined,'${x.k}'`;
+    box.className = 'scard';
+    box.innerHTML = `<div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">ターン<b>${sc.maxTurn}</b></div><div class="smap" style="background:url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
+      <p>${x.story}</p>${x.sides.map(table).join('')}<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}</ul></div>
+      <div class="sfoot"><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="newGame('${side}'${arg})">${name}<small>この側で遊ぶ</small></button>`).join('')}</div>
+      <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;
+  }
+})();

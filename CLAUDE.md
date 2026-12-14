@@ -1,6 +1,6 @@
 # 斬合（チャンバラ CB）の作業ルール（Claude 向け）
 
-幕末の斬り合いゲーム。単一ページ（index.html）＋ JS（engine.js＝ルールと解決・AI、app.js＝画面、net.js＝2台の同期、log.js＝ログと不具合の報告、mapdata.js＝盤のデータ）。公開 URL は https://mk70dog.github.io/CB/
+幕末の斬り合いゲーム。単一ページ（index.html）＋ JS（engine.js＝ルールと解決・AI、app.js＝画面、scen.js＝シナリオカード、net.js＝2台の同期、log.js＝ログと不具合の報告、mapdata.js＝盤のデータ）。公開 URL は https://mk70dog.github.io/CB/
 
 ## 「プロジェクト再開」と言われたとき（新しいチャットの最初）
 1. GitHub の mk70dog/CB を add_repo（access は push）して clone する（下の「GitHub に上げられないとき」も見る）。

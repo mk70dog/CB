@@ -36,6 +36,22 @@ button.on{background:#ffd257}
 #title .sides{display:flex;gap:14px;flex-wrap:wrap}#title .sides button{flex:1;min-width:240px;font-size:19px;padding:14px;text-align:left}
 #title .sides small{display:block;font-size:13px;margin-top:6px;color:#444}
 .tpop .tback{display:block;margin:14px auto 0;min-width:180px}
+/* シナリオカード */
+.tpop>div.scard{width:min(94vw,600px);max-height:94dvh;display:flex;flex-direction:column;overflow:hidden;padding:8px;border:3px solid #6b4a2a;border-radius:16px;background:#f0e2c0;box-shadow:inset 0 0 0 5px #f0e2c0,inset 0 0 0 8px #a3201a;font-weight:700}
+.scard .sbody{overflow:auto;min-height:0;margin:3px 3px 0;padding:14px 16px 12px;-webkit-overflow-scrolling:touch}
+.scard .stop{display:flex;gap:14px;height:340px}.scard .sleft{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.scard .sturn{width:92px;background:#a3201a;color:#fff3dc;border-radius:8px;text-align:center;padding:4px 0;font-size:15px}.scard .sturn b{display:block;font:400 46px/1.15 'Reggae One',serif}
+.scard .smap{flex:1;border:3px solid #6b4a2a;border-radius:6px;background-repeat:no-repeat!important}
+.scard .sdate{writing-mode:vertical-rl;font-size:19px;color:#a3201a}
+.scard .sname{writing-mode:vertical-rl;width:68px;line-height:68px;font-family:'Reggae One',serif}
+.scard h4{font:400 21px 'Reggae One',serif;margin:12px 0 4px;color:#a3201a;border-top:3px solid #a3201a;padding-top:6px}
+.scard table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:16px}.scard th,.scard td{padding:3px 2px;text-align:center;border-bottom:1px solid #c9b48a}.scard th{font-size:13px;color:#6b4a2a}
+.scard td.n{text-align:left;font:400 18px 'Reggae One',serif}.scard td.nt{font-size:12px}
+.scard td img,.scard .noface{width:44px;height:44px;display:block;border-radius:6px;object-fit:cover}.scard .noface{background:#2b2118;color:#f4ead2;border-radius:50%;font:400 22px/44px 'Reggae One',serif;text-align:center}
+.scard .win{font-size:15px;margin-top:6px}.scard ul{margin:0;padding-left:20px;font-size:16px;line-height:1.7}
+.scard .sfoot{flex:none;padding:10px 12px 8px;margin:0 3px 3px;border-top:3px solid #6b4a2a}
+#title .scard .sides{flex-wrap:nowrap}#title .scard .sides button{min-width:0;color:#fff;border-color:#14100b;text-align:center;font:400 18px 'Reggae One',serif;padding:8px 4px}#title .scard .sides small{color:#f4ead2;margin-top:2px;font-size:12px}
+.scard .tback{margin:8px auto 0;min-height:38px}
 #game{display:grid;grid-template-columns:1fr 420px;height:100%;}
 #left{display:flex;flex-direction:column;min-width:0;min-height:0}
 #floors{display:flex;gap:6px;padding:6px;background:#1d1812}#floors button{min-height:38px}#floors span{color:var(--red);margin-left:4px;font-size:11px}
@@ -308,27 +324,10 @@ body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
       <button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button>
     </div>
   </div>
-  <div class="tpop" id="pk-omiya" onclick="if(event.target===this)this.style.display='none'"><div><h3>近江屋事件</h3>
-    <p>慶応3年11月15日の夜。河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。</p>
-    <p>どちらの側で遊びますか？（相手はAIが動かします）</p>
-    <div class="sides">
-    <button onclick="newGame('tosa')"><b>土佐</b>　龍馬を守る<small>龍馬・中岡は刀が手元にない。10ターン守るか、龍馬が屋根伝い・表の通りへ逃げれば勝ち</small></button>
-    <button onclick="newGame('mima')"><b>京都見廻組</b>　龍馬を討つ<small>佐々木・今井・桂・渡辺の4人。10ターン以内に龍馬を倒せば勝ち</small></button>
-  </div>
-    <p>二階の座敷：屏風は見通しをさえぎる。火鉢と軍鶏鍋は通れない。座布団と膳は踏むと1コマ遅れる。</p>
-    <button class="tback" onclick="$('#pk-omiya').style.display='none'">戻る</button></div></div>
-  <div class="tpop" id="pk-duel" onclick="if(event.target===this)this.style.display='none'"><div><h3>決闘（1対1・試作）</h3>
-    <p>河原町通で、坂本龍馬と佐々木只三郎が向かい合う。間合いを読み、「踏み込む」「返す」「気攻め」で駆け引きする。一太刀が重い（重傷1つか軽傷2つで倒れる）。</p>
-    <div class="sides"><button onclick="newGame('tosa',undefined,'duel')"><b>坂本龍馬</b><small>攻5・守4・胆8・反応2</small></button><button onclick="newGame('mima',undefined,'duel')"><b>佐々木只三郎</b><small>攻6・守5・胆9・反応1（強い）</small></button></div>
-    <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div></div>
-  <div class="tpop" id="pk-sakurada" onclick="if(event.target===this)this.style.display='none'"><div><h3>桜田門外の変（試作）</h3>
-    <p>万延元年三月三日、雪の朝。桜田門へ向かう井伊大老の行列を、水戸・薩摩の浪士3人が襲う。護衛が2ヘクス以内にいて浪士がとなりにいなければ、駕籠はターンの終わりに桜田門の橋へ1歩進み、橋に着けば（4歩）護衛の勝ち。始める前に自分の駒の配置を決める。深い雪や濠ぎわなど、有利な場所と不利な場所がある。雪で誰も走れない。浪士は駕籠の井伊を討てば勝ち。井伊は駕籠の中にいて守り＋4。井伊を狙った攻めは、となりの護衛が身代わりに受ける。行列は8ターン守り切るか、浪士を全員倒すか逃げ出させれば勝ち。</p>
-    <div class="sides"><button onclick="newGame('tosa',undefined,'sakurada')"><b>浪士</b>　3人<small>関鉄之介（隊長）・森五六郎・有村次左衛門（駕籠へ届け）</small></button><button onclick="newGame('mima',undefined,'sakurada')"><b>井伊家の行列</b>　4人＋駕籠<small>河西忠左衛門（隊長）・永田太郎兵衛・日下部三郎右衛門・小河原秀之丞（柄袋を外して守れ）</small></button></div>
-    <button class="tback" onclick="$('#pk-sakurada').style.display='none'">戻る</button></div></div>
-  <div class="tpop" id="pk-brawl" onclick="if(event.target===this)this.style.display='none'"><div><h3>乱戦（2対3・試作）</h3>
-    <p>夜明けの河原町通。見回りの新選組2人が、浪人3人と鉢合わせる。相手を全員倒すか、逃げ出させれば勝ち。</p>
-    <div class="sides"><button onclick="newGame('mima',undefined,'brawl')"><b>新選組</b>　2人<small>沖田総司・永倉新八（強い）</small></button><button onclick="newGame('tosa',undefined,'brawl')"><b>浪人</b>　3人<small>黒木・赤松・柴田（数で囲む）</small></button></div>
-    <button class="tback" onclick="$('#pk-brawl').style.display='none'">戻る</button></div></div>
+  <div class="tpop" id="pk-omiya" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
+  <div class="tpop" id="pk-duel" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
+  <div class="tpop" id="pk-sakurada" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
+  <div class="tpop" id="pk-brawl" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div><h3>2台のiPadで対戦（Firebase）</h3>
     <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
   <div class="sides" style="margin-top:10px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>
@@ -358,6 +357,6 @@ body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
 <p><b>敵を見つけたら</b>：人物ごとに「身構える」を選んでおくと、ターンの途中で敵が見えたとき、遅れ（反応の数）を払って受けと構えに切り替える。反応は、気づいてから身構えるまでにかかるマス数（1マス約0.4秒）で、小さいほど速い。</p>
 <button class="big" onclick="$('#help').style.display='none'">閉じる</button></div></div>
 <script>/* アプリ更新：?v=番号 で開くと、プログラムも新しく読み直す（古いものがキャッシュに残らないように） */
-(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','engine.js','app.js','net.js','log.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
+(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','engine.js','app.js','net.js','log.js','scen.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
 <script>netKeyInit();$("#appv").textContent="v"+APPV;appCheck();</script>
 </body></html>

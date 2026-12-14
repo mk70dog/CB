@@ -10,7 +10,8 @@ async def main():
       await pg.goto('file://'+__import__('os').path.abspath('index.html')+'');await pg.wait_for_timeout(300)
       await pg.screenshot(path=f'/tmp/ui_title_{name}.png')
       await pg.click('#tmenu >> text=近江屋事件')
-      await pg.click('text=' + ('龍馬を守る' if name=='land' else '龍馬を討つ'));await pg.wait_for_timeout(500)
+      await pg.screenshot(path=f'/tmp/ui_scard_{name}.png')
+      await pg.click('#pk-omiya .sides button >> text=' + ('龍馬を守る' if name=='land' else '龍馬を討つ'));await pg.wait_for_timeout(500)
       await pg.screenshot(path=f'/tmp/ui_plan_{name}.png')
       # 手で数枚置いてみる
       await pg.evaluate("addCard({c:'take'});addCard({c:'stance',s:'上段'})");await pg.wait_for_timeout(200)
