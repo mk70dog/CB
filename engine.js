@@ -445,10 +445,14 @@ const ENG = (() => {
     const tech = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? bestTech(u) : a.t;
     const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v) && CUT[u.fl][u.i * 6 + dirTo(u.i, v.i)]);
     if (!cand.length) { say(`${u.name}の${tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
-    cand.sort((x, y) => (y.wounds - x.wounds) || (x.id - y.id)); const v = cand[0]; // 傷の多い敵（とどめ）を先に
+    cand.sort((x, y) => (y.wounds - x.wounds) || (x.id - y.id)); let v = cand[0]; // 傷の多い敵（とどめ）を先に
+    // 身代わり：井伊を狙った攻めは、となりの護衛（刀を持ち、崩れていない）が受ける
+    let sub = false;
+    if (v.kago) { const g = st.units.filter(w => w !== v && w.side === v.side && alive(w) && !w.broken && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1).sort((x, y) => x.wounds - y.wounds)[0];
+      if (g) { say(`${g.name}が${v.name}の身代わりに入る`, seg, 'guard'); v = g; sub = true; } }
     // 後の先：「返す」で待っている相手に正面から打ち込むと、受けられて斬り返される
-    const zone = zoneOf(v, u.i);
-    if (v.oji > 0 && !ex.counter && !u.hidden && v.armed && !v.broken && zone === '正面') {
+    const zone = sub ? '正面' : zoneOf(v, u.i);
+    if (v.oji > 0 && !ex.counter && dist(u.i, v.i) === 1 && !u.hidden && v.armed && !v.broken && zone === '正面') {
       return () => { if (!alive(u) || !alive(v)) return; v.oji = 0; u.delay += 2; u.ki = 0;
         say(`${v.name}が${u.name}の${tech}を受けて、斬り返す（後の先）`, seg, 'guard', { type: 'oji', att: u.id, tgt: v.id, tech });
         const f = attack(st, v, { c: 'cut', t: bestTech(v) }, seg, say, R, { counter: true }); if (f) f(); };
@@ -461,15 +465,15 @@ const ENG = (() => {
         if (v.guard === 'dodge') for (const dd of [2, 5, 3, 4]) { const d = (v.dir + dd) % 6, j = NB[v.i * 6 + d]; if (j >= 0 && mvOK(v.fl, v.i, d) && !occupied(st, v.fl, j, v)) { v.i = j; break; } } };
     }
     const tu = terrAt(st, u.fl, u.i), tv = terrAt(st, v.fl, v.i);
-    const behind = fromBehind(u, v) && tv !== 'back';
+    const behind = !sub && fromBehind(u, v) && tv !== 'back';
     const aM = [['攻撃力', u.atk]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
     P0(aM, '傷', u.mods.atk); P0(aM, '気', u.ki); P0(aM, '突き', -1, a.c === 'thrust'); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge'); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
     if (beats[u.stance] === v.stance) aM.push([`構え（${u.stance}は${v.stance}に強い）`, 1]); else if (beats[v.stance] === u.stance) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
-    P0(dM, '傷', v.mods.def); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0);
+    P0(dM, '傷', v.mods.def); P0(dM, '駕籠の中', 4, !!v.kago); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0);
     P0(aM, '雪の山の上から', 2, tu === 'high'); P0(aM, '凍った足場', -2, tu === 'ice');
     P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '雪の山', 2, tv === 'high'); P0(dM, 'ぬかるみ', -2, tv === 'mud'); P0(dM, '凍った足場', -2, tv === 'ice');
     // 挟み撃ち：相手をはさんで反対側（120°以上）にも、刀を持って崩れていない味方が接している
-    P0(aM, '挟み撃ち', 1, st.units.some(w => w !== u && w.side === u.side && alive(w) && !w.broken && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1 && [2, 3, 4].includes((dirTo(v.i, w.i) - dirTo(v.i, u.i) + 6) % 6)));
+    P0(aM, '挟み撃ち', 1, !sub && st.units.some(w => w !== u && w.side === u.side && alive(w) && !w.broken && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1 && [2, 3, 4].includes((dirTo(v.i, w.i) - dirTo(v.i, u.i) + 6) % 6)));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     const a1 = d6(R), a2 = d6(R), d1 = d6(R), d2 = d6(R), ar = a1 + a2, dr = d1 + d2, diff = ar + am - (dr + dm);
     const kiUsed = u.ki; u.ki = 0;
@@ -540,9 +544,10 @@ const ENG = (() => {
       { const t = stairDest(fl, i); if (t) { const k = key(t.fl, t.i); if (!prev.has(k)) { prev.set(k, key(fl, i)); q.push([t.fl, t.i]); } } } }
     return null;
   }
+  const foeNear = (st, u, i) => st.units.some(w => w.side !== u.side && alive(w) && !w.broken && w.fl === u.fl && dist(i, w.i) <= 2);
   // 決闘の AI：間合いで手を選ぶ（相手の構え・気を見て、踏み込む／返す／気攻めを散らす）
   function aiDuel(st, u, R) {
-    const plan = []; const add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
+    const plan = []; const add = a => { if (a.c === 'oji' && !foeNear(st, u, applyPlan(st, u, plan).i)) return false; if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
     let v = st.units.filter(x => x.side !== u.side && alive(x)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i) || (a.broken - b.broken))[0]; if (!v) return [];
     if (st.kind === 'sakurada' && u.side === 'tosa') { const ii = st.units.find(x => x.kago && alive(x)); if (ii && dist(u.i, ii.i) <= dist(u.i, v.i) + 2) v = ii; } // 浪士は駕籠をねらう
     if (!u.armed && u.fukuro) return [{ c: 'take' }, ...[1, 2, 3].map(() => ({ c: 'stance', s: '中段' }))];
@@ -646,7 +651,7 @@ const ENG = (() => {
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
     for (let t = 0; t < N * 3 && cands.length < N; t++) { const p = aiPlan(st, u, R), key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
     // 受けて待つ手も必ず候補に
-    for (const extra of [[{ c: 'oji' }, { c: 'oji' }], [{ c: 'block' }, { c: 'block' }, { c: 'block' }], [{ c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]]) { const key = JSON.stringify(extra); if (!seen.has(key) && applyPlan(st, u, extra).ok) { seen.add(key); cands.push(extra); } }
+    for (const extra of [[{ c: 'oji' }, { c: 'oji' }], [{ c: 'block' }, { c: 'block' }, { c: 'block' }], [{ c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]]) { const key = JSON.stringify(extra); if (!seen.has(key) && !(extra[0].c === 'oji' && !foeNear(st, u, u.i)) && applyPlan(st, u, extra).ok) { seen.add(key); cands.push(extra); } }
     // 相手と味方の手は、ふつうの AI からいくつか引いておき、どの候補にも同じものを当てる（比べやすく）
     const worlds = []; for (let k = 0; k < K; k++) { const pl = {}; for (const w of st.units) if (w !== u) pl[w.id] = aiPlan(st, w, R); worlds.push({ pl, seed: Math.floor(R() * 1e9) }); }
     let best = cands[0], bv = -1e9;
