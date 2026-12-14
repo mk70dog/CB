@@ -4,6 +4,7 @@ const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
 const SIDE_NAME2 = { brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' } };
+const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
@@ -232,7 +233,7 @@ function render() {
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { const id = +g.dataset.id;
     if (G.tapMode !== 'los') miniCard(id);
     if (G.phase !== 'plan' && G.phase !== 'setup') return;
-    if (G.tapMode === 'los') { tapHex(ev); return; } if (st.units[id].side !== G.me) return;
+    if (G.tapMode === 'los') { tapHex(ev); return; } if (!myU(st.units[id])) return;
     if (id === G.sel) { tapHex(ev); return; }
     if (!st.units[id].out) { G.sel = id; render(); } }));
   // 階のタブ
@@ -304,11 +305,12 @@ function renderPanel() {
     const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">セグメント ${G.playFrame.seg} の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : 'サイコロを振ってください'}</button></div>` : '';
     P.innerHTML = `<div class="seg">解決中：セグメント ${G.playFrame ? G.playFrame.seg : '-'} / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
-  if (G.phase === 'wait') { P.innerHTML = `<div class="seg">相手の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
+  if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
   let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${st.kind === 'duel' ? '決闘　' + st.units.find(x => x.side === G.me).name + ' 対 ' + st.units.find(x => x.side !== G.me).name : sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
-  h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
+  if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m)).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
+  h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
   h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・反応${u.rx}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">人物カード</button>` : ''}</div>`;
   // タイムライン
@@ -456,7 +458,7 @@ function removeAt(j) { G.plans[G.sel].splice(j); render(); }
 function undoCard() { G.plans[G.sel].pop(); render(); }
 const AIR = E.rng(Date.now() & 0xffffff);
 function autoPlan(id) { G.plans[id] = E.aiPlan(G.st, G.st.units[id], AIR); render(); }
-function autoAll() { G.st.units.filter(u => u.side === G.me).forEach(u => G.plans[u.id] = E.aiPlan(G.st, u, AIR)); render(); }
+function autoAll() { G.st.units.filter(myU).forEach(u => G.plans[u.id] = E.aiPlan(G.st, u, AIR)); render(); }
 
 // ---------- 決定と解決 ----------
 function commit() {
@@ -557,7 +559,7 @@ function judgeHTML() {
 const judgeDiceDone = () => !nextDie();
 function skipPlay() { hideBanner(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
-  const mine = G.st.units.filter(u => u.side === G.me && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
+  const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
 // 設定の窓（最初の画面）。選んだものは端末に覚える
 function showSettings() {
@@ -739,7 +741,7 @@ function openHexMenu(i, x, y) {
 }
 function closeUnitMenu() { const m = $('#umenu'); if (m) m.remove(); const h = $('#hexmark'); if (h) h.remove(); }
 function openUnitMenu(id, x, y) {
-  closeUnitMenu(); const u = G.st.units[id], mine = u.side === G.me, plan = G.phase === 'plan', card = cardOf(u), items = [];
+  closeUnitMenu(); const u = G.st.units[id], mine = myU(u), plan = G.phase === 'plan', card = cardOf(u), items = [];
   if (card) items.push(['📖 人物カード', () => showPCard(card)]);
   const viewing = G.losMode === 'one' && (G.losWho ?? G.sel) === id;
   items.push([viewing ? '👁 視界を全員に戻す' : '👁 この人の視界', () => {

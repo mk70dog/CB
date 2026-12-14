@@ -39,25 +39,28 @@ async function fbReq(m, p, body) {
     FBS.ok = true; FBS.err = ''; if (m === 'GET') { FBS.recv++; FBS.last = Date.now(); } else FBS.sent++; syncStat(); return r.json(); }
 }
 const NET = (() => {
-  let room = null, side = null, salt = null, myPayload = null, es = null, poll = null, busy = false;
+  let room = null, side = null, salt = null, myPayload = null, es = null, poll = null, busy = false, coop = null, slot = null; // coop：{ kind, h:[id], g:[id] }、slot：協力のときは h（部屋を作った人）か g
   async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   const code = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = new Uint32Array(5); crypto.getRandomValues(r); for (const x of r) s += a[x % a.length]; return s; };
-  async function create(mySide) {
-    room = code(); side = mySide; const seed = Math.floor(Math.random() * 1e9);
-    await fbReq('PUT', '/g/' + room, { seed, host: mySide, created: Date.now(), v: APPV });
-    sysLog('通信', `部屋を作った ${room}（${mySide}）`); return { room, seed };
+  async function create(mySide, co) {
+    room = code(); side = mySide; coop = co || null; slot = co ? 'h' : mySide; const seed = Math.floor(Math.random() * 1e9);
+    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV }, co ? { coop: co } : {}));
+    sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co && co.kind, mine: co && co.h };
   }
   async function join(r) {
     room = String(r || '').trim().toUpperCase(); const d = await fbReq('GET', '/g/' + room);
-    if (!d) throw new Error('部屋が見つかりません（合言葉が同じか確かめてください）'); side = d.host === 'tosa' ? 'mima' : 'tosa';
-    await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}）`); return { room, seed: d.seed, side };
+    if (!d) throw new Error('部屋が見つかりません（合言葉が同じか確かめてください）');
+    coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
+    await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop && coop.kind, mine: coop && coop.g };
   }
-  function start(seed, mySide) { newGame(mySide, seed); G.net = true; G.netMsg = `部屋 ${room}`; listen(); render(); }
+  function start(seed, mySide, kind, mine) { newGame(mySide, seed, kind); G.net = true; G.netMsg = `部屋 ${room}`;
+    if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
+    listen(); render(); }
   async function send() {
-    const t = G.st.turn, mine = {}; G.st.units.filter(u => u.side === side).forEach(u => { mine[u.id] = { plan: G.plans[u.id], react: G.react[u.id] }; });
+    const t = G.st.turn, mine = {}; G.st.units.filter(u => u.side === side && (!coop || G.mine.includes(u.id))).forEach(u => { mine[u.id] = { plan: G.plans[u.id], react: G.react[u.id] }; });
     salt = Math.random().toString(36).slice(2); myPayload = JSON.stringify(mine);
-    G.phase = 'wait'; G.netMsg = `部屋 ${room}：相手の決定を待っています`; render();
-    try { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${side}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送った`); }
+    G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; render();
+    try { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送った`); }
     catch (e) { G.netMsg = '送れませんでした：' + e.message; sysLog('エラー', 'commit ' + e.message); render(); }
     check();
   }
@@ -67,24 +70,29 @@ const NET = (() => {
     fbAuth().then(t => { try { es = new EventSource(fbBase() + '/g/' + room + '/turns.json?auth=' + encodeURIComponent(t)); } catch (e) { return; }
       ['put', 'patch'].forEach(k => es.addEventListener(k, () => check()));
       es.addEventListener('auth_revoked', () => { fbAuth(true).then(listen); }); es.onerror = () => { sysLog('通信', 'つなぎ直し'); }; }).catch(e => sysLog('エラー', 'listen ' + e.message));
-    clearInterval(poll); poll = setInterval(() => { if (G && G.phase === 'wait') check(); }, 4000);
+    clearInterval(poll); poll = setInterval(() => { if (G && (G.phase === 'wait' || (coop && G.phase === 'plan'))) check(); }, 4000);
   }
   async function check() {
     if (busy || !room) return; busy = true;
     try {
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`); if (!cur || !cur.commit) return;
-      const other = side === 'tosa' ? 'mima' : 'tosa';
-      if (cur.commit[side] && cur.commit[other] && myPayload && !(cur.reveal && cur.reveal[side])) { await fbReq('PUT', `/g/${room}/turns/${t}/reveal/${side}`, { p: myPayload, s: salt }); return; }
-      if (cur.reveal && cur.reveal.tosa && cur.reveal.mima && G.phase === 'wait') {
+      const [A, B] = coop ? ['h', 'g'] : ['tosa', 'mima'], other = slot === A ? B : A;
+      if (coop) { const md = !!cur.commit[other]; if (md !== G.mateDone) { G.mateDone = md; if (G.phase === 'plan') render(); } }
+      if (cur.commit[slot] && cur.commit[other] && myPayload && !(cur.reveal && cur.reveal[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/reveal/${slot}`, { p: myPayload, s: salt }); return; }
+      if (cur.reveal && cur.reveal[A] && cur.reveal[B] && G.phase === 'wait') {
         const ro = cur.reveal[other]; if (await sha(ro.p + ro.s) !== cur.commit[other]) { G.netMsg = '相手の計画が改ざんされています'; sysLog('エラー', '改ざん T' + t); render(); return; }
-        const all = Object.assign({}, JSON.parse(cur.reveal.tosa.p), JSON.parse(cur.reveal.mima.p));
+        const all = Object.assign({}, JSON.parse(cur.reveal[A].p), JSON.parse(cur.reveal[B].p));
         const plans = {}, react = {}; G.st.units.forEach(u => { plans[u.id] = (all[u.id] || {}).plan || []; react[u.id] = (all[u.id] || {}).react || 'keep'; });
-        myPayload = null; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
-        revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: (s, u, v) => (react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) }); startPlay(res); });
+        // 協力：相手の側は AI。両方の端末で同じ種から同じ計画を作る
+        const ai = u => coop && u.side !== side;
+        if (coop) { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => G.st.kind !== 'omiya' || u.side === 'tosa';
+          for (const u of G.st.units) if (ai(u)) plans[u.id] = smart(u) ? E.aiSmart(G.st, u, R) : E.aiPlan(G.st, u, R); }
+        myPayload = null; G.mateDone = false; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
+        revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: (s, u, v) => (ai(u) || react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) }); startPlay(res); });
       }
     } catch (e) { sysLog('エラー', 'check ' + e.message); } finally { busy = false; }
   }
-  return { create, join, start, send, get side() { return side; }, get room() { return room; } };
+  return { create, join, start, send, check, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
 async function netCreate(mySide) {
@@ -92,9 +100,33 @@ async function netCreate(mySide) {
   try { const r = await NET.create(mySide); $('#netinfo').textContent = `部屋番号 ${r.room}　もう1台で「部屋に入る」にこの番号を入れてください`; NET.start(r.seed, mySide); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
+// ---- 協力プレーの部屋づくり ----
+const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null };
+const COOPK = [['omiya', '近江屋事件'], ['brawl', '乱戦']];
+function netMode(m) { COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
+  $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none';
+  $('#net-mnote').textContent = m === 'coop' ? '協力：2人で同じ側を持ち、相手の側はAIが動かします。' : '対戦：1人ずつ別の側を持って戦います。'; if (m === 'coop') coopDraw(); }
+function coopUnits() { return E.scenario(COOP.kind).units.filter(u => u.side === COOP.side && !u.kago); }
+function coopDraw() {
+  const us = coopUnits(); if (!COOP.h || !COOP.h.every(id => us.some(u => u.id === id))) COOP.h = us.slice(0, Math.max(1, Math.floor(us.length / 2))).map(u => u.id);
+  const seg = (list, cur, fn) => list.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')">${n}</button>`).join('');
+  $('#coop-kind').innerHTML = seg(COOPK, COOP.kind, 'coopKind'); $('#coop-side').innerHTML = seg([['tosa', sideName(COOP.kind, 'tosa')], ['mima', sideName(COOP.kind, 'mima')]], COOP.side, 'coopSide');
+  const f = u => `<span class="f" onclick="coopFlip(${u.id})">${face(u)}${u.short}</span>`;
+  $('#coop-h').innerHTML = us.filter(u => COOP.h.includes(u.id)).map(f).join(''); $('#coop-g').innerHTML = us.filter(u => !COOP.h.includes(u.id)).map(f).join('');
+}
+function coopKind(k) { COOP.kind = k; COOP.h = null; coopDraw(); }
+function coopSide(s) { COOP.side = s; COOP.h = null; coopDraw(); }
+function coopFlip(id) { const us = coopUnits(), h = COOP.h.includes(id) ? COOP.h.filter(x => x !== id) : COOP.h.concat(id);
+  if (!h.length || h.length === us.length) { $('#netinfo').textContent = '2人とも、少なくとも1人は受け持ってください。'; return; } COOP.h = h; $('#netinfo').textContent = ''; coopDraw(); }
+async function netCreateCoop() {
+  if (!netKeyFromInput()) return;
+  const us = coopUnits(), co = { kind: COOP.kind, h: COOP.h.slice(), g: us.map(u => u.id).filter(id => !COOP.h.includes(id)) };
+  try { const r = await NET.create(COOP.side, co); $('#netinfo').textContent = `部屋番号 ${r.room}　もう1台で「部屋に入る」にこの番号を入れてください`; NET.start(r.seed, COOP.side, r.kind, r.mine); }
+  catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
+}
 async function netJoin() {
   if (!netKeyFromInput()) return;
-  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side); }
+  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'join ' + e.message); }
 }
 // ---- 「🔥 同期の方法」（aslsk アプリと同じ作り）----

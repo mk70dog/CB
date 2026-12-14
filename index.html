@@ -80,6 +80,14 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 #book .bgrid button{background:#14161c!important;padding:6px!important;border-radius:10px!important}#book .bgrid b{color:#e8eaed;font-weight:400}#book .bgrid small{color:#8d949e!important}
 #book .bdet,#book .bdet p,#book .bdet h3{color:#e8eaed}#book .bnote{color:#8d949e!important}#book .brows tr{border-color:#30353c!important}#book .brows th{color:#a7adb6!important}
 #book p.bnote{color:#8d949e}
+#pk-net .cap{font-family:'Reggae One',serif;color:#a7adb6;font-size:19px;margin:12px 0 6px}
+.seg2{display:flex;gap:8px;margin:4px 0}#title .seg2 button{flex:1;font-size:18px;height:50px;white-space:nowrap}#title .seg2.sm button{font-size:15px;height:42px}
+.row2{display:flex;align-items:center;gap:10px;margin:6px 0}.row2>b{width:84px;flex:none;color:#c9ced5;font-weight:400}.row2 .seg2{flex:1}
+.split{display:flex;gap:10px}.pl{flex:1;border-radius:10px;padding:8px 12px;background:#14161c;min-height:104px}.pl h4{margin:2px 0 8px;font-size:14px;color:#a7adb6;font-weight:400}
+.fc{display:flex;gap:12px;flex-wrap:wrap}.fc .f{display:flex;flex-direction:column;align-items:center;font-size:14px;color:#e8eaed;cursor:pointer}.fc .f img,.fc .f .noface{width:52px;height:52px;border-radius:50%;border:2px solid #e3b341;object-fit:cover}
+#title .tpop .sides button.go{background:#a3201a!important;color:#fff!important;text-align:center;font-size:20px;height:54px}
+.coopbar{display:flex;align-items:center;gap:8px;margin:2px 0 6px;padding:6px 8px;border-radius:8px;background:#14161c;color:#e8eaed;font-size:12px}.coopbar b{background:#a3201a;color:#fff;padding:0 6px;border-radius:4px;font-weight:400}.coopbar span{margin-left:auto;border-radius:6px;padding:1px 8px;background:#2b303a;color:#e3b341}.coopbar span.done{background:#e8eaed;color:#111}
+#panel .seal.mate{opacity:.5}#panel .seal.mate small{color:#e3b341}
 #game{display:grid;grid-template-columns:1fr 420px;height:100%;}
 #left{display:flex;flex-direction:column;min-width:0;min-height:0}
 #floors{display:flex;gap:6px;padding:6px;background:#1d1812}#floors button{min-height:38px}#floors span{color:var(--red);margin-left:4px;font-size:11px}
@@ -350,7 +358,7 @@ body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
       <button id="resume" style="display:none" onclick="resumeGame()"><b>▶ 続きから</b><small></small></button>
     </div>
     <div class="tut">
-      <button onclick="$('#pk-net').style.display='flex'">2台で対戦</button>
+      <button onclick="$('#pk-net').style.display='flex'">2台で遊ぶ</button>
       <button onclick="showBook()">カードと人物</button>
       <button onclick="showSettings()">⚙ 設定</button>
     </div>
@@ -365,17 +373,30 @@ body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
   <div class="tpop" id="pk-set" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-set').style.display='none'">✕</button><h3>設定</h3>
     <div class="setrow"><b>ボタン列の位置</b><div id="set-bar"></div></div>
     <div class="setrow"><b>再生の速さ</b><div id="set-speed"></div></div>
-    <div class="setrow"><b>2台で対戦</b><div><button onclick="showSync()">同期の方法</button></div></div>
+    <div class="setrow"><b>2台で遊ぶ</b><div><button onclick="showSync()">同期の方法</button></div></div>
     <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>
     <div class="setrow"><b>アプリ</b><div><button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button></div></div>
     <button class="tback" onclick="$('#pk-set').style.display='none'">戻る</button></div></div>
-  <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-net').style.display='none'">✕</button><h3>2台のiPadで対戦（Firebase）</h3>
-    <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
-  <div class="sides" style="margin-top:10px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>
-  <div class="sides" style="margin-top:10px"><input id="roomcode" placeholder="部屋番号" style="flex:1;font-size:20px;padding:10px;border-radius:8px;border:1.5px solid #14100b;text-transform:uppercase"><button onclick="netJoin()">部屋に入る</button></div>
-  <p id="netinfo" style="font-size:14px"></p>
-    <p class="tnote">2台での対戦は、aslsk・sumo と同じ Firebase を使います（aslsk の設定が入っていれば、そのまま使えます）。</p>
-    <button class="tback" onclick="$('#pk-net').style.display='none'">戻る</button></div></div>
+  <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-net').style.display='none'">✕</button><h3>2台で遊ぶ</h3>
+    <div class="cap">遊び方</div>
+    <div class="seg2" id="net-mode"><button class="on" onclick="netMode('vs')">対戦</button><button onclick="netMode('coop')">協力</button></div>
+    <p class="tnote" id="net-mnote"></p>
+    <div id="net-vs"><div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div></div>
+    <div id="net-coop" style="display:none">
+      <div class="cap">シナリオと側</div>
+      <div class="row2"><b>シナリオ</b><div class="seg2 sm" id="coop-kind"></div></div>
+      <div class="row2"><b>持つ側</b><div class="seg2 sm" id="coop-side"></div></div>
+      <div class="cap">受け持ち</div>
+      <div class="split"><div class="pl"><h4>あなた（部屋を作る人）</h4><div class="fc" id="coop-h"></div></div><div class="pl"><h4>相手</h4><div class="fc" id="coop-g"></div></div></div>
+      <p class="tnote">顔を押すと、受け持ちを入れ替えます。</p>
+      <div class="sides"><button class="go" onclick="netCreateCoop()">協力の部屋を作る</button></div>
+    </div>
+    <div class="cap">部屋に入る</div>
+    <div class="sides"><input id="roomcode" placeholder="部屋番号" style="flex:1;font-size:20px;padding:10px;text-transform:uppercase"><button onclick="netJoin()">部屋に入る</button></div>
+    <p id="netinfo" style="font-size:14px"></p>
+    <div class="sides" style="margin-top:6px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>
+    <p class="tnote">aslsk・sumo と同じ Firebase を使います（aslsk の設定が入っていれば、そのまま使えます）。</p>
+  </div></div>
 </div>
 <div id="game" style="display:none"><div id="left"><div id="floors"></div><div id="boardwrap"></div></div><div id="panel"></div></div>
 <div id="help" style="display:none" onclick="if(event.target===this)this.style.display='none'"><div>
