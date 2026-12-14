@@ -38,23 +38,20 @@ const ENG = (() => {
   }
   const HXI = F.map(f => f.H.map(h => ({ area: h[0], name: h[1], obs: h[2], tall: h[3] === 'tall', walk: !!h[4] })));
   // 近江屋の二階の小物（B：少し効く）。屏風は見通しをさえぎり、火鉢と鍋は通れない。座布団と膳は踏むと1コマ遅れる。ほかは飾り
-  const PROPS = [{ n: 'byobu', i: 249, t: '屏風', cm: 150 }, { n: 'hibachi', i: 270, t: '火鉢', cm: 64 }, { n: 'nabe', i: 290, t: '軍鶏鍋', cm: 58 },
-    { n: 'zen', i: 291, t: '膳', cm: 48, slow: true }, { n: 'zabuton', i: 289, t: '座布団', cm: 56, rot: 12, slow: true }, { n: 'zabuton', i: 271, t: '座布団', cm: 56, rot: -8, slow: true },
-    { n: 'andon', i: 369, t: '行灯', cm: 44 }, { n: 'fuzukue', i: 391, t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: 227, t: '刀掛け', cm: 100, rot: 90, sword: true }];
-  HXI[1][249].tall = true; Object.assign(HXI[1][290], { walk: false, obs: '軍鶏鍋' });
+  const PROPS = [{ n: 'byobu', i: 490, t: '屏風', cm: 150 }, { n: 'hibachi', i: 530, t: '火鉢', cm: 64 }, { n: 'nabe', i: 488, t: '軍鶏鍋', cm: 58 },
+    { n: 'zen', i: 508, t: '膳', cm: 48, slow: true }, { n: 'zabuton', i: 510, t: '座布団', cm: 56, rot: 12, slow: true }, { n: 'zabuton', i: 528, t: '座布団', cm: 56, rot: -8, slow: true },
+    { n: 'andon', i: 467, t: '行灯', cm: 44 }, { n: 'fuzukue', i: 391, t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: 569, t: '刀掛け', cm: 100, rot: 90, sword: true }];
+  // 通れない小物（屏風は見通しもさえぎる）
+  for (const o of PROPS) if (['byobu', 'hibachi', 'nabe', 'andon'].includes(o.n)) Object.assign(HXI[1][o.i], { walk: false, obs: o.t, tall: o.n === 'byobu' });
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
-  // 階段：一階は東側（台所の板の間）の「上り口」から入り、西へ上って二階の「下り口」（縁・六畳の側）に出る
-  const STAIR = (() => { const both = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') both.push(i);
-    const foot = both.filter(i => !both.includes(NB[i * 6])), top = both.filter(i => !foot.includes(i));
-    const up = {}, dn = {}; for (const i of foot) { const j = NB[i * 6 + 3]; if (top.includes(j)) { up[i] = j; dn[j] = i; } }
-    for (const i of top) HXI[0][i].walk = false;   // 一階：階段の下（入れない）
-    for (const i of foot) HXI[1][i].walk = false;  // 二階：吹き抜け（入れない）
-    return { foot, top, up, dn, dirUp: 3, dirDn: 0, openUp: [0, 5], openDn: [3, 4, 5] }; })();
-  // 階段の横は壁。上り口は東・北東から、下り口は西・北西・北東からだけ出入りできる
-  const stairEdgeOK = (fl, i, d, j) => { if (fl === 2) return true; const S0 = fl === 0 ? STAIR.foot : STAIR.top, open = fl === 0 ? STAIR.openUp : STAIR.openDn;
-    if (S0.includes(i) && !S0.includes(j) && !open.includes(d)) return false;
-    if (S0.includes(j) && !S0.includes(i) && !open.includes((d + 3) % 6)) return false; return true; };
-  // 隣どうしの移動の可否（壁・格子は通れない。戸・障子は通れる）
+  // 階段（北から南へ下る）：階段のマスには立てない。二階は北の端の入口、一階は南の端の入口で「階段」の札を使う
+  const STAIR = (() => { const cells = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') cells.push(i);
+    for (const i of cells) { HXI[0][i].walk = false; HXI[1][i].walk = false; }
+    const n0 = cells.reduce((a, b) => (cy(a) < cy(b) ? a : b)), s0 = cells.reduce((a, b) => (cy(a) > cy(b) ? a : b));
+    const pick = (fl, from, up) => { let best = -1, bd = -1; for (let d = 0; d < 6; d++) { const j = NB[from * 6 + d]; if (j < 0 || cells.includes(j) || !HXI[fl][j].walk) continue; if (best < 0 || (up ? cy(j) < cy(NB[from * 6 + bd]) : cy(j) > cy(NB[from * 6 + bd])) || (cy(j) === cy(NB[from * 6 + bd]) && Math.abs(cx(j) - cx(from)) < Math.abs(cx(NB[from * 6 + bd]) - cx(from)))) { best = j; bd = d; } } return [best, bd]; };
+    const [top, dUp] = pick(1, n0, true), [foot, dDn] = pick(0, s0, false);
+    return { cells, foot: [foot], top: [top], up: { [foot]: top }, dn: { [top]: foot }, dirUp: dUp, dirDn: dDn }; })();
+  const stairEdgeOK = () => true;
   const MOVE = [0, 1, 2].map(fl => { const m = new Uint8Array(N * 6), G = F[fl].G;
     for (let i = 0; i < N; i++) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0) continue;
       const A = [cx(i), cy(i)], B = [cx(j), cy(j)]; let ok = HXI[fl][j].walk && HXI[fl][i].walk && stairEdgeOK(fl, i, d, j);
@@ -273,8 +270,8 @@ const ENG = (() => {
     XOBS.clear(); const free = new Set();
     const pickNear = (fl, area, nearPred, n = 1) => { const out = []; for (let i = 0; i < N && out.length < n; i++) { const h = HXI[fl][i]; if (h.name === area && h.walk && !free.has(fl * N + i) && nearPred(i)) { free.add(fl * N + i); out.push(i); } } return out; };
     const adjTo = (fl, test) => i => { for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && test(HXI[fl][j], j)) return true; } return false; };
-    const toko = findHex(1, h => h.name === '床の間'), byobu = findHex(1, h => h.obs === '屏風');
-    const rI = pickNear(1, '奥八畳', i => dist(i, toko) === 1)[0], nI = pickNear(1, '奥八畳', i => dist(i, byobu) === 1)[0];
+    const toko = 569, byobu = 490; // 南の八畳（西）の床の間と屏風
+    const rI = 549, nI = 509;
     const stairsI = STAIR.foot[0];
     let mI = [];
     if (TEST_NEAR_STAIRS) { // 試作テスト用：見廻組を階段の近くから始める
@@ -283,8 +280,8 @@ const ENG = (() => {
     } else for (let r = ROWS - 1; r >= 0 && mI.length < 4; r--) for (let c = 0; c < COLS && mI.length < 4; c++) { const i = r * COLS + c; const h = HXI[0][i]; if (h.name === '店先の土間' && h.walk && dist(i, stairsI) > 0) mI.push(i); }
     const mD = i => TEST_NEAR_STAIRS ? angVert(i, stairsI) : 4;
     const U = [
-      P('坂本龍馬', 'tosa', 1, rI, 0, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬' }),
-      P('中岡慎太郎', 'tosa', 1, nI, 3, 4, 4, 8, 2, { armed: false, stance: 'なし', short: '中岡' }),
+      P('坂本龍馬', 'tosa', 1, rI, 4, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬' }),
+      P('中岡慎太郎', 'tosa', 1, nI, 0, 4, 4, 8, 2, { armed: false, stance: 'なし', short: '中岡' }),
       P('山田藤吉', 'tosa', 0, stairsI, 0, 2, 3, 7, 3, { armed: false, stance: 'なし', short: '藤吉', fist: true }),
       P('佐々木只三郎', 'mima', 0, mI[0], mD(mI[0]), 6, 5, 9, 1, { lead: 1, short: '佐々木', kodachi: true }),
       P('今井信郎', 'mima', 0, mI[1], mD(mI[1]), 6, 4, 8, 1, { short: '今井' }),

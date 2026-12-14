@@ -154,7 +154,7 @@ function render() {
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=83' : 'b1.jpg?v=83'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=100' : 'b1.jpg?v=100'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
@@ -180,22 +180,14 @@ function render() {
     else s += `<circle cx="${x - r * .25}" cy="${y - r * .1}" r="${r * .5}" fill="#6f8a4a" opacity=".85"/><circle cx="${x + r * .3}" cy="${y}" r="${r * .45}" fill="#5d7a3c" opacity=".85"/><circle cx="${x}" cy="${y - r * .4}" r="${r * .4}" fill="#86a05a" opacity=".85"/><path d="M${x} ${y + r * .2} v${r * .6}" stroke="#3a2a18" stroke-width="3"/>`;
     s += `<text x="${x}" y="${y + r * .95}" text-anchor="middle" font-size="7" font-weight="900" fill="#2a1d10">${o.k}</text>`; }
   // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
-  if (fl !== 2) { const ST = E.STAIR, use = fl ? ST.top : ST.foot, dead = fl ? ST.foot : ST.top, open = fl ? ST.openDn : ST.openUp;
-    const edge = (i, d, r = E.S) => { const p = k => [E.cx(i) + r * Math.cos(k * Math.PI / 180), E.cy(i) + r * Math.sin(k * Math.PI / 180)]; return [p(d * 60 - 30), p(d * 60 + 30)]; };
-    for (const i of dead) s += `<path d="${hexPath(i)}" fill="#1c1712" fill-opacity=".75" stroke="#1c1712" stroke-width="1"/><text x="${E.cx(i)}" y="${E.cy(i) + 3}" text-anchor="middle" font-size="7" font-weight="900" fill="#cdbf9f">${fl ? '吹抜' : '階段の下'}</text>`;
-    for (const i of use) { const x = E.cx(i), y = E.cy(i); let ln = ''; for (let k = -2; k <= 2; k++) ln += `<line x1="${x + k * 6}" x2="${x + k * 6}" y1="${y - 13}" y2="${y + 13}" stroke="#a06a00" stroke-width="1.6"/>`;
-      s += `<path d="${hexPath(i)}" fill="#ffd257" fill-opacity=".6" stroke="none"/>${ln}`;
-      for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (use.includes(j)) continue; const [p, q] = edge(i, d);
-        if (open.includes(d) && E.canStep(fl, i, d)) { const [m1, m2] = edge(i, d, E.S * 1.25), mx = (m1[0] + m2[0]) / 2, my = (m1[1] + m2[1]) / 2, ang = (d * 60 + 180);
-          s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#3ccf6a" stroke-width="3" stroke-dasharray="4 3"/>`;
-          s += `<path d="M-5 -5 L1 0 L-5 5" transform="translate(${mx} ${my}) rotate(${ang})" fill="none" stroke="#1f9a4a" stroke-width="2.6" stroke-linecap="round"/>`; }
-        else s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#14100b" stroke-width="4.5" stroke-linecap="round"/>`; } }
-    // 上る向きの大きな矢印
-    const fx = use.reduce((t, i) => t + E.cx(i), 0) / use.length, fy = use.reduce((t, i) => t + E.cy(i), 0) / use.length;
-    const tx = dead.reduce((t, i) => t + E.cx(i), 0) / dead.length, ty = dead.reduce((t, i) => t + E.cy(i), 0) / dead.length;
-    const ax = fl ? fx : fx, ay = fy, ang = Math.atan2(ty - fy, tx - fx) * 180 / Math.PI;
-    if (!fl) s += `<path d="M14 -9 L-6 -9 L-6 -16 L-20 0 L-6 16 L-6 9 L14 9 Z" transform="translate(${ax} ${ay}) rotate(${ang + 180})" fill="#a3201a" stroke="#fff6d6" stroke-width="1.6"/>`;
-    const lx = fx + 8, ly = Math.max(...use.map(i => E.cy(i))) + 26;
+  if (fl !== 2 && st.kind === 'omiya') { const ST = E.STAIR, ent = fl ? ST.top[0] : ST.foot[0];
+    // 階段のマス（立てない）は薄く暗く、入口は黄色。入口から階段へ向かう矢印
+    for (const i of ST.cells) s += `<path d="${hexPath(i)}" fill="#1c1712" fill-opacity=".28" stroke="none"/>`;
+    const x = E.cx(ent), y = E.cy(ent), nx = ST.cells.reduce((a, b) => (Math.hypot(E.cx(b) - x, E.cy(b) - y) < Math.hypot(E.cx(a) - x, E.cy(a) - y) ? b : a));
+    s += `<path d="${hexPath(ent)}" fill="#ffd257" fill-opacity=".55" stroke="#e3b341" stroke-width="2"/>`;
+    const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI;
+    s += `<path d="M-12 -7 L3 -7 L3 -13 L16 0 L3 13 L3 7 L-12 7 Z" transform="translate(${x} ${y}) rotate(${ang})" fill="#a3201a" stroke="#fff6d6" stroke-width="1.6"/>`;
+    const lx = x - 70, ly = y + (fl ? -2 : 4);
     s += `<rect x="${lx - 52}" y="${ly - 12}" width="104" height="22" rx="4" fill="#a3201a" stroke="#fff6d6" stroke-width="1.5"/><text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">${fl ? '下り口（一階へ↓）' : '上り口（二階へ↑）'}</text>`; }
   // 行動の予定：味方全員ぶんを出したままにする（道すじと行き先は駒の下、向きと5コマの札は駒の上）
   let planTop = '';
