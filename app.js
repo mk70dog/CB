@@ -838,7 +838,7 @@ function woundRow(src) {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === src); // 見えていない敵の傷は出さない
   const n = u && (u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id)) ? (u.out ? 2 : Math.min(1, u.wounds || 0)) : 0;
   const y = /om0[4-7]/.test(src) ? 715 : 755; // 欄の高さがちがうカードがある
-  const box = (k, t) => `<rect x="${104 + k * 80}" y="${y}" width="66" height="33" rx="5" fill="${n > k ? '#b2251e' : 'none'}" stroke="#b2251e" stroke-width="2"/><text x="${137 + k * 80}" y="${y + 17.5}" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN',serif" fill="${n > k ? '#fff6e6' : '#b2251e'}">${t}</text>`;
+  const box = (k, t) => `<rect x="${104 + k * 80}" y="${y}" width="66" height="33" rx="5" fill="${n > k ? '#b2251e' : 'none'}" stroke="#b2251e" stroke-width="2"/><text x="${137 + k * 80}" y="${y + 17.5}" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" font-family="'Yuji Syuku','Hiragino Mincho ProN',serif" fill="${n > k ? '#fff6e6' : '#b2251e'}">${t}</text>`;
   return `<svg viewBox="0 0 630 880"><rect x="98" y="${y - 7}" width="322" height="49" fill="#efe2c2"/>${box(0, '傷')}${box(1, '倒')}</svg>`;
 }
 function showPCard(src) { const el = document.createElement('div'); el.id = 'pcard'; el.onclick = () => el.remove(); el.innerHTML = `<div class="pcwrap"><img src="${src}" alt="人物カード">${woundRow(src)}</div><p>タップで閉じる</p>`; document.body.appendChild(el); }
