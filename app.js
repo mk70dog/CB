@@ -205,6 +205,8 @@ function render() {
     if (p.fl === fl && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/></g>`;
     if (u.fl === fl) planTop += planTag(u, plan, sel);
   }
+  // 駕籠の行き先（桜田門の橋）：朱の旗
+  if (st.goal != null && fl === 2) { const x = E.cx(st.goal), y = E.cy(st.goal); s += `<g class="goalflag" pointer-events="none"><path d="${hexPath(st.goal)}" fill="#c8261a" fill-opacity=".22" stroke="#c8261a" stroke-width="4"/><line x1="${x - 8}" y1="${y + 16}" x2="${x - 8}" y2="${y - 34}" stroke="#14100b" stroke-width="4"/><path d="M${x - 8} ${y - 34}H${x + 30}V${y - 10}H${x - 8}Z" fill="#c8261a"/><text x="${x + 11}" y="${y - 17}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">門</text></g>`; }
   // 刀などの物
   for (const it of st.items) if (it.fl === fl) s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})"><path d="M-10 6 L10 -6" stroke="#14100b" stroke-width="3.2"/><path d="M-10 6 L10 -6" stroke="#d9dde0" stroke-width="1.4"/></g>`;
   // 見えていない敵の最後の位置
@@ -487,10 +489,25 @@ function playStep() {
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
-    G.panelOpen = true; render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); animSeg(from, f); return; }
+    G.panelOpen = true; render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); animSeg(from, f); sakiBanner(f); return; }
   G.judgeLine = null; G.panelOpen = false; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
 }
-function nextJudge() { G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
+// 勝負どころ（後の先・気攻めで待ちを崩す）は、盤に大きな帯を出す
+function hideBanner() { const b = document.getElementById('saki'); if (b) b.remove(); }
+function sakiBanner(f) { hideBanner();
+  const e = f.ev.find(x => x.d && x.d.type === 'oji') || f.ev.find(x => x.d && x.d.type === 'seme' && x.d.res === 'break'); if (!e) return;
+  const U = G.st.units, nm = id => U[id].short || U[id].name, oji = e.d.type === 'oji';
+  const title = oji ? '後の先' : '気攻め', sub = oji ? `${nm(e.d.tgt)}が${nm(e.d.att)}の${e.d.tech}を<br>受けて斬り返す` : `${nm(e.d.who)}が${nm(e.d.tgt)}の<br>待ちを崩した`;
+  const r = $('#boardwrap').getBoundingClientRect(), p = $('#panel').getBoundingClientRect();
+  const right = p.width && p.left > r.left + 200 && p.top < r.top + r.height / 2 ? Math.min(r.right, p.left) : r.right;
+  const b = document.createElement('div'); b.id = 'saki'; b.innerHTML = `<b>${title}</b><span>${sub}</span>`;
+  b.style.cssText = `left:${r.left}px;width:${right - r.left}px;visibility:hidden`; if (right - r.left < 640) b.className = 'tate';
+  document.body.appendChild(b);
+  // 盤が斬り合いの場所まで動いてから、二人にかぶらない側（上か下）に出す
+  setTimeout(() => { if (!b.isConnected) return; const g = document.querySelector(`#board .unit[data-id="${oji ? e.d.tgt : e.d.who}"]`), y = g ? g.getBoundingClientRect().top : r.top;
+    b.style.top = `${y > r.top + r.height / 2 ? r.top + r.height * .08 : r.top + r.height * .68}px`; b.style.visibility = ''; }, 420);
+  setTimeout(() => { if (b.isConnected) b.remove(); }, 420 + Math.max(1200, 1800 * SPD())); }
+function nextJudge() { hideBanner(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
 // ---- サイコロ：自分の駒の分は「振る」ボタン、相手の分は自動で転がる（出目は決定時に決まっている） ----
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -527,7 +544,7 @@ function judgeHTML() {
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
 const judgeDiceDone = () => !nextDie();
-function skipPlay() { clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
+function skipPlay() { hideBanner(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => u.side === G.me && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
