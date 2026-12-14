@@ -833,6 +833,12 @@ function showCardTip(btn) {
   P.addEventListener('click', ev => { if (fired) { fired = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
   P.addEventListener('contextmenu', ev => { const b = ev.target.closest('.hcard'); if (b) { ev.preventDefault(); showCardTip(b); } });
 }
+// カーソルが手札と詳細の外に出たら閉じる（少し待つので、詳細へ移して引くこともできる）。指は外を触ると閉じる
+{ let off = 0; const keep = el => el && el.closest && el.closest('.hcard, #ctip'), stay = () => { clearTimeout(off); off = 0; }, leave = () => { if (TIPC && !off) off = setTimeout(() => { off = 0; closeCardTip(); }, 400); };
+  document.addEventListener('pointerover', ev => { if (ev.pointerType === 'mouse') keep(ev.target) ? stay() : leave(); });
+  document.addEventListener('pointerout', ev => { if (ev.pointerType === 'mouse' && !ev.relatedTarget) leave(); });
+  document.addEventListener('pointerdown', ev => { if (keep(ev.target)) stay(); else if (ev.pointerType !== 'mouse') closeCardTip(); }, true);
+}
 // カードの絵の「傷」の欄は、今のルールに合わせて「傷」「倒」の2つに描き直し、受けた分を朱で塗る
 function woundRow(src) {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === src); // 見えていない敵の傷は出さない
