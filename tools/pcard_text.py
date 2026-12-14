@@ -9,7 +9,8 @@ def plist(path):
         if depth==0: return ast.literal_eval(s[a:i+1])
 OM=plist(R+'src/chars/build.py'); SK=plist(R+'src/chars/build_sakurada.py')
 FP='/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc'
-def fnt(sz,bold=True): return ImageFont.truetype(FP if bold else FP.replace('Bold','Regular'),sz,index=0)
+RG='/tmp/smp60/font/ReggaeOne.ttf'
+def fnt(sz,bold=True): return ImageFont.truetype(RG,int(sz*1.06))
 SIDE={'tosa':'#2f5d74','mima':'#22252b','omi':'#7a5232'}
 SIDEN_OM={'tosa':'土佐・海援隊','mima':'京都見廻組','omi':'近江屋'}
 SIDEN_SK={'tosa':'水戸・薩摩の浪士','mima':'彦根藩（井伊家の行列）'}
@@ -33,6 +34,13 @@ def fix(src,dst,p,sk):
         while fs>15 and d.textlength(v,font=fnt(fs,False))>lim: fs-=1
         d.text((112,y+(23-fs)/2),v,font=fnt(fs,False),fill=INK)
     im.paste(keep,box[:2])
+    d.rectangle((526,52,596,470),fill=BG); d.rectangle((486,52,520,400),fill=BG)
+    fsz=56 if len(n)<=4 else 48 if len(n)<=6 else 42; y=50
+    for ch in n: d.text((565,y),ch,font=fnt(fsz),fill=INK,anchor='ma'); y+=fsz*1.02
+    y=60
+    for ch in yomi:
+        if ch==' ': y+=8; continue
+        d.text((503,y),ch,font=fnt(18),fill=(107,74,44),anchor='ma'); y+=19
     # 陣営の名
     sn=(SIDEN_SK if sk else SIDEN_OM)[sd]; d.rectangle((44,60,300,96),fill=BG); d.text((50,62),sn,font=fnt(24),fill=SIDE[sd])
     # 崩れると
@@ -40,6 +48,6 @@ def fix(src,dst,p,sk):
     im.save(dst,quality=88)
 import sys
 out=sys.argv[1]
-for i,p in enumerate(OM): fix(R+f'pc/om{i:02d}.jpg',out+f'/om{i:02d}.jpg',p,False)
-for i,p in enumerate(SK): fix(R+f'pc/sk{i:02d}.jpg',out+f'/sk{i:02d}.jpg',p,True)
+for i,p in enumerate(OM): fix(f'/tmp/smp60/pc/orig/om{i:02d}.jpg',out+f'/om{i:02d}.jpg',p,False)
+for i,p in enumerate(SK): fix(f'/tmp/smp60/pc/orig/sk{i:02d}.jpg',out+f'/sk{i:02d}.jpg',p,True)
 print(len(OM),len(SK))
