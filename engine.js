@@ -445,7 +445,7 @@ const ENG = (() => {
     const tech = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? bestTech(u) : a.t;
     const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v) && CUT[u.fl][u.i * 6 + dirTo(u.i, v.i)]);
     if (!cand.length) { say(`${u.name}の${tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
-    cand.sort((x, y) => (x.wounds - y.wounds) || (x.id - y.id)); const v = cand[0];
+    cand.sort((x, y) => (y.wounds - x.wounds) || (x.id - y.id)); const v = cand[0]; // 傷の多い敵（とどめ）を先に
     // 後の先：「返す」で待っている相手に正面から打ち込むと、受けられて斬り返される
     const zone = zoneOf(v, u.i);
     if (v.oji > 0 && !ex.counter && !u.hidden && v.armed && !v.broken && zone === '正面') {
