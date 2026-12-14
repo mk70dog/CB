@@ -366,6 +366,14 @@ const ENG = (() => {
     if (l && !(v.fl === l.fl && v.i === l.i) && st.units.some(u => u.side === side && alive(u) && canSee(u, l.fl, l.i))) l.gone = true; } }
 
   // ---- 解決 ----
+  // 動く札の行き先（最初の一歩）。動かない札は -1
+  function moveTarget(st, u, a) { const at = d => NB[u.i * 6 + d];
+    if (a.c === 'fwd') return at(fdir(u.dir, a.s)); if (a.c === 'back') return at(bdir(u.dir, a.s));
+    if (a.c === 'run') return at(fdir(u.dir, runFirst(st, u, u.fl, u.i, u.dir))); return -1; }
+  // 計画のマスごとの居場所（1〜5マス目の終わり）。盤上の他の人は考えない
+  function segPath(st, u, plan) { const out = []; let t = u.delay || 0, k = 0, s = applyPlan(st, u, plan, 0);
+    for (let seg = 1; seg <= 5; seg++) { while (k < plan.length && t + CARDS[plan[k].c].t <= seg) { t += CARDS[plan[k].c].t; k++; s = applyPlan(st, u, plan, k); if (!s.ok) break; } out.push([s.fl, s.i]); }
+    return out; }
   function resolveTurn(st, plans, hooks = {}) {
     const R = rng((st.seed * 7919 + st.turn * 104729) >>> 0);
     const ev = []; const say = (t, seg, kind = 'info', d = null) => { ev.push({ seg, t, kind, d }); };
@@ -385,7 +393,15 @@ const ENG = (() => {
       const groups = []; for (const d of done) { const sp = CARDS[d[1].c].sp; if (!groups.length || groups[groups.length - 1].sp !== sp) groups.push({ sp, list: [] }); groups[groups.length - 1].list.push(d); }
       for (const g of groups) {
         const atks = [];
-        for (const [u, a] of g.list) { if (!alive(u)) continue; if (CARDS[a.c].k === 'atk') atks.push([u, a]); else { const p0 = u.fl * N + u.i; doAction(st, u, a, seg, say, R); if (NOISE[a.c] && (u.fl * N + u.i !== p0 || a.c === 'take')) noisy.push([u, NOISE[a.c]]); } }
+        // 動く順：行き先にいる味方も同じときに動くなら、その味方を先に（縦に並んだ行進が詰まらない）
+        const acts = g.list.filter(([u, a]) => alive(u) && CARDS[a.c].k !== 'atk'), order = [];
+        for (const [u, a] of g.list) if (alive(u) && CARDS[a.c].k === 'atk') atks.push([u, a]);
+        while (acts.length) { let k = acts.findIndex(([u, a]) => { const j = moveTarget(st, u, a); return j < 0 || !acts.some(([w]) => w !== u && w.fl === u.fl && w.i === j); }); if (k < 0) k = 0; order.push(acts.splice(k, 1)[0]); }
+        for (const [u, a] of order) { if (!alive(u)) continue;
+          // 味方にふさがれたら、その一歩はなくさず、次のマスへ持ち越す（1回まで）
+          const j = moveTarget(st, u, a), mate = j >= 0 && st.units.find(w => w !== u && alive(w) && w.side === u.side && w.fl === u.fl && w.i === j);
+          if (mate && !a.carried) { a.carried = true; a.prog = CARDS[a.c].t - 1; u.queue.unshift(a); say(`${u.name}は${mate.name}に道をふさがれて、ひと息待った`, seg); continue; }
+          const p0 = u.fl * N + u.i; doAction(st, u, a, seg, say, R); if (NOISE[a.c] && (u.fl * N + u.i !== p0 || a.c === 'take')) noisy.push([u, NOISE[a.c]]); }
         const pending = atks.map(([u, a]) => attack(st, u, a, seg, say, R)).filter(Boolean);
         pending.forEach(f => f());
       }
@@ -682,6 +698,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     return best; }
-  return { lowC, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { segPath, moveTarget, lowC, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

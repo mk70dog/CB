@@ -201,6 +201,8 @@ function render() {
     if (p.fl === fl && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/></g>`;
     if (u.fl === fl) planTop += planTag(u, plan, sel);
   }
+  // 味方どうしが同じときに同じマスになる所に「！」
+  if (G.phase === 'plan') for (const c of allyClash()) if (c.fl === fl && !planTop.includes(`clash${c.i}`)) planTop += `<g class="clash${c.i}" transform="translate(${E.cx(c.i)} ${E.cy(c.i) - 14})" pointer-events="none"><circle r="8.5" fill="#ffd257" stroke="#14100b" stroke-width="1.6"/><text y="4.2" text-anchor="middle" font-size="12" font-weight="900" fill="#14100b">！</text></g>`;
   // 駕籠の行き先（桜田門の橋）：朱の旗
   if (st.goal != null && fl === 2) { const x = E.cx(st.goal), y = E.cy(st.goal); s += `<g class="goalflag" pointer-events="none"><path d="${hexPath(st.goal)}" fill="#c8261a" fill-opacity=".22" stroke="#c8261a" stroke-width="4"/><line x1="${x - 8}" y1="${y + 16}" x2="${x - 8}" y2="${y - 34}" stroke="#14100b" stroke-width="4"/><path d="M${x - 8} ${y - 34}H${x + 30}V${y - 10}H${x - 8}Z" fill="#c8261a"/><text x="${x + 11}" y="${y - 17}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">門</text></g>`; }
   // 刀などの物
@@ -286,6 +288,11 @@ function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, ab
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=84';
   if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg?v=84';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=84'; }
+// 味方の計画どうしが、同じマス目に同じヘクスになる所（最初の1つずつ）
+function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.me && !u.out), P = us.map(u => E.segPath(st, u, G.plans[u.id] || [])), out = [];
+  for (let a = 0; a < us.length; a++) for (let b = a + 1; b < us.length; b++) for (let k = 0; k < 5; k++) { const p = P[a][k], q = P[b][k];
+    if (p[0] === q[0] && p[1] === q[1]) { out.push({ seg: k + 1, fl: p[0], i: p[1], ids: [us[a].id, us[b].id] }); break; } }
+  return out; }
 // ---------- 計画パネル ----------
 function swordHint(u) {
   if (u.armed || u.fist || u.out || !G.st.items) return '';
@@ -329,9 +336,11 @@ function renderPanel() {
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
   else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2ヘクスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。駒は角（ヘクスの頂点）を向き、正面は角の両わきの2ヘクス。「右へ回る・左へ回る」で相手の横に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。'];
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは下の「用心して」「駆ける」のどちらかを押すか、黄色の階段のヘクスをタップします。';
-  { // 計画の道すじに、いま人がいるマスがあれば知らせる（味方も動けば空くこともある）
-    const sim = E.applyPlan(st, u, plan), hit = sim.path.slice(1).map(([f, i]) => st.units.find(v => v !== u && !v.out && v.fl === f && v.i === i)).find(Boolean);
-    if (hit) hint = `<b>${hit.side === u.side ? `前が味方（${hit.short}）でふさがっています。${hit.short}が先に動かないと「進めない」になります。` : `${hit.short}のいるマスへは進めません。`}</b>` + (hint ? '<br>' + hint : ''); }
+  { // 計画の道すじ：敵のいるマスへは進めない。味方とは同じマスで同じときに重なると、ひと息待つ
+    const sim = E.applyPlan(st, u, plan), foe = sim.path.slice(1).map(([f, i]) => st.units.find(v => v.side !== u.side && !v.out && v.fl === f && v.i === i)).find(Boolean);
+    const cf = allyClash().find(c => c.ids.includes(u.id));
+    if (foe) hint = `<b>${foe.short}のいるマスへは進めません。</b>` + (hint ? '<br>' + hint : '');
+    else if (cf) hint = `<b>！ ${cf.seg}マス目に${cf.ids.filter(x => x !== u.id).map(x => st.units[x].short).join('・')}と同じマスになります。後の人はひと息待ちます（1回まで）。</b>` + (hint ? '<br>' + hint : ''); }
   if (G.msg) hint = G.msg; else if (!hint && !tip) tip = ['操作のコツ', '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。'];
   const tn = E.terrAt(st, s0.fl, s0.i); if (tn) h += `<div class="hint">${plan.length ? '行き先' : '足もと'}：${TERR[tn][3]}</div>`;
   if (hint) h += `<div class="hint">${hint}</div>`; else if (tip) h += tipHTML(tip[0], tip[1]);
