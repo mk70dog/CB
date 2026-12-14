@@ -562,6 +562,16 @@ function skipPlay() { hideBanner(); clearTimeout(playTimer); G.animTok = (G.anim
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => u.side === G.me && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
+// 設定の窓（最初の画面）。選んだものは端末に覚える
+function showSettings() {
+  const row = (id, names, cur, call) => { $('#set-' + id).innerHTML = names.map((n, k) => `<button class="${k === cur ? 'on' : ''}" onclick="${call}(${k})">${n}</button>`).join(''); };
+  row('theme', ['漆と朱', '夜の藍'], THEME, 'setTheme'); row('bar', BARPOS.map(b => b[1]), BARI, 'setBar'); row('speed', SPDS.map(s => s[0]), SPDI, 'setSpeed');
+  $('#pk-set').style.display = 'flex';
+}
+function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
+function setBar(k) { BARI = k; try { localStorage.setItem('cb_bar', k); } catch (e) {} applyBar(); showSettings(); }
+function setSpeed(k) { SPDI = k; try { localStorage.setItem('cb_speed', k); } catch (e) {} showSettings(); }
+
 // 最初のメニューへ。途中経過は保存して、タイトルの「続きから」で戻れる（2台の対戦は保存しないので確かめる）
 function goTitle() {
   if (G.revealing) return; // カードを伏せている一瞬は待つ

@@ -21,14 +21,14 @@ button.on{background:#ffd257}
 #tmenu{position:absolute;left:0;right:0;top:calc(var(--h)*.854);height:calc(var(--h)*.146);background:#fff;display:flex;flex-direction:column;gap:6px;padding:2px calc((100% - var(--h)*1.5)/2 + 14px) 6px}
 #tmenu button{font-weight:900;line-height:1.15;min-height:0;padding:0 4px;border-radius:6px;white-space:nowrap;overflow:hidden}
 .tsc{flex:46;display:flex;gap:11px;min-height:0}.tsc button{flex:1;background:#111;border-color:#111;color:#fff;font-size:17px}
-.tsc small{display:block;font-size:11px;color:#ccc}
+.tsc .scbtn{flex:2}.tsc .scbtn b{display:block;font:400 30px/1.05 'Reggae One',serif}.tsc .scbtn small{display:block;font:400 12px/1.3 'Reggae One',serif;color:#ccc}
+.tsc small{display:block;font-size:11px;color:#ccc}.tsc #resume{background:#df0013;border-color:#df0013}.tsc #resume small{color:#fff}
 .tut{flex:32;display:flex;gap:8px;min-height:0}.tut button{flex:1;background:#fff;border:2px solid #111;font-size:13px}
-.tut #resume{background:#df0013;border-color:#df0013;color:#fff}.tut #resume small{font-size:10px;margin-left:6px;font-weight:700}
-.tut .upv{font-size:10px;font-weight:700}
+.upv{font-size:11px;font-weight:700}
 @media (orientation:portrait){#title{--h:66.667vw;background:linear-gradient(#df0013 calc(var(--h)*.593),#fff 0)}
 #tmenu{position:static;height:auto;padding:16px 20px 30px;gap:14px}
-.tsc{flex:none;display:grid;grid-template-columns:1fr 1fr}#tmenu .tsc button{height:96px;font-size:23px}.tsc small{font-size:14px;margin-top:6px}
-.tut{flex:none;flex-wrap:wrap}#tmenu .tut button{height:52px;font-size:16px;min-width:30%}}
+.tsc{flex:none}#tmenu .tsc button{height:96px;font-size:23px}.tsc .scbtn b{font-size:40px}.tsc .scbtn small,.tsc small{font-size:14px;margin-top:6px}
+.tut{flex:none}#tmenu .tut button{height:52px;font-size:16px}}
 .tpop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.65);align-items:center;justify-content:center;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
 .tpop>div{background:var(--paper);width:min(92vw,680px);max-height:92dvh;overflow:auto;padding:14px 22px 18px;border-radius:12px;border-top:10px solid #df0013}
 #title .tpop .fbstat{background:#222;border-radius:6px;padding:4px 10px}#title .tpop .fbstat:empty{display:none}
@@ -52,6 +52,9 @@ button.on{background:#ffd257}
 .scard .sfoot{flex:none;padding:10px 12px 8px;margin:0 3px 3px;border-top:3px solid #6b4a2a}
 #title .scard .sides{flex-wrap:nowrap}#title .scard .sides button{min-width:0;color:#fff;border-color:#14100b;text-align:center;font:400 18px 'Reggae One',serif;padding:8px 4px}#title .scard .sides small{color:#f4ead2;margin-top:2px;font-size:12px}
 .scard .tback{margin:8px auto 0;min-height:38px}
+#pk-list h3,#pk-list button{font-family:'Reggae One',serif;font-weight:400}#pk-list h3{font-size:28px;margin:2px 0 12px}
+.sclist{display:grid;grid-template-columns:1fr 1fr;gap:12px}#title .sclist button{height:92px;background:#111;border-color:#111;color:#fff;font-size:28px;line-height:1.2;padding:4px}.sclist small{display:block;font-size:14px;color:#ccc}
+.setrow{display:flex;align-items:center;gap:8px;border-bottom:1px solid #c9b48a;padding:8px 0}.setrow>b{width:140px;flex:none;font-size:16px}.setrow>div{flex:1;display:flex;gap:8px}.setrow button{flex:1;padding:6px 2px}.setrow button.on{background:#a3201a;border-color:#a3201a;color:#fff}
 #game{display:grid;grid-template-columns:1fr 420px;height:100%;}
 #left{display:flex;flex-direction:column;min-width:0;min-height:0}
 #floors{display:flex;gap:6px;padding:6px;background:#1d1812}#floors button{min-height:38px}#floors span{color:var(--red);margin-left:4px;font-size:11px}
@@ -315,19 +318,31 @@ body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
 <div id="title">
   <div id="poster"><img src="title.jpg?v=52" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>
   <div id="tmenu">
-    <div class="tsc"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>龍馬 対 佐々木</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-brawl').style.display='flex'"><b>乱戦</b><small>新選組 対 浪人</small></button></div>
-    <div class="tut">
+    <div class="tsc">
+      <button class="scbtn" onclick="$('#pk-list').style.display='flex'"><b>シナリオ</b><small>近江屋・決闘・桜田門・乱戦</small></button>
       <button id="resume" style="display:none" onclick="resumeGame()"><b>▶ 続きから</b><small></small></button>
+    </div>
+    <div class="tut">
       <button onclick="$('#pk-net').style.display='flex'">2台で対戦</button>
       <button onclick="showBook()">カードと人物</button>
-      <button onclick="showReport()">ログ</button>
-      <button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button>
+      <button onclick="showSettings()">⚙ 設定</button>
     </div>
   </div>
+  <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><h3>シナリオ</h3>
+    <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>龍馬 対 佐々木</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-brawl').style.display='flex'"><b>乱戦</b><small>新選組 対 浪人</small></button></div>
+    <button class="tback" onclick="$('#pk-list').style.display='none'">戻る</button></div></div>
   <div class="tpop" id="pk-omiya" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-duel" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-sakurada" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-brawl" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
+  <div class="tpop" id="pk-set" onclick="if(event.target===this)this.style.display='none'"><div><h3>設定</h3>
+    <div class="setrow"><b>画面の色</b><div id="set-theme"></div></div>
+    <div class="setrow"><b>ボタン列の位置</b><div id="set-bar"></div></div>
+    <div class="setrow"><b>再生の速さ</b><div id="set-speed"></div></div>
+    <div class="setrow"><b>2台で対戦</b><div><button onclick="showSync()">同期の方法</button></div></div>
+    <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>
+    <div class="setrow"><b>アプリ</b><div><button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button></div></div>
+    <button class="tback" onclick="$('#pk-set').style.display='none'">戻る</button></div></div>
   <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div><h3>2台のiPadで対戦（Firebase）</h3>
     <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
   <div class="sides" style="margin-top:10px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>
