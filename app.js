@@ -98,6 +98,17 @@ function topFig(c, armed) { // 腕は脇を締めて胸の前で手をそろえ�
     + `<circle cx="7.1" cy="2.6" r="1.6" fill="${body}" stroke="${ink}" stroke-width=".45"/>`
     + `<circle cx="-1.4" cy="0" r="4.2" fill="${ink}" stroke="${ink}" stroke-width=".5"/><ellipse cx="-.4" cy="0" rx="1.6" ry="2.4" fill="${body}"/><path d="M-3.6 0 L1.8 0" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
 }
+// 開いた襖：マスの境の襖を消して、敷居（溝のある木）を見せる
+function openSVG(st, fl) { if (!st.open || !st.open.length) return ''; let s = '<g pointer-events="none">';
+  for (const k of st.open) { const [f, a, b] = k.split(':').map(Number); if (f !== fl) continue;
+    const A = [E.cx(a), E.cy(a)], B = [E.cx(b), E.cy(b)];
+    for (const g of E.F[fl].G) { if (g[0] !== 'shoji') continue; // 襖の線と、マスの中心どうしを結ぶ線の交わる所に、襖の線にそって敷居を描く
+      const dx = B[0] - A[0], dy = B[1] - A[1], ex = g[3] - g[1], ey = g[4] - g[2], den = dx * ey - dy * ex; if (!den) continue;
+      const t = ((g[1] - A[0]) * ey - (g[2] - A[1]) * ex) / den, u = ((g[1] - A[0]) * dy - (g[2] - A[1]) * dx) / den; if (t <= 0 || t >= 1 || u <= 0 || u >= 1) continue;
+      const px = A[0] + dx * t, py = A[1] + dy * t, L = Math.hypot(ex, ey), vx = ex / L, vy = ey / L, h = 13, nx = -vy, ny = vx;
+      const seg = (o, w, c) => `<line x1="${(px - vx * h + nx * o).toFixed(1)}" y1="${(py - vy * h + ny * o).toFixed(1)}" x2="${(px + vx * h + nx * o).toFixed(1)}" y2="${(py + vy * h + ny * o).toFixed(1)}" stroke="${c}" stroke-width="${w}"/>`;
+      s += seg(0, 7, '#c9a873') + seg(-1.6, .8, '#5a3d1e') + seg(1.6, .8, '#5a3d1e'); break; } }
+  return s + '</g>'; }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
 // 名前は駒といっしょに回る（下を向いた駒で、左から右へ読める向き）
 function cntName(n, dy = 0) { // dy：胆の丸を横に置くぶん、名前を寄せる
@@ -148,6 +159,7 @@ function planTag(u, plan, sel) {
     return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
 }
 function render() {
+  if (G && G.st) E.useOpen(G.st);
   if (TIPC && G.phase !== 'plan') closeCardTip();
   if (MINI) { if (MINI.st !== G.st) closeMini(); else fillMini(); }
   const st = G.st, fl = G.floor, z = G.zoom;
@@ -159,6 +171,7 @@ function render() {
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
+  s += openSVG(st, fl);
   if (G.phase === 'setup') s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
   // 霧：味方の誰からも見えないヘクスは灰色（解決中はその場面の位置で）
