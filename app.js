@@ -147,6 +147,7 @@ function planTag(u, plan, sel) {
     return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
 }
 function render() {
+  if (MINI) { if (MINI.st !== G.st) closeMini(); else fillMini(); }
   const st = G.st, fl = G.floor, z = G.zoom;
   const vis = E.visibleTo(st, G.me);
   const frame = G.playFrame; // 解決の再生中はその時点の状態
@@ -236,7 +237,9 @@ function render() {
     if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else moveTo(fl, best); };
   svg.addEventListener('click', ev => { if ((G.phase !== 'plan' && G.phase !== 'setup') || ev.target.closest('.unit')) return; tapHex(ev); });
   // 駒をタップ：ほかの味方なら、その人に切り替える。選んでいる人自身なら、そのヘクスへの移動として扱う
-  $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { if (G.phase !== 'plan' && G.phase !== 'setup') return; const id = +g.dataset.id;
+  $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { const id = +g.dataset.id;
+    if (G.tapMode !== 'los') miniCard(id);
+    if (G.phase !== 'plan' && G.phase !== 'setup') return;
     if (G.tapMode === 'los') { tapHex(ev); return; } if (st.units[id].side !== G.me) return;
     if (id === G.sel) { tapHex(ev); return; }
     if (!st.units[id].out) { G.sel = id; render(); } }));
@@ -563,9 +566,9 @@ function goTitle() {
   if (G.revealing) return; // カードを伏せている一瞬は待つ
   if (G.net && !G.st.over && !confirm('2台の対戦は保存されません。最初のメニューに戻りますか？')) return;
   if (G.phase === 'play') skipPlay();
-  closeUnitMenu(); saveGame(); showTitle();
+  closeUnitMenu(); closeMini(); saveGame(); showTitle();
 }
-function showTitle() { $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
+function showTitle() { closeMini(); $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 1; // 保存の形を変えたら SAVEV を上げる
@@ -753,6 +756,27 @@ function openUnitMenu(id, x, y) {
   bw.addEventListener('touchstart', ev => { if (ev.touches.length > 1) stop(); }, { passive: true });
   bw.addEventListener('click', ev => { if (fired) { fired = false; ev.stopPropagation(); } }, true);
   bw.addEventListener('contextmenu', ev => { ev.preventDefault(); stop(); if ($('#umenu')) return; const open = target(ev); if (open) open(); });
+}
+// 駒をタップすると出る小さな人物カード。指で引いて動かせる（場所は端末に覚える）。短くタップすると大きく表示
+let MINI = null;
+function closeMini() { if (MINI) MINI.el.remove(); MINI = null; }
+function placeMini(el, x, y) { const W0 = 186, H0 = 260; el.style.left = Math.max(10, Math.min(innerWidth - W0 - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - H0 - 10, y)) + 'px'; }
+function miniCard(id) {
+  const u = G.st.units[id], src = u && cardOf(u); if (!src) return closeMini();
+  if (!MINI) { const el = document.createElement('div'); el.id = 'mcard'; document.body.appendChild(el); MINI = { el };
+    let at = null, moved = false;
+    el.addEventListener('pointerdown', ev => { if (ev.target.closest('.mx')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); const r = el.getBoundingClientRect(); at = [ev.clientX, ev.clientY, r.left, r.top]; moved = false; });
+    el.addEventListener('pointermove', ev => { if (!at) return; const dx = ev.clientX - at[0], dy = ev.clientY - at[1]; if (Math.hypot(dx, dy) > 8) moved = true; if (moved) placeMini(el, at[2] + dx, at[3] + dy); });
+    el.addEventListener('pointerup', () => { if (!at) return; at = null;
+      if (!moved) return showPCard(MINI.src);
+      try { localStorage.setItem('cb_mcard', JSON.stringify([parseFloat(el.style.left), parseFloat(el.style.top)])); } catch (e) {} });
+    el.addEventListener('pointercancel', () => at = null);
+    let pos = null; try { pos = JSON.parse(localStorage.getItem('cb_mcard')); } catch (e) {}
+    const b = $('#boardwrap').getBoundingClientRect(); placeMini(el, ...(pos || [b.left + 12, b.bottom - 272])); }
+  MINI.src = src; MINI.st = G.st; fillMini();
+}
+function fillMini() {
+  MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="pcwrap"><img src="${MINI.src}" alt="人物カード" draggable="false">${woundRow(MINI.src)}</div><button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
 }
 // カードの絵の「傷」の欄は、今のルールに合わせて「傷」「倒」の2つに描き直し、受けた分を朱で塗る
 function woundRow(src) {
