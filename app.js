@@ -147,6 +147,7 @@ function planTag(u, plan, sel) {
     return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
 }
 function render() {
+  if (TIPC && G.phase !== 'plan') closeCardTip();
   if (MINI) { if (MINI.st !== G.st) closeMini(); else fillMini(); }
   const st = G.st, fl = G.floor, z = G.zoom;
   const vis = E.visibleTo(st, G.me);
@@ -378,7 +379,7 @@ function lanesHTML() {
 const sideBadge = a => (a.c === 'fwd' || a.c === 'back') ? `<i class="sdb">${a.s === 'l' ? '左' : '右'}</i>` : '';
 function cardBtn(c, a, label) {
   const ok = E.canAdd(G.st, G.st.units[G.sel], G.plans[G.sel], a);
-  return `<button class="hcard" ${ok ? '' : 'disabled'} onclick='addCard(${JSON.stringify(a)}, this)' title="${label}：${c.d}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}</button>`;
+  return `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" data-a='${JSON.stringify(a)}' data-l="${label}" onclick='if (!this.classList.contains("off")) addCard(${JSON.stringify(a)}, this)' aria-label="${label}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}</button>`;
 }
 function bottomButtons(u) {
   let tags = '';
@@ -566,9 +567,9 @@ function goTitle() {
   if (G.revealing) return; // カードを伏せている一瞬は待つ
   if (G.net && !G.st.over && !confirm('2台の対戦は保存されません。最初のメニューに戻りますか？')) return;
   if (G.phase === 'play') skipPlay();
-  closeUnitMenu(); closeMini(); saveGame(); showTitle();
+  closeUnitMenu(); closeMini(); closeCardTip(); saveGame(); showTitle();
 }
-function showTitle() { closeMini(); $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
+function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 1; // 保存の形を変えたら SAVEV を上げる
@@ -777,6 +778,50 @@ function miniCard(id) {
 }
 function fillMini() {
   MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="pcwrap"><img src="${MINI.src}" alt="人物カード" draggable="false">${woundRow(MINI.src)}</div><button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
+}
+// ---------- 行動カードの詳細：カーソルを合わせる（指は長押し）と出る。指で引いて動かせる（場所は端末に覚える） ----------
+let TIPC = null;
+function closeCardTip() { if (TIPC) TIPC.remove(); TIPC = null; }
+const PART_TIP = { '面': '頭が多い（軽傷で攻撃−1）', '袈裟': '肩が多い（重傷で攻撃−2）', '逆袈裟': '胴が多い（重傷は遅れ4）', '胴': '胴が多い（重傷は遅れ4）', '小手': '利き腕が多い（軽傷で攻撃−1、重傷で刀を落とす）', '突き': '胴が多い（重傷は遅れ4）' };
+const STANCE_TIP = { '上段': '中段に強い＋1／下段に弱い−1', '中段': '下段に強い＋1／上段に弱い−1', '下段': '上段に強い＋1／中段に弱い−1' };
+function cardRows(a, u) {
+  const techs = Object.keys(E.TECH), rows = [], vs = () => { if (STANCE_TIP[u.stance]) rows.push(['構えの相性', STANCE_TIP[u.stance]]); };
+  if (a.c === 'cut' || a.c === 'thrust' || a.c === 'lunge') {
+    const t = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? ({ '上段': '面', '中段': '小手', '下段': '逆袈裟' })[u.stance] || '面' : a.t;
+    if (a.c === 'lunge') rows.push(['出る技', t]);
+    rows.push(['当たる所', PART_TIP[t]], ['止められる', Object.keys(E.STOPS).filter(k => E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).concat('返す').join('・')]); vs();
+    if (a.c === 'thrust') rows.push(['注意', '攻撃−1。外すと遅れ1']);
+    if (a.c === 'lunge') rows.push(['注意', '攻め＋1。「返す」で待つ相手には返される']);
+  } else if (E.STOPS[a.c]) {
+    rows.push(['止める技', E.STOPS[a.c].join('・')], ['止まらない', techs.filter(t => !E.STOPS[a.c].includes(t)).join('・')],
+      ['決まると', a.c === 'retreat' ? '相手の気が0（遅れはなし）。後ろへ1ヘクス' : `相手は遅れ1、気が0${a.c === 'dodge' ? '。横へ1ヘクス' : ''}`], ['注意', '同じマスの技だけ。斬るは2マス目に合わせる']);
+  } else if (a.c === 'oji') rows.push(['止める技', '正面からの斬りすべて'], ['決まると', '相手は遅れ2。斬り返す（攻め＋2）'], ['注意', '気攻めに崩される。空振りは遅れ1']);
+  else if (a.c === 'stance') rows.push(['使える技', techs.filter(t => E.TECH[t].includes(a.s)).join('・')], ['構えの相性', STANCE_TIP[a.s]]);
+  return rows;
+}
+function placeFloat(el, x, y) { el.style.left = Math.max(10, Math.min(innerWidth - el.offsetWidth - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - el.offsetHeight - 10, y)) + 'px'; }
+function showCardTip(btn) {
+  if (!G || G.phase !== 'plan' || !btn.dataset.a) return;
+  const a = JSON.parse(btn.dataset.a), c = E.CARDS[a.c], u = G.st.units[G.sel];
+  if (!TIPC) { const el = TIPC = document.createElement('div'); el.id = 'ctip'; document.body.appendChild(el); let at = null;
+    el.addEventListener('pointerdown', ev => { if (ev.target.closest('.mx')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); const r = el.getBoundingClientRect(); at = [ev.clientX, ev.clientY, r.left, r.top]; });
+    el.addEventListener('pointermove', ev => { if (at) placeFloat(el, at[2] + ev.clientX - at[0], at[3] + ev.clientY - at[1]); });
+    el.addEventListener('pointerup', () => { if (!at) return; at = null; try { localStorage.setItem('cb_ctip', JSON.stringify([parseFloat(el.style.left), parseFloat(el.style.top)])); } catch (e) {} });
+    el.addEventListener('pointercancel', () => at = null); }
+  TIPC.innerHTML = `<div class="mgrip">⠿</div><button class="mx" aria-label="閉じる" onclick="closeCardTip()">✕</button>
+    <div class="ctimg"><img src="${cardImg(a)}" alt="" draggable="false">${sideBadge(a)}</div><div class="ctbody"><h3>${btn.dataset.l}</h3><p class="ctchips"><span>時間 ${c.t}マス（約${(c.t * .4).toFixed(1)}秒）</span><span>速さ ${c.sp}</span></p><p>${c.d}</p>
+    <table>${cardRows(a, u).map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}${btn.classList.contains('off') ? '<tr><th>今は</th><td>置けません</td></tr>' : ''}</table></div>`;
+  let pos = null; try { pos = JSON.parse(localStorage.getItem('cb_ctip')); } catch (e) {}
+  if (!pos) { const P = $('#panel').getBoundingClientRect(); pos = [P.left - 345, 80]; }
+  placeFloat(TIPC, ...pos);
+}
+{ const P = $('#panel'); let timer = 0, at = null, fired = false; const stop = () => { clearTimeout(timer); timer = 0; };
+  P.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse') return; const b = ev.target.closest('.hcard'); if (b) showCardTip(b); });
+  P.addEventListener('pointerdown', ev => { stop(); fired = false; const b = ev.target.closest('.hcard'); if (!b || ev.pointerType === 'mouse') return; at = [ev.clientX, ev.clientY]; timer = setTimeout(() => { fired = true; showCardTip(b); }, 450); });
+  P.addEventListener('pointermove', ev => { if (timer && Math.hypot(ev.clientX - at[0], ev.clientY - at[1]) > 10) stop(); });
+  for (const n of ['pointerup', 'pointercancel']) P.addEventListener(n, stop);
+  P.addEventListener('click', ev => { if (fired) { fired = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  P.addEventListener('contextmenu', ev => { const b = ev.target.closest('.hcard'); if (b) { ev.preventDefault(); showCardTip(b); } });
 }
 // カードの絵の「傷」の欄は、今のルールに合わせて「傷」「倒」の2つに描き直し、受けた分を朱で塗る
 function woundRow(src) {
