@@ -52,6 +52,8 @@ const STALLW = { soba: 74, tempura: 72, chaya: 113, keyaki: 114, ume: 76, matsu:
 function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
   return `<image href="parts/${n}.png?v=56" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
 function partsSVG(st, fl) {
+  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none">' + E.PROPS.filter(o => !o.sword || st.items.some(t => t.fl === 1 && t.i === o.i)).map(o => { const w = o.cm / 95.5 * 36, x = E.cx(o.i), y = E.cy(o.i);
+    return `<image href="parts/${o.n}.png?v=80" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
   if (!st.terr || fl !== 2) return ''; let s = '<g pointer-events="none">';
   for (const k in st.terr) if (PARTS[st.terr[k]]) s += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2);
   for (const o of [...st.obs].sort((a, b) => a.i - b.i)) if (OBJ[o.k] && !(o.k === '屋台' && st.stalls)) s += partSVG(OBJ[o.k][0], o.i, OBJ[o.k][1]);
@@ -150,7 +152,7 @@ function render() {
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=53' : 'b1.jpg?v=53'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=80' : 'b1.jpg?v=53'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
@@ -690,8 +692,10 @@ function hexInfo(st, fl, i) {
     const rows = [['移動', s && s.cells.length > 1 ? `通れない（${s.cells.length}マス）` : '通れない', 'bad'], ['見通し', '向こう側は見えない', 'bad']];
     if (fl === 2) rows.push(['まわり', 'となりは物陰：守り＋2', 'good']);
     return { title, img, rows, short: [title, '通れない', 'bad'] }; }
+  const prop = st.kind === 'omiya' && fl === 1 ? E.PROPS.find(o => o.i === i) : null;
+  if (prop && prop.slow) return { title: prop.t, img: prop.n, rows: [['移動', '踏み込むと1コマ遅れる', 'bad'], ['見通し', 'さえぎらない', '']], short: [prop.t, '踏むと遅れ1', 'bad'] };
   if (!h.walk) { const title = h.obs || h.name;
-    return { title, rows: [['移動', '通れない', 'bad'], ['見通し', h.tall ? '向こう側は見えない' : 'さえぎらない', h.tall ? 'bad' : '']], short: [title, '通れない', 'bad'] }; }
+    return { title, img: prop && !prop.sword ? prop.n : null, rows: [['移動', '通れない', 'bad'], ['見通し', h.tall ? '向こう側は見えない' : 'さえぎらない', h.tall ? 'bad' : '']], short: [title, '通れない', 'bad'] }; }
   const t = fl === 2 && st.terr ? TERRI[st.terr[i]] : null;
   if (t) { const k = st.terr[i], rows = [[t[3], t[1], t[2]]]; if (k !== 'deep') rows.unshift(['移動', 'ふつうに通れる', '']); rows.push(['見通し', 'さえぎらない', '']);
     return { title: t[0], img: ['deep', 'ice', 'mud', 'high'].includes(k) ? k : null, rows, short: [t[0], t[1], t[2]] }; }

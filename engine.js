@@ -37,6 +37,12 @@ const ENG = (() => {
     return (o1 * o2 < 0) && (o3 * o4 < 0);
   }
   const HXI = F.map(f => f.H.map(h => ({ area: h[0], name: h[1], obs: h[2], tall: h[3] === 'tall', walk: !!h[4] })));
+  // 近江屋の二階の小物（B：少し効く）。屏風は見通しをさえぎり、火鉢と鍋は通れない。座布団と膳は踏むと1コマ遅れる。ほかは飾り
+  const PROPS = [{ n: 'byobu', i: 249, t: '屏風', cm: 150 }, { n: 'hibachi', i: 270, t: '火鉢', cm: 64 }, { n: 'nabe', i: 290, t: '軍鶏鍋', cm: 58 },
+    { n: 'zen', i: 291, t: '膳', cm: 48, slow: true }, { n: 'zabuton', i: 289, t: '座布団', cm: 56, rot: 12, slow: true }, { n: 'zabuton', i: 271, t: '座布団', cm: 56, rot: -8, slow: true },
+    { n: 'andon', i: 369, t: '行灯', cm: 44 }, { n: 'fuzukue', i: 391, t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: 227, t: '刀掛け', cm: 100, rot: 90, sword: true }];
+  HXI[1][249].tall = true; Object.assign(HXI[1][290], { walk: false, obs: '軍鶏鍋' });
+  const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
   // 階段：一階は東側（台所の板の間）の「上り口」から入り、西へ上って二階の「下り口」（縁・六畳の側）に出る
   const STAIR = (() => { const both = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') both.push(i);
     const foot = both.filter(i => !both.includes(NB[i * 6])), top = both.filter(i => !foot.includes(i));
@@ -430,6 +436,7 @@ const ENG = (() => {
         else say(`${u.name}は用心して階段を${u.fl ? '上った' : '下りた'}`, seg); }
         else say(`${u.name}は階段を${u.fl ? '下りられない' : '上れない'}（ふさがっている）`, seg); break; }
     }
+    if (MOVES.includes(a.c) && u.i !== i0 && u.fl === 1 && CLUTTER.has(u.i)) { u.delay += 1; say(`${u.name}は${CLUTTER.get(u.i)}に足を取られた`, seg); }
     if (MOVES.includes(a.c) && u.i !== i0 && soft(st, u.fl, u.i)) { u.delay += 1; say(`${u.name}は${terrAt(st, u.fl, u.i) === 'mud' ? 'ぬかるみ' : '深い雪'}に足を取られた`, seg); }
   }
   function frontArc(u, v) { return Math.abs(relA(u.i, u.dir, v.i)) <= 60.5; }
@@ -441,7 +448,7 @@ const ENG = (() => {
     if (!u.armed || u.broken || u.fist) return null;
     if (a.c === 'lunge') { // 正面に相手がいなければ一歩踏み込む
       const adj = st.units.some(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v));
-      if (!adj) { const d = fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)), j = NB[u.i * 6 + d]; if (j >= 0 && mvOK(u.fl, u.i, d) && !occupied(st, u.fl, j, u)) { u.i = j; if (soft(st, u.fl, j)) u.delay += 1; } } }
+      if (!adj) { const d = fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)), j = NB[u.i * 6 + d]; if (j >= 0 && mvOK(u.fl, u.i, d) && !occupied(st, u.fl, j, u)) { u.i = j; if (soft(st, u.fl, j) || (u.fl === 1 && CLUTTER.has(j))) u.delay += 1; } } }
     const tech = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? bestTech(u) : a.t;
     const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v) && CUT[u.fl][u.i * 6 + dirTo(u.i, v.i)]);
     if (!cand.length) { say(`${u.name}の${tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
@@ -660,6 +667,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     return best; }
-  return { setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
