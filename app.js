@@ -10,7 +10,7 @@ const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階�
 const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=95` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=95` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -794,6 +794,14 @@ function miniCard(id) {
 }
 function fillMini() {
   MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="pcwrap"><img src="${MINI.src}" alt="人物カード" draggable="false">${woundRow(MINI.src)}</div><button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
+}
+// カーソルを駒に合わせると人物カードが出て、外すと消える（指は今まで通りタップ）
+{ let off = 0; const stay = () => { clearTimeout(off); off = 0; };
+  document.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse' || !G || !G.st) return;
+    const u = ev.target.closest && ev.target.closest('#boardwrap .unit');
+    if (u) { stay(); const x = G.st.units[+u.dataset.id], src = x && cardOf(x); if (src && (!MINI || MINI.src !== src)) miniCard(+u.dataset.id); return; }
+    if (ev.target.closest && ev.target.closest('#mcard')) return stay();
+    if (MINI && !off) off = setTimeout(() => { off = 0; closeMini(); }, 400); });
 }
 // ---------- 行動カードの詳細：カーソルを合わせる（指は長押し）と出る。指で引いて動かせる（場所は端末に覚える） ----------
 let TIPC = null;
