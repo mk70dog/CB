@@ -200,7 +200,7 @@ const ENG = (() => {
 
   // ---- シナリオ：近江屋 ----
   function findHex(fl, pred) { for (let i = 0; i < N; i++) if (pred(HXI[fl][i], i)) return i; return -1; }
-  const TEST_NEAR_STAIRS = true;
+  const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
   function scenario(kind = 'omiya') {
     const P = (name, side, fl, i, dir, a, d, m, rx, opt = {}) => Object.assign({ name, side, fl, i, dir, atk: a, def: d, mor: m, rx, stance: '中段', armed: true, ki: 0, delay: 0, wounds: 0, broken: false, out: false, mods: { atk: 0, def: 0 }, norun: false, lead: 0, rxUsed: false }, opt);
     if (kind === 'duel') { // 1対1の決闘：河原町通。4ヘクス離れて向かい合う
@@ -279,10 +279,12 @@ const ENG = (() => {
       cand.sort((a, b) => a[0] - b[0] || a[1] - b[1]); mI = cand.slice(0, 4).map(x => x[1]);
     } else for (let r = ROWS - 1; r >= 0 && mI.length < 4; r--) for (let c = 0; c < COLS && mI.length < 4; c++) { const i = r * COLS + c; const h = HXI[0][i]; if (h.name === '店先の土間' && h.walk && dist(i, stairsI) > 0) mI.push(i); }
     const mD = i => TEST_NEAR_STAIRS ? angVert(i, stairsI) : 4;
+    // 藤吉は店の間で取り次ぐ（見廻組のいちばん近く）
+    let tI = stairsI; if (!TEST_NEAR_STAIRS) { let bd = 99; for (let i = 0; i < N; i++) { const h = HXI[0][i]; if (h.name !== '店の間' || !h.walk) continue; const d = Math.min(...mI.map(m => dist(i, m))); if (d < bd) { bd = d; tI = i; } } }
     const U = [
       P('坂本龍馬', 'tosa', 1, rI, 4, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬' }),
       P('中岡慎太郎', 'tosa', 1, nI, 0, 4, 4, 8, 2, { armed: false, stance: 'なし', short: '中岡' }),
-      P('山田藤吉', 'tosa', 0, stairsI, 0, 2, 3, 7, 3, { armed: false, stance: 'なし', short: '藤吉', fist: true }),
+      P('山田藤吉', 'tosa', 0, tI, 1, 2, 3, 7, 3, { armed: false, stance: 'なし', short: '藤吉', fist: true }),
       P('佐々木只三郎', 'mima', 0, mI[0], mD(mI[0]), 6, 5, 9, 1, { lead: 1, short: '佐々木', kodachi: true }),
       P('今井信郎', 'mima', 0, mI[1], mD(mI[1]), 6, 4, 8, 1, { short: '今井' }),
       P('桂早之助', 'mima', 0, mI[2], mD(mI[2]), 6, 4, 8, 1, { short: '桂', kodachi: true }),
@@ -290,7 +292,7 @@ const ENG = (() => {
     ];
     U.forEach((u, k) => { u.id = k; });
     const items = [{ fl: 1, i: toko, what: '龍馬の刀（床の間）' }, { fl: 1, i: byobu, what: '中岡の刀（屏風の陰）' }];
-    return { kind, units: U, items, turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
+    return { kind, units: U, items, turn: 1, maxTurn: 9, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
   }
   const kiCap = u => u.armed ? ({ 1: 4, 2: 3, 3: 2 }[u.rx] || 0) : 0;
   const alive = u => !u.out;
@@ -629,7 +631,12 @@ const ENG = (() => {
       }
       // 目標：見廻組は龍馬へ。土佐は刀を取って近くの敵へ、いなければ待ち構える
       let goal = null;
-      if (u.side === 'mima') { const r0 = known.find(k => k.v.id === 0) || st.ryomaHint; goal = [1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u)); }
+      if (u.side === 'mima') { // 龍馬を見た・聞いた所へ。分からなければ、見つけた土佐の者の所、それもなければ龍馬の部屋（ryomaHint）
+        const r0 = known.find(k => k.v.id === 0) || known.filter(k => k.fl === 1 && !k.v.fist && !/屋根/.test(HXI[1][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
+        // 二階で龍馬の近くまで来たら、味方が2人そろうまで間合いの外（3〜4ヘクス）で待って、そろってから斬り込む
+        const mates = st.units.filter(w => w !== u && w.side === 'mima' && alive(w) && !w.broken && w.fl === r0.fl && dist(w.i, r0.i) <= 5).length;
+        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 2 && st.turn < st.maxTurn - 1) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
+        else goal = [1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u)); }
       else if (s.armed && known.length) { const k0 = known.sort((a, b) => (a.fl !== s.fl) - (b.fl !== s.fl) || dist(a.i, s.i) - dist(b.i, s.i))[0]; if (k0.fl === s.fl && dist(k0.i, s.i) <= 4) goal = [(fl, i) => fl === k0.fl && dist(i, k0.i) <= 1 && !occupied(st, fl, i, u)]; }
       else if (!s.armed && u.fist) { goal = [(fl, i) => fl === 1 && HXI[1][i].name === '飯塚家の屋根']; }
       if (goal) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); let path = null; for (const g of goal) { path = bfs(st, sim, g); if (path) break; }
