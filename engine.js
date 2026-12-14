@@ -292,7 +292,7 @@ const ENG = (() => {
     ];
     U.forEach((u, k) => { u.id = k; });
     const items = [{ fl: 1, i: toko, what: '龍馬の刀（床の間）' }, { fl: 1, i: byobu, what: '中岡の刀（屏風の陰）' }];
-    return { kind, units: U, items, turn: 1, maxTurn: 9, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
+    return { kind, units: U, items, turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
   }
   const kiCap = u => u.armed ? ({ 1: 4, 2: 3, 3: 2 }[u.rx] || 0) : 0;
   const alive = u => !u.out;
@@ -633,9 +633,9 @@ const ENG = (() => {
       let goal = null;
       if (u.side === 'mima') { // 龍馬を見た・聞いた所へ。分からなければ、見つけた土佐の者の所、それもなければ龍馬の部屋（ryomaHint）
         const r0 = known.find(k => k.v.id === 0) || known.filter(k => k.fl === 1 && !k.v.fist && !/屋根/.test(HXI[1][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
-        // 二階で龍馬の近くまで来たら、味方が2人そろうまで間合いの外（3〜4ヘクス）で待って、そろってから斬り込む
+        // 二階で龍馬の近くまで来たら、味方がもう1人来るまで間合いの外（3〜4ヘクス）で待って、そろってから斬り込む
         const mates = st.units.filter(w => w !== u && w.side === 'mima' && alive(w) && !w.broken && w.fl === r0.fl && dist(w.i, r0.i) <= 5).length;
-        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 2 && st.turn < st.maxTurn - 1) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
+        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 1 && st.turn < st.maxTurn - 1) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
         else goal = [1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u)); }
       else if (s.armed && known.length) { const k0 = known.sort((a, b) => (a.fl !== s.fl) - (b.fl !== s.fl) || dist(a.i, s.i) - dist(b.i, s.i))[0]; if (k0.fl === s.fl && dist(k0.i, s.i) <= 4) goal = [(fl, i) => fl === k0.fl && dist(i, k0.i) <= 1 && !occupied(st, fl, i, u)]; }
       else if (!s.armed && u.fist) { goal = [(fl, i) => fl === 1 && HXI[1][i].name === '飯塚家の屋根']; }
