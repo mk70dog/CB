@@ -212,7 +212,7 @@ function render() {
   // 駕籠の行き先（桜田門の橋）：朱の旗
   if (st.goal != null && fl === 2) { const x = E.cx(st.goal), y = E.cy(st.goal); s += `<g class="goalflag" pointer-events="none"><path d="${hexPath(st.goal)}" fill="#c8261a" fill-opacity=".22" stroke="#c8261a" stroke-width="4"/><line x1="${x - 8}" y1="${y + 16}" x2="${x - 8}" y2="${y - 34}" stroke="#14100b" stroke-width="4"/><path d="M${x - 8} ${y - 34}H${x + 30}V${y - 10}H${x - 8}Z" fill="#c8261a"/><text x="${x + 11}" y="${y - 17}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">門</text></g>`; }
   // 刀などの物
-  for (const it of st.items) if (it.fl === fl) s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})"><path d="M-10 6 L10 -6" stroke="#14100b" stroke-width="3.2"/><path d="M-10 6 L10 -6" stroke="#d9dde0" stroke-width="1.4"/></g>`;
+  for (const it of st.items) if (it.fl === fl) { const nm = it.what.replace(/（.*/, ''); s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})" pointer-events="none"><circle r="15" fill="#fff3d0" fill-opacity=".92" stroke="#a3201a" stroke-width="2.6"/><path d="M-9 6 L9 -6" stroke="#14100b" stroke-width="4" stroke-linecap="round"/><path d="M-9 6 L9 -6" stroke="#d9dde0" stroke-width="1.6" stroke-linecap="round"/><path d="M-5 0.5 L-2 5" stroke="#14100b" stroke-width="2.6"/><rect x="-24" y="-30" width="48" height="13" rx="3" fill="#a3201a"/><text y="-20.4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff6e6" font-family="'Reggae One',serif">${nm}</text></g>`; }
   // 見えていない敵の最後の位置
   for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out || G.phase === 'setup') continue; const l = st.last[G.me + u.id];
     if (l && !l.gone && l.fl === fl) { if (l.heard) s += `<circle cx="${E.cx(l.i)}" cy="${E.cy(l.i)}" r="20" fill="none" stroke="#22252b" stroke-width="1.5" stroke-dasharray="2 4" opacity=".7"/>`; } if (l && !l.gone && l.fl === fl) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" opacity=".6"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="none" stroke="#22252b" stroke-width="2" stroke-dasharray="4 3"/><text y="6" text-anchor="middle" font-size="${l.heard ? 13 : 16}" font-weight="900" fill="#22252b">${l.heard ? '音' : '?'}</text><text y="-16" text-anchor="middle" class="ulabel">${u.short}?</text></g>`; }
@@ -295,6 +295,12 @@ function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, ab
   if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg?v=84';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=84'; }
 // ---------- 計画パネル ----------
+function swordHint(u) {
+  if (u.armed || u.fist || u.out || !G.st.items) return '';
+  const it = G.st.items.find(t => t.what.startsWith(u.short)) || G.st.items[0]; if (!it) return '';
+  const d = it.fl === u.fl ? E.dist(u.i, it.i) : null, where = it.what.replace(/.*（|）/g, '');
+  return `<div class="swhint"><b>⚔ 刀は${where}</b>（${d === null ? '別の階' : d <= 1 ? 'となり' : 'あと' + (d - 1) + 'ヘクス'}）<br>${d !== null && d <= 1 ? '今「刀を取る」が使えます（他のタブ）' : 'となりまで行って「刀を取る」（他のタブ）'}</div>`;
+}
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
   if (u.delay) parts.push(`遅れ${u.delay}`); if (u.wounds) parts.push(`傷${u.wounds}/2`); if (u.broken) parts.push('崩れ'); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.out) parts.push('倒れた');
@@ -313,7 +319,7 @@ function renderPanel() {
   let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b>　${st.kind === 'duel' ? '決闘　' + st.units.find(x => x.side === G.me).name + ' 対 ' + st.units.find(x => x.side !== G.me).name : sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''}" onclick="G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${unitStatus(m)}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
-  h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・反応${u.rx}　${unitStatus(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">人物カード</button>` : ''}</div>`;
+  h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・反応${u.rx}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">人物カード</button>` : ''}</div>`;
   // タイムライン
   let tl = '<div class="tl">'; let used = 0;
   for (let k = 0; k < u.delay && k < 5; k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
