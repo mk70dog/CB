@@ -632,7 +632,7 @@ function drawBook() {
     if (BOOK.pick) { const [c, x] = BOOK.pick, a = bookA(c, x), d = E.CARDS[c];
       const name = c === 'stance' ? x + 'に構える' : c === 'cut' ? x + '（斬る）' : bookName(c, x, d);
       const more = c === 'stance' ? `出せる技：${Object.keys(E.TECH).filter(t => E.TECH[t].includes(x)).join('・')}` : c === 'cut' ? `構え：${E.TECH[x].join('・')}` : E.STOPS[c] ? `止める技：${E.STOPS[c].join('・')}` : '';
-      h = `<div class="bdet"><span class="bimg"><img src="${cardImg(a)}">${sideBadge(a)}</span><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}</b>　<b>速 ${d.sp}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<p class="bnote">時間＝何セグメントかかるか。速＝同じセグメントで終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
+      h = `<div class="bdet"><span class="bimg"><img src="${cardImg(a)}">${sideBadge(a)}</span><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}マス（約${(d.t * .4).toFixed(1)}秒）</b>　<b>速さ ${d.sp}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<table class="brows">${cardRows(a, (G && G.st && G.st.units[G.sel]) || { stance: '中段' }).map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table><p class="bnote">時間＝何セグメントかかるか。速＝同じセグメントで終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
     else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = bookA(c, x), d = E.CARDS[c];
       return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
   } else {
@@ -813,6 +813,10 @@ function cardRows(a, u) {
       ['決まると', a.c === 'retreat' ? '相手の気が0（遅れはなし）。後ろへ1ヘクス' : `相手は遅れ1、気が0${a.c === 'dodge' ? '。横へ1ヘクス' : ''}`], ['注意', '同じマスの技だけ。斬るは2マス目に合わせる']);
   } else if (a.c === 'oji') rows.push(['止める技', '正面からの斬りすべて'], ['決まると', '相手は遅れ2。斬り返す（攻め＋2）'], ['注意', '気攻めに崩される。空振りは遅れ1']);
   else if (a.c === 'stance') rows.push(['使える技', techs.filter(t => E.TECH[t].includes(a.s)).join('・')], ['構えの相性', STANCE_TIP[a.s]]);
+  const NZ = { fwd: '小さい', stairs2: '小さい', take: '小さい', back: 'やや大きい', run: '大きい', stairs: '大きい' }[a.c];
+  if (NZ) rows.push(['足音', NZ + (a.c === 'take' ? '' : '（聞かれると居場所が知られる）')]);
+  if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);
+  if (a.c === 'take') rows.push(['使える所', '刀のとなりのマス（柄袋の護衛はどこでも）']);
   return rows;
 }
 function placeFloat(el, x, y) { el.style.left = Math.max(10, Math.min(innerWidth - el.offsetWidth - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - el.offsetHeight - 10, y)) + 'px'; }
