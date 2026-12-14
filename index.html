@@ -37,7 +37,7 @@ button.on{background:#ffd257}
 #title .sides small{display:block;font-size:13px;margin-top:6px;color:#444}
 .tpop .tback{display:block;margin:14px auto 0;min-width:180px}
 /* シナリオカード */
-.tpop>div.scard{width:min(94vw,600px);max-height:94dvh;display:flex;flex-direction:column;overflow:hidden;padding:8px;border:3px solid #6b4a2a;border-radius:16px;background:#f0e2c0;box-shadow:inset 0 0 0 5px #f0e2c0,inset 0 0 0 8px #a3201a;font-weight:700}
+.tpop>div.scard{width:min(94vw,600px);max-height:94dvh;display:flex;flex-direction:column;overflow:hidden;padding:8px;font-weight:700}
 .scard .sbody{overflow:auto;min-height:0;margin:3px 3px 0;padding:14px 16px 12px;-webkit-overflow-scrolling:touch}
 .scard .stop{display:flex;gap:14px;height:340px}.scard .sleft{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
 .scard .sturn{width:92px;background:#a3201a;color:#fff3dc;border-radius:8px;text-align:center;padding:4px 0;font-size:15px}.scard .sturn b{display:block;font:400 46px/1.15 'Reggae One',serif}
@@ -58,6 +58,28 @@ button.on{background:#ffd257}
 .swhint{margin:6px 0;padding:6px 10px;background:#fff3d0;border:2px solid #a3201a;border-radius:8px;color:#14100b;font-size:13px;line-height:1.5}.swhint b{color:#a3201a;font-size:15px}
 #book .brows{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:16px;line-height:1.5}#book .brows tr{border-top:1px solid #cdbf9f}#book .brows tr:last-child{border-bottom:1px solid #cdbf9f}#book .brows th{text-align:left;white-space:nowrap;vertical-align:top;padding:6px 14px 6px 0;color:#7a5a2a;width:7em}#book .brows td{padding:6px 0;font-weight:700}
 body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;margin:0 10px 6px 0}body #ctip .ctimg img{width:46px;height:67px}body #ctip .ctbody{font-size:11px;line-height:1.45}body #ctip .ctbody h3{margin-top:2px;font-size:15px;white-space:nowrap}body #ctip .ctbody .ctchips{margin:2px 0 6px}body #ctip .ctbody div:first-of-type{clear:left}#ctip .ctbody div{margin-top:1px}#ctip .ctbody div.red{color:#a3201a}#ctip .ctbody{line-height:1.5}
+/* 窓（シナリオ・設定・2台・シナリオカード・カードと人物）：穴あきの黒い板。見出しは Reggae One、ほかは佑字 肅 */
+.tpop>div,#book .bbox{position:relative;background:radial-gradient(circle at 50% 42%,#07080b 0 1px,#2a2e37 1.4px,transparent 1.8px) 0 0/6px 6px,#1d2029!important;border:0!important;border-radius:14px!important;color:#e8eaed;box-shadow:0 10px 30px #000a;font-family:var(--f)}
+.tpop>div:not(.scard){width:min(92vw,620px);padding:16px 22px 20px}
+.tpop h3{font-family:'Reggae One',serif;font-weight:400;color:#a7adb6;font-size:26px;margin:2px 50px 12px 0}
+.tpop .xx{position:absolute;right:14px;top:12px;z-index:2;width:44px;height:44px;min-height:0;padding:0;border-radius:50%!important;background:#14161c!important;color:#e8eaed!important;border:0!important;font-size:20px;box-shadow:0 2px 4px #0006!important}
+#title .tpop button,#book button{background:#14161c;color:#e8eaed;border:0;border-radius:12px;box-shadow:0 2px 4px #0006;font-family:var(--f);font-weight:400}
+#title .tpop button.on,#book .btabs button.on{background:#2b303a!important;color:#e3b341!important;box-shadow:inset 0 0 0 1px #e3b341,0 2px 4px #0006!important}
+.tpop p,.tpop .tnote{color:#a7adb6}.tpop .tback{display:none!important}
+.tpop input{background:#14161c!important;border:0!important;color:#e8eaed!important;border-radius:12px!important;font-family:var(--f)}
+#title .sclist button{background:#14161c!important;border:0!important;font-family:'Reggae One',serif!important}#title .sclist small{color:#8d949e!important;font-family:var(--f)}
+.setrow{border-bottom:1px solid #30353c!important}.setrow>b{color:#c9ced5;font-weight:400}.setrow button{white-space:nowrap;font-size:13px!important}
+#title .tpop .sides button{color:#e8eaed}#title .tpop .sides small{color:#a7adb6}#title .tpop .fbstat{background:#14161c}
+.scard .sbody{border:0!important}.scard h4{color:#a7adb6!important;border-top:1px solid #30353c!important}
+.scard td,.scard th{border-bottom:1px solid #30353c!important;color:#e8eaed}.scard th{color:#8d949e!important}.scard td.nt{color:#a7adb6}
+.scard .sturn{background:#14161c!important;color:#e3b341!important;box-shadow:inset 0 0 0 1px #e3b341}.scard .sdate{color:#e3b341!important}
+.scard .smap{border:0!important;border-radius:10px!important}.scard .sfoot{border-top:1px solid #30353c!important}.scard .sname{color:#e8eaed}.scard .sbody{padding-top:52px!important}
+#title .scard .sides button:first-child{background:#14161c!important}#title .scard .sides button:last-child{background:#a3201a!important}#title .scard .sides small{color:#c9ced5!important}
+#book .btabs{background:transparent!important;padding:14px 16px 6px!important}#book .btabs button{font-family:'Reggae One',serif;font-size:17px}#book .btabs .bx{border-radius:50%!important;width:44px;height:44px;padding:0!important}
+#book h4{font-family:'Reggae One',serif;font-weight:400;color:#a7adb6;border-bottom:1px solid #30353c!important;font-size:18px}
+#book .bgrid button{background:#14161c!important;padding:6px!important;border-radius:10px!important}#book .bgrid b{color:#e8eaed;font-weight:400}#book .bgrid small{color:#8d949e!important}
+#book .bdet,#book .bdet p,#book .bdet h3{color:#e8eaed}#book .bnote{color:#8d949e!important}#book .brows tr{border-color:#30353c!important}#book .brows th{color:#a7adb6!important}
+#book p.bnote{color:#8d949e}
 #game{display:grid;grid-template-columns:1fr 420px;height:100%;}
 #left{display:flex;flex-direction:column;min-width:0;min-height:0}
 #floors{display:flex;gap:6px;padding:6px;background:#1d1812}#floors button{min-height:38px}#floors span{color:var(--red);margin-left:4px;font-size:11px}
@@ -183,6 +205,7 @@ body:not(.pclosed) #boardwrap>svg{margin-right:min(400px,calc(100vw - 110px))}
 #panel .pclose{position:sticky;top:0;float:right;z-index:3;font-size:14px;padding:6px 12px;background:#1e1e1e;color:#fff;border-radius:8px;border:0;margin:-4px -4px 4px 8px}
 #mcard{position:fixed;z-index:55;width:186px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 6px 12px #000a)}#mcard img{width:186px;border-radius:9px;display:block;pointer-events:none}#mcard .mgrip{position:absolute;left:50%;top:-10px;transform:translateX(-50%);z-index:1;width:56px;height:20px;line-height:17px;text-align:center;border-radius:10px;background:#14100b;color:#efe2c2;border:2px solid #efe2c2;font-size:15px;font-weight:900}#mcard .mx{position:absolute;right:-11px;top:-11px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:#14100b;color:#efe2c2;border:2px solid #efe2c2;font-size:15px;font-weight:900;line-height:28px;text-align:center}#ctip{position:fixed;z-index:56;width:260px;box-sizing:border-box;display:flex;gap:10px;padding:14px 10px 10px;background:#fbf6ea;border:2px solid #14100b;border-radius:12px;box-shadow:0 8px 24px #000a;color:#14100b;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#ctip .ctimg{position:relative;width:44px;flex:none;margin-top:4px}#ctip .ctimg img{width:44px;height:64px;border-radius:8px;display:block;pointer-events:none}#ctip .ctbody{flex:1;font-size:12px;line-height:1.45}#ctip h3{margin:0;font-size:18px}#ctip p{margin:4px 0}#ctip .ctchips span{display:inline-block;background:#a3201a;color:#fff;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700;margin:0 4px 2px 0}#ctip table{width:100%;border-collapse:collapse;font-size:11.5px;line-height:1.4}#ctip tr{border-top:1px solid #cdbf9f}#ctip th{text-align:left;white-space:nowrap;vertical-align:top;padding:3px 6px 3px 0;color:#7a5a2a}#ctip td{padding:3px 0;font-weight:700}#ctip .mgrip{position:absolute;left:50%;top:-11px;transform:translateX(-50%);width:56px;height:20px;line-height:17px;text-align:center;border-radius:10px;background:#14100b;color:#efe2c2;border:2px solid #efe2c2;font-size:15px;font-weight:900}#ctip .mx{position:absolute;right:-11px;top:-11px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:#14100b;color:#efe2c2;border:2px solid #efe2c2;font-size:15px;font-weight:900;line-height:28px;text-align:center}#pcard{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center}.pcwrap{position:relative;line-height:0}.pcwrap svg{position:absolute;left:0;top:0;width:100%;height:100%}#pcard img{max-width:92vw;max-height:84vh;border-radius:12px;box-shadow:0 6px 24px #000}#pcard p{color:#eee;margin:8px}
 #book .bch[onclick]{cursor:pointer}
+#book .bch{background:#14161c!important;border:0!important;border-left:4px solid!important;color:#e8eaed;box-shadow:0 2px 4px #0006}#book .bch small{color:#a7adb6}#book .bch th,#book .bch td{border-color:#30353c!important}#book .bch th{background:#22262e!important;color:#a7adb6}
 .who .pcb{margin-left:8px;font-size:12px;padding:3px 8px;min-height:0}
 #umenu{position:fixed;inset:0;z-index:60;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #umenu .ubox{position:absolute;background:#fbf6ea;border:2px solid #14100b;border-radius:10px;box-shadow:0 6px 18px #0008;width:230px;overflow:hidden}
@@ -332,21 +355,21 @@ body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
       <button onclick="showSettings()">⚙ 設定</button>
     </div>
   </div>
-  <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><h3>シナリオ</h3>
+  <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-list').style.display='none'">✕</button><h3>シナリオ</h3>
     <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>龍馬 対 佐々木</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-brawl').style.display='flex'"><b>乱戦</b><small>新選組 対 浪人</small></button></div>
     <button class="tback" onclick="$('#pk-list').style.display='none'">戻る</button></div></div>
   <div class="tpop" id="pk-omiya" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-duel" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-sakurada" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-brawl" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
-  <div class="tpop" id="pk-set" onclick="if(event.target===this)this.style.display='none'"><div><h3>設定</h3>
+  <div class="tpop" id="pk-set" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-set').style.display='none'">✕</button><h3>設定</h3>
     <div class="setrow"><b>ボタン列の位置</b><div id="set-bar"></div></div>
     <div class="setrow"><b>再生の速さ</b><div id="set-speed"></div></div>
     <div class="setrow"><b>2台で対戦</b><div><button onclick="showSync()">同期の方法</button></div></div>
     <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>
     <div class="setrow"><b>アプリ</b><div><button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button></div></div>
     <button class="tback" onclick="$('#pk-set').style.display='none'">戻る</button></div></div>
-  <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div><h3>2台のiPadで対戦（Firebase）</h3>
+  <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-net').style.display='none'">✕</button><h3>2台のiPadで対戦（Firebase）</h3>
     <div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div>
   <div class="sides" style="margin-top:10px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>
   <div class="sides" style="margin-top:10px"><input id="roomcode" placeholder="部屋番号" style="flex:1;font-size:20px;padding:10px;border-radius:8px;border:1.5px solid #14100b;text-transform:uppercase"><button onclick="netJoin()">部屋に入る</button></div>
