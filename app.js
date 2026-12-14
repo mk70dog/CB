@@ -8,10 +8,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=114" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=115" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=114` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=96` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=115` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=96` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -88,14 +88,14 @@ function scrollToHex(i) { const bw = $('#boardwrap'); bw.scrollLeft = E.cx(i) * 
 function scrollToUnit() { const u = G.st.units[G.sel], bw = $('#boardwrap'); if (!u) return; bw.scrollLeft = E.cx(u.i) * G.zoom - visW() / 2; bw.scrollTop = E.cy(u.i) * G.zoom - bw.clientHeight / 2; }
 const SIL = [0, 1, 2, 3, 4, 5, 6].map(k => { const im = new Image(); im.src = 's0' + k + '.png'; return im; });
 // 上から見た人（右向き）。両足→袴→羽織の肩→両腕→手と刀→頭（月代と髷）
-function topFig(c, armed) {
+function topFig(c, armed) { // 腕は脇を締めて胸の前で手をそろえ、刀は前へ（切っ先が少し左へ反る）
   const ink = '#14100b', body = '#efe2c2', robe = '#cfc4ad';
-  const arm = y => `<path d="M-1.5 ${y * 8.6} L5 ${y * 7} L9 ${y * 1.6}" stroke="${ink}" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-1.5 ${y * 8.6} L5 ${y * 7} L9 ${y * 1.6}" stroke="${body}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const arm = d => `<path d="${d}" stroke="${ink}" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${body}" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   return `<ellipse cx="4.5" cy="5.2" rx="2.8" ry="1.6" fill="${ink}"/><ellipse cx="-9.2" cy="-4.6" rx="2.6" ry="1.5" fill="${ink}"/>`
     + `<path d="M-8 -5 C-9.5 -1 -9.5 1 -8 5 L2 7 L2 -7Z" fill="${robe}" stroke="${ink}" stroke-width=".7"/>`
-    + `<rect x="-5.5" y="-11" width="7.5" height="22" rx="3.6" fill="${body}" stroke="${ink}" stroke-width=".7"/>` + arm(1) + arm(-1)
-    + (armed ? `<path d="M9 0 L26 -1.8" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M12.5 -.4 L25.6 -1.75" stroke="#dfe3e6" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="12" cy="-.35" rx=".8" ry="2.3" fill="#b8902e" stroke="${ink}" stroke-width=".35"/>` : '')
-    + `<circle cx="9.6" cy="0" r="1.7" fill="${body}" stroke="${ink}" stroke-width=".45"/>`
+    + `<rect x="-5.5" y="-11" width="7.5" height="22" rx="3.6" fill="${body}" stroke="${ink}" stroke-width=".7"/>` + arm('M-1.5 7.6 L3.4 5 L7 3.2') + arm('M-1.5 -7.6 L3.4 -4.6 L7 1.8')
+    + (armed ? `<path d="M7.2 2.6 Q18 2.3 26 .3" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M11.2 2.6 Q18 2.3 25.4 .35" stroke="#dfe3e6" stroke-width="1.05" fill="none" stroke-linecap="round"/><ellipse cx="10.2" cy="2.6" rx=".9" ry="2.3" fill="#b8902e" stroke="${ink}" stroke-width=".35"/>` : '')
+    + `<circle cx="7.1" cy="2.6" r="1.6" fill="${body}" stroke="${ink}" stroke-width=".45"/>`
     + `<circle cx="-1.4" cy="0" r="4.2" fill="${ink}" stroke="${ink}" stroke-width=".5"/><ellipse cx="-.4" cy="0" rx="1.6" ry="2.4" fill="${body}"/><path d="M-3.6 0 L1.8 0" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
 }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
