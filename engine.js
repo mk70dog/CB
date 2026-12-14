@@ -73,6 +73,14 @@ const ENG = (() => {
       for (const g of G) if (segX(A, B, [g[1], g[2]], [g[3], g[4]])) { ok = false; break; }
       m[i * 6 + d] = ok ? 1 : 0; }
     return m; });
+  // 上段に構えられないマス：天井が低い所と、襖・障子・戸の敷居の上（鴨居がある）。小太刀の人は平気
+  const LOW = [0, 1, 2].map(fl => { const m = new Uint8Array(N), G = F[fl].G;
+    for (let i = 0; i < N; i++) { if (/天井が低い/.test(HXI[fl][i].name || '')) m[i] = 1;
+      if (['street', 'garden', 'roof', 'engawa'].includes(HXI[fl][i].area)) continue;
+      for (let d = 0; d < 6 && !m[i]; d++) { const j = NB[i * 6 + d]; if (j < 0) continue; const A = [cx(i), cy(i)], B = [cx(j), cy(j)];
+        for (const g of G) if ((g[0] === 'shoji' || g[0] === 'door') && segX(A, B, [g[1], g[2]], [g[3], g[4]])) { m[i] = 1; break; } } }
+    return m; });
+  const lowC = (fl, i, u) => !(u && u.kodachi) && !!LOW[fl][i];
   const losCache = [new Map(), new Map(), new Map()];
   function los(fl, a, b) {
     if (a === b) return true; const k = a < b ? a * N + b : b * N + a; const c = losCache[fl].get(k); if (c !== undefined) return c;
@@ -201,7 +209,7 @@ const ENG = (() => {
     if (kind === 'duel') { // 1対1の決闘：河原町通。4ヘクス離れて向かい合う
       const r = 35, a = r * COLS + 4, b = r * COLS + 14;
       XOBS.clear(); [[34, 9, '大八車'], [34, 10, '大八車'], [36, 8, '天水桶'], [36, 12, '天水桶'], [33, 6, '柳'], [37, 15, '柳'], [33, 13, '天水桶']].forEach(([rr, c, k]) => XOBS.set(rr * COLS + c, k));
-      const U = [P('坂本龍馬', 'tosa', 0, a, 0, 5, 4, 8, 2, { short: '龍馬', allround: true }), P('佐々木只三郎', 'mima', 0, b, 3, 6, 5, 9, 1, { short: '佐々木', allround: true })];
+      const U = [P('坂本龍馬', 'tosa', 0, a, 0, 5, 4, 8, 2, { short: '龍馬', allround: true }), P('佐々木只三郎', 'mima', 0, b, 3, 6, 5, 9, 1, { short: '佐々木', allround: true, kodachi: true })];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: a } };
     }
@@ -278,9 +286,9 @@ const ENG = (() => {
       P('坂本龍馬', 'tosa', 1, rI, 0, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬' }),
       P('中岡慎太郎', 'tosa', 1, nI, 3, 4, 4, 8, 2, { armed: false, stance: 'なし', short: '中岡' }),
       P('山田藤吉', 'tosa', 0, stairsI, 0, 2, 3, 7, 3, { armed: false, stance: 'なし', short: '藤吉', fist: true }),
-      P('佐々木只三郎', 'mima', 0, mI[0], mD(mI[0]), 6, 5, 9, 1, { lead: 1, short: '佐々木' }),
+      P('佐々木只三郎', 'mima', 0, mI[0], mD(mI[0]), 6, 5, 9, 1, { lead: 1, short: '佐々木', kodachi: true }),
       P('今井信郎', 'mima', 0, mI[1], mD(mI[1]), 6, 4, 8, 1, { short: '今井' }),
-      P('桂早之助', 'mima', 0, mI[2], mD(mI[2]), 6, 4, 8, 1, { short: '桂' }),
+      P('桂早之助', 'mima', 0, mI[2], mD(mI[2]), 6, 4, 8, 1, { short: '桂', kodachi: true }),
       P('渡辺篤', 'mima', 0, mI[3], mD(mI[3]), 5, 4, 8, 2, { short: '渡辺' })
     ];
     U.forEach((u, k) => { u.id = k; });
@@ -334,6 +342,7 @@ const ENG = (() => {
       case 'take': if (n.armed || !(u.fukuro || st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1))) return null; n.armed = true; n.stance = '中段'; break;
       case 'stairs': case 'stairs2': { const t = stairDest(n.fl, n.i); if (!t) return null; n.fl = t.fl; n.i = t.i; n.dir = t.dir; break; }
     }
+    if (n.stance === '上段' && lowC(n.fl, n.i, u)) { if (a.c === 'stance') return null; n.stance = '中段'; }
     if (!c) return null; if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) n.lag = (n.lag || 0) + 1;
     faceFoe(st, u, n); return n;
   }
@@ -408,7 +417,9 @@ const ENG = (() => {
     st.log.push(...ev.map(e => Object.assign({ turn: st.turn - 1 }, e)));
     return { ev, frames };
   }
-  function doAction(st, u, a, seg, say, R) {
+  function doAction(st, u, a, seg, say, R) { doAction0(st, u, a, seg, say, R);
+    if (u.stance === '上段' && lowC(u.fl, u.i, u)) { u.stance = '中段'; say(`${u.name}は鴨居が低く、上段から中段に下ろした`, seg); } }
+  function doAction0(st, u, a, seg, say, R) {
     const c = CARDS[a.c];
     const mv = d => { const j = NB[u.i * 6 + d]; if (j < 0 || !mvOK(u.fl, u.i, d) || occupied(st, u.fl, j, u)) return false; u.i = j; return true; };
     const i0 = u.i;
@@ -495,7 +506,7 @@ const ENG = (() => {
         let c = null; if (R() < 0.45) c = RESULTS.find(x => x[0] === TECH_PART[tech]);
         if (!c) { const tot = RESULTS.reduce((s, x) => s + x[1], 0); let r = R() * tot; for (const x of RESULTS) { r -= x[1]; if (r <= 0) { c = x; break; } } }
         if (c[0] === '背' && !behind) continue;
-        if (c[0] === '鴨居' && !(u.stance === '上段' && !outdoor(u.fl, u.i))) continue;
+        if (c[0] === '鴨居' && (u.kodachi || !(u.stance === '上段' && !outdoor(u.fl, u.i)))) continue;
         card = c; break;
       }
       card = card || RESULTS[2];
@@ -667,6 +678,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     return best; }
-  return { PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { lowC, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

@@ -721,7 +721,9 @@ function hexInfo(st, fl, i) {
     return { title: t[0], img: ['deep', 'ice', 'mud', 'high'].includes(k) ? k : null, rows, short: [t[0], t[1], t[2]] }; }
   const title = fl === 2 ? 'ふつうの地面' : h.name, rows = [['移動', 'ふつうに通れる', ''], ['効果', 'なし', '']];
   if (h.area === 'stairs') rows[1] = ['注意', '駆け上がると守り−2', 'bad'];
-  return { title, rows, short: [title, h.area === 'stairs' ? '駆け上がると守り−2' : '効果なし', h.area === 'stairs' ? 'bad' : ''] };
+  const low = fl !== 2 && E.lowC(fl, i);
+  if (low) rows.push(['構え', /天井が低い/.test(h.name) ? '天井が低く、上段に構えられない（小太刀は平気）' : '鴨居の下：上段に構えられない（小太刀は平気）', 'bad']);
+  return { title, rows, short: [title, h.area === 'stairs' ? '駆け上がると守り−2' : low ? '上段できない' : '効果なし', h.area === 'stairs' || low ? 'bad' : ''] };
 }
 const XBTN = '<button class="ux" data-k="x" aria-label="閉じる">✕</button>';
 const TONE = { bad: '#9c1c12', good: '#14663a', '': '#14100b' };
