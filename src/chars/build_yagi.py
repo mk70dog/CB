@@ -1,4 +1,5 @@
 # 芹沢鴨暗殺（八木邸）の人物カード：Gemini の似顔絵（src/gemini/portraits_yagi.jpg を色合わせしたもの＝yagi/yg00〜06.jpg）から
+# 土方（yg03）だけは src/gemini/portrait_hijikata.jpg（写真に似せた一枚絵）から切り出す
 # カード（pc/yg00〜06.jpg）と顔の印（pt/yg00〜06.jpg）を作る。字は Reggae One（ほかのカードと同じ）
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
