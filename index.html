@@ -276,6 +276,14 @@ body.t-ai #panel .tabs button{background:#1f2940;color:#9aa8c8}body.t-ai #panel 
 #panel .rk{width:50px;height:36px}#panel .rk b{font-size:11px}#panel .rk small{font-size:8px}
 #panel .gorow .rlab{font-size:8px;height:38px}
 #panel .gorow .go{height:36px;min-height:36px;font-size:13px;padding:0 4px;letter-spacing:0}
+/* ボタン列の位置（行動パネルは右のまま） */
+body.bar-left #left{flex-direction:row}body.bar-left #floors{border-left:0;border-right:2px solid #000}
+body.bar-top #left{flex-direction:column}body.bar-bottom #left{flex-direction:column-reverse}
+body.bar-top #floors,body.bar-bottom #floors{flex-direction:row;width:100%;height:48px;flex:none;overflow-x:auto;overflow-y:hidden;border:0}
+body.bar-top #floors button,body.bar-bottom #floors button{flex:0 1 43px}
+body.bar-top #floors .tbup,body.bar-bottom #floors .tbup{margin-top:0;margin-left:auto}
+body.bar-left #panel,body.bar-top #panel,body.bar-bottom #panel{right:0}
+body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
 </style></head><body>
 <div id="title">
   <div id="poster"><img src="title.jpg?v=52" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>

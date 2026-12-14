@@ -252,6 +252,7 @@ function render() {
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
       + (st.terr ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
       + bar('speed', SPDS[SPDI][0], 'cycleSpeed()', 'tbspeed')
+      + bar('pos', '位置・' + BARPOS[BARI][1], 'cycleBar()', 'tbpos')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
       + bar('book', 'カード', 'showBook()') + bar('theme', THEMES[THEME][1], 'cycleTheme()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
@@ -260,7 +261,14 @@ function render() {
 const BAR_ICONS = { home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
   coord: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="1.5"/>', eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>', ruler: '<path d="M4 18L18 4l2 2L6 20zM8 14l2 2M11 11l2 2M14 8l2 2"/>',
   cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
+  pos: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M15 4v16"/>',
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>', log: '<path d="M7 3h10l2 4v14H5V7zM9 11h6M9 15h6"/>' };
+// ボタン列の位置：右・下・左・上（端末に覚える）。行動パネルは右のまま
+const BARPOS = [['bar-right', '右'], ['bar-bottom', '下'], ['bar-left', '左'], ['bar-top', '上']];
+let BARI = 0; try { const v = +localStorage.getItem('cb_bar'); if (BARPOS[v]) BARI = v; } catch (e) {}
+function applyBar() { BARPOS.forEach(([c], k) => document.body.classList.toggle(c, k === BARI)); }
+function cycleBar() { BARI = (BARI + 1) % BARPOS.length; try { localStorage.setItem('cb_bar', BARI); } catch (e) {} applyBar(); G.scrollTo = true; render(); }
+applyBar();
 const barIcon = k => `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${BAR_ICONS[k]}</svg>`;
 // 見た目：漆と朱／夜の藍（端末に覚える）
 const THEMES = [['t-urushi', '漆'], ['t-ai', '藍']];
