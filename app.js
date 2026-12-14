@@ -50,16 +50,16 @@ const PARTS = { deep: [240, 237], ice: [240, 239], mud: [240, 230], high: [240, 
 const OBJ = { 天水桶: ['barrel', 1.8], 柳: ['willow', 3.0], 屋台: ['soba', 2.4] }; // 屋台は、前の版の続き（stalls がない）だけここで描く
 const STALLW = { soba: 74, tempura: 72, chaya: 113, keyaki: 114, ume: 76, matsu: 44, take: 50, oomatsu: 114 }; // 屋台と木の盤の上の幅 // 置き物の種類 → 部品と大きさ（E.S の何倍か）
 function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
-  return `<image href="parts/${n}.png?v=56" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
+  return `<image href="parts/${n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
 function partsSVG(st, fl) {
   if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none">' + E.PROPS.filter(o => !o.sword || st.items.some(t => t.fl === 1 && t.i === o.i)).map(o => { const w = o.cm / 95.5 * 36, x = E.cx(o.i), y = E.cy(o.i);
-    return `<image href="parts/${o.n}.png?v=80" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
+    return `<image href="parts/${o.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
   if (!st.terr || fl !== 2) return ''; let s = '<g pointer-events="none">';
   for (const k in st.terr) if (PARTS[st.terr[k]]) s += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2);
   for (const o of [...st.obs].sort((a, b) => a.i - b.i)) if (OBJ[o.k] && !(o.k === '屋台' && st.stalls)) s += partSVG(OBJ[o.k][0], o.i, OBJ[o.k][1]);
   for (const t of st.stalls || []) { const [pw, ph] = PARTS[t.n], w = STALLW[t.n] * (t.tree ? 1 : 1 + 56 / (pw - 56)), h = ph * w / pw, n = t.cells.length;
     const x = t.cells.reduce((v, i) => v + E.cx(i), 0) / n, y = t.cells.reduce((v, i) => v + E.cy(i), 0) / n;
-    s += `<image href="parts/${t.n}.png?v=56" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; }
+    s += `<image href="parts/${t.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; }
   return s + '</g>';
 }
 function terrainSVG(st, fl, labels) {
@@ -733,7 +733,7 @@ function openHexMenu(i, x, y) {
   closeUnitMenu(); const st = G.st, fl = G.floor, v = hexInfo(st, fl, i), u = st.units[G.sel], plan = G.phase === 'plan' && u && u.fl === fl;
   const svg = $('#board'), mark = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   mark.id = 'hexmark'; mark.setAttribute('d', hexPath(i)); mark.setAttribute('fill', '#ffd35a'); mark.setAttribute('fill-opacity', '.35'); mark.setAttribute('stroke', '#c8261a'); mark.setAttribute('stroke-width', '3'); mark.setAttribute('pointer-events', 'none'); svg.appendChild(mark);
-  popMenu(`<div class="uhead"><span>${v.title}</span><span class="hid">${E.idOf(i)}</span>${XBTN}</div>${v.img ? `<div class="himg"><img src="parts/${v.img}.png?v=58" alt=""></div>` : ''}
+  popMenu(`<div class="uhead"><span>${v.title}</span><span class="hid">${E.idOf(i)}</span>${XBTN}</div>${v.img ? `<div class="himg"><img src="parts/${v.img}.png?v=89" alt=""></div>` : ''}
     ${v.rows.map(r => `<div class="hrow"><b>${r[0]}</b><span style="color:${TONE[r[2]]}">${r[1]}</span></div>`).join('')}
     ${u && u.fl === fl ? `<div class="hdist">${u.short || u.name}から ${E.dist(u.i, i)} マス</div>` : ''}${plan ? '<button data-k="0">📏 ここまでの視線を見る</button>' : ''}`,
     x, y, () => { G.tapMode = 'los'; G.losFrom = G.sel; G.losTarget = i; render(); }, 300);
@@ -748,7 +748,7 @@ function openUnitMenu(id, x, y) {
   if (plan) items.push(['📏 ここから視線を測る', () => { G.tapMode = 'los'; G.losFrom = id; G.losTarget = null; render(); }]);
   if (plan && mine && !u.out) items.push(['🎲 任せる', () => { G.sel = id; autoPlan(id); }], ['✕ 計画を消す', () => { G.sel = id; G.plans[id] = []; render(); }]);
   const v = hexInfo(G.st, u.fl, u.i);
-  popMenu(`<div class="uhead"><span>${u.name}${mine ? '' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=58" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
+  popMenu(`<div class="uhead"><span>${u.name}${mine ? '' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=89" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
     ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 260);
 }
 { const bw = $('#boardwrap'); let timer = 0, at = null, fired = false;
