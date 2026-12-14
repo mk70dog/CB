@@ -155,7 +155,7 @@ function render() {
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 3 ? 'b4.jpg?v=108' : fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=100' : 'b1.jpg?v=100'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 3 ? 'b4.jpg?v=109' : fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=100' : 'b1.jpg?v=100'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);

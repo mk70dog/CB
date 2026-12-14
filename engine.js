@@ -44,7 +44,7 @@ const ENG = (() => {
   // 通れない小物（屏風は見通しもさえぎる）
   for (const o of PROPS) if (['byobu', 'hibachi', 'nabe', 'andon'].includes(o.n)) Object.assign(HXI[1][o.i], { walk: false, obs: o.t, tall: o.n === 'byobu' });
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
-  const YCLUTTER = new Map([[268, '文机'], [151, '文机']]); // 八木邸：芹沢は文机につまずいた
+  const YCLUTTER = new Map([[287, '文机'], [306, '文机']]); // 八木邸：芹沢は文机につまずいた
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : null;
   const SN = (st, sd) => st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段（北から南へ下る）：階段のマスには立てない。二階は北の端の入口、一階は南の端の入口で「階段」の札を使う
@@ -270,22 +270,20 @@ const ENG = (() => {
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: U[0].i }, maxTurn: 15 };
     }
-    if (kind === 'yagi') { // 芹沢鴨暗殺：雨の夜、八木邸の離れ。寝込みを刺客が襲う
-      XOBS.clear(); const at = (rr, c) => rr * COLS + c;
+    if (kind === 'yagi') { // 芹沢鴨暗殺：雨の夜、八木邸の奥の間。寝込みを刺客が襲う（1ヘクス＝半畳）
+      XOBS.clear();
       const U = [
-        P('芹沢鴨', 'tosa', 3, at(18, 4), 0, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
-        P('平山五郎', 'tosa', 3, at(18, 14), 3, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
-        P('平間重助', 'tosa', 3, at(9, 4), 0, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
-        P('土方歳三', 'mima', 3, at(10, 14), 2, 6, 5, 9, 1, { short: '土方', lead: 1, pic: null }),
-        P('沖田総司', 'mima', 3, at(11, 14), 2, 7, 5, 9, 1, { short: '沖田', pic: null }),
-        P('山南敬助', 'mima', 3, at(33, 5), 4, 5, 4, 8, 2, { short: '山南', pic: null }),
-        P('原田左之助', 'mima', 3, at(33, 7), 4, 6, 4, 8, 1, { short: '原田', pic: null })
+        P('芹沢鴨', 'tosa', 3, 290, 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
+        P('平山五郎', 'tosa', 3, 292, 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
+        P('平間重助', 'tosa', 3, 390, 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
+        P('土方歳三', 'mima', 3, 509, 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: null }),
+        P('沖田総司', 'mima', 3, 510, 4, 7, 5, 9, 1, { short: '沖田', pic: null }),
+        P('山南敬助', 'mima', 3, 511, 4, 5, 4, 8, 2, { short: '山南', pic: null }),
+        P('原田左之助', 'mima', 3, 530, 4, 6, 4, 8, 1, { short: '原田', pic: null })
       ];
       U.forEach((u, k) => { u.id = k; });
-      // 雨の水たまり（ぬかるみ）
-      const terr = {}; for (const [x0, y0, x1, y1] of [[67, 915, 200, 990], [347, 868, 440, 910], [460, 900, 647, 975]]) for (let i = 0; i < N; i++) if (HXI[3][i].walk && cx(i) >= x0 && cx(i) < x1 && cy(i) >= y0 && cy(i) < y1) terr[i] = 'mud';
-      const items = [{ fl: 3, i: at(17, 3), what: '芹沢の刀（枕元）' }, { fl: 3, i: at(17, 14), what: '平山の刀（枕元）' }, { fl: 3, i: at(8, 3), what: '平間の刀（枕元）' }];
-      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 3, i: U[0].i }, terr, tfl: 3, rain: true, dark: true, maxTurn: 7 };
+      const items = [{ fl: 3, i: 309, what: '芹沢の刀（枕元）' }, { fl: 3, i: 311, what: '平山の刀（枕元）' }, { fl: 3, i: 370, what: '平間の刀（枕元）' }];
+      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 3, i: U[0].i }, terr: {}, tfl: 3, rain: true, dark: true, maxTurn: 7 };
     }
     XOBS.clear(); const free = new Set();
     const pickNear = (fl, area, nearPred, n = 1) => { const out = []; for (let i = 0; i < N && out.length < n; i++) { const h = HXI[fl][i]; if (h.name === area && h.walk && !free.has(fl * N + i) && nearPred(i)) { free.add(fl * N + i); out.push(i); } } return out; };
@@ -585,7 +583,7 @@ const ENG = (() => {
     if (st.kind === 'yagi') { const se = U[0];
       if (se.out) return st.over = { win: 'mima', why: '芹沢鴨を討ち取った' };
       if (HXI[se.fl][se.i].area === 'street') return st.over = { win: 'tosa', why: '芹沢が門から逃げ切った' };
-      if (U.filter(u => u.side === 'mima' && (u.out || u.broken)).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れるか崩れて、引き上げた' };
+      if (U.filter(u => u.side === 'mima' && (u.out || u.broken)).length >= 3) return st.over = { win: 'tosa', why: '刺客が3人倒れるか崩れて、引き上げた' };
       if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}ターン生き延びた（騒ぎで人が集まった）` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
     const esc = (ryoma.fl === 1 && HXI[1][ryoma.i].name === '飯塚家の屋根') || (ryoma.fl === 0 && HXI[0][ryoma.i].area === 'street');
