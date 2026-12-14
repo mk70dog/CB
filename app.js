@@ -181,14 +181,13 @@ function render() {
     s += `<text x="${x}" y="${y + r * .95}" text-anchor="middle" font-size="7" font-weight="900" fill="#2a1d10">${o.k}</text>`; }
   // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
   if (fl !== 2 && st.kind === 'omiya') { const ST = E.STAIR, ent = fl ? ST.top[0] : ST.foot[0];
-    // 階段のマス（立てない）は薄く暗く、入口は黄色。入口から階段へ向かう矢印
-    for (const i of ST.cells) s += `<path d="${hexPath(i)}" fill="#1c1712" fill-opacity=".28" stroke="none"/>`;
     const x = E.cx(ent), y = E.cy(ent), nx = ST.cells.reduce((a, b) => (Math.hypot(E.cx(b) - x, E.cy(b) - y) < Math.hypot(E.cx(a) - x, E.cy(a) - y) ? b : a));
-    s += `<path d="${hexPath(ent)}" fill="#ffd257" fill-opacity=".55" stroke="#e3b341" stroke-width="2"/>`;
-    const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI;
-    s += `<path d="M-12 -7 L3 -7 L3 -13 L16 0 L3 13 L3 7 L-12 7 Z" transform="translate(${x} ${y}) rotate(${ang})" fill="#a3201a" stroke="#fff6d6" stroke-width="1.6"/>`;
-    const lx = x - 70, ly = y + (fl ? -2 : 4);
-    s += `<rect x="${lx - 52}" y="${ly - 12}" width="104" height="22" rx="4" fill="#a3201a" stroke="#fff6d6" stroke-width="1.5"/><text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">${fl ? '下り口（一階へ↓）' : '上り口（二階へ↑）'}</text>`; }
+    const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI, lab = fl ? '一階へ' : '二階へ', ar = fl ? '↓' : '↑';
+    { for (const i of ST.cells) s += `<path d="${hexPath(i)}" fill="#e3b341" fill-opacity=".14" stroke="#e3b341" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+      s += `<path d="${hexPath(ent, .9)}" fill="#e3b341" fill-opacity=".25" stroke="#e3b341" stroke-width="2"/>`;
+      s += `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`;
+      s += `<g transform="translate(${x - 34} ${y})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; }
+  }
   // 行動の予定：味方全員ぶんを出したままにする（道すじと行き先は駒の下、向きと5コマの札は駒の上）
   let planTop = '';
   if (G.phase === 'plan' || G.phase === 'wait') for (const u of st.units) { const plan = G.plans[u.id];
