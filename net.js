@@ -85,7 +85,7 @@ const NET = (() => {
         const plans = {}, react = {}; G.st.units.forEach(u => { plans[u.id] = (all[u.id] || {}).plan || []; react[u.id] = (all[u.id] || {}).react || 'keep'; });
         // 協力：相手の側は AI。両方の端末で同じ種から同じ計画を作る
         const ai = u => coop && u.side !== side;
-        if (coop) { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => G.st.kind !== 'omiya' || u.side === 'tosa';
+        if (coop) { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => !['omiya', 'yagi'].includes(G.st.kind) || u.side === 'tosa';
           for (const u of G.st.units) if (ai(u)) plans[u.id] = smart(u) ? E.aiSmart(G.st, u, R) : E.aiPlan(G.st, u, R); }
         myPayload = null; G.mateDone = false; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
         revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: (s, u, v) => (ai(u) || react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) }); startPlay(res); });
@@ -102,7 +102,7 @@ async function netCreate(mySide) {
 }
 // ---- 協力プレーの部屋づくり ----
 const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null };
-const COOPK = [['omiya', '近江屋事件'], ['brawl', '乱戦']];
+const COOPK = [['omiya', '近江屋事件'], ['yagi', '芹沢鴨暗殺'], ['brawl', '乱戦']];
 function netMode(m) { COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
   $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none';
   $('#net-mnote').textContent = m === 'coop' ? '協力：2人で同じ側を持ち、相手の側はAIが動かします。' : '対戦：1人ずつ別の側を持って戦います。'; if (m === 'coop') coopDraw(); }

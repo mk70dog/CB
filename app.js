@@ -3,7 +3,7 @@
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' } };
+const SIDE_NAME2 = { brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' } };
 const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -64,7 +64,7 @@ function partsSVG(st, fl) {
   return s + '</g>';
 }
 function terrainSVG(st, fl, labels) {
-  if (!st.terr || fl !== 2 || !labels) return ''; let s = '<g pointer-events="none">';
+  if (!st.terr || fl !== (st.tfl ?? 2) || !labels) return ''; let s = '<g pointer-events="none">';
   for (const k in st.terr) { const i = +k, t = st.terr[k], x = E.cx(i), y = E.cy(i);
     if (labels) { const [ch, edge, fill] = TERR[t]; s += `<path d="${hexPath(i, .9)}" fill="${fill}" fill-opacity=".34" stroke="${edge}" stroke-width="1.2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${ch.length > 1 ? 9 : 12}" font-weight="900" fill="${edge}" stroke="#fff" stroke-width="2.4" paint-order="stroke">${ch}</text>`; } }
   return s + '</g>';
@@ -155,7 +155,7 @@ function render() {
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=100' : 'b1.jpg?v=100'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 3 ? 'b4.jpg?v=108' : fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=100' : 'b1.jpg?v=100'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
@@ -245,7 +245,7 @@ function render() {
     const up = NEWV > APPV;
     $('#floors').innerHTML = bar(G.panelOpen ? 'close' : 'open', G.panelOpen ? '閉じる' : (G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'), 'togglePanel()', 'tbplan')
       + bar('home', '最初へ', 'goTitle()')
-      + (st.kind === 'sakurada' ? [] : [0, 1]).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
+      + (st.kind !== 'omiya' ? [] : [0, 1]).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
       + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)') + bar('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : '')
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
@@ -349,7 +349,7 @@ function renderPanel() {
   // 札は種類ごとのタブで、選んでいる種類だけを大きく出す
   const shown = [];
   for (const [gname, list] of groups) { let body = '';
-    for (const k of list) { const c = E.CARDS[k]; if (OPEN(st.kind) ? ['stairs', 'stairs2', 'take'].includes(k) : ['sider', 'sidel'].includes(k)) continue;
+    for (const k of list) { const c = E.CARDS[k]; if (OPEN(st.kind) ? ['stairs', 'stairs2', ...(st.items.length ? [] : ['take'])].includes(k) : ['sider', 'sidel'].includes(k)) continue;
       if (k === 'wait' && u.armed && !u.broken && !u.kago) continue; // 刀があれば「構える」で足りる
       if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; body += cardBtn(c, a, `構える・${sv}`); } continue; }
       if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; body += cardBtn(c, a, `斬る・${t}`); }  continue; }
@@ -475,7 +475,7 @@ function commit() {
   if (G.net) return NET.send();
   const st = G.st;
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
-  const smart = u => st.kind !== 'omiya' || u.side === 'tosa';
+  const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa';
   for (const u of st.units) if (u.side !== G.me) G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR) : E.aiPlan(st, u, AIR);
   const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
   const react = (s, u, v) => (u.side === G.me ? (G.react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) : E.aiReact(s, u, v));
@@ -591,7 +591,7 @@ function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = '
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 1; // 保存の形を変えたら SAVEV を上げる
-const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦' };
+const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺' };
 function saveGame() {
   if (!G || G.net) return false;
   try {
@@ -639,7 +639,7 @@ function drawBook() {
       return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
   } else {
     const xo = [...E.XOBS];
-    const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['brawl', 'mima'], ['brawl', 'tosa'], ['sakurada', 'tosa'], ['sakurada', 'mima']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
+    const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['brawl', 'mima'], ['brawl', 'tosa'], ['sakurada', 'tosa'], ['sakurada', 'mima'], ['yagi', 'tosa'], ['yagi', 'mima']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
     E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k));
     h = `<p class="bnote">顔を押すと人物カードが開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　反応＝敵に気づいて身構えるまでにかかるマス数（1マス約0.4秒。小さいほど速く、気も多くためられる・気の上限 ${[1, 2, 3].map(r => '反応' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>反応</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
   }
@@ -718,7 +718,7 @@ function hexInfo(st, fl, i) {
   if (prop && prop.slow) return { title: prop.t, img: prop.n, rows: [['移動', '踏み込むと1コマ遅れる', 'bad'], ['見通し', 'さえぎらない', '']], short: [prop.t, '踏むと遅れ1', 'bad'] };
   if (!h.walk) { const title = h.obs || h.name;
     return { title, img: prop && !prop.sword ? prop.n : null, rows: [['移動', '通れない', 'bad'], ['見通し', h.tall ? '向こう側は見えない' : 'さえぎらない', h.tall ? 'bad' : '']], short: [title, '通れない', 'bad'] }; }
-  const t = fl === 2 && st.terr ? TERRI[st.terr[i]] : null;
+  const t = fl === (st.tfl ?? 2) && st.terr ? TERRI[st.terr[i]] : null;
   if (t) { const k = st.terr[i], rows = [[t[3], t[1], t[2]]]; if (k !== 'deep') rows.unshift(['移動', 'ふつうに通れる', '']); rows.push(['見通し', 'さえぎらない', '']);
     return { title: t[0], img: ['deep', 'ice', 'mud', 'high'].includes(k) ? k : null, rows, short: [t[0], t[1], t[2]] }; }
   const title = fl === 2 ? 'ふつうの地面' : h.name, rows = [['移動', 'ふつうに通れる', ''], ['効果', 'なし', '']];
