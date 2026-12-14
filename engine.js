@@ -127,7 +127,8 @@ const ENG = (() => {
   ];
 
   // ---- 駕籠の行き先（桜田門の方）。ターンの終わりに、浪士がとなりにいなければ1歩進む ----
-  const GOAL_R = 24;
+  // 行列は桜田門の橋の前（SHIFT 行ぶん北）。GOAL は橋のたもと
+  const SHIFT = 24, GOAL = 4 * COLS + 6;
   function moveKago(st, say, frames) {
     const k = st.units.find(u => u.kago); if (st.goal == null || !k || k.out || k.i === st.goal) return;
     // かついで進めるのは、刀を持った護衛が2ヘクス以内にいるときだけ
@@ -135,7 +136,7 @@ const ENG = (() => {
     if (st.units.some(w => w.side !== k.side && !w.out && !w.broken && dist(w.i, k.i) === 1)) { say('浪士に取りつかれて、駕籠は動けない', 5, 'info'); return; }
     const path = kagoPath(st, k); if (!path) { say('道がふさがって、駕籠は動けない', 5, 'info'); return; }
     k.dir = dirTo(k.i, path[1][1]); k.i = path[1][1]; st.ryomaHint = { fl: 2, i: k.i };
-    const left = kagoPath(st, k); say(left ? `駕籠が桜田門の方へ進んだ（あと${left.length - 1}歩）` : '駕籠が桜田門の方へ着いた', 5, 'info');
+    const left = kagoPath(st, k); say(left ? `駕籠が桜田門の方へ進んだ（あと${left.length - 1}歩）` : '駕籠が桜田門の橋に着いた', 5, 'info');
     const f = frames[frames.length - 1]; if (f) { f.units[k.id].i = k.i; f.units[k.id].dir = k.dir; } }
   function kagoPath(st, k) { if (k.i === st.goal) return null; const busy = new Set(st.units.filter(w => w !== k && !w.out).map(w => w.i)); const prev = new Map([[k.i, null]]), q = [k.i];
     while (q.length) { const i = q.shift(); if (i === st.goal) { const path = []; for (let x = i; x !== null; x = prev.get(x)) path.unshift([2, x]); return path; }
@@ -217,11 +218,18 @@ const ENG = (() => {
         F2('沢村軍六', 'mima', at(29, 9), 4, 4, 4, 7, 3, { short: '沢村', fukuro: true, armed: false, stance: 'なし', pic: 'sk12' }),
         F2('越石源次郎', 'mima', at(30, 10), 4, 4, 4, 7, 3, { short: '越石', fukuro: true, armed: false, stance: 'なし', pic: 'sk13' })
       ];
-      const terr = sakuradaTerr(U);
+      const T0 = sakuradaTerr(U), north = i => i - SHIFT * COLS, terr = {};
+      // 雪・氷・ぬかるみ・雪の山は行列と一緒に北へ。濠ぎわ・壁ぎわ・物陰は盤の絵に合わせてそのまま
+      for (const k in T0) if (T0[k] === 'moat') terr[k] = T0[k];
+      for (const k in T0) if (['deep', 'ice', 'mud', 'high'].includes(T0[k])) { const j = north(+k); if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j]) terr[j] = T0[k]; }
+      for (const k in T0) if (['back', 'cover'].includes(T0[k]) && !terr[k]) terr[k] = T0[k];
+      for (const u of U) if (u.side === 'mima') u.i = north(u.i);
+      for (const u of U) delete terr[u.i];
+      delete terr[GOAL];
       // 屋台はマス数ぶんを通れなくする。地形は先に決めて、屋台の下だけ消し、まわりを物陰にする（偶数の行を起点に並べる）
-      const stalls = [['soba', 12, 6, [[0, 0], [0, 1]]], ['tempura', 18, 6, [[0, 0], [0, 1], [1, 0]]], ['chaya', 24, 13, [[0, 0], [0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]],
+      const stalls = [
         // 屋台の関：駕籠の前後を屋台でふさいで、浪士の入る道を絞る
-        ['soba', 24, 8, [[0, 0], [0, 1]]], ['tempura', 32, 7, [[0, 0], [0, 1], [1, 0]]], ['soba', 32, 11, [[0, 0], [0, 1]]]]
+        ['soba', 0, 8, [[0, 0], [0, 1]]], ['tempura', 8, 7, [[0, 0], [0, 1], [1, 0]]], ['soba', 8, 11, [[0, 0], [0, 1]]]]
         .map(([n, r, c, off]) => ({ n, cells: off.map(([dr, dc]) => at(r + dr, c + dc)) }));
       // 大きい木も同じ扱い
       const trees = [['keyaki', 6, 13, 7], ['ume', 10, 12, 3], ['matsu', 16, 13, 1], ['take', 33, 12, 1], ['oomatsu', 38, 8, 7]].map(([n, r, c, k]) => ({ n, tree: true,
@@ -232,8 +240,8 @@ const ENG = (() => {
       // 3対5（井伊を含む。盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
-      const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && d >= a && d <= b) out.push(i); } return out; };
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: at(GOAL_R, 10), terr, stalls, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
+      const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && i !== GOAL && d >= a && d <= b) out.push(i); } return out; };
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
     }
     if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
       const r = 35, at = (rr, c) => rr * COLS + c;
@@ -507,7 +515,7 @@ const ENG = (() => {
       if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}ターンで決着つかず` }; return null; }
     if (st.kind === 'sakurada') { const ii = U.find(u => u.kago), ronin = U.filter(u => u.side === 'tosa');
       if (ii.out) return st.over = { win: 'tosa', why: '井伊大老を討ち取った' };
-      if (st.goal != null && ii.i === st.goal) return st.over = { win: 'mima', why: '駕籠が桜田門の番所にたどり着いた' };
+      if (st.goal != null && ii.i === st.goal) return st.over = { win: 'mima', why: '駕籠が桜田門にたどり着いた' };
       if (ronin.every(u => u.out || u.broken)) return st.over = { win: 'mima', why: '浪士が全員倒れるか逃げ出した' };
       if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}ターン、駕籠を守り切った（門の番兵が駆けつけた）` }; return null; }
     if (st.kind === 'brawl') { const down = sd => U.filter(u => u.side === sd).every(u => u.out || u.broken);
