@@ -20,3 +20,8 @@ for sheet, jobs in JOBS:
     por = cell(S, k); put(card, por)
     if pt: face(por).save(pt, quality=88)
 print('ok')
+# 桜田門外Bの2人（沢村・越石）：大きな枠が横に2つ
+SB = Image.open('src/gemini/portraits_sakurada_B_sumi.jpg').convert('RGB'); fb = SB.size[0] / 2576
+for k, x0 in [(12, 75), (13, 1345)]:
+  por = SB.crop((int(x0 * fb), int(45 * fb), int((x0 + 1160) * fb), int(1205 * fb))).resize((500, 500), Image.LANCZOS)
+  put(f'pc/sk{k:02d}.jpg', por); face(por).save(f'pt/sk{k:02d}.jpg', quality=88)
