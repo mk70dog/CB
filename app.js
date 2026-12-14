@@ -225,7 +225,7 @@ function render() {
   s += planTop;
   if (frame) { // 受けの輪と札、いまのカード名
     frame.units.forEach((v, k) => { if (v.fl !== fl || v.out || !seen(k)) return; const g = v.oji ? '返' : ({ block: '受', parry: '払', dodge: 'か', retreat: '下' })[v.guard];
-      if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="20.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="14.5" cy="-14.5" r="6" fill="#1b2436" stroke="#7cc7e8" stroke-width="1.2"/><text x="14.5" y="-12" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
+      if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="20.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="14.5" cy="-14.5" r="6" fill="#1e1e1e" stroke="#7cc7e8" stroke-width="1.2"/><text x="14.5" y="-12" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
       const nm = cardNow(k); if (nm) s += tagSVG(E.cx(v.i), E.cy(v.i) - 24, nm); });
     s += G.fxStatic || ''; }
   if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
@@ -260,7 +260,7 @@ function render() {
       + bar('speed', SPDS[SPDI][0], 'cycleSpeed()', 'tbspeed')
       + bar('pos', '位置・' + BARPOS[BARI][1], 'cycleBar()', 'tbpos')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
-      + bar('book', 'カード', 'showBook()') + bar('theme', THEMES[THEME][1], 'cycleTheme()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
+      + bar('book', 'カード', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
 }
 // 右のバーの絵（線の絵）
@@ -278,7 +278,7 @@ applyBar();
 const barIcon = k => `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${BAR_ICONS[k]}</svg>`;
 // 見た目：漆と朱／夜の藍（端末に覚える）
 const THEMES = [['t-urushi', '漆'], ['t-ai', '藍']];
-let THEME = 0; try { THEME = +localStorage.getItem('cb_theme') === 1 ? 1 : 0; } catch (e) {}
+let THEME = 1; // 画面の色は黒だけ（選ばない）
 function applyTheme() { THEMES.forEach(([c], k) => document.body.classList.toggle(c, k === THEME)); }
 applyTheme();
 function cycleTheme() { THEME = (THEME + 1) % THEMES.length; try { localStorage.setItem('cb_theme', THEME); } catch (e) {} applyTheme(); render(); }
@@ -571,7 +571,7 @@ function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.ph
 // 設定の窓（最初の画面）。選んだものは端末に覚える
 function showSettings() {
   const row = (id, names, cur, call) => { $('#set-' + id).innerHTML = names.map((n, k) => `<button class="${k === cur ? 'on' : ''}" onclick="${call}(${k})">${n}</button>`).join(''); };
-  row('theme', ['漆と朱', '夜の藍'], THEME, 'setTheme'); row('bar', BARPOS.map(b => b[1]), BARI, 'setBar'); row('speed', SPDS.map(s => s[0]), SPDI, 'setSpeed');
+  row('bar', BARPOS.map(b => b[1]), BARI, 'setBar'); row('speed', SPDS.map(s => s[0]), SPDI, 'setSpeed');
   $('#pk-set').style.display = 'flex';
 }
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
