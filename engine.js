@@ -273,13 +273,13 @@ const ENG = (() => {
     if (kind === 'yagi') { // 芹沢鴨暗殺：雨の夜、八木邸の奥の間。寝込みを刺客が襲う（1ヘクス＝半畳）
       XOBS.clear();
       const U = [
-        P('芹沢鴨', 'tosa', 3, 290, 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
-        P('平山五郎', 'tosa', 3, 292, 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
-        P('平間重助', 'tosa', 3, 390, 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: null }),
-        P('土方歳三', 'mima', 3, 509, 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: null }),
-        P('沖田総司', 'mima', 3, 510, 4, 7, 5, 9, 1, { short: '沖田', pic: null }),
-        P('山南敬助', 'mima', 3, 511, 4, 5, 4, 8, 2, { short: '山南', pic: null }),
-        P('原田左之助', 'mima', 3, 530, 4, 6, 4, 8, 1, { short: '原田', pic: null })
+        P('芹沢鴨', 'tosa', 3, 290, 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg00' }),
+        P('平山五郎', 'tosa', 3, 292, 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
+        P('平間重助', 'tosa', 3, 390, 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
+        P('土方歳三', 'mima', 3, 509, 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
+        P('沖田総司', 'mima', 3, 510, 4, 7, 5, 9, 1, { short: '沖田', pic: 'yg04' }),
+        P('山南敬助', 'mima', 3, 511, 4, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
+        P('原田左之助', 'mima', 3, 530, 4, 6, 4, 8, 1, { short: '原田', pic: 'yg06' })
       ];
       U.forEach((u, k) => { u.id = k; });
       const items = [{ fl: 3, i: 309, what: '芹沢の刀（枕元）' }, { fl: 3, i: 311, what: '平山の刀（枕元）' }, { fl: 3, i: 370, what: '平間の刀（枕元）' }];
