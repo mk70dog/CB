@@ -33,6 +33,8 @@ const G = [
   ['wall', XE, YN, XE, YG], ['wall', XT, YN, XU, YN],
   // 床の間・階段のまわり
   ['wall', XT, YN, XT, Y1], ['wall', XU, YN, XU, YST], ['wall', XT, Y1, XT, YST],
+  // 土間と④の部屋・内玄関の間は壁（絵の黒い線。土間から部屋へは、外を回る）
+  ['wall', XA, Y1, XA, Y3],
   // 土間と西の部屋の間は板戸
   ['wall', XW1, Y1, XA, Y1],
   // 縁側と部屋の間は障子、部屋の間は襖
