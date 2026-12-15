@@ -340,7 +340,7 @@ function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); 
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
-function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return 'cards/s_' + a.c + '.jpg?v=151'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
+function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return 'cards/s_' + a.c + '.jpg?v=152'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=149';
   if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg?v=149';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=149'; }

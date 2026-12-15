@@ -8,8 +8,9 @@ OUT2 = OUT if not OUT.endswith('.sp_tmp') else R
 SP = [('tanzutsu', '短筒', '', 1, 1, None), ('nukiuchi', '抜き打ち', '', 1, 1, (4, 7)), ('sandan', '三段突き', '', 2, 3, (2, 0)), ('katate', '片手打ち', '', 1, 2, (2, 1)),
       ('kodachi', '小太刀', '', 2, 2, (1, 7)), ('mikiri', '見切り', '', 1, 1, (2, 5)), ('kabuto', '兜割り', '', 2, 3, (1, 3))]
 GS = G + 'special_cards.jpg'; GSI = Image.open(GS).convert('RGB') if os.path.exists(GS) else None
-def scell(i):
-  w, h = GSI.size; c, r = i % 4, i // 4; return lift(GSI.crop((int(w * c / 4), int(h * r / 2), int(w * (c + 1) / 4), int(h * (r + 1) / 2))))
+def scell(i):  # 枠線のない絵なので、人物を中心に 3:4 で切り出す
+  w, h = GSI.size; c, r = i % 4, i // 4; cw = w / 4; ch = cw * 4 / 3; cy = h * (.27 if r == 0 else .745)
+  return lift(GSI.crop((int(cw * c), int(cy - ch / 2), int(cw * (c + 1)), int(cy + ch / 2))))
 os.makedirs(OUT2 + '/cards', exist_ok=True); allc = []
 for j, (key, n, sub, t, sp, alt) in enumerate(SP):
   art = scell(j) if GSI else (acell(*alt) if alt else Image.new('RGB', (330, 440), (250, 249, 244)))
