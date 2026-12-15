@@ -106,17 +106,27 @@ function doorKind(fl, g) { const mx = (g[1] + g[3]) / 2, my = (g[2] + g[4]) / 2,
 function doorTile(x, y, ang, len, href, th = 14) { return `<image href="${href}" x="${(-th / 2).toFixed(1)}" y="${(-len / 2).toFixed(1)}" width="${th}" height="${len.toFixed(1)}" preserveAspectRatio="none" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang - 90).toFixed(1)})"/>`; }
 function openSVG(st, fl) {
   const GO = E.F[fl].GO || [], off = (gi, g) => { const L = Math.hypot(g[3] - g[1], g[4] - g[2]), d = GO[gi] || 0; return [-(g[4] - g[2]) / L * d, (g[3] - g[1]) / L * d]; };
-  if (DOORK[fl] == null) { let s = ''; E.F[fl].G.forEach((g, gi) => { if (g[0] !== 'shoji') return; const L = Math.hypot(g[3] - g[1], g[4] - g[2]), n = Math.max(1, Math.round(L / 36)), ang = Math.atan2(g[4] - g[2], g[3] - g[1]) * 180 / Math.PI, k = doorKind(fl, g), [ox, oy] = off(gi, g);
-      for (let j = 0; j < n; j++) { const t = (j + .5) / n; s += doorTile(g[1] + (g[3] - g[1]) * t + ox, g[2] + (g[4] - g[2]) * t + oy, ang, L / n + .6, `parts/${k}_p.png`); } });
-    DOORK[fl] = s; }
-  let s = '<g pointer-events="none">' + DOORK[fl];
-  for (const key of st.open || []) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue;
+  // 開いた所：どの線の何枚目の戸か
+  const opened = {}; for (const key of st.open || []) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue;
     const A = [E.cx(a), E.cy(a)], B = [E.cx(b), E.cy(b)];
     for (const [gi, g] of E.F[fl].G.entries()) { if (g[0] !== 'shoji') continue;
       const dx = B[0] - A[0], dy = B[1] - A[1], ex = g[3] - g[1], ey = g[4] - g[2], den = dx * ey - dy * ex; if (!den) continue;
       const t = ((g[1] - A[0]) * ey - (g[2] - A[1]) * ex) / den, u = ((g[1] - A[0]) * dy - (g[2] - A[1]) * dx) / den; if (t <= 0 || t >= 1 || u <= 0 || u >= 1) continue;
-      const [ox, oy] = off(gi, g); s += doorTile(A[0] + dx * t + ox, A[1] + dy * t + oy, Math.atan2(ey, ex) * 180 / Math.PI, 22, `parts/${doorKind(fl, g)}_t.png`, 14.4); break; } }
-  return s + '</g>'; }
+      const n = Math.max(1, Math.round(Math.hypot(ex, ey) / 36)); (opened[gi] = opened[gi] || new Set()).add(Math.min(n - 1, Math.floor(u * n))); break; } }
+  let s = '<g pointer-events="none">', top = '';
+  E.F[fl].G.forEach((g, gi) => { if (g[0] !== 'shoji') return; const L = Math.hypot(g[3] - g[1], g[4] - g[2]), n = Math.max(1, Math.round(L / 36)), ang = Math.atan2(g[4] - g[2], g[3] - g[1]) * 180 / Math.PI, k = doorKind(fl, g), [ox, oy] = off(gi, g), op = opened[gi] || new Set(), len = L / n;
+    const at = t => [g[1] + (g[3] - g[1]) * t + ox, g[2] + (g[4] - g[2]) * t + oy];
+    for (let j = 0; j < n; j++) { const [x, y] = at((j + .5) / n);
+      if (!op.has(j)) { s += doorTile(x, y, ang, len + .6, `parts/${k}_p.png`); continue; }
+      // 戸を外して、敷居の溝を見せる
+      s += doorTile(x, y, ang, len + .6, `parts/${k}_t.png`, 14.4);
+      s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"><rect x="${(-len / 2).toFixed(1)}" y="-4.2" width="${len.toFixed(1)}" height="2.4" fill="#2a1d12" opacity=".85"/><rect x="${(-len / 2).toFixed(1)}" y="1.8" width="${len.toFixed(1)}" height="2.4" fill="#2a1d12" opacity=".85"/></g>`;
+      // 外した戸は、となりの戸に重ねて引いてある
+      const side = j + 1 < n && !op.has(j + 1) ? 1 : -1, [px, py] = at((j + .5 + side * .45) / n), nx = -(g[4] - g[2]) / L * 3, ny = (g[3] - g[1]) / L * 3;
+      top += `<g opacity=".95" filter="drop-shadow(0 0 1.5px #000)">${doorTile(px + nx, py + ny, ang, len + .6, `parts/${k}_p.png`)}</g>`;
+      top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="7" fill="#f0c75e" stroke="#2a1d12" stroke-width="1"/><text y="2.8" text-anchor="middle" font-size="8" font-family="'Reggae One',serif" fill="#2a1d12">開</text></g>`;
+    } });
+  return s + top + '</g>'; }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
 // 名前は駒といっしょに回る（下を向いた駒で、左から右へ読める向き）
 function cntName(n, dy = 0) { // dy：胆の丸を横に置くぶん、名前を寄せる
