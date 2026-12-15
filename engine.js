@@ -621,9 +621,9 @@ const ENG = (() => {
       if (eff.drop && v.armed) { v.armed = false; v.stance = 'なし'; st.items.push({ fl: v.fl, i: v.i, what: v.name + 'の刀' }); say(`${v.name}は刀を落とした`, seg, 'drop'); }
       if (v.wounds >= 2) { v.out = true; say(`${v.name}は倒れた`, seg, 'out');
         if (a.c === 'lunge' && a.held && u.fl === a.held.fl && u.i === a.held.i) { const j = NB[u.i * 6 + a.held.d]; if (j >= 0 && mvOK(u.fl, u.i, a.held.d) && !occupied(st, u.fl, j, u)) { u.i = j; say(`${u.name}は踏み込んだ`, seg); } }
-        for (const w of st.units) if (w.side === v.side && alive(w) && sees(w, v)) morale(st, w, seg, say, R, 1); return; }
+        leaderDown(st, v, seg, say, R); return; }
       if (terrAt(st, v.fl, v.i) === 'moat') { v.out = true; say(`${v.name}は濠に落ちた`, seg, 'out');
-        for (const w of st.units) if (w.side === v.side && alive(w) && sees(w, v)) morale(st, w, seg, say, R, 1); return; }
+        leaderDown(st, v, seg, say, R); return; }
       morale(st, v, seg, say, R, res === '重傷' ? 1 : 0);
     };
   }
@@ -648,9 +648,13 @@ const ENG = (() => {
       v.ki = 0; v.wounds += res === '重傷' ? 2 : 1;
       if (eff.atk) v.mods.atk += eff.atk; if (eff.def) v.mods.def += eff.def; if (eff.norun) v.norun = true;
       if (eff.drop && v.armed) { v.armed = false; v.stance = 'なし'; st.items.push({ fl: v.fl, i: v.i, what: v.name + 'の刀' }); say(`${v.name}は刀を落とした`, seg, 'drop'); }
-      if (v.wounds >= 2) { v.out = true; say(`${v.name}は倒れた`, seg, 'out'); for (const w of st.units) if (w.side === v.side && alive(w) && sees(w, v)) morale(st, w, seg, say, R, 1); return; }
+      if (v.wounds >= 2) { v.out = true; say(`${v.name}は倒れた`, seg, 'out'); leaderDown(st, v, seg, say, R); return; }
       morale(st, v, seg, say, R, res === '重傷' ? 1 : 0); };
   }
+  // 指揮役が倒れたら、それが見えていた味方が胆の判定（胆−1）。ほかの人が倒れても判定はしない（v166）
+  function leaderDown(st, v, seg, say, R) { if (!v.lead) return; const ws = st.units.filter(w => w !== v && w.side === v.side && alive(w) && !w.broken && canSee(w, v.fl, v.i));
+    if (ws.length) say(`指揮役の${v.name}が倒れ、${ws.map(w => w.short || w.name).join('・')}が動揺した（胆の判定）`, seg, 'info');
+    for (const w of ws) morale(st, w, seg, say, R, 1); }
   function morale(st, u, seg, say, R, pen) {
     if (u.broken) return; const lead = st.units.some(l => l !== u && l.side === u.side && alive(l) && l.lead && !l.broken && l.fl === u.fl && dist(l.i, u.i) <= 3) ? (st.command ? 2 : 1) : 0;
     const r = d6(R) + d6(R); if (r > u.mor - pen + lead) { u.broken = true; u.ki = 0; u.queue = u.queue.filter(a => !['cut', 'thrust', 'stance'].includes(a.c)); say(`${u.name}は崩れた（${r}）`, seg, 'broken'); }
