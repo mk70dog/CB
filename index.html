@@ -159,12 +159,12 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 .jc{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:15px}.part{border:2px solid #6b4a2c;border-radius:3px;padding:0 6px;font-weight:900}
 .res{color:#fff;background:#a3201a;padding:1px 8px;border-radius:3px}.res.rかすり,.res.rはずれ{background:#8a7a60}
 .jn{font-size:13px;color:#4a3a28;margin-top:3px}
-.rcb{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;margin-top:6px;padding:6px 8px;background:#efe2c2;border:2px solid #14100b;box-shadow:0 3px 8px #0006;overflow:hidden}
-.rcb::after{content:'';position:absolute;left:-10%;top:45%;width:120%;height:3px;background:#a3201a;opacity:.45;transform:rotate(14deg)}
-.rcb .rcp{grid-row:1/3;font:400 40px/1 'Reggae One',serif;color:#14100b;align-self:center}
-.rcb .rcs{justify-self:start;color:#efe2c2;background:#a3201a;padding:0 8px;border-radius:3px;font-weight:900}
+.rcb{position:relative;display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;column-gap:8px;margin-top:6px;padding:6px 8px;background:#faf9f4;border:2px solid #14100b;box-shadow:0 3px 8px #0006;overflow:hidden}
+
+.rcb .rci{grid-row:1/3;grid-column:1;width:56px;height:62px;object-fit:cover;mix-blend-mode:multiply;border:1px solid #6b4a2c}.rcb .rcp{grid-row:1;grid-column:2;font:400 26px/1.1 'Reggae One',serif;color:#14100b;align-self:center}
+.rcb .rcs{grid-row:1;grid-column:3;align-self:center;justify-self:start;color:#efe2c2;background:#a3201a;padding:0 8px;border-radius:3px;font-weight:900}
 .rcb .rcs.rかすり,.rcb .rcs.rはずれ,.rcf .rcs.rかすり{background:#8a7a60}
-.rcb .rct{font-size:14px}.rcb .rcx{grid-column:1/3;font-size:12px;color:#a3201a;font-style:normal;margin-top:2px}
+.rcb .rct{grid-row:2;grid-column:2/4;font-size:14px}.rcb .rcx{grid-column:1/4;font-size:12px;color:#a3201a;font-style:normal;margin-top:2px}
 .rcb.anim{animation:rcin .5s cubic-bezier(.2,.8,.2,1) both}
 .rcb.kin.anim{animation:rcin .5s cubic-bezier(.2,.8,.2,1) both,rckin .25s .5s 2}
 @keyframes rcin{from{transform:translateX(110%);opacity:.2}75%{transform:translateX(-4%);opacity:1}to{transform:none}}
@@ -176,11 +176,11 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 @keyframes rcpop{from{transform:scale(.4) translateY(200px);opacity:0}}
 @keyframes rcturn{0%,35%{transform:rotateY(180deg)}to{transform:none}}
 .rcbk,.rcf{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;box-shadow:0 10px 30px #000a}.rcbk{transform:rotateY(180deg)}
-.rcf{background:#efe2c2;border:3px solid #14100b;outline:1px solid #a3201a;outline-offset:-9px;display:flex;flex-direction:column;align-items:flex-start;padding:16px 22px;overflow:hidden}
-.rcf::after{content:'';position:absolute;left:5%;top:14%;width:100%;height:5px;background:#a3201a;opacity:.5;transform:rotate(26deg);transform-origin:0 0}
-.rcf .rcp{align-self:center;font:400 104px/1.1 'Reggae One',serif;color:#14100b}
-.rcf .rcs{position:absolute;right:20px;top:160px;writing-mode:vertical-rl;font:900 34px/1 serif;color:#efe2c2;background:#a3201a;padding:10px 8px;border-radius:6px;transform:rotate(-8deg)}
-.rcf .rct{margin-top:22px;width:62%;font:900 20px/1.4 serif;color:#14100b}.rcf .rce{margin-top:auto;font:900 17px serif;color:#a3201a}
+.rcf{background:#faf9f4;border:3px solid #14100b;outline:1px solid #a3201a;outline-offset:-9px;display:flex;flex-direction:column;align-items:flex-start;padding:12px 14px;overflow:hidden}
+
+.rcf .rci{width:100%;height:205px;object-fit:cover;mix-blend-mode:multiply;margin-bottom:4px}.rcf .rcp{align-self:flex-start;font:400 46px/1.1 'Reggae One',serif;color:#14100b}
+.rcf .rcs{position:absolute;right:20px;top:224px;writing-mode:vertical-rl;font:900 34px/1 serif;color:#efe2c2;background:#a3201a;padding:10px 8px;border-radius:6px;transform:rotate(-8deg)}
+.rcf .rct{margin-top:2px;width:70%;font:400 17px/1.35 var(--f);color:#14100b}.rcf .rce{margin-top:auto;font:900 17px serif;color:#a3201a}
 .jb small{display:block;font-size:10.5px;color:#8a7a60;margin-top:4px}
 .dbox{display:inline-flex;gap:4px}.die{display:inline-grid;grid-template-columns:repeat(3,1fr);gap:2px;width:34px;height:34px;padding:4px;box-sizing:border-box;background:#fff;border:2px solid #14100b;border-radius:7px}
 .die i{display:block;border-radius:50%}.die i.p{background:#14100b}.die.blank{background:#e8dcc0;border-style:dashed;border-color:#8a7a60}

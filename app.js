@@ -8,10 +8,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=126" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=149" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=126` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=96` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=149` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=149` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -53,9 +53,9 @@ const STALLW = { soba: 74, tempura: 72, chaya: 113, keyaki: 114, ume: 76, matsu:
 function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
   return `<image href="parts/${n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
 function partsSVG(st, fl) {
-  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none">' + E.PROPS.filter(o => !o.sword || st.items.some(t => t.fl === 1 && t.i === o.i)).map(o => { const w = o.cm / 95.5 * 36, x = E.cx(o.i), y = E.cy(o.i);
+  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:grayscale(.85)">' + E.PROPS.filter(o => !o.sword || st.items.some(t => t.fl === 1 && t.i === o.i)).map(o => { const w = o.cm / 95.5 * 36, x = E.cx(o.i), y = E.cy(o.i);
     return `<image href="parts/${o.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
-  if (!st.terr || fl !== 2) return ''; let s = '<g pointer-events="none">';
+  if (!st.terr || fl !== 2) return ''; let s = '<g pointer-events="none" style="filter:grayscale(.85)">';
   for (const k in st.terr) if (PARTS[st.terr[k]]) s += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2);
   for (const o of [...st.obs].sort((a, b) => a.i - b.i)) if (OBJ[o.k] && !(o.k === '屋台' && st.stalls)) s += partSVG(OBJ[o.k][0], o.i, OBJ[o.k][1]);
   for (const t of st.stalls || []) { const [pw, ph] = PARTS[t.n], w = STALLW[t.n] * (t.tree ? 1 : 1 + 56 / (pw - 56)), h = ph * w / pw, n = t.cells.length;
@@ -206,7 +206,7 @@ function render() { try { syncMini(); } catch (e) {}
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 3 ? 'b4.jpg?v=109' : fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=100' : 'b1.jpg?v=100'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 3 ? 'b4.jpg?v=149' : fl === 2 ? 'b3.jpg?v=149' : fl ? 'b2.jpg?v=149' : 'b1.jpg?v=149'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>` + DOTS;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
@@ -227,12 +227,14 @@ function render() { try { syncMini(); } catch (e) {}
   }
   // 階段のヘクス
   // 決闘の置き物（通れず、向こうも見えない）
-  if (st.obs && fl === 0) for (const o of st.obs) { const x = E.cx(o.i), y = E.cy(o.i), r = E.S;
+  if (st.obs && fl === 0) { s += '<g style="filter:grayscale(.9)">';
+  for (const o of st.obs) { const x = E.cx(o.i), y = E.cy(o.i), r = E.S;
     s += `<path d="${hexPath(o.i)}" fill="#3a2a18" fill-opacity=".18"/>`;
     if (o.k === '天水桶') s += `<circle cx="${x}" cy="${y}" r="${r * .62}" fill="#7a5a35" stroke="#2a1d10" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="${r * .42}" fill="#4a6a7a" stroke="#2a1d10" stroke-width="1.2"/><line x1="${x - r * .62}" y1="${y}" x2="${x + r * .62}" y2="${y}" stroke="#2a1d10" stroke-width="1"/>`;
     else if (o.k === '大八車') s += `<rect x="${x - r * .75}" y="${y - r * .45}" width="${r * 1.5}" height="${r * .9}" rx="2" fill="#9a7444" stroke="#2a1d10" stroke-width="2"/><line x1="${x - r * .75}" y1="${y}" x2="${x + r * .75}" y2="${y}" stroke="#2a1d10" stroke-width="1"/><circle cx="${x}" cy="${y + r * .5}" r="${r * .38}" fill="none" stroke="#2a1d10" stroke-width="2.2"/>`;
     else s += `<circle cx="${x - r * .25}" cy="${y - r * .1}" r="${r * .5}" fill="#6f8a4a" opacity=".85"/><circle cx="${x + r * .3}" cy="${y}" r="${r * .45}" fill="#5d7a3c" opacity=".85"/><circle cx="${x}" cy="${y - r * .4}" r="${r * .4}" fill="#86a05a" opacity=".85"/><path d="M${x} ${y + r * .2} v${r * .6}" stroke="#3a2a18" stroke-width="3"/>`;
     s += `<text x="${x}" y="${y + r * .95}" text-anchor="middle" font-size="7" font-weight="900" fill="#2a1d10">${o.k}</text>`; }
+  s += '</g>'; }
   // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
   if (fl !== 2 && st.kind === 'omiya') { const ST = E.STAIR, ent = fl ? ST.top[0] : ST.foot[0];
     const x = E.cx(ent), y = E.cy(ent), nx = ST.cells.reduce((a, b) => (Math.hypot(E.cx(b) - x, E.cy(b) - y) < Math.hypot(E.cx(a) - x, E.cy(a) - y) ? b : a));
@@ -339,9 +341,9 @@ function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
 function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
-  if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=84';
-  if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg?v=84';
-  return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=84'; }
+  if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=149';
+  if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg?v=149';
+  return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=149'; }
 // 味方の計画どうしが、同じセグメントに同じヘクスになる所（最初の1つずつ）
 function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.me && !u.out), P = us.map(u => E.segPath(st, u, G.plans[u.id] || [])), out = [];
   for (let a = 0; a < us.length; a++) for (let b = a + 1; b < us.length; b++) for (let k = 0; k < 5; k++) { const p = P[a][k], q = P[b][k];
@@ -614,10 +616,12 @@ function rcBand(d, k) {
   const key = rcKey(k), first = !(G.rcSeen && G.rcSeen[key]); (G.rcNew = G.rcNew || []).push({ key, d });
   const dan = danOf(d.diff), turned = d.res !== dan;
   const why = turned ? `<i class="rcx">${dan}の段 → ${d.part === '刀' ? '刀で受けて' : '鴨居に当たって'}${d.res}</i>` : '';
-  return `<div class="rcb ${first ? 'anim' : ''} ${d.part === '刀' ? 'kin' : ''}" style="${first && d.res === '重傷' ? `animation-delay:${rcFlipMs()}ms` : ''}"><b class="rcp">${d.part}</b><span class="rcs r${d.res}">${d.res}</span><span class="rct">${d.txt}</span>${why}</div>`;
+  const ri = RCI.indexOf(d.part);
+  return `<div class="rcb ${first ? 'anim' : ''} ${d.part === '刀' ? 'kin' : ''}" style="${first && d.res === '重傷' ? `animation-delay:${rcFlipMs()}ms` : ''}">${ri >= 0 ? `<img class="rci" src="rcard/r${ri}.jpg?v=149" alt="">` : ''}<b class="rcp">${d.part}</b><span class="rcs r${d.res}">${d.res}</span><span class="rct">${d.txt}</span>${why}</div>`;
 }
 const rcFlipMs = () => Math.round(1700 * Math.min(SPD(), 1.6));
-function rcFace(d) { return `<div class="rcf"><b class="rcp">${d.part}</b><span class="rcs r${d.res}">${d.res}</span><span class="rct">${d.txt}</span><span class="rce">${d.wnd ? `傷＋${d.wnd}　` : ''}遅れ${d.dl}</span></div>`; }
+const RCI = ['頭', '利き腕', '胴', '脚', '肩', '背', '刀', '鴨居'];
+function rcFace(d) { const n = RCI.indexOf(d.part); return `<div class="rcf">${n >= 0 ? `<img class="rci" src="rcard/r${n}.jpg?v=149" alt="">` : ''}<b class="rcp">${d.part}</b><span class="rcs r${d.res}">${d.res}</span><span class="rct">${d.txt}</span><span class="rce">${d.wnd ? `傷＋${d.wnd}　` : ''}遅れ${d.dl}</span></div>`; }
 function rcFlip(d) {
   const old = document.getElementById('rcflip'); if (old) old.remove();
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'rcflip';
