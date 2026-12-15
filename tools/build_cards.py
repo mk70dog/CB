@@ -1,0 +1,125 @@
+# 人物カード（pc/*.jpg）と顔の印（pt/*.jpg）を、新しい墨絵の似顔絵（src/gemini/portraits_*.jpg）から作り直す。
+# 地は白い和紙（濃いめ）、名前・数字は Reggae One、説明文は佑字 肅（どちらも fonts/）。
+# 使い方：リポジトリ直下で python3 tools/build_cards.py
+import os, re, ast, math, random
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+G = R + '/src/gemini/'; C = R + '/src/chars/'
+RG = R + '/fonts/ReggaeOne-Regular.ttf'; YJ = R + '/fonts/YujiSyuku-Regular.ttf'
+f = lambda s: ImageFont.truetype(RG, int(s)); fy = lambda s: ImageFont.truetype(YJ, int(s))
+BG = (250, 249, 244); INK = (26, 20, 12); RED = (163, 32, 26); BRN = (107, 74, 44); CRM = (246, 233, 208)
+kan = '〇一二三四五六七八九十'
+W, H = 630, 880
+
+# ---- 似顔絵の切り出し（絵ごとに枠の位置がちがう）----
+def sheet(name): return Image.open(G + f'portraits_{name}.jpg').convert('RGB')
+def crop(name, i):
+  im = sheet(name); w, h = im.size; c, r = i % 4, i // 4
+  if name == 'roster_A': x0, y0, s = w * (c * .25 + .025), h * (.02 + r * .49), w * .2
+  elif name == 'roster_B': x0, y0, s = w * (.01 + c * .248 + .02), h * (.03 + r * .5), w * .2
+  else: x0, y0, s = w * (.04 + c * .237 + .012), h * (.05 + r * .42 + .01), w * .185
+  p = im.crop((int(x0), int(y0), int(x0 + s), int(y0 + s))).resize((330, 330), Image.LANCZOS)
+  return p.point(lambda v: min(255, int(v * 255 / 232)))  # 紙の色を白へ
+
+# ---- 白い和紙 ----
+def washi(seed=5, n=2800, st=1.5):
+  rng = np.random.default_rng(seed)
+  low = rng.normal(0, 1, (H // 40 + 2, W // 40 + 2))
+  low = Image.fromarray(((low - low.min()) / np.ptp(low) * 255).astype('uint8')).resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(30))
+  a = np.asarray(low, float) / 255 - .5
+  im = Image.fromarray(np.clip(np.zeros((H, W, 3)) + np.array(BG, float) + a[..., None] * st * 14, 0, 255).astype('uint8'))
+  d = ImageDraw.Draw(im); rnd = random.Random(seed)
+  for _ in range(n):  # 楮の繊維
+    x, y = rnd.uniform(0, W), rnd.uniform(0, H); ang = rnd.uniform(0, 6.28); L = rnd.randint(20, 90); c = rnd.randint(-int(22 * st), -4); pts = []
+    for t in range(L // 4): ang += rnd.uniform(-.25, .25); x += 4 * math.cos(ang); y += 4 * math.sin(ang); pts.append((x, y))
+    d.line(pts, fill=tuple(max(0, v + c) for v in BG), width=1)
+  for _ in range(int(60 * st)):  # ちり
+    x, y = rnd.uniform(0, W), rnd.uniform(0, H); r = rnd.uniform(.6, 1.6); c = rnd.randint(-60, -25)
+    d.ellipse((x - r, y - r, x + r, y + r), fill=tuple(max(0, v + c) for v in BG))
+  return im.filter(ImageFilter.GaussianBlur(.5))
+PAPER = washi()
+
+def card(p, por, side, col, cnt=None):
+  n, yomi, sd, a, d, m, rx, ld, sk, ryu, tok, wpn, note = p[:13]
+  im = Image.new('RGB', (W, H), (42, 36, 28)); dr = ImageDraw.Draw(im)
+  mk0 = Image.new('L', (W, H), 0); ImageDraw.Draw(mk0).rounded_rectangle((0, 0, W - 1, H - 1), 14, fill=255); im.paste(PAPER, (0, 0), mk0)
+  # 似顔絵：和紙に乗算でなじませ、ふちをぼかす
+  mk = Image.new('L', (330, 330), 0); ImageDraw.Draw(mk).rectangle((30, 20, 300, 320), fill=255); mk = mk.filter(ImageFilter.GaussianBlur(16))
+  base = im.crop((0, 130, 330, 460)); im.paste(Image.composite(ImageChops.multiply(base, por), base, mk), (0, 130))
+  dr.rounded_rectangle((6, 6, W - 7, H - 7), 12, outline=BRN, width=5)
+  dr.rounded_rectangle((22, 22, W - 23, H - 23), 4, outline=RED, width=3); dr.rectangle((30, 30, W - 31, H - 31), outline=RED, width=1); dr.rectangle((30, 30, W - 31, 50), fill=col)
+  fsz = 56 if len(n) <= 4 else 48 if len(n) <= 6 else 40; y = 50
+  for ch in n: dr.text((565, y), ch, font=f(fsz * 1.06), fill=INK, anchor='ma'); y += fsz * 1.02
+  y = 60
+  for ch in yomi:
+    if ch == ' ': y += 8; continue
+    dr.text((503, y), ch, font=f(18 * 1.06), fill=BRN, anchor='ma'); y += 19
+  dr.text((50, 62), side, font=f(22), fill=col)
+  for j, (l, v) in enumerate([('攻撃', a), ('守備', d), ('胆力', m)]):
+    x0, y0 = 330, 110 + j * 92; dr.rounded_rectangle((x0, y0, x0 + 84, y0 + 84), 6, fill=(179, 38, 30))
+    dr.text((x0 + 42, y0 + 10), l, font=f(19), fill=CRM, anchor='ma'); dr.text((x0 + 42, y0 + 34), kan[v], font=f(38), fill=CRM, anchor='ma')
+  dr.text((373, 394), '崩れると' + kan[max(m - 2, 0)], font=f(17), fill=BRN, anchor='ma')
+  dr.ellipse((336, 420, 408, 492), fill=BG, outline=(179, 38, 30), width=4); dr.text((372, 432), '反応', font=f(16), fill=(179, 38, 30), anchor='ma'); dr.text((372, 452), kan[rx] if rx else '—', font=f(26), fill=(179, 38, 30), anchor='ma')
+  if ld: dr.rounded_rectangle((430, 430, 496, 486), 6, outline=(179, 38, 30), width=3); dr.text((463, 436), '指揮', font=f(15), fill=(179, 38, 30), anchor='ma'); dr.text((463, 458), '○', font=f(20), fill=(179, 38, 30), anchor='ma')
+  y0 = 512; dr.line((46, y0, W - 46, y0), fill=RED, width=1)
+  for j, l in enumerate(['両手', '片手', '組討', '二刀']):
+    x = 50 + j * 134; dr.text((x, y0 + 12), l, font=f(24), fill=INK); v = sk[j]
+    dr.text((x + 112, y0 + 10), v, font=f(27), fill=RED if v == '×' else INK, anchor='ra')
+  rows = [('流派', ryu), ('得意', tok), ('武器', wpn), ('特記', note)]; yw = y0 + 76 + len(rows) * 40 + 8; step = (yw - 6 - (y0 + 54)) / len(rows)
+  for j, (l, v) in enumerate(rows):
+    y = y0 + 54 + j * step; dr.text((50, y), l, font=f(22), fill=RED); lim = (W - 50 - 112) if (j < 3 or not cnt) else (W - 156 - 112); fs = 24
+    while fs > 15 and dr.textlength(v, font=fy(fs)) > lim: fs -= 1
+    dr.text((112, y + (24 - fs) / 2 - 2), v, font=fy(fs), fill=INK)
+  dr.text((50, yw + 4), '傷', font=f(19), fill=RED)
+  for j, t in enumerate(['軽', '軽', '重', '瀕']): dr.rounded_rectangle((104 + j * 62, yw, 156 + j * 62, yw + 32), 4, outline=RED, width=2); dr.text((130 + j * 62, yw + 7), t, font=f(16), fill=RED, anchor='ma')
+  if cnt:
+    c = Image.open(cnt).convert('RGBA').resize((97, 97), Image.LANCZOS); im.paste(c, (W - 90 - 48, yw + 10 - 48), c)
+  return im
+def face(por): return por.crop((80, 10, 250, 180)).resize((150, 150), Image.LANCZOS)
+
+def plist(fn):
+  s = open(C + fn).read(); return ast.literal_eval(re.search(r'\nP\s*=\s*(\[.*?\])\n(?=\S)', s, re.S).group(1))
+OM, SK, YG = plist('build.py'), plist('build_sakurada.py'), plist('build_yagi.py')
+for p in OM:  # 近江屋の指揮は数字（-1 は指揮なし扱い）
+  pass
+SIDE_OM = {'tosa': ('土佐・海援隊', (47, 93, 116)), 'mima': ('京都見廻組', (34, 37, 43)), 'omi': ('近江屋', (122, 82, 50))}
+SIDE_SK = {'tosa': ('水戸・薩摩の浪士', (47, 93, 116)), 'mima': ('彦根藩（井伊家の行列）', (34, 37, 43))}
+SIDE_YG = {'tosa': ('芹沢派（壬生浪士組）', (47, 93, 116)), 'mima': ('刺客（壬生浪士組）', (34, 37, 43))}
+POR_OM = [('redraw_C', i) for i in range(8)] + [('redraw_D', i) for i in range(4)]
+POR_YG = [('redraw_D', 4), ('redraw_D', 5), ('redraw_D', 6), ('redraw_D', 7), ('redraw_E', 0), ('redraw_E', 1), ('roster_B', 5)]
+POR_SK = [('redraw_E', i) for i in range(2, 8)] + [('redraw_F', i) for i in range(8)]
+# 名簿の13人（ゲームにはまだ出ない）。数値は docs/CB_Roster.md（攻めは7まで）
+RS = [('永倉新八', 'ながくら しんぱち', 'sg', 7, 5, 9, 1, 0, ['+1', '0', '0', '×'], '神道無念流', '「一に永倉」と評された腕', '打刀', '新選組二番組長', 'roster_A', 0),
+      ('斎藤一', 'さいとう はじめ', 'sg', 7, 4, 9, 1, 0, ['0', '+1', '0', '×'], '一刀流（伝）', '抜き打ち', '打刀', '新選組三番組長。無口', 'roster_A', 1),
+      ('桂小五郎', 'かつら こごろう', 'sh', 7, 5, 7, 1, 0, ['+1', '0', '0', '×'], '神道無念流', '逃げ上手', '打刀', '練兵館の塾頭。「逃げの小五郎」', 'roster_A', 2),
+      ('武市半平太', 'たけち はんぺいた', 'sh', 6, 5, 9, 2, 1, ['0', '0', '0', '×'], '鏡心明智流', '指揮', '打刀', '土佐勤王党の盟主', 'roster_A', 3),
+      ('岡田以蔵', 'おかだ いぞう', 'sh', 7, 3, 8, 1, 0, ['+1', '0', '0', '×'], '鏡心明智流', '人斬り', '打刀', '幕末四大人斬りの一人', 'roster_A', 4),
+      ('田中新兵衛', 'たなか しんべえ', 'sh', 6, 4, 10, 1, 0, ['+1', '0', '0', '×'], '薬丸自顕流（伝）', '人斬り', '打刀', '幕末四大人斬りの一人', 'roster_A', 5),
+      ('河上彦斎', 'かわかみ げんさい', 'sh', 7, 3, 9, 1, 0, ['0', '+1', '0', '×'], '我流（伝）', '片手抜き打ち', '打刀', '幕末四大人斬りの一人', 'roster_A', 6),
+      ('中村半次郎', 'なかむら はんじろう', 'sh', 7, 4, 10, 1, 0, ['+1', '0', '0', '×'], '示現流（伝）', '初太刀', '打刀', '幕末四大人斬りの一人', 'roster_A', 7),
+      ('男谷精一郎', 'おだに せいいちろう', 'bk', 7, 6, 9, 1, 0, ['+1', '0', '0', '×'], '直心影流', '見切り', '打刀', '剣聖と呼ばれた幕臣', 'roster_B', 0),
+      ('榊原鍵吉', 'さかきばら けんきち', 'bk', 7, 5, 9, 2, 0, ['+1', '0', '0', '×'], '直心影流', '兜割り', '打刀', '最後の剣客', 'roster_B', 1),
+      ('山岡鉄舟', 'やまおか てっしゅう', 'bk', 7, 6, 10, 2, 0, ['+1', '0', '0', '×'], '北辰一刀流', '—', '打刀', '無刀流を開く', 'roster_B', 2),
+      ('伊庭八郎', 'いば はちろう', 'bk', 7, 5, 9, 1, 0, ['+1', '0', '0', '×'], '心形刀流', '—', '打刀', '伊庭の小天狗', 'roster_B', 3),
+      ('近藤勇', 'こんどう いさみ', 'sg', 6, 5, 10, 1, 2, ['+1', '0', '0', '×'], '天然理心流', '指揮', '打刀（虎徹と伝わる）', '新選組局長', 'roster_B', 4)]
+SIDE_RS = {'sg': ('新選組', (34, 37, 43)), 'sh': ('志士', (47, 93, 116)), 'bk': ('幕臣', (90, 60, 40))}
+
+def build(tag, L, por, side, cntdir, ptname=None):
+  out = []
+  for k, p in enumerate(L):
+    pr = crop(*por[k]); s, c = side[p[2]]
+    cn = f'{C}{cntdir}/cnt_{tag}{k:02d}.png' if cntdir else None
+    if cn and not os.path.exists(cn): cn = None
+    cd = card(p, pr, s, c, cn); cd.save(f'{R}/pc/{tag}{k:02d}.jpg', quality=88); out.append(cd)
+    face(pr).save(f'{R}/pt/{ptname(k) if ptname else tag + "%02d" % k}.jpg', quality=88)
+  return out
+allc = []
+allc += build('om', OM, POR_OM, SIDE_OM, 'omiya_cnt', lambda k: f'p{k}')
+allc += build('yg', YG, POR_YG, SIDE_YG, 'yagi')
+allc += build('sk', SK, POR_SK, SIDE_SK, 'sakurada')
+allc += build('rs', [r[:13] for r in RS], [r[13:] for r in RS], SIDE_RS, None)
+cw, ch = W // 3, H // 3; cols = 8
+sh = Image.new('RGB', (cols * (cw + 8) + 8, ((len(allc) + cols - 1) // cols) * (ch + 8) + 8), (42, 36, 28))
+for i, c in enumerate(allc): sh.paste(c.resize((cw, ch)), (8 + (i % cols) * (cw + 8), 8 + (i // cols) * (ch + 8)))
+sh.save('/tmp/cards_all.jpg', quality=85); print(len(allc), 'cards')
