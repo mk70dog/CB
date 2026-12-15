@@ -139,6 +139,8 @@ const ENG = (() => {
     oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。このマスと次のマスの間に正面から斬られたら、受けて斬り返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
     sider: { n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1ヘクス回り込む（向きは変わらない）' },
     sidel: { n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1ヘクス回り込む（向きは変わらない）' },
+    stepr: { n: '右横に移動', t: 1, sp: 3, k: 'move', d: '向きは変えずに、右の真横へ1ヘクス動く' },
+    stepl: { n: '左横に移動', t: 1, sp: 3, k: 'move', d: '向きは変えずに、左の真横へ1ヘクス動く' },
     seme: { n: '気攻め', t: 1, sp: 2, k: 'etc', d: '2ヘクス以内の正面の相手を気で押す。待つ・構える相手は気−1、「返す」で待つ相手は崩す（遅れ2・気0）。自分の気＋1。ただしこのマスと次のマスは、踏み込みに弱い（相手の攻め＋2）' }
   };
   const TECH = { '面': ['上段'], '袈裟': ['上段'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['中段'], '突き': ['中段', '下段'] };
@@ -343,12 +345,14 @@ const ENG = (() => {
     return s;
   }
   // 回り込み：いちばん近い相手との間合いを保って、右（時計回り）か左へ1ヘクス
-  function sideHex(st, u, fl, i, sign) { const v = st.units.filter(x => x.side !== u.side && alive(x) && x.fl === fl).sort((a, b) => dist(i, a.i) - dist(i, b.i))[0];
+  function sideHex(st, u, fl, i, sign) { const vis = visibleTo(st, u.side); const v = st.units.filter(x => x.side !== u.side && alive(x) && x.fl === fl && vis.has(x.id)).sort((a, b) => dist(i, a.i) - dist(i, b.i))[0]; if (!v) return -1; // 回る：見えている敵がいなければ使えない
     const ang = j => Math.atan2(cy(j) - (v ? cy(v.i) : cy(i)), cx(j) - (v ? cx(v.i) : cx(i))), d0 = v ? dist(i, v.i) : 0;
     let best = null; for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || !mvOK(fl, i, d)) continue;
       if (v) { if (dist(j, v.i) !== d0 || j === v.i) continue; let da = ang(j) - ang(i); da = Math.atan2(Math.sin(da), Math.cos(da)); if (da * sign <= 0) continue; if (!best || Math.abs(da) < Math.abs(best.da)) best = { j, da }; }
-      else if (d === (u.dir + (sign > 0 ? 2 : 5)) % 6) best = { j, da: 0 }; }
+    }
     return best ? best.j : -1; }
+  // 横に移動：向きは変えずに真横のマスへ（右＝向きの角度＋90°）
+  const stepHex = (fl, i, dir, sign) => { const d = (dir + (sign > 0 ? 2 : 5)) % 6, j = NB[i * 6 + d]; return j >= 0 && mvOK(fl, i, d) ? j : -1; };
   // 決闘では、向きはいつも自動で相手の方へ
   const faceFoe = (st, u, n) => { return; // v9 から向きは手で（回り込みと斜め前を入れたため）
     if (st.kind !== 'duel') return; const v = st.units.find(x => x.side !== u.side && alive(x)); if (v) n.dir = angDir(n.i, v.i); };
@@ -375,6 +379,7 @@ const ENG = (() => {
       case 'block': case 'parry': if (!n.armed) return null; break;
       case 'lunge': if (!n.armed || u.fist) return null; if (!st.units.some(v => alive(v) && v.side !== u.side && v.fl === n.fl && dist(n.i, v.i) === 1 && frontArc(n, v))) mv(fdir(n.dir, lungeSide(st, u, n.fl, n.i, n.dir))); break;
       case 'sider': case 'sidel': { const j = sideHex(st, u, n.fl, n.i, a.c === 'sider' ? 1 : -1); if (j < 0) return null; n.i = j; break; }
+      case 'stepr': case 'stepl': { const j = stepHex(n.fl, n.i, n.dir, a.c === 'stepr' ? 1 : -1); if (j < 0) return null; n.i = j; break; }
       case 'oji': if (!n.armed) return null; break;
       case 'take': if (n.armed || !(u.fukuro || st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1))) return null; n.armed = true; n.stance = '中段'; break;
       case 'stairs': case 'stairs2': { const t = stairDest(n.fl, n.i); if (!t) return null; n.fl = t.fl; n.i = t.i; n.dir = t.dir; break; }
@@ -383,7 +388,7 @@ const ENG = (() => {
     if (!c) return null; if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) n.lag = (n.lag || 0) + 1;
     faceFoe(st, u, n); return n;
   }
-  const MOVES = ['fwd', 'back', 'run', 'sider', 'sidel', 'lunge'];
+  const MOVES = ['fwd', 'back', 'run', 'sider', 'sidel', 'stepr', 'stepl', 'lunge'];
   const planTime = plan => plan.reduce((t, a) => t + CARDS[a.c].t, 0);
   function canAdd(st, u, plan, a) {
     if (u.out) return false; if (u.kago && a.c !== 'wait') return false; if (u.broken && ['cut', 'thrust', 'stance'].includes(a.c)) return false;
@@ -398,7 +403,7 @@ const ENG = (() => {
   function inArc(u, i, half = 90.5) { if (i === u.i) return true; const a = Math.atan2(cy(i) - cy(u.i), cx(i) - cx(u.i)) * 180 / Math.PI, f = FA(u.dir); let d = Math.abs(((a - f) % 360 + 540) % 360 - 180); return d <= half; }
   function canSee(u, fl, i) { return u.fl === fl && los(fl, u.i, i) && !xobsBlocks(fl, u.i, i) && (dist(u.i, i) <= 1 || inArc(u, i, u.allround ? 150 : 90.5)); }
   function sees(u, v) { return alive(u) && alive(v) && canSee(u, v.fl, v.i); }
-  const NOISE = { fwd: 1, back: 2, run: 4, stairs: 4, stairs2: 1, about: 0, take: 1 };
+  const NOISE = { fwd: 1, back: 2, run: 4, stairs: 4, stairs2: 1, about: 0, take: 1, stepr: 1, stepl: 1 };
   function visibleTo(st, side) { useOpen(st); const vis = new Set(); for (const v of st.units) if (v.side !== side && alive(v) && st.units.some(u => u.side === side && sees(u, v))) vis.add(v.id); return vis; }
 
   // 最後に見た（聞いた）マスが味方から見えて、そこに相手がいなければ「？」を消す。AI の記憶は残すので、印だけ付ける
@@ -495,6 +500,7 @@ const ENG = (() => {
       case 'stance': if (u.armed && !u.broken && !canShift(u.stance, a.s)) say(`${u.name}は${u.stance}から${a.s}へは直接構えられない`, seg); else if (u.armed && !u.broken) { u.stance = a.s; u.ki = Math.min(kiCap(u), u.ki + 1); say(`${u.name}は${a.s}に構えた（気${u.ki}）`, seg, 'ki'); } break;
       case 'block': case 'parry': case 'dodge': case 'retreat': u.guard = a.c; break;
       case 'sider': case 'sidel': { const j = sideHex(st, u, u.fl, u.i, a.c === 'sider' ? 1 : -1); if (j >= 0 && !occupied(st, u.fl, j, u)) { if (openShoji(st, u.fl, u.i, j)) { u.delay += 1; say(`${u.name}は襖を開けた（1コマ遅れ）`, seg, 'info'); } u.i = j; } else say(`${u.name}は回り込めない`, seg); break; }
+      case 'stepr': case 'stepl': { const j = stepHex(u.fl, u.i, u.dir, a.c === 'stepr' ? 1 : -1); if (j >= 0 && !occupied(st, u.fl, j, u) && pursuit(st, u, j, seg, say, R)) { if (openShoji(st, u.fl, u.i, j)) { u.opened = true; u.delay += 1; say(`${u.name}は襖を開けた（1コマ遅れ）`, seg, 'info'); } u.i = j; } else if (alive(u)) say(`${u.name}は横に動けない`, seg); break; }
       case 'oji': if (u.armed && !u.broken) { u.oji = 2; say(`${u.name}は相手の出方を待つ（返す）`, seg, 'ki'); } break;
       case 'seme': { u.seme = 2;
         const t = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) <= 2 && frontArc(u, v) && sees(u, v)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i))[0];

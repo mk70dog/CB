@@ -157,7 +157,7 @@ function counterSVG(u, view, opts = {}) {
 // 計画の各カードまでで、深い雪のためによけいにかかるコマ数
 const lagsOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lag || 0);
 // 駒の下の札：1ターン5コマを1字ずつ（遅れは「遅」、2コマ以上かかる行動の続きは「…」）
-const PLAN_CH = { fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', dodge: '避', retreat: '下', take: '取', stairs: '階', stairs2: '階', wait: '待', lunge: '踏', oji: '返', seme: '気', sider: '回', sidel: '回' };
+const PLAN_CH = { fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', dodge: '避', retreat: '下', take: '取', stairs: '階', stairs2: '階', wait: '待', lunge: '踏', oji: '返', seme: '気', sider: '回', sidel: '回', stepr: '横', stepl: '横' };
 function planTag(u, plan, sel) {
   const cells = Array(u.delay || 0).fill('遅');
   const lags = lagsOf(u, plan);
@@ -306,7 +306,7 @@ function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); 
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
-function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
+function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=84';
   if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg?v=84';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=84'; }
@@ -352,7 +352,7 @@ function renderPanel() {
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button><button onclick="autoPlan(G.sel)">任せる</button><button class="r" onclick="autoAll()">全員<br>任せる</button></div>`;
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take']], ['移動', ['fwd', 'tr', 'tl', 'sider', 'sidel']]];
+  const groups = [['構え', ['stance', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take']], ['移動', ['fwd', 'tr', 'tl', 'sider', 'sidel', 'stepr', 'stepl']]];
   const left = 5 - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
@@ -643,7 +643,7 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 { const _render = render; let saveT = null; render = function () { _render(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（行動カード・人物カードの確認） ----------
-const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'sider', 'sidel', 'tr', 'tl', 'about', 'stairs', 'stairs2']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'sider', 'sidel', 'stepr', 'stepl', 'tr', 'tl', 'about', 'stairs', 'stairs2']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']]];
 let BOOK = { tab: 'card', pick: null };
 const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
 const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
