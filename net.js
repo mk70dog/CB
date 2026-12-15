@@ -44,16 +44,17 @@ const NET = (() => {
   const code = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = new Uint32Array(5); crypto.getRandomValues(r); for (const x of r) s += a[x % a.length]; return s; };
   async function create(mySide, co) {
     room = code(); side = mySide; coop = co || null; slot = co ? 'h' : mySide; const seed = Math.floor(Math.random() * 1e9);
-    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV }, co ? { coop: co } : {}));
-    sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co && co.kind, mine: co && co.h };
+    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV, judge: JUDGEI ? 'card' : 'dice' }, co ? { coop: co } : {}));
+    sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co && co.kind, mine: co && co.h, judge: JUDGEI ? 'card' : 'dice' };
   }
   async function join(r) {
     room = String(r || '').trim().toUpperCase(); const d = await fbReq('GET', '/g/' + room);
     if (!d) throw new Error('部屋が見つかりません（合言葉が同じか確かめてください）');
     coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
-    await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop && coop.kind, mine: coop && coop.g };
+    await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop && coop.kind, mine: coop && coop.g, judge: d.judge || 'dice' };
   }
-  function start(seed, mySide, kind, mine) { newGame(mySide, seed, kind); G.net = true; G.st.judge = 'dice'; // 2台では両方そろえるため、サイコロに決める G.netMsg = `部屋 ${room}`;
+  // 判定（サイコロ／結果カードだけ）は部屋を作った人の設定にそろえる（部屋のデータの judge）
+  function start(seed, mySide, kind, mine, judge) { newGame(mySide, seed, kind); G.net = true; G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     listen(); render(); }
   async function send() {
@@ -97,7 +98,7 @@ const NET = (() => {
 
 async function netCreate(mySide) {
   if (!netKeyFromInput()) return;
-  try { const r = await NET.create(mySide); $('#netinfo').textContent = `部屋番号 ${r.room}　もう1台で「部屋に入る」にこの番号を入れてください`; NET.start(r.seed, mySide); }
+  try { const r = await NET.create(mySide); $('#netinfo').textContent = `部屋番号 ${r.room}　もう1台で「部屋に入る」にこの番号を入れてください`; NET.start(r.seed, mySide, undefined, undefined, r.judge); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 // ---- 協力プレーの部屋づくり ----
@@ -121,12 +122,12 @@ function coopFlip(id) { const us = coopUnits(), h = COOP.h.includes(id) ? COOP.h
 async function netCreateCoop() {
   if (!netKeyFromInput()) return;
   const us = coopUnits(), co = { kind: COOP.kind, h: COOP.h.slice(), g: us.map(u => u.id).filter(id => !COOP.h.includes(id)) };
-  try { const r = await NET.create(COOP.side, co); $('#netinfo').textContent = `部屋番号 ${r.room}　もう1台で「部屋に入る」にこの番号を入れてください`; NET.start(r.seed, COOP.side, r.kind, r.mine); }
+  try { const r = await NET.create(COOP.side, co); $('#netinfo').textContent = `部屋番号 ${r.room}　もう1台で「部屋に入る」にこの番号を入れてください`; NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 async function netJoin() {
   if (!netKeyFromInput()) return;
-  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine); }
+  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine, r.judge); if (r.judge === 'card') sysLog('通信', '判定は結果カードだけ（部屋を作った人の設定）'); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'join ' + e.message); }
 }
 // ---- 「🔥 同期の方法」（aslsk アプリと同じ作り）----
