@@ -218,10 +218,12 @@ function render() { try { syncMini(); } catch (e) {}
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const eyes = G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
     const foe = eyes[0] && eyes[0].side !== G.me; // 敵の視界：その人に見えない所だけを暗くする
-    let d = '', d2 = '';
-    for (let i = 0; i < (G.phase === 'setup' ? 0 : E.N); i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); }
-    s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".62" stroke-opacity=".62"/>`;
-    if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity=".3" stroke-opacity=".3"/>`;
+    let d = '', d2 = ''; const vis = [], fm = G.losMode ? 'dark' : (G.fogMode || 'none'); // 灰色は「視界」ボタンのときだけ（v156）
+    for (let i = 0; i < (G.phase === 'setup' ? 0 : E.N); i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else { vis.push(i); if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); } }
+    const op = fm === 'light' ? .25 : .62;
+    if (fm === 'dark' || fm === 'light') { s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity="${op}" stroke-opacity="${op}"/>`;
+      if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity="${op / 2}" stroke-opacity="${op / 2}"/>`; }
+    else if (fm === 'edge' && vis.length) s += `<path d="${outline(vis)}" fill="none" stroke="#e8c45a" stroke-width="2.2" stroke-dasharray="7 4" stroke-linecap="round" pointer-events="none"/>`;
     if (G.losTarget != null && !frame) { const u = st.units[G.losFrom ?? G.sel]; if (u.fl === fl) { const ok = E.canSee(u, fl, G.losTarget);
       s += `<line x1="${E.cx(u.i)}" y1="${E.cy(u.i)}" x2="${E.cx(G.losTarget)}" y2="${E.cy(G.losTarget)}" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3" stroke-dasharray="${ok ? '0' : '6 4'}"/><circle cx="${E.cx(G.losTarget)}" cy="${E.cy(G.losTarget)}" r="10" fill="none" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3"/><text x="${E.cx(G.losTarget)}" y="${E.cy(G.losTarget) - 14}" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${ok ? '見える・' : '見えない・'}${E.dist(u.i, G.losTarget)}ヘクス</text>`; } }
   }
