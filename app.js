@@ -340,7 +340,7 @@ function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); 
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
-function cardImg(a) { const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
+function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return 'cards/s_' + a.c + '.jpg?v=151'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=149';
   if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg?v=149';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=149'; }
@@ -386,7 +386,7 @@ function renderPanel() {
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button><button onclick="autoPlan(G.sel)">任せる</button><button class="r" onclick="autoAll()">全員<br>任せる</button></div>`;
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['その他', ['take']],
+  const groups = [['構え', ['stance', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['その他', ['take']], ['特技', u.sp || []],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
     ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', 'stairs', 'stepr', ['back', 'l'], 'stairs2', ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
   const left = 5 - u.delay - E.planTime(plan) - (s0.lag || 0);
@@ -711,7 +711,7 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 { const _render = render; let saveT = null; render = function () { _render(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（行動カード・人物カードの確認） ----------
-const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about', 'stairs', 'stairs2']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about', 'stairs', 'stairs2']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
 let BOOK = { tab: 'card', pick: null };
 const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
 const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
@@ -739,7 +739,7 @@ function drawBook() {
 // ---------- 解決の見せ方（案3：足あと＋案A：刀の軌跡） ----------
 function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
 // 再生中の札は斬り合いの行動だけ（移動・向き・構え・待つは出さない。人数が多いと盤が札で埋まるため）
-const FIGHT_CARDS = ['cut', 'thrust', 'block', 'parry', 'dodge', 'retreat', 'oji', 'lunge', 'seme', 'take'];
+const FIGHT_CARDS = ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'dodge', 'retreat', 'oji', 'lunge', 'seme', 'take'];
 function cardNow(id) { const a = G.playFrame && G.playFrame.units[id].now; return a && FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (a.more ? '…' : '') : null; }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
@@ -900,7 +900,7 @@ function fillMini() {
 // ---------- 行動カードの詳細：カーソルを合わせる（指は長押し）と出る。指で引いて動かせる（場所は端末に覚える） ----------
 let TIPC = null;
 function closeCardTip() { if (TIPC) TIPC.remove(); TIPC = null; }
-const PART_TIP = { '面': '頭が多い（軽傷で攻撃−1）', '袈裟': '肩が多い（重傷で攻撃−2）', '逆袈裟': '胴が多い（重傷は遅れ4）', '胴': '胴が多い（重傷は遅れ4）', '小手': '利き腕が多い（軽傷で攻撃−1、重傷で刀を落とす）', '突き': '胴が多い（重傷は遅れ4）' };
+const PART_TIP = { '短筒': '胴・頭・腕・脚・肩（刀や鴨居には当たらない）', '面': '頭が多い（軽傷で攻撃−1）', '袈裟': '肩が多い（重傷で攻撃−2）', '逆袈裟': '胴が多い（重傷は遅れ4）', '胴': '胴が多い（重傷は遅れ4）', '小手': '利き腕が多い（軽傷で攻撃−1、重傷で刀を落とす）', '突き': '胴が多い（重傷は遅れ4）' };
 const STANCE_TIP = { '上段': '中段に強い＋1／下段に弱い−1', '中段': '下段に強い＋1／上段に弱い−1', '下段': '上段に強い＋1／中段に弱い−1' };
 function cardRows(a, u) {
   const techs = Object.keys(E.TECH), rows = [], vs = () => { if (STANCE_TIP[u.stance]) rows.push(['構えの相性', STANCE_TIP[u.stance]]); };
@@ -922,9 +922,10 @@ function cardRows(a, u) {
   return rows;
 }
 // 手札の詳細は要点だけ（長い説明は「カードと人物」の一覧）
-const PART_SHORT = { '面': '頭', '袈裟': '肩', '逆袈裟': '胴', '胴': '胴', '小手': '利き腕', '突き': '胴' };
+const PART_SHORT = { '短筒': '胴', '面': '頭', '袈裟': '肩', '逆袈裟': '胴', '胴': '胴', '小手': '利き腕', '突き': '胴' };
 function tipLines(a, u, off) {
   const c = E.CARDS[a.c], L = [], stops = t => Object.keys(E.STOPS).filter(k => E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).concat('返す').join('・');
+  if (c.x) { L.push([c.d]); if (c.uses) L.push([`のこり ${c.uses - ((u.spUsed || {})[a.c] || 0)} 回`, 1]); if (off) L.push(['今は置けません', 1]); return L; }
   if (a.c === 'cut' || a.c === 'thrust' || a.c === 'lunge') {
     const t = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? ({ '上段': '面', '中段': '小手', '下段': '逆袈裟' })[u.stance] || '面' : a.t;
     L.push([a.c === 'lunge' ? '2ヘクス先まで届く・<b>攻め＋1</b>' : a.c === 'thrust' ? '正面を突く・攻め−1。外すと遅れ1' : '正面の敵を斬る']);
