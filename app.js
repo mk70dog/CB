@@ -222,7 +222,7 @@ function render() {
       s += `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`;
       s += `<g transform="translate(${x - 34} ${y})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; }
   }
-  // 行動の予定：味方全員ぶんを出したままにする（道すじと行き先は駒の下、向きと5コマの札は駒の上）
+  // 行動の予定：道すじ・行き先・向きは味方全員ぶん、5コマの札は選んでいる人だけ
   let planTop = '';
   if (G.phase === 'plan' || G.phase === 'wait') for (const u of st.units) { const plan = G.plans[u.id];
     if (u.side !== G.me || u.out || !plan || !plan.length) continue;
@@ -232,7 +232,7 @@ function render() {
     const moved = p.i !== u.i || p.fl !== u.fl;
     if (p.fl === fl && moved) s += `<path d="${hexPath(p.i, .92)}" fill="${sel ? '#ffd257' : '#efe2c2'}" fill-opacity=".4" stroke="#a3201a" stroke-width="1.6" pointer-events="none"/>`;
     if (p.fl === fl && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/></g>`;
-    if (u.fl === fl) planTop += planTag(u, plan, sel);
+    if (u.fl === fl && sel) planTop += planTag(u, plan, sel); // 5コマの札は、選んでいる人のぶんだけ
   }
   // 味方どうしが同じときに同じマスになる所に「！」
   if (G.phase === 'plan') for (const c of allyClash()) if (c.fl === fl && !planTop.includes(`clash${c.i}`)) planTop += `<g class="clash${c.i}" transform="translate(${E.cx(c.i)} ${E.cy(c.i) - 14})" pointer-events="none"><circle r="8.5" fill="#ffd257" stroke="#14100b" stroke-width="1.6"/><text y="4.2" text-anchor="middle" font-size="12" font-weight="900" fill="#14100b">！</text></g>`;
