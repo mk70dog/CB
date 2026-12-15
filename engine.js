@@ -287,7 +287,7 @@ const ENG = (() => {
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
       const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && i !== GOAL && d >= a && d <= b) out.push(i); } return out; };
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, leaderMorale: true, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
     }
     if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
       const r = 35, at = (rr, c) => rr * COLS + c;
@@ -651,8 +651,8 @@ const ENG = (() => {
       if (v.wounds >= 2) { v.out = true; say(`${v.name}は倒れた`, seg, 'out'); leaderDown(st, v, seg, say, R); return; }
       morale(st, v, seg, say, R, res === '重傷' ? 1 : 0); };
   }
-  // 指揮役が倒れたら、それが見えていた味方が胆の判定（胆−1）。ほかの人が倒れても判定はしない（v166）
-  function leaderDown(st, v, seg, say, R) { if (!v.lead) return; const ws = st.units.filter(w => w !== v && w.side === v.side && alive(w) && !w.broken && canSee(w, v.fl, v.i));
+  // 特別ルール：指揮役が倒れたら、それが見えていた味方が胆の判定（胆−1）。st.leaderMorale のシナリオだけ（v167）
+  function leaderDown(st, v, seg, say, R) { if (!v.lead || !st.leaderMorale) return; const ws = st.units.filter(w => w !== v && w.side === v.side && alive(w) && !w.broken && canSee(w, v.fl, v.i));
     if (ws.length) say(`指揮役の${v.name}が倒れ、${ws.map(w => w.short || w.name).join('・')}が動揺した（胆の判定）`, seg, 'info');
     for (const w of ws) morale(st, w, seg, say, R, 1); }
   function morale(st, u, seg, say, R, pen) {
