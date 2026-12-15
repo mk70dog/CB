@@ -394,7 +394,6 @@ function renderPanel() {
     const cf = allyClash().find(c => c.ids.includes(u.id));
     if (foe) hint = `<b>${foe.short}のいるヘクスへは進めません。</b>` + (hint ? '<br>' + hint : '');
     else if (cf) hint = `<b>！ ${cf.seg}セグメント目に${cf.ids.filter(x => x !== u.id).map(x => st.units[x].short).join('・')}と同じヘクスになります。後の人はひと息待ちます（1回まで）。</b>` + (hint ? '<br>' + hint : ''); }
-  if (u.drunk > 0 && plan.filter(x => E.MOVES.includes(x.c)).length >= 2) hint = `<b>酒に酔っていて、足がもつれます。動く札は1ターンに2枚まで（あと${u.drunk}ターンで醒めます）。</b>` + (hint ? '<br>' + hint : '');
   if (G.msg) hint = G.msg; else if (!hint && !tip) tip = ['操作のコツ', '盤のヘクスをタップすると、そこまでの移動カードが自動で並びます。階段のヘクスをタップすると上り下りまで並びます。'];
   const tn = E.terrAt(st, s0.fl, s0.i); if (tn) h += `<div class="hint">${plan.length ? '行き先' : '足もと'}：${TERR[tn][3]}</div>`;
   if (hint) h += `<div class="hint">${hint}</div>`; else if (tip) h += tipHTML(tip[0], tip[1]);
@@ -415,6 +414,8 @@ function renderPanel() {
     if (body.replace(/<span class="hcard hgap"><\/span>/g, '')) shown.push([gname, body]); }
   const cur = shown.find(g => g[0] === G.ctab) || shown.find(g => g[0] === '攻め') || shown[0];
   h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === 'その他' ? '他' : g[0]}</button>`).join('')}</div>`;
+  // 酔い：移動のタブで、動く札がもう出せないときだけ、札の上に帯を出す
+  if (cur[0] === '移動' && u.drunk > 0 && plan.filter(x => E.MOVES.includes(x.c)).length >= 2) h += `<div class="drunkbar">🍶 酔い：動く札は1ターンに2枚まで（あと${u.drunk}ターン）</div>`;
   h += `<div class="cards"><div class="cg ${cur[0] === '移動' || cur[0] === '向き' ? 'g3' : ''}">${cur[1]}</div></div>`;
   const rg = G.react[u.id] === 'guard';
   h += '';
