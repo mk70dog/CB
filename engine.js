@@ -507,7 +507,8 @@ const ENG = (() => {
   function doAction(st, u, a, seg, say, R) { doAction0(st, u, a, seg, say, R);
     if (u.stance === '上段' && lowC(u.fl, u.i, u)) { u.stance = '中段'; say(`${u.name}は鴨居が低く、上段から中段に下ろした`, seg); } }
   // 追い斬り：となりの敵に背を向けて離れると、その敵がすぐ一太刀斬れる（敵の方を向いたまま下がれば斬られない）。倒れたら動けない
-  function pursuit(st, u, j, seg, say, R) {
+  const PURSUIT = false; // 追い斬りは v168 でやめた（true で元に戻る）
+  function pursuit(st, u, j, seg, say, R) { if (!PURSUIT) return true;
     for (const w of st.units) { if (w === u || w.side === u.side || !alive(w) || w.broken || !w.armed || w.fist || w.kago || w.fl !== u.fl || w.chased === seg) continue;
       if (dist(w.i, u.i) !== 1 || dist(w.i, j) <= 1 || !frontArc(w, u) || frontArc(u, w) || !cutOK(u.fl, w.i, u.i)) continue;
       const f = attack(st, w, { c: 'cut', t: bestTech(w) }, seg, say, R, { only: u }); if (!f) continue; w.chased = seg;
