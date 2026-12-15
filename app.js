@@ -16,7 +16,7 @@ const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
 function newGame(me, seed, kind) {
-  const st = E.scenario(kind || 'omiya'); st.seed = seed ?? Math.floor(Math.random() * 1e9);
+  const st = E.scenario(kind || 'omiya'); st.seed = seed ?? Math.floor(Math.random() * 1e9); st.judge = JUDGEI ? 'card' : 'dice';
   G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: true, panelOpen: true };
   st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
   const mine = st.units.filter(u => u.side === me);
@@ -369,7 +369,7 @@ function renderPanel() {
   const st = G.st, P = $('#panel');
   if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx).flatMap(f => f.ev).reverse();
-    const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">セグメント ${G.playFrame.seg} の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : 'サイコロを振ってください'}</button></div>` : '';
+    const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">セグメント ${G.playFrame.seg} の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : '' + (G.st.judge === 'card' ? 'カードをめくってください' : 'サイコロを振ってください') + ''}</button></div>` : '';
     P.innerHTML = `<div class="seg">解決中：セグメント ${G.playFrame ? G.playFrame.seg : '-'} / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
@@ -586,13 +586,15 @@ const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝か�
 // ---- サイコロ：自分の駒の分は「振る」ボタン、相手の分は自動で転がる（出目は決定時に決まっている） ----
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const dieHTML = (n, cls = '') => `<span class="die ${cls}">${[...Array(9).keys()].map(k => `<i class="${n && PIPS[n].includes(k) ? 'p' : ''}"></i>`).join('')}</span>`;
-function diceQueue() { const q = []; (G.judge || []).forEach((e, k) => { if (e.d && e.d.type === 'atk') { q.push({ k, s: 'a', who: e.d.att, v: e.d.aD }); q.push({ k, s: 'd', who: e.d.tgt, v: e.d.dD }); } }); return q; }
-const rolled = (k, s) => G.rolled && G.rolled[k + s];
+function diceQueue() { const q = []; (G.judge || []).forEach((e, k) => { if (e.d && e.d.type === 'atk') { q.push({ k, s: 'a', who: e.d.att, v: e.d.aD }); if (e.d.mode !== 'card') q.push({ k, s: 'd', who: e.d.tgt, v: e.d.dD }); } }); return q; }
+const rolled = (k, s) => G.rolled && (G.rolled[k + s] || (s === 'd' && G.judge && G.judge[k] && G.judge[k].d && G.judge[k].d.mode === 'card' && G.rolled[k + 'a']));
 function nextDie() { return diceQueue().find(x => !rolled(x.k, x.s)); }
 function rollDie(k, s) {
   if (G.rolling) return; const x = diceQueue().find(y => y.k === k && y.s === s); if (!x) return;
   const box = document.getElementById(`dice-${k}${s}`); G.rolling = true;
-  if (box) { box.classList.add('rolling'); let t = 0; const iv = setInterval(() => { box.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6), 'spin') + dieHTML(1 + Math.floor(Math.random() * 6), 'spin'); if (++t >= 10) { clearInterval(iv); fin(); } }, 70); } else fin();
+  const cm = G.judge && G.judge[k] && G.judge[k].d && G.judge[k].d.mode === 'card';
+  if (box && cm) { box.classList.add('flipping'); setTimeout(fin, 450); }
+  else if (box) { box.classList.add('rolling'); let t = 0; const iv = setInterval(() => { box.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6), 'spin') + dieHTML(1 + Math.floor(Math.random() * 6), 'spin'); if (++t >= 10) { clearInterval(iv); fin(); } }, 70); } else fin();
   function fin() { G.rolled = G.rolled || {}; G.rolled[k + s] = true; G.rolling = false; render(); }
 }
 // 画面を描いたあと：次に振るのが相手なら自動で転がす
@@ -658,6 +660,15 @@ function duelEnd(skip) { const D = DUEL; if (!D) return; if (D.el) { const el = 
   if (!skip && D.j + 1 < D.list.length) { D.j++; setTimeout(() => { if (DUEL === D) duelShow(); }, 320); return; }
   const fl = D.flips; DUEL = null; setTimeout(() => fl.forEach(d => rcFlip(d)), 320); }
 function duelGone() { if (DUEL && DUEL.el) DUEL.el.remove(); DUEL = null; const o = document.getElementById('duel'); if (o) o.remove(); }
+// ---- 結果カード式の判定：攻めと守りの合計（サイコロなし）と、めくる結果カード ----
+const CELLN = { 狙: '狙い', 腕: '利き腕' };
+function rcMini(c, tier) { const T = ['かすり', '軽傷', '重傷'];
+  return `<div class="rcm"><div class="rcmh"><b>${c.n}</b><span>勢い <i>${c.v >= 0 ? '＋' : '−'}${Math.abs(c.v)}</i></span></div>${T.map((t, j) => `<div class="rcmr ${j === tier ? 'on' : ''}"><em>${t}</em><span>${CELLN[c.loc[j]] || c.loc[j]}</span></div>`).join('')}</div>`; }
+function rcRows(e, k) { const d = e.d, U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, ok = rolled(k, 'a'), nx = nextDie(), turn = nx && nx.k === k;
+  const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
+  const btn = !ok ? (mine(d.att) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'a')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${turn ? '相手がめくっています…' : '相手'}</span>`) : '';
+  return `<div class="jr"><em>攻め</em><b class="tot">${d.am}</b><div class="ml"><b>${nm(d.att)}</b>　${mods(d.aM)}</div></div><div class="jr"><em>守り</em><b class="tot">${d.dm}</b><div class="ml"><b>${nm(d.tgt)}</b>　${mods(d.dM)}</div></div>
+    <div class="jr rcrow"><em>差</em><b class="tot">${d.am - d.dm}</b><span class="op">＋ 結果カードの勢い</span><span class="dbox" id="dice-${k}a">${ok ? rcMini(d.rc, d.diff > 0 ? (d.tier ?? 0) : -1) : '<span class="rcback"></span>'}</span>${btn}</div>`; }
 function judgeHTML() {
   const U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, nx = nextDie();
   const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
@@ -667,9 +678,11 @@ function judgeHTML() {
     return `<div class="jr"><em>${s === 'a' ? '攻め' : '守り'}</em><span class="dbox" id="dice-${k}${s}">${dice}</span>${ok ? `<span class="op">${dv[0] + dv[1]}＋</span><i class="mod">${m}</i><span class="op">＝</span><b class="tot">${dv[0] + dv[1] + m}</b>` : `<span class="op">＋</span><i class="mod">${m}</i>${btn}`}<div class="ml"><b>${nm(who)}</b>　${mods(s === 'a' ? d.aM : d.dM)}</div></div>`; };
   return G.judge.map((e, k) => { const d = e.d;
     if (d && d.type === 'atk') { const hit = d.res !== 'はずれ', done = rolled(k, 'a') && rolled(k, 'd');
-      return `<div class="jb ${done ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jt">⚔ <b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div>${row(e, k, 'a')}${row(e, k, 'd')}
-        ${done ? `<div class="jd">差 <b>${d.diff}</b> → ${d.diff > 0 ? `<span class="hit">${danOf(d.diff)}の段</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
-        ${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}` : ''}
+      const cm = d.mode === 'card', locLine = d.rc && d.diff > 0 ? `<div class="jn rcl">結果カード ${d.rc.n}：${danOf(d.diff)}の段は「${CELLN[d.rc.loc[d.tier ?? 0]] || d.rc.loc[d.tier ?? 0]}」→ ${d.part}</div>` : '';
+      const top = cm ? rcRows(e, k) : row(e, k, 'a') + row(e, k, 'd');
+      return `<div class="jb ${done ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jt">⚔ <b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div>${top}
+        ${done ? `<div class="jd">${cm ? `${d.am}−${d.dm}${d.rc.v >= 0 ? '＋' : '−'}${Math.abs(d.rc.v)}＝` : ''}差 <b>${d.diff}</b> → ${d.diff > 0 ? `<span class="hit">${danOf(d.diff)}の段</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
+        ${locLine}${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}` : ''}
         <small>${RES_NOTE}</small></div>`; }
     if (!judgeDiceDone() && !(d && ['oji', 'seme'].includes(d.type))) return ''; // 後の出来事はサイコロを振り終えてから見せる
     if (d && d.type === 'oji') return `<div class="jb good"><div class="jt">⚡ <b>後の先</b>：<b>${nm(d.tgt)}</b> は「返す」で待っていた。<b>${nm(d.att)}</b> の${d.tech}を受けた。次のセグメントに突き返す</div><div class="jn">打ち込んだ${nm(d.att)}は遅れ2・気0。返しの突きは攻め＋2</div></div>`;
@@ -686,11 +699,13 @@ function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.ph
 // 設定の窓（最初の画面）。選んだものは端末に覚える
 function showSettings() {
   const row = (id, names, cur, call) => { $('#set-' + id).innerHTML = names.map((n, k) => `<button class="${k === cur ? 'on' : ''}" onclick="${call}(${k})">${n}</button>`).join(''); };
-  row('bar', BARPOS.map(b => b[1]), BARI, 'setBar'); row('speed', SPDS.map(s => s[0]), SPDI, 'setSpeed');
+  row('bar', BARPOS.map(b => b[1]), BARI, 'setBar'); row('speed', SPDS.map(s => s[0]), SPDI, 'setSpeed'); row('judge', JUDGES, JUDGEI, 'setJudge');
   $('#pk-set').style.display = 'flex';
 }
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
 function setBar(k) { BARI = k; try { localStorage.setItem('cb_bar', k); } catch (e) {} applyBar(); showSettings(); }
+const JUDGES = ['サイコロ', '結果カードだけ']; let JUDGEI = 0; try { JUDGEI = +localStorage.getItem('cb_judge') || 0; } catch (e) {}
+function setJudge(k) { JUDGEI = k; try { localStorage.setItem('cb_judge', k); } catch (e) {} if (G && G.st && !G.net) G.st.judge = k ? 'card' : 'dice'; showSettings(); }
 function setSpeed(k) { SPDI = k; try { localStorage.setItem('cb_speed', k); } catch (e) {} showSettings(); }
 
 // 最初のメニューへ。途中経過は保存して、タイトルの「続きから」で戻れる（2台の対戦は保存しないので確かめる）
@@ -1021,13 +1036,17 @@ function toraHTML(t) {
     return tb(['受けの札', ...T, '止められた側'], G2.map(g => [E.CARDS[g].n + (g === 'mikiri' ? '（特技）' : ''), ...T.map(x => E.STOPS[g].includes(x) ? '<b class="p">止める</b>' : '<span class="m">−</span>'), g === 'retreat' ? '遅れ0・気0' : g === 'mikiri' ? '遅れ2・気0' : '遅れ1・気0']))
       + `<p class="tn">受けは同じセグメントに来た技だけを止める（斬るは2セグメント目に合わせる）。小太刀・兜割りは「受け止める」では止まらない。</p>`
       + tb(['返す（後の先）', '中身'], [['構え', '中段か下段（上段からは返せない）'], ['止める', '正面からの斬りすべて'], ['決まると', '相手は遅れ2・気0。次のセグメントに突き返す（攻め＋2）'], ['弱み', '気攻めで崩される。空振りは遅れ1']]); }
-  if (t === 'rcard') { const R = E.RESULTS, tot = R.reduce((a, x) => a + x[1], 0), PT = { '面': '頭', '袈裟': '肩', '逆袈裟': '胴', '胴': '胴', '小手': '利き腕', '突き': '胴', '短筒': '胴' };
-    const cell = (x, self) => { if (!x) return ''; const [res, dl, txt, eff = {}] = x, e = []; if (eff.atk) e.push(`攻め${eff.atk}`); if (eff.def) e.push(`守り${eff.def}`); if (eff.norun) e.push('走れない'); if (eff.drop) e.push('刀を落とす');
-      return `${res !== '' ? `<b>${res}</b> ` : ''}${txt}<br><small>${eff.self ? `斬った側が遅れ${eff.self}` : `遅れ${dl}`}${e.length ? '・' + e.join('・') : ''}</small>`; };
-    return `<p class="tn">差で段（かすり・軽傷・重傷）が決まったら、結果カードを1枚引いて、当たった所と中身を決める。</p>`
-      + tb(['引き方', ''], [['45%', '技に合った所（面→頭、袈裟→肩、小手→利き腕、胴・逆袈裟・突き→胴）'], ['55%', '8枚から引く（胴が出やすく、背・鴨居は出にくい。下の「出やすさ」）'], ['背', '後ろから斬ったときだけ'], ['鴨居', '屋内で上段から斬ったときだけ（小太刀では出ない）']])
-      + `<table class="tora rct"><tr><th>所</th><th>出やすさ</th><th>かすりの段</th><th>軽傷の段</th><th>重傷の段</th></tr>${R.map((x, k) => `<tr><td><img src="rcard/r${k}.jpg?v=149" alt="">${x[0]}</td><td>${Math.round(x[1] / tot * 100)}%</td><td>${cell(x[2])}</td><td>${cell(x[3])}</td><td>${cell(x[4])}</td></tr>`).join('')}</table>`
-      + `<p class="tn">「刀」は段を1つ下げる（刀で受け止めた）。「鴨居」は外れて、斬った側が遅れる（重傷の段でもかすり）。軽傷は傷＋1、重傷は傷＋2、傷2で倒れる。</p>`; }
+  if (t === 'rcard') { const R = E.RESULTS, D = E.DECK, T = ['かすり', '軽傷', '重傷'], ORD = ['狙', '胴', '脚', '腕', '肩', '頭', '背', '鴨居', '刀'];
+    const cnt = j => { const c = {}; D.forEach(x => c[x.loc[j]] = (c[x.loc[j]] || 0) + 1); return c; }, C = [0, 1, 2].map(cnt);
+    const vc = {}; D.forEach(x => vc[x.v] = (vc[x.v] || 0) + 1); const vk = Object.keys(vc).map(Number).sort((a, b) => a - b);
+    const cell = x => { if (!x) return ''; const [res, dl, txt, eff = {}] = x, e = []; if (eff.atk) e.push(`攻め${eff.atk}`); if (eff.def) e.push(`守り${eff.def}`); if (eff.norun) e.push('走れない'); if (eff.drop) e.push('刀を落とす');
+      return `<b>${res}</b> ${txt}<br><small>${eff.self ? `斬った側が遅れ${eff.self}` : `遅れ${dl}`}${e.length ? '・' + e.join('・') : ''}</small>`; };
+    return `<p class="tn">当たったら結果カード（36枚の山）を1枚めくり、その段の欄で当たった所を決める。「結果カードだけ」の判定では、サイコロの代わりにカードの「勢い」を差に足して段を決める（設定で切り替え）。</p>`
+      + tb(['欄の字', '当たる所'], [['狙い', '技の所（面→頭、袈裟→肩、小手→利き腕、胴・逆袈裟・突き→胴）'], ['背', '後ろから斬ったときだけ背。ほかは胴'], ['鴨居', '屋内で上段から斬ったときだけ鴨居（小太刀は除く）。ほかは狙い'], ['刀', '刀で受けられて、段が1つ下がる'], ['胴・脚・利き腕・肩・頭', 'そのまま']])
+      + `<h5>山の中身（36枚の、段ごとの欄の数）</h5>` + tb(['段', ...ORD.map(x => CELLN[x] || x)], T.map((t, j) => [t, ...ORD.map(x => C[j][x] || '−')]))
+      + `<h5>勢い（36枚の数。サイコロ2つ−サイコロ2つと同じ散らばり）</h5>` + tb(vk.map(v => (v > 0 ? '＋' : '') + v), [vk.map(v => vc[v])])
+      + `<h5>傷の表（当たった所と段で中身が決まる）</h5><table class="tora rct"><tr><th>所</th><th>かすりの段</th><th>軽傷の段</th><th>重傷の段</th></tr>${R.map((x, k) => `<tr><td><img src="rcard/r${k}.jpg?v=149" alt="">${x[0]}</td><td>${cell(x[2])}</td><td>${cell(x[3])}</td><td>${cell(x[4])}</td></tr>`).join('')}</table>`
+      + `<p class="tn">「刀」「鴨居」の行は、段が下がったときの中身。軽傷は傷＋1、重傷は傷＋2、傷2で倒れる。</p>`; }
   if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '返すが効く'], ['横', sg(1), '返すは効かない'], ['後ろ', sg(2), '結果カードに「背」。背を守る地形では＋0']])
     + tb(['こと', '決まり'], [['閉まった襖・障子', '開けると遅れ1（通ったあとは開いたまま）'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない']])
     + tb(['足音（聞こえるヘクス）', ''], [['すり足（前へ）・刀を取る', '1'], ['後ろへ・階段', '2'], ['走る・襖を開ける', '4'], ['雨', '半分']]);

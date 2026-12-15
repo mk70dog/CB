@@ -53,7 +53,7 @@ const NET = (() => {
     coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
     await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop && coop.kind, mine: coop && coop.g };
   }
-  function start(seed, mySide, kind, mine) { newGame(mySide, seed, kind); G.net = true; G.netMsg = `部屋 ${room}`;
+  function start(seed, mySide, kind, mine) { newGame(mySide, seed, kind); G.net = true; G.st.judge = 'dice'; // 2台では両方そろえるため、サイコロに決める G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     listen(); render(); }
   async function send() {
