@@ -534,7 +534,8 @@ function commit() {
   const st = G.st;
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
   const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa';
-  for (const u of st.units) if (u.side !== G.me) G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR) : E.aiPlan(st, u, AIR);
+  { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）
+    for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, { fixed }) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } }
   const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
   const react = (s, u, v) => (u.side === G.me ? (G.react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) : E.aiReact(s, u, v));
   revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react }); startPlay(res); });

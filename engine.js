@@ -756,6 +756,7 @@ const ENG = (() => {
     if (st.kind === 'yagi') { const se = st.units[0]; v += (sd === 'mima' ? 1 : -1) * ((se.wounds || 0) * 15 + (se.out ? 60 : 0));
       if (alive(se)) { const ms = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken && w.fl === se.fl), sg = sd === 'tosa' ? 1 : -1;
         const dmin = ms.length ? Math.min(...ms.map(w => dist(w.i, se.i))) : 9; v += sg * Math.min(dmin, 6) * 5;
+        if (sd === 'mima') v -= ms.reduce((t, w) => t + Math.min(dist(w.i, se.i), 10), 0) * 1.5; // 刺客は、みなで芹沢に詰め寄るほど得
         const ds = streetDist(se.fl, se.i); v -= sg * Math.min(ds, 30) * 2.5;
         for (const w of ms) if (dist(w.i, se.i) <= 3 && st.units.some(g => g.side === 'tosa' && g.id !== 0 && alive(g) && !g.broken && g.fl === se.fl && dist(g.i, w.i) < dist(se.i, w.i) && dist(g.i, se.i) <= 2)) v += sg * 6; } }
     if (st.over) v += st.over.win === sd ? 200 : st.over.win === 'draw' ? 0 : -200;
@@ -775,7 +776,11 @@ const ENG = (() => {
     // 受けて待つ手も必ず候補に
     for (const extra of [[{ c: 'oji' }, { c: 'oji' }], [{ c: 'block' }, { c: 'block' }, { c: 'block' }], [{ c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]]) { const key = JSON.stringify(extra); if (!seen.has(key) && !(extra[0].c === 'oji' && !foeNear(st, u, u.i)) && applyPlan(st, u, extra).ok) { seen.add(key); cands.push(extra); } }
     // 相手と味方の手は、ふつうの AI からいくつか引いておき、どの候補にも同じものを当てる（比べやすく）
-    const worlds = []; for (let k = 0; k < K; k++) { const pl = {}; for (const w of st.units) if (w !== u) pl[w.id] = aiPlan(st, w, R); worlds.push({ pl, seed: Math.floor(R() * 1e9) }); }
+    // 相手の手：ふつうの AI に加え、八木邸では芹沢側の「逃げる・守る」手も半分の世界で想定する。味方で先に決まった手（opt.fixed）はそのまま使う
+    const fx = opt.fixed || {}, worlds = []; for (let k = 0; k < K; k++) { const pl = {}; for (const w of st.units) { if (w === u) continue; if (fx[w.id]) { pl[w.id] = fx[w.id]; continue; }
+        if (st.kind === 'yagi' && w.side === 'tosa' && w.side !== u.side && k % 2) { st.__flee = w.id === 0; st.__guard = w.id !== 0; try { pl[w.id] = aiPlan(st, w, R); } finally { st.__flee = st.__guard = false; } }
+        else pl[w.id] = aiPlan(st, w, R); }
+      worlds.push({ pl, seed: Math.floor(R() * 1e9) }); }
     let best = cands[0], bv = -1e9;
     for (const c of cands) { let sum = 0;
       for (const W of worlds) { const sim = JSON.parse(JSON.stringify(st)); sim.seed = W.seed; const pl = Object.assign({}, W.pl, { [u.id]: c });
