@@ -63,6 +63,19 @@ function partsSVG(st, fl) {
     s += `<image href="parts/${t.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; }
   return s + '</g>';
 }
+// 通れない辺（案B）：「地形」を押したときだけ、壁＝赤・襖や障子＝青・外への戸＝橙の線を、ヘクスの辺の上に出す
+const EDGE_C = {};
+function edgeList(fl) { if (EDGE_C[fl]) return EDGE_C[fl]; const md = MAPDATA['f' + (fl + 1)], out = []; if (!md || !md.G || !md.G.length) return EDGE_C[fl] = out;
+  const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const hit = (p1, p2, p3, p4) => cr(p1, p2, p3) * cr(p1, p2, p4) < 0 && cr(p3, p4, p1) * cr(p3, p4, p2) < 0;
+  for (let i = 0; i < E.N; i++) for (let d = 0; d < 3; d++) { const j = E.NB[i * 6 + d]; if (j < 0) continue; const a = [E.cx(i), E.cy(i)], b = [E.cx(j), E.cy(j)];
+    const g = md.G.find(g => hit(a, b, [g[1], g[2]], [g[3], g[4]])); if (g) out.push({ i, j, d, t: g[0] }); }
+  return EDGE_C[fl] = out; }
+function edgeSVG(st, fl) { const L = edgeList(fl); if (!L.length) return ''; const S = E.S || 20.78, col = { wall: '#d8261a', shoji: '#3a8ce0', door: '#f0a020' }; let s = '';
+  for (const e of L) { const x = E.cx(e.i), y = E.cy(e.i), p = [-30, 30].map(t => { const r = (e.d * 60 + t) * Math.PI / 180; return [x + S * Math.cos(r), y + S * Math.sin(r)]; });
+    const open = e.t !== 'wall' && E.isOpen && E.isOpen(fl, e.i, e.j);
+    s += `<line x1="${p[0][0].toFixed(1)}" y1="${p[0][1].toFixed(1)}" x2="${p[1][0].toFixed(1)}" y2="${p[1][1].toFixed(1)}" stroke="${col[e.t] || '#d8261a'}" stroke-width="4" stroke-linecap="round" ${open ? 'stroke-dasharray="3 4" opacity=".7"' : 'opacity=".9"'}/>`; }
+  return `<g pointer-events="none">${s}</g>`; }
 function terrainSVG(st, fl, labels) {
   if (!st.terr || fl !== (st.tfl ?? 2) || !labels) return ''; let s = '<g pointer-events="none">';
   for (const k in st.terr) { const i = +k, t = st.terr[k], x = E.cx(i), y = E.cy(i);
@@ -194,6 +207,7 @@ function render() { try { syncMini(); } catch (e) {}
   s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
+  if (G.terrOn) s += edgeSVG(st, fl);
   s += openSVG(st, fl);
   if (G.phase === 'setup') s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
@@ -287,7 +301,7 @@ function render() { try { syncMini(); } catch (e) {}
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
-      + (st.terr ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
+      + (st.terr || edgeList(G.floor).length ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
       + bar('speed', SPDS[SPDI][0], 'cycleSpeed()', 'tbspeed')
       + bar('pos', '位置・' + BARPOS[BARI][1], 'cycleBar()', 'tbpos')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
