@@ -416,7 +416,8 @@ const ENG = (() => {
   // 動く札の行き先（最初の一歩）。動かない札は -1
   function moveTarget(st, u, a) { const at = d => NB[u.i * 6 + d];
     if (a.c === 'fwd') return at(fdir(u.dir, a.s)); if (a.c === 'back') return at(bdir(u.dir, a.s));
-    if (a.c === 'run') return at(fdir(u.dir, runFirst(st, u, u.fl, u.i, u.dir))); return -1; }
+    if (a.c === 'run') return at(fdir(u.dir, runFirst(st, u, u.fl, u.i, u.dir)));
+    if (a.c === 'stepr' || a.c === 'stepl') return stepHex(u.fl, u.i, u.dir, a.c === 'stepr' ? 1 : -1); return -1; }
   // 計画のマスごとの居場所（1〜5マス目の終わり）。盤上の他の人は考えない
   function segPath(st, u, plan) { const out = []; let t = u.delay || 0, k = 0, s = applyPlan(st, u, plan, 0);
     for (let seg = 1; seg <= 5; seg++) { while (k < plan.length && t + CARDS[plan[k].c].t <= seg) { t += CARDS[plan[k].c].t; k++; s = applyPlan(st, u, plan, k); if (!s.ok) break; } out.push([s.fl, s.i]); }
@@ -436,8 +437,12 @@ const ENG = (() => {
         const a = u.queue[0]; if (!a) continue; a.prog++; now[u.id] = { c: a.c, s: a.s, t: a.t, more: a.prog < CARDS[a.c].t };
         if (a.prog >= CARDS[a.c].t) { u.queue.shift(); done.push([u, a]); } }
       // 速さの順。同じ速さの斬りは同時（相打ちあり）
-      done.sort((x, y) => CARDS[x[1].c].sp - CARDS[y[1].c].sp || (R() - 0.5));
-      const groups = []; for (const d of done) { const sp = CARDS[d[1].c].sp; if (!groups.length || groups[groups.length - 1].sp !== sp) groups.push({ sp, list: [] }); groups[groups.length - 1].list.push(d); }
+      // 行き先に、このコマのうちにあとから動く味方がいるなら、その味方と同じ順番まで待つ（横移動の先の味方が前へ出るときなど）
+      const esp = new Map(done.map(([u, a]) => [u, CARDS[a.c].sp]));
+      for (let rep = 0; rep < 3; rep++) for (const [u, a] of done) { if (CARDS[a.c].k !== 'move') continue; const j = moveTarget(st, u, a); if (j < 0) continue;
+        const m = done.find(([w, b]) => w !== u && w.side === u.side && w.fl === u.fl && w.i === j && CARDS[b.c].k === 'move'); if (m && esp.get(m[0]) > esp.get(u)) esp.set(u, esp.get(m[0])); }
+      done.sort((x, y) => esp.get(x[0]) - esp.get(y[0]) || (R() - 0.5));
+      const groups = []; for (const d of done) { const sp = esp.get(d[0]); if (!groups.length || groups[groups.length - 1].sp !== sp) groups.push({ sp, list: [] }); groups[groups.length - 1].list.push(d); }
       for (const g of groups) {
         const atks = [];
         // 動く順：行き先にいる味方も同じときに動くなら、その味方を先に（縦に並んだ行進が詰まらない）
