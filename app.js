@@ -571,7 +571,7 @@ function hideBanner() { const b = document.getElementById('saki'); if (b) b.remo
 function sakiBanner(f) { hideBanner();
   const e = f.ev.find(x => x.d && x.d.type === 'oji') || f.ev.find(x => x.d && x.d.type === 'seme' && x.d.res === 'break'); if (!e) return;
   const U = G.st.units, nm = id => U[id].short || U[id].name, oji = e.d.type === 'oji';
-  const title = oji ? '後の先' : '気攻め', sub = oji ? `${nm(e.d.tgt)}が${nm(e.d.att)}の${e.d.tech}を<br>受けて斬り返す` : `${nm(e.d.who)}が${nm(e.d.tgt)}の<br>待ちを崩した`;
+  const title = oji ? '後の先' : '気攻め', sub = oji ? `${nm(e.d.tgt)}が${nm(e.d.att)}の${e.d.tech}を<br>受けて突き返す` : `${nm(e.d.who)}が${nm(e.d.tgt)}の<br>待ちを崩した`;
   const r = $('#boardwrap').getBoundingClientRect(), p = $('#panel').getBoundingClientRect();
   const right = p.width && p.left > r.left + 200 && p.top < r.top + r.height / 2 ? Math.min(r.right, p.left) : r.right;
   const b = document.createElement('div'); b.id = 'saki'; b.innerHTML = `<b>${title}</b><span>${sub}</span>`;
@@ -672,7 +672,7 @@ function judgeHTML() {
         ${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}` : ''}
         <small>${RES_NOTE}</small></div>`; }
     if (!judgeDiceDone() && !(d && ['oji', 'seme'].includes(d.type))) return ''; // 後の出来事はサイコロを振り終えてから見せる
-    if (d && d.type === 'oji') return `<div class="jb good"><div class="jt">⚡ <b>後の先</b>：<b>${nm(d.tgt)}</b> は「返す」で待っていた。<b>${nm(d.att)}</b> の${d.tech}を受けて、斬り返す</div><div class="jn">打ち込んだ${nm(d.att)}は遅れ2・気0。返しの攻めは＋2</div></div>`;
+    if (d && d.type === 'oji') return `<div class="jb good"><div class="jt">⚡ <b>後の先</b>：<b>${nm(d.tgt)}</b> は「返す」で待っていた。<b>${nm(d.att)}</b> の${d.tech}を受けた。次のセグメントに突き返す</div><div class="jn">打ち込んだ${nm(d.att)}は遅れ2・気0。返しの突きは攻め＋2</div></div>`;
     if (d && d.type === 'seme') return `<div class="jb"><div class="jt">🔥 <b>気攻め</b>：<b>${nm(d.who)}</b> が <b>${nm(d.tgt)}</b> を気で押した</div><div class="jn">${d.res === 'break' ? `「返す」で待っていた${nm(d.tgt)}は、待ちを崩された（遅れ2・気0）` : `構えて待っていた${nm(d.tgt)}は気−1`}</div></div>`;
     if (d && d.type === 'guard') return `<div class="jb"><div class="jt">🛡 <b>${nm(d.tgt)}</b> が <b>${d.guard}</b> で <b>${nm(d.att)}</b> の${d.tech}を止めた</div><div class="jn">止められた${nm(d.att)}は遅れ${d.pen}・気0</div></div>`;
     if (d && d.type === 'rx') return `<div class="jb"><div class="jt">👁 <b>${nm(d.who)}</b> が ${nm(d.saw)} を見つけて身構え直した</div><div class="jn">遅れ${U[d.who].rx}。残りのカードを「${d.cards.join('・')}」に入れ替え</div></div>`;
@@ -937,7 +937,7 @@ function cardRows(a, u) {
   } else if (E.STOPS[a.c]) {
     rows.push(['止める技', E.STOPS[a.c].join('・')], ['止まらない', techs.filter(t => !E.STOPS[a.c].includes(t)).join('・')],
       ['決まると', a.c === 'retreat' ? '相手の気が0（遅れはなし）。後ろへ1ヘクス' : `相手は遅れ1、気が0${a.c === 'dodge' ? '。横へ1ヘクス' : ''}`], ['注意', '同じセグメントの技だけ。斬るは2セグメント目に合わせる']);
-  } else if (a.c === 'oji') rows.push(['止める技', '正面からの斬りすべて'], ['決まると', '相手は遅れ2。斬り返す（攻め＋2）'], ['注意', '気攻めに崩される。空振りは遅れ1']);
+  } else if (a.c === 'oji') rows.push(['止める技', '正面からの斬りすべて'], ['構え', '中段か下段'], ['決まると', '相手は遅れ2。次のセグメントに突き返す（攻め＋2）'], ['注意', '気攻めに崩される。空振りは遅れ1']);
   else if (a.c === 'stance') rows.push(['使える技', techs.filter(t => E.TECH[t].includes(a.s)).join('・')], ['構えの相性', STANCE_TIP[a.s]]);
   const NZ = { fwd: '小さい', stairs2: '小さい', take: '小さい', back: 'やや大きい', run: '大きい', stairs: '大きい' }[a.c];
   if (NZ) rows.push(['足音', NZ + (a.c === 'take' ? '' : '（聞かれると居場所が知られる）')]);
@@ -955,7 +955,7 @@ function tipLines(a, u, off) {
     L.push([a.c === 'lunge' ? '2ヘクス先まで届く・<b>攻め＋1</b>' : a.c === 'thrust' ? '正面を突く・攻め−1。外すと遅れ1' : '正面の敵を斬る']);
     L.push([`技：${t}${a.c === 'lunge' ? `（${u.stance}）` : ''}→${PART_SHORT[t]}`], ['弱：' + stops(t), 1]);
   } else if (E.STOPS[a.c]) L.push(['止める：' + E.STOPS[a.c].join('・')], [a.c === 'retreat' ? '決まると相手の気0・後ろへ1' : `決まると相手は遅れ1・気0${a.c === 'dodge' ? '・横へ1' : ''}`], ['同じセグメントの技だけ', 1]);
-  else if (a.c === 'oji') L.push(['正面の斬りを止めて斬り返す（<b>攻め＋2</b>）'], ['相手は遅れ2'], ['弱：気攻め。空振りは遅れ1', 1]);
+  else if (a.c === 'oji') L.push(['中段・下段で待つ。正面の斬りを受けて、次に突き返す（<b>攻め＋2</b>）'], ['相手は遅れ2'], ['弱：気攻め。空振りは遅れ1', 1]);
   else if (a.c === 'stance') L.push(['技：' + Object.keys(E.TECH).filter(t => E.TECH[t].includes(a.s)).join('・')], [STANCE_TIP[a.s]]);
   else { L.push([c.d]); for (const [k, v] of cardRows(a, u)) L.push([k === '足音' ? '足音：' + v.replace(/（.*/, '') : v, k === '注意']); }
   if (off) L.push(['今は置けません', 1]);
@@ -1020,7 +1020,7 @@ function toraHTML(t) {
   if (t === 'guard') { const T = Object.keys(E.TECH), G2 = ['block', 'parry', 'dodge', 'retreat', 'mikiri'];
     return tb(['受けの札', ...T, '止められた側'], G2.map(g => [E.CARDS[g].n + (g === 'mikiri' ? '（特技）' : ''), ...T.map(x => E.STOPS[g].includes(x) ? '<b class="p">止める</b>' : '<span class="m">−</span>'), g === 'retreat' ? '遅れ0・気0' : g === 'mikiri' ? '遅れ2・気0' : '遅れ1・気0']))
       + `<p class="tn">受けは同じセグメントに来た技だけを止める（斬るは2セグメント目に合わせる）。小太刀・兜割りは「受け止める」では止まらない。</p>`
-      + tb(['返す（後の先）', '中身'], [['止める', '正面からの斬りすべて'], ['決まると', '相手は遅れ2・気0、斬り返しは攻め＋2'], ['弱み', '気攻めで崩される。空振りは遅れ1']]); }
+      + tb(['返す（後の先）', '中身'], [['構え', '中段か下段（上段からは返せない）'], ['止める', '正面からの斬りすべて'], ['決まると', '相手は遅れ2・気0。次のセグメントに突き返す（攻め＋2）'], ['弱み', '気攻めで崩される。空振りは遅れ1']]); }
   if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '返すが効く'], ['横', sg(1), '返すは効かない'], ['後ろ', sg(2), '結果カードに「背」。背を守る地形では＋0']])
     + tb(['こと', '決まり'], [['閉まった襖・障子', '開けると遅れ1（通ったあとは開いたまま）'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない']])
     + tb(['足音（聞こえるヘクス）', ''], [['すり足（前へ）・刀を取る', '1'], ['後ろへ・階段', '2'], ['走る・襖を開ける', '4'], ['雨', '半分']]);

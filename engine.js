@@ -140,7 +140,7 @@ const ENG = (() => {
     stairs2: { old: 1, n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
     lunge: { n: '踏み込む', t: 2, sp: 3, k: 'atk', d: '一歩踏み込んで斬る（2ヘクス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
-    oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。このセグメントと次のセグメントの間に正面から斬られたら、受けて斬り返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
+    oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。中段か下段で構えて待つ。このセグメントと次のセグメントの間に正面から斬られたら、受けて、次のセグメントに突き返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
     sider: { old: 1, n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1ヘクス回り込む（向きは変わらない）' },
     sidel: { old: 1, n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1ヘクス回り込む（向きは変わらない）' },
     stepr: { n: '右横に移動', t: 1, sp: 3, k: 'move', d: '向きは変えずに、右の真横へ1ヘクス動く' },
@@ -395,7 +395,7 @@ const ENG = (() => {
       case 'lunge': if (!n.armed || u.fist) return null; if (!st.units.some(v => alive(v) && v.side !== u.side && v.fl === n.fl && dist(n.i, v.i) === 1 && frontArc(n, v))) mv(fdir(n.dir, lungeSide(st, u, n.fl, n.i, n.dir))); break;
       case 'sider': case 'sidel': { const j = sideHex(st, u, n.fl, n.i, a.c === 'sider' ? 1 : -1); if (j < 0) return null; cross(j); n.i = j; break; }
       case 'stepr': case 'stepl': { const j = stepHex(n.fl, n.i, n.dir, a.c === 'stepr' ? 1 : -1); if (j < 0) return null; cross(j); n.i = j; break; }
-      case 'oji': if (!n.armed) return null; break;
+      case 'oji': if (!n.armed || !['中段', '下段'].includes(n.stance)) return null; break;
       case 'katate': if (!n.armed || u.fist) return null; if (!st.units.some(v => alive(v) && v.side !== u.side && v.fl === n.fl && dist(n.i, v.i) === 1 && frontArc(n, v))) mv(fdir(n.dir, lungeSide(st, u, n.fl, n.i, n.dir))); break;
       case 'kodachi': case 'nukiuchi': if (!n.armed || u.fist) return null; break;
       case 'sandan': if (!n.armed || !['中段', '下段'].includes(n.stance)) return null; break;
@@ -530,7 +530,7 @@ const ENG = (() => {
       case 'block': case 'parry': case 'dodge': case 'retreat': case 'mikiri': u.guard = a.c; break;
       case 'sider': case 'sidel': { const j = sideHex(st, u, u.fl, u.i, a.c === 'sider' ? 1 : -1); if (j >= 0 && !occupied(st, u.fl, j, u)) { if (openShoji(st, u.fl, u.i, j)) { u.delay += 1; say(`${u.name}は襖を開けた（1セグメント遅れ）`, seg, 'info'); } u.i = j; } else say(`${u.name}は回り込めない`, seg); break; }
       case 'stepr': case 'stepl': { const j = stepHex(u.fl, u.i, u.dir, a.c === 'stepr' ? 1 : -1); if (j >= 0 && !occupied(st, u.fl, j, u) && pursuit(st, u, j, seg, say, R)) { if (openShoji(st, u.fl, u.i, j)) { u.opened = true; u.delay += 1; say(`${u.name}は襖を開けた（1セグメント遅れ）`, seg, 'info'); } u.i = j; } else if (alive(u)) say(`${u.name}は横に動けない`, seg); break; }
-      case 'oji': if (u.armed && !u.broken) { u.oji = 2; say(`${u.name}は相手の出方を待つ（返す）`, seg, 'ki'); } break;
+      case 'oji': if (u.armed && !u.broken && ['中段', '下段'].includes(u.stance)) { u.oji = 2; say(`${u.name}は相手の出方を待つ（返す）`, seg, 'ki'); } break;
       case 'seme': { u.seme = 2;
         const t = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) <= 2 && frontArc(u, v) && sees(u, v)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i))[0];
         u.ki = Math.min(kiCap(u), u.ki + 1);
@@ -555,6 +555,7 @@ const ENG = (() => {
   const bestTech = u => ({ 上段: '面', 中段: '小手', 下段: '逆袈裟' })[u.stance] || '面';
   function attack(st, u, a, seg, say, R, ex = {}) {
     if (a.c === 'tanzutsu') return shoot(st, u, seg, say, R);
+    if (a.counter != null) ex = Object.assign({}, ex, { counter: true, only: st.units[a.counter] }); // 後の先の突き返し
     if (!u.armed || u.broken || u.fist) return null;
     if (a.c === 'lunge' || a.c === 'katate') { // 正面に相手がいなければ一歩踏み込む
       const adj = st.units.some(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v));
@@ -572,8 +573,8 @@ const ENG = (() => {
     const zone = sub ? '正面' : zoneOf(v, u.i);
     if (v.oji > 0 && !ex.counter && nth === 1 && dist(u.i, v.i) === 1 && !u.hidden && v.armed && !v.broken && zone === '正面') {
       return () => { if (!alive(u) || !alive(v)) return; v.oji = 0; u.delay += 2; u.ki = 0;
-        say(`${v.name}が${u.name}の${tech}を受けて、斬り返す（後の先）`, seg, 'guard', { type: 'oji', att: u.id, tgt: v.id, tech });
-        const f = attack(st, v, { c: 'cut', t: bestTech(v) }, seg, say, R, { counter: true }); if (f) f(); };
+        say(`${v.name}が${u.name}の${tech}を受けた。次のセグメントに突き返す（後の先）`, seg, 'guard', { type: 'oji', att: u.id, tgt: v.id, tech });
+        v.queue.unshift({ c: 'thrust', prog: 0, counter: u.id }); }; // 受けて（このセグメント）、突き（時間1）で返す
     }
     // 受けで止まるか
     const pierce = (a.c === 'kodachi' && v.guard === 'block') || (a.c === 'kabuto' && v.guard === 'block') || (a.c === 'sandan' && nth > 1);
@@ -587,7 +588,7 @@ const ENG = (() => {
     const tu = terrAt(st, u.fl, u.i), tv = terrAt(st, v.fl, v.i);
     const behind = !sub && fromBehind(u, v) && tv !== 'back';
     const aM = [['攻撃力', u.atk]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
-    P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '気', u.ki); P0(aM, '突き', -1, a.c === 'thrust'); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge'); P0(aM, '片手打ち', -1, a.c === 'katate'); P0(aM, '抜き打ち', 2, a.c === 'nukiuchi'); P0(aM, '兜割り', 2, a.c === 'kabuto'); P0(aM, `三段突きの${nth}本目`, 1 - nth, a.c === 'sandan' && nth > 1); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
+    P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '気', u.ki); P0(aM, '突き', -1, a.c === 'thrust' && !ex.counter); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge'); P0(aM, '片手打ち', -1, a.c === 'katate'); P0(aM, '抜き打ち', 2, a.c === 'nukiuchi'); P0(aM, '兜割り', 2, a.c === 'kabuto'); P0(aM, `三段突きの${nth}本目`, 1 - nth, a.c === 'sandan' && nth > 1); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
     if (beats[u.stance] === v.stance) aM.push([`構え（${u.stance}は${v.stance}に強い）`, 1]); else if (beats[v.stance] === u.stance) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
     P0(dM, '傷', v.mods.def); P0(dM, '酒に酔っている', -1, v.drunk > 0); P0(dM, '駕籠の中', 4, !!v.kago); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     P0(aM, '雪の山の上から', 2, tu === 'high'); P0(aM, '凍った足場', -2, tu === 'ice');
