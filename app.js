@@ -314,13 +314,13 @@ function render() { try { syncMini(); } catch (e) {}
       + bar('speed', SPDS[SPDI][0], 'cycleSpeed()', 'tbspeed')
       + bar('pos', '位置・' + BARPOS[BARI][1], 'cycleBar()', 'tbpos')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
-      + bar('book', 'カード', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
+      + bar('tora', '目録', 'showTora()') + bar('book', 'カード', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
 }
 // 右のバーの絵（線の絵）
 const BAR_ICONS = { home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
   coord: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="1.5"/>', eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>', ruler: '<path d="M4 18L18 4l2 2L6 20zM8 14l2 2M11 11l2 2M14 8l2 2"/>',
-  cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
+  cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', tora: '<path d="M4 5h13v14H4z"/><path d="M17 5a2 2 0 014 0v14a2 2 0 01-4 0"/><path d="M7 9h7M7 12h7M7 15h5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
   pos: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M15 4v16"/>',
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>', log: '<path d="M7 3h10l2 4v14H5V7zM9 11h6M9 15h6"/>' };
 // ボタン列の位置：右・下・左・上（端末に覚える）。行動パネルは右のまま
@@ -997,3 +997,34 @@ function woundRow(src) {
   return `<svg viewBox="0 0 630 880"><rect x="98" y="${y - 7}" width="322" height="49" fill="#efe2c2"/>${box(0, '傷')}${box(1, '倒')}</svg>`;
 }
 function showPCard(src) { const el = document.createElement('div'); el.id = 'pcard'; el.onclick = () => el.remove(); el.innerHTML = `<div class="pcwrap"><img src="${src}" alt="人物カード">${woundRow(src)}</div><p>タップで閉じる</p>`; document.body.appendChild(el); }
+
+// ---------- 目録：判定と修正値の早見表（右のバーの「目録」） ----------
+let TORA = 'judge';
+const TORA_TABS = [['judge', '判定'], ['mods', '修正値'], ['tech', '構えと技'], ['guard', '受け'], ['move', '動き・地形'], ['wound', '傷と胆']];
+function toraHTML(t) {
+  const sg = v => v > 0 ? `<b class="p">＋${v}</b>` : v < 0 ? `<b class="m">−${-v}</b>` : '±0';
+  const tb = (head, rows) => `<table class="tora"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  if (t === 'judge') return `<div class="tflow"><span>攻め　2d6 ＋ 攻 ＋ 修正</span><i>−</i><span>守り　2d6 ＋ 守 ＋ 修正</span><i>＝</i><span>差</span></div>`
+    + tb(['差', '段', '結果'], [['0以下', 'はずれ', 'しのいだ'], ['1〜2', 'かすり', '遅れだけ'], ['3〜5', '軽傷', '傷＋1'], ['6以上', '重傷', '傷＋2（2で倒れる）']])
+    + `<p class="tn">段が決まったら結果カードを引いて、当たった所を決める（技に合った所が出やすい）。「刀」は段を1つ下げ、「鴨居」は屋内の上段で外れになる。</p>`
+    + tb(['差', '当たる', '軽傷以上', '一太刀で倒す'], [[-2, '23%', '9%', '1%'], [0, '43%', '23%', '5%'], [2, '65%', '42%', '15%'], [4, '83%', '64%', '31%'], [6, '94%', '82%', '52%']].map(r => [r[0] > 0 ? '＋' + r[0] : r[0], r[1], r[2], r[3]]))
+    + `<p class="tn">差は（攻＋攻めの修正）−（守＋守りの修正）。サイコロを振る前の見込み。</p>`;
+  if (t === 'mods') return `<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（構えるたびに＋1）', '＋気'], ['後ろから', sg(2)], ['横から', sg(1)], ['挟み撃ち（反対側に味方）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない・崩れ', sg(2)], ['構えの相性（勝ち／負け）', '＋1／−1'], ['踏み込む', sg(1)], ['気攻め中の相手へ踏み込む', sg(2)], ['返し（後の先）', sg(2)], ['突き', sg(-1)], ['酒に酔っている', sg(-1)], ['雪の山の上から', sg(2)], ['凍った足場', sg(-2)]])
+    + `</div><div><h5>守りに足す</h5>` + tb(['こと', '値'], [['物陰・雪の山', sg(2)], ['駕籠の中', sg(4)], ['階段の上', sg(-2)], ['崩れている', sg(-2)], ['刀を持っていない', sg(-2)], ['ぬかるみ・凍った足場', sg(-2)], ['酒に酔っている', sg(-1)], ['傷（結果カード）', '−1〜−2']])
+    + `<h5>特技の札</h5>` + tb(['札', '値'], [['抜き打ち・兜割り', sg(2)], ['片手打ち', sg(-1)], ['三段突き 2本目／3本目', '−1／−2'], ['短筒（攻めの代わり）', '＋5、4ヘクス以上−1']]) + `</div></div>`;
+  if (t === 'tech') return tb(['構え', '出せる技', '強い相手', '弱い相手'], [['上段', '面・袈裟', '中段 ＋1', '下段 −1'], ['中段', '胴・小手・突き', '下段 ＋1', '上段 −1'], ['下段', '逆袈裟・突き', '上段 ＋1', '中段 −1']])
+    + `<p class="tn">上段と下段は直接変えられない（中段を通る）。鴨居の下・天井の低い所では上段にできない。</p>`
+    + tb(['技', '当たりやすい所'], Object.keys(E.TECH).map(k => [k, PART_TIP[k] || '']));
+  if (t === 'guard') { const T = Object.keys(E.TECH), G2 = ['block', 'parry', 'dodge', 'retreat', 'mikiri'];
+    return tb(['受けの札', ...T, '止められた側'], G2.map(g => [E.CARDS[g].n + (g === 'mikiri' ? '（特技）' : ''), ...T.map(x => E.STOPS[g].includes(x) ? '<b class="p">止める</b>' : '<span class="m">−</span>'), g === 'retreat' ? '遅れ0・気0' : g === 'mikiri' ? '遅れ2・気0' : '遅れ1・気0']))
+      + `<p class="tn">受けは同じセグメントに来た技だけを止める（斬るは2セグメント目に合わせる）。小太刀・兜割りは「受け止める」では止まらない。</p>`
+      + tb(['返す（後の先）', '中身'], [['止める', '正面からの斬りすべて'], ['決まると', '相手は遅れ2・気0、斬り返しは攻め＋2'], ['弱み', '気攻めで崩される。空振りは遅れ1']]); }
+  if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '返すが効く'], ['横', sg(1), '返すは効かない'], ['後ろ', sg(2), '結果カードに「背」。背を守る地形では＋0']])
+    + tb(['こと', '決まり'], [['追い斬り', 'となりの敵に背を向けて離れると、その敵がすぐ一太刀'], ['閉まった襖・障子', '開けると遅れ1（通ったあとは開いたまま）'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない']])
+    + tb(['足音（聞こえるヘクス）', ''], [['すり足（前へ）・刀を取る', '1'], ['後ろへ・階段', '2'], ['走る・襖を開ける', '4'], ['雨', '半分']]);
+  return tb(['傷', '中身'], [['軽傷', '傷＋1'], ['重傷', '傷＋2'], ['傷2', '倒れる']])
+    + tb(['胆（崩れ）', '中身'], [['崩れる', '傷を受ける・味方が倒れるのを見ると 2d6 を振り、胆を超えると崩れる（重傷・味方が倒れたときは胆−1。指揮が3ヘクス以内なら＋1）'], ['崩れている間', '攻められない・守り−2'], ['立ち直り', 'ターンの終わりに 2d6 ≦ 胆−2（指揮が3ヘクス以内なら＋1）'], ['気の上限', '反応1＝4、反応2＝3、反応3＝2。走る・振り返る・斬ると0']]);
+}
+function showTora(tab) { if (tab) TORA = tab;
+  let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
+  el.innerHTML = `<div class="bbox"><div class="btabs">${TORA_TABS.map(([k, n]) => `<button class="${TORA === k ? 'on' : ''}" onclick="showTora('${k}')">${n}</button>`).join('')}<button class="bx" style="margin-left:auto" onclick="$('#book').remove()">✕</button></div><div class="bbody torab">${toraHTML(TORA)}</div></div>`; }
