@@ -178,7 +178,10 @@ function planTag(u, plan, sel) {
   return `<g class="plantag" pointer-events="none"><rect x="${x - 1}" y="${y - 1}" width="52" height="12" rx="2" fill="#14100b"/>` + [0, 1, 2, 3, 4].map(n => { const t = cells[n];
     return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
 }
-function render() {
+// 人物カードの小窓が開いていれば、選ぶ人を変えたときにその人のカードへ切り替える
+let miniSel = null;
+function syncMini() { if (!MINI || G.sel == null || G.sel === miniSel) { miniSel = G.sel; return; } miniSel = G.sel; const u = G.st && G.st.units[G.sel]; if (u && cardOf(u)) miniCard(G.sel); }
+function render() { try { syncMini(); } catch (e) {}
   if (G && G.st) E.useOpen(G.st);
   if (TIPC && G.phase !== 'plan') closeCardTip();
   if (MINI) { if (MINI.st !== G.st) closeMini(); else fillMini(); }
