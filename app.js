@@ -208,7 +208,7 @@ function render() { try { syncMini(); } catch (e) {}
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 3 ? 'b4.jpg?v=149' : fl === 2 ? 'b3.jpg?v=149' : fl ? 'b2.jpg?v=149' : 'b1.jpg?v=149'}" width="${W}" height="${H}"/>`;
+  s += `<image href="${fl === 3 ? 'b4.jpg?v=149' : fl === 2 ? 'b3.jpg?v=149' : fl ? 'b2.jpg?v=149' : 'b1.jpg?v=161'}" width="${W}" height="${H}"/>`;
   s += `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>` + DOTS;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
