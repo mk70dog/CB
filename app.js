@@ -98,16 +98,24 @@ function topFig(c, armed) { // 腕は脇を締めて胸の前で手をそろえ�
     + `<circle cx="7.1" cy="2.6" r="1.6" fill="${body}" stroke="${ink}" stroke-width=".45"/>`
     + `<circle cx="-1.4" cy="0" r="4.2" fill="${ink}" stroke="${ink}" stroke-width=".5"/><ellipse cx="-.4" cy="0" rx="1.6" ry="2.4" fill="${body}"/><path d="M-3.6 0 L1.8 0" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
 }
-// 開いた襖：マスの境の襖を消して、敷居（溝のある木）を見せる
-function openSVG(st, fl) { if (!st.open || !st.open.length) return ''; let s = '<g pointer-events="none">';
-  for (const k of st.open) { const [f, a, b] = k.split(':').map(Number); if (f !== fl) continue;
+// 襖・障子の部品：襖の線にそって、閉めた戸（1枚＝1マスの幅）を並べ、開いた所は戸のない敷居の部品を重ねる
+// 部屋と部屋の間は襖、縁側や外に面した所は障子
+const DOORK = {};
+function doorKind(fl, g) { const mx = (g[1] + g[3]) / 2, my = (g[2] + g[4]) / 2, L = Math.hypot(g[3] - g[1], g[4] - g[2]), nx = -(g[4] - g[2]) / L * 12, ny = (g[3] - g[1]) / L * 12;
+  for (const k of [1, -1]) { const i = E.hexAt(mx + nx * k, my + ny * k); if (i >= 0 && E.outdoor(fl, i)) return 'sho'; } return 'fus'; }
+function doorTile(x, y, ang, len, href, th = 14) { return `<image href="${href}" x="${(-th / 2).toFixed(1)}" y="${(-len / 2).toFixed(1)}" width="${th}" height="${len.toFixed(1)}" preserveAspectRatio="none" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang - 90).toFixed(1)})"/>`; }
+function openSVG(st, fl) {
+  const GO = E.F[fl].GO || [], off = (gi, g) => { const L = Math.hypot(g[3] - g[1], g[4] - g[2]), d = GO[gi] || 0; return [-(g[4] - g[2]) / L * d, (g[3] - g[1]) / L * d]; };
+  if (DOORK[fl] == null) { let s = ''; E.F[fl].G.forEach((g, gi) => { if (g[0] !== 'shoji') return; const L = Math.hypot(g[3] - g[1], g[4] - g[2]), n = Math.max(1, Math.round(L / 36)), ang = Math.atan2(g[4] - g[2], g[3] - g[1]) * 180 / Math.PI, k = doorKind(fl, g), [ox, oy] = off(gi, g);
+      for (let j = 0; j < n; j++) { const t = (j + .5) / n; s += doorTile(g[1] + (g[3] - g[1]) * t + ox, g[2] + (g[4] - g[2]) * t + oy, ang, L / n + .6, `parts/${k}_p.png`); } });
+    DOORK[fl] = s; }
+  let s = '<g pointer-events="none">' + DOORK[fl];
+  for (const key of st.open || []) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue;
     const A = [E.cx(a), E.cy(a)], B = [E.cx(b), E.cy(b)];
-    for (const g of E.F[fl].G) { if (g[0] !== 'shoji') continue; // 襖の線と、マスの中心どうしを結ぶ線の交わる所に、襖の線にそって敷居を描く
+    for (const [gi, g] of E.F[fl].G.entries()) { if (g[0] !== 'shoji') continue;
       const dx = B[0] - A[0], dy = B[1] - A[1], ex = g[3] - g[1], ey = g[4] - g[2], den = dx * ey - dy * ex; if (!den) continue;
       const t = ((g[1] - A[0]) * ey - (g[2] - A[1]) * ex) / den, u = ((g[1] - A[0]) * dy - (g[2] - A[1]) * dx) / den; if (t <= 0 || t >= 1 || u <= 0 || u >= 1) continue;
-      const px = A[0] + dx * t, py = A[1] + dy * t, L = Math.hypot(ex, ey), vx = ex / L, vy = ey / L, h = 13, nx = -vy, ny = vx;
-      const seg = (o, w, c) => `<line x1="${(px - vx * h + nx * o).toFixed(1)}" y1="${(py - vy * h + ny * o).toFixed(1)}" x2="${(px + vx * h + nx * o).toFixed(1)}" y2="${(py + vy * h + ny * o).toFixed(1)}" stroke="${c}" stroke-width="${w}"/>`;
-      s += seg(0, 7, '#c9a873') + seg(-1.6, .8, '#5a3d1e') + seg(1.6, .8, '#5a3d1e'); break; } }
+      const [ox, oy] = off(gi, g); s += doorTile(A[0] + dx * t + ox, A[1] + dy * t + oy, Math.atan2(ey, ex) * 180 / Math.PI, 22, `parts/${doorKind(fl, g)}_t.png`, 14.4); break; } }
   return s + '</g>'; }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
 // 名前は駒といっしょに回る（下を向いた駒で、左から右へ読める向き）

@@ -296,8 +296,8 @@ const ENG = (() => {
         P('平間重助', 'tosa', 3, 390, 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
         P('土方歳三', 'mima', 3, 509, 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
         P('沖田総司', 'mima', 3, 510, 4, 7, 5, 9, 1, { short: '沖田', pic: 'yg04' }),
-        P('山南敬助', 'mima', 3, 511, 4, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
-        P('原田左之助', 'mima', 3, 530, 4, 6, 4, 8, 1, { short: '原田', pic: 'yg06' })
+        P('山南敬助', 'mima', 3, 125, 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
+        P('原田左之助', 'mima', 3, 134, 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06' })
       ];
       U.forEach((u, k) => { u.id = k; });
       const items = [{ fl: 3, i: 309, what: '芹沢の刀（枕元）' }, { fl: 3, i: 311, what: '平山の刀（枕元）' }, { fl: 3, i: 370, what: '平間の刀（枕元）' }];
@@ -483,7 +483,7 @@ const ENG = (() => {
     return true; }
   function doAction0(st, u, a, seg, say, R) {
     const c = CARDS[a.c];
-    const mv = d => { const j = NB[u.i * 6 + d]; if (j < 0 || !mvOK(u.fl, u.i, d) || occupied(st, u.fl, j, u)) return false; if (!pursuit(st, u, j, seg, say, R)) return false; if (openShoji(st, u.fl, u.i, j)) { u.opened = true; say(`${u.name}は襖を開けた`, seg, 'info'); } u.i = j; return true; };
+    const mv = d => { const j = NB[u.i * 6 + d]; if (j < 0 || !mvOK(u.fl, u.i, d) || occupied(st, u.fl, j, u)) return false; if (!pursuit(st, u, j, seg, say, R)) return false; if (openShoji(st, u.fl, u.i, j)) { u.opened = true; u.delay += 1; say(`${u.name}は襖を開けた（1コマ遅れ）`, seg, 'info'); } u.i = j; return true; };
     const i0 = u.i;
     switch (a.c) {
       case 'fwd': if (!mv(fdir(u.dir, a.s))) say(`${u.name}は進めない`, seg); break;
@@ -494,7 +494,7 @@ const ENG = (() => {
       case 'about': u.dir = (u.dir + 3) % 6; u.ki = 0; break;
       case 'stance': if (u.armed && !u.broken && !canShift(u.stance, a.s)) say(`${u.name}は${u.stance}から${a.s}へは直接構えられない`, seg); else if (u.armed && !u.broken) { u.stance = a.s; u.ki = Math.min(kiCap(u), u.ki + 1); say(`${u.name}は${a.s}に構えた（気${u.ki}）`, seg, 'ki'); } break;
       case 'block': case 'parry': case 'dodge': case 'retreat': u.guard = a.c; break;
-      case 'sider': case 'sidel': { const j = sideHex(st, u, u.fl, u.i, a.c === 'sider' ? 1 : -1); if (j >= 0 && !occupied(st, u.fl, j, u)) { if (openShoji(st, u.fl, u.i, j)) say(`${u.name}は襖を開けた`, seg, 'info'); u.i = j; } else say(`${u.name}は回り込めない`, seg); break; }
+      case 'sider': case 'sidel': { const j = sideHex(st, u, u.fl, u.i, a.c === 'sider' ? 1 : -1); if (j >= 0 && !occupied(st, u.fl, j, u)) { if (openShoji(st, u.fl, u.i, j)) { u.delay += 1; say(`${u.name}は襖を開けた（1コマ遅れ）`, seg, 'info'); } u.i = j; } else say(`${u.name}は回り込めない`, seg); break; }
       case 'oji': if (u.armed && !u.broken) { u.oji = 2; say(`${u.name}は相手の出方を待つ（返す）`, seg, 'ki'); } break;
       case 'seme': { u.seme = 2;
         const t = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) <= 2 && frontArc(u, v) && sees(u, v)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i))[0];
@@ -712,7 +712,8 @@ const ENG = (() => {
           for (const w of mates) { const c = ring.filter(j => !taken.has(j)).sort((x, y) => dist(w.i, x) - dist(w.i, y) || x - y)[0]; if (c == null) break; taken.add(c); if (w === u) { mine = c; break; } }
           goal = (mine >= 0 ? [(fl, i) => fl === r0.fl && i === mine] : []).concat([1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u))); }
         else goal = [1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u)); }
-      else if (st.kind === 'yagi' && u.id === 0 && s.armed && (u.wounds > 0 || known.filter(k => k.fl === s.fl && dist(k.i, s.i) <= 3).length >= 2) && R() < .6) goal = [(fl, i) => HXI[fl][i].area === 'street'];
+      else if (st.kind === 'yagi' && u.id === 0 && s.armed && (u.wounds > 0 || known.filter(k => k.fl === s.fl && dist(k.i, s.i) <= 4).length >= 2) && R() < .75) { const ks = known.filter(k => k.fl === s.fl); // 芹沢は囲まれそうなら、敵から離れた所へ逃げる（門が近ければ通りへ）
+        goal = [(fl, i) => HXI[fl][i].area === 'street', ...[6, 5, 4].map(D => (fl, i) => ks.every(k => dist(k.i, i) >= D))]; }
       else if (s.armed && known.length) { const k0 = known.sort((a, b) => (a.fl !== s.fl) - (b.fl !== s.fl) || dist(a.i, s.i) - dist(b.i, s.i))[0]; if (k0.fl === s.fl && dist(k0.i, s.i) <= (st.kind === 'yagi' ? 12 : 4)) goal = [(fl, i) => fl === k0.fl && dist(i, k0.i) <= 1 && !occupied(st, fl, i, u)]; }
       else if (!s.armed && u.fist) { goal = [(fl, i) => fl === 1 && HXI[1][i].name === '飯塚家の屋根']; }
       if (goal) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); let path = null; for (const g of goal) { path = bfs(st, sim, g); if (path) break; }
@@ -759,6 +760,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     useOpen(st); return best; }
-  return { segPath, moveTarget, lowC, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
