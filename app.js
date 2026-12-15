@@ -85,6 +85,8 @@ function terrainSVG(st, fl, labels) {
 
 // ---------- 盤 ----------
 const W = E.F[0].hex.W, H = E.F[0].hex.H;
+// 階段のヘクス（二階の盤にある）は、一階の盤にも出す
+const onFl = (f, i, fl) => f === fl || (fl === 0 && f === 1 && E.isStairs(1, i));
 function hexPath(i, k1 = 1) { let d = '', r = E.S * k1; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; d += (k ? 'L' : 'M') + (E.cx(i) + r * Math.cos(a)).toFixed(1) + ' ' + (E.cy(i) + r * Math.sin(a)).toFixed(1); } return d + 'Z'; }
 // ヘクスの集まりの外周だけ（となりと共有する辺は消す）
 function outline(list) { const seen = {};
@@ -251,12 +253,12 @@ function render() { try { syncMini(); } catch (e) {}
   if (G.phase === 'plan' || G.phase === 'wait') for (const u of st.units) { const plan = G.plans[u.id];
     if (u.side !== G.me || u.out || !plan || !plan.length) continue;
     const p = E.applyPlan(st, u, plan), sel = G.phase === 'plan' && u.id === G.sel;
-    const pts = p.path.filter(q => q[0] === fl).map(q => `${E.cx(q[1])},${E.cy(q[1])}`);
+    const pts = p.path.filter(q => onFl(q[0], q[1], fl)).map(q => `${E.cx(q[1])},${E.cy(q[1])}`);
     if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#a3201a" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round" pointer-events="none"/>`;
     const moved = p.i !== u.i || p.fl !== u.fl;
-    if (p.fl === fl && moved) s += `<path d="${hexPath(p.i, .92)}" fill="${sel ? '#ffd257' : '#efe2c2'}" fill-opacity=".4" stroke="#a3201a" stroke-width="1.6" pointer-events="none"/>`;
-    if (p.fl === fl && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/></g>`;
-    if (u.fl === fl && sel) planTop += planTag(u, plan, sel); // 5セグメントの札は、選んでいる人のぶんだけ
+    if (onFl(p.fl, p.i, fl) && moved) s += `<path d="${hexPath(p.i, .92)}" fill="${sel ? '#ffd257' : '#efe2c2'}" fill-opacity=".4" stroke="#a3201a" stroke-width="1.6" pointer-events="none"/>`;
+    if (onFl(p.fl, p.i, fl) && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/></g>`;
+    if (onFl(u.fl, u.i, fl) && sel) planTop += planTag(u, plan, sel); // 5セグメントの札は、選んでいる人のぶんだけ
   }
   // 味方どうしが同じときに同じヘクスになる所に「！」
   if (G.phase === 'plan') for (const c of allyClash()) if (c.fl === fl && !planTop.includes(`clash${c.i}`)) planTop += `<g class="clash${c.i}" transform="translate(${E.cx(c.i)} ${E.cy(c.i) - 14})" pointer-events="none"><circle r="8.5" fill="#ffd257" stroke="#14100b" stroke-width="1.6"/><text y="4.2" text-anchor="middle" font-size="12" font-weight="900" fill="#14100b">！</text></g>`;
@@ -271,12 +273,12 @@ function render() { try { syncMini(); } catch (e) {}
   const seen = id => st.units[id].side === G.me || (frame && frame.vis.has(id));
   if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
-  for (const u of st.units) { const v = view(u.id); if (v.fl !== fl) continue;
+  for (const u of st.units) { const v = view(u.id); if (!onFl(v.fl, v.i, fl)) continue;
     if (u.side !== G.me && (G.phase === 'setup' || (!(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over))) continue;
     s += counterSVG(u, v, { sel: (G.phase === 'plan' || G.phase === 'setup') && u.id === G.sel }); }
   s += planTop;
   if (frame) { // 受けの輪と札、いまのカード名
-    frame.units.forEach((v, k) => { if (v.fl !== fl || v.out || !seen(k)) return; const g = v.oji ? '返' : ({ block: '受', parry: '払', dodge: 'か', retreat: '下' })[v.guard];
+    frame.units.forEach((v, k) => { if (!onFl(v.fl, v.i, fl) || v.out || !seen(k)) return; const g = v.oji ? '返' : ({ block: '受', parry: '払', dodge: 'か', retreat: '下' })[v.guard];
       if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="20.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="14.5" cy="-14.5" r="6" fill="#1e1e1e" stroke="#7cc7e8" stroke-width="1.2"/><text x="14.5" y="-12" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
       const nm = cardNow(k); if (nm) s += tagSVG(E.cx(v.i), E.cy(v.i) - 24, nm); });
     s += G.fxStatic || ''; }
@@ -287,7 +289,7 @@ function render() { try { syncMini(); } catch (e) {}
   const svg = $('#board');
   const tapHex = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
-    if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else moveTo(fl, best); };
+    if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else moveTo(fl === 0 && E.isStairs(1, best) ? 1 : fl, best); };
   svg.addEventListener('click', ev => { if ((G.phase !== 'plan' && G.phase !== 'setup') || ev.target.closest('.unit')) return; tapHex(ev); });
   // 駒をタップ：ほかの味方なら、その人に切り替える。選んでいる人自身なら、そのヘクスへの移動として扱う
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { const id = +g.dataset.id;
@@ -495,7 +497,8 @@ function pushCards(u, plan, cards) { let added = 0, climbed = false;
   return { added, climbed, rest: cards.length - added, restT: cards.slice(added).reduce((t, a) => t + E.CARDS[a.c].t, 0) }; }
 function afterStairs(u, plan, r) {
   const s1 = E.applyPlan(G.st, u, plan);
-  if (r.climbed) { G.floor = s1.fl; flashMsg(`${s1.fl ? '二階へ上がります' : '一階へ下ります'}。盤を${s1.fl ? '二階' : '一階'}に切り替えました`); }
+  if (r.climbed && E.isStairs(s1.fl, s1.i)) flashMsg('階段を上っています（守り−2）');
+  else if (r.climbed) { G.floor = s1.fl; flashMsg(`${s1.fl ? '二階へ上がります' : '一階へ下ります'}。盤を${s1.fl ? '二階' : '一階'}に切り替えました`); }
   else if (r.rest) flashMsg(`今ターンはここまで。続きはあと${Math.ceil(r.restT / 5)}ターンほど`);
 }
 function moveTo(fl, goal) {
