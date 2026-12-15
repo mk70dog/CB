@@ -563,7 +563,7 @@ function playStep() {
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
-    G.panelOpen = true; render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); const dur0 = animSeg(from, f); sakiBanner(f); duelStart(f, dur0 + 150); return; }
+    G.panelOpen = true; render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); animSeg(from, f); sakiBanner(f); duelStart(f, 700 * SPD() + 150); return; } // 札の対決は、駒がすべり終わったらすぐ
   G.judgeLine = null; G.panelOpen = false; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
 }
 // 勝負どころ（後の先・気攻めで待ちを崩す）は、盤に大きな帯を出す
@@ -621,7 +621,7 @@ function rcFlip(d) {
 function rcGone() { const o = document.getElementById('rcflip'); if (o) o.remove(); }
 function rcAfter() {
   const L = G.rcNew || []; G.rcNew = []; G.rcSeen = G.rcSeen || {};
-  for (const x of L) { if (G.rcSeen[x.key]) continue; G.rcSeen[x.key] = 1; if (x.d.res === '重傷') { if (DUEL) DUEL.flips.push(x.d); else rcFlip(x.d); } }
+  for (const x of L) { if (G.rcSeen[x.key]) continue; G.rcSeen[x.key] = 1; if (DUEL) { if (x.d.res !== 'はずれ') DUEL.flips.push(x.d); } else if (x.d.res === '重傷') rcFlip(x.d); } // 札の対決のあとは、当たれば結果カードをめくって見せる
 }
 // ---- 行動カードの対決（案2）：駒が動いたあと、斬り合った2人の札を盤のまん中に出して、結果の判を押す ----
 let DUEL = null;
@@ -640,10 +640,11 @@ function duelCardOf(f, id, alt) { const n = f.units[id] && f.units[id].now; retu
 function duelShow() {
   const D = DUEL; if (!D) return; const x = D.list[D.j], d = x.e.d, U = G.st.units, f = D.f, nm = id => U[id].short || U[id].name;
   const aCard = duelCardOf(f, d.att), tCard = d.type === 'guard' ? { c: GUARD_KEY(d.guard) || 'block' } : d.type === 'oji' ? { c: 'oji' } : duelCardOf(f, d.tgt);
-  const img = a => a && E.CARDS[a.c] ? `<img src="${cardImg(a)}" alt="">` : `<img src="cards/back.jpg?v=154" alt="">`;
+  const idle = id => { const v = f.units[id]; return v.broken ? '崩れて<br>動けない' : !v.armed ? '刀が<br>ない' : v.stance + 'に<br>構えたまま'; };
+  const img = (a, id) => a && E.CARDS[a.c] ? `<img src="${cardImg(a)}" alt="">` : `<div class="dnone"><span>この時は<br>札なし</span><b>${idle(id)}</b></div>`;
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'duel';
   o.style.cssText = `left:${bw.left}px;top:${bw.top}px;width:${visW()}px;height:${bw.height}px;--k:${SPD()}`;
-  o.innerHTML = `<div class="dw"><div class="dc l"><b>${nm(d.tgt)}</b>${img(tCard)}</div><div class="dc r"><b>${nm(d.att)}</b>${img(aCard)}</div><div class="ds"></div></div>`;
+  o.innerHTML = `<div class="dw"><div class="dc l"><b>${nm(d.tgt)}</b>${img(tCard, d.tgt)}</div><div class="dc r"><b>${nm(d.att)}</b>${img(aCard, d.att)}</div><div class="ds"></div></div>`;
   o.onclick = () => duelEnd(true); document.body.appendChild(o); D.el = o; D.stamped = false;
   if (d.type !== 'atk') setTimeout(() => duelStamp(d.type === 'oji' ? '返した' : DUEL_WORD[GUARD_KEY(d.guard)] || '止めた'), 900 * SPD());
   else duelCheck();
@@ -792,9 +793,10 @@ function animSeg(from, f) {
     else if (counter) { mark = sparkSVG(mx, my); lab = '返し！'; col = '#a3201a'; }
     else if (e.d.res === 'はずれ') { mark = sparkSVG(mx, my, '#cfd6e2'); lab = 'しのいだ'; col = '#5a6b3a'; }
     else { mark = slashSVG(bx, by); lab = e.d.res; col = '#a3201a'; }
+    if (e.d.type === 'atk' && G.judge && G.judge.length) { mark = ''; lab = ''; } // サイコロを振る前に結果を見せない
     const start = t;
     setTimeout(() => { if (tok !== G.animTok) return; const L = layer(), t1 = performance.now();
-      const sw = () => { if (tok !== G.animTok) return; const p = Math.min(1, (performance.now() - t1) / swingMs); L.innerHTML = swingSVG(ax, ay, bx, by, p); if (p < 1) requestAnimationFrame(sw); else { const st = mark + tagSVG(bx, by + 25, lab, '#fff', col); G.fxStatic += st; L.innerHTML = st; } };
+      const sw = () => { if (tok !== G.animTok) return; const p = Math.min(1, (performance.now() - t1) / swingMs); L.innerHTML = swingSVG(ax, ay, bx, by, p); if (p < 1) requestAnimationFrame(sw); else { const st = mark + (lab ? tagSVG(bx, by + 25, lab, '#fff', col) : ''); G.fxStatic += st; L.innerHTML = st; } };
       requestAnimationFrame(sw); }, start);
     t += swingMs + holdMs; }
   return t;
