@@ -366,7 +366,7 @@ function renderPanel() {
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['その他', ['take']],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
-    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', 'stairs', 'stepr', ['back', 'l'], 'stairs2', ['back', 'r']]], ['向き', [null, null, null, 'tr', 'about', 'tl']]];
+    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', 'stairs', 'stepr', ['back', 'l'], 'stairs2', ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
   const left = 5 - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
