@@ -13,7 +13,8 @@ def scell(i):  # 枠線のない絵なので、人物を中心に 3:4 で切り�
   return lift(GSI.crop((int(cw * c), int(cy - ch / 2), int(cw * (c + 1)), int(cy + ch / 2))))
 os.makedirs(OUT2 + '/cards', exist_ok=True); allc = []
 for j, (key, n, sub, t, sp, alt) in enumerate(SP):
-  art = scell(j) if GSI else (acell(*alt) if alt else Image.new('RGB', (330, 440), (250, 249, 244)))
+  one = G + f'special_{key}.jpg'  # 1枚ずつ描き直した絵があればそれを使う
+  art = lift(Image.open(one).convert('RGB')) if os.path.exists(one) else scell(j) if GSI else (acell(*alt) if alt else Image.new('RGB', (330, 440), (250, 249, 244)))
   c = action(art, n, sub, t, sp); d = ImageDraw.Draw(c)
   d.rounded_rectangle((30, 470, 110, 550), 10, fill=INK); d.text((70, 478), '特', font=f(56), fill=CRM, anchor='ma')
   c.resize((240, 348), Image.LANCZOS).save(f'{OUT2}/cards/s_{key}.jpg', quality=88); allc.append(c)
