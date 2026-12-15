@@ -22,10 +22,10 @@ for f, img in IMG.items():
         m = float(np.mean(v)) + abs(d) * .6   # 近い方を少しだけ優先
         if m < best[0]: best = (m, float(d))
     GO.append(best[1])
-  # 自動で合わない線を手で直す：八木邸の式台の北の線（y=761.5 → 絵は 768）
+  # 自動で合わない線を手で直す：八木邸の式台の北の線（y=761.5 → 絵は 757.6）
   if f == 'f4':
     for gi, g in enumerate(M[f]['G']):
-      if g[0] == 'shoji' and g[2] == g[4] and abs(g[2] - 761.54) < 1: GO[gi] = 6.8
+      if g[0] == 'shoji' and g[2] == g[4] and abs(g[2] - 761.54) < 1: GO[gi] = -4
   M[f]['GO'] = GO; print(f, [round(x) for x in GO if x])
 js = json.dumps(M, ensure_ascii=False, separators=(',', ':'))
 open(P, 'w').write('module.exports=' + js); open('mapdata.js', 'w').write('const MAPDATA=' + js + ';')
