@@ -207,8 +207,9 @@ function render() { try { syncMini(); } catch (e) {}
   const vis = E.visibleTo(st, G.me);
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
-  let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<image href="${fl === 3 ? 'b4.jpg?v=149' : fl === 2 ? 'b3.jpg?v=149' : fl ? 'b2.jpg?v=162' : 'b1.jpg?v=161'}" width="${W}" height="${H}"/>`;
+  // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
+  const MAPSRC = fl === 3 ? 'b4.jpg?v=149' : fl === 2 ? 'b3.jpg?v=149' : fl ? 'b2.jpg?v=162' : 'b1.jpg?v=161';
+  let s = '';
   s += `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>` + DOTS;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
@@ -284,13 +285,16 @@ function render() { try { syncMini(); } catch (e) {}
     s += G.fxStatic || ''; }
   if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
   if (G.flash) for (const f of G.flash) if (f.fl === fl) s += `<circle cx="${E.cx(f.i)}" cy="${E.cy(f.i)}" r="22" fill="none" stroke="${f.c}" stroke-width="5" opacity=".9"/>`;
-  s += '</svg>';
-  const bw = $('#boardwrap'), sl = bw.scrollLeft, stp = bw.scrollTop; bw.innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; scrollToUnit(); }
+  const bw = $('#boardwrap'), sl = bw.scrollLeft, stp = bw.scrollTop; let sv = bw.querySelector(':scope > svg#board');
+  if (!sv) { bw.innerHTML = `<svg id="board" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><image class="mapimg" width="${W}" height="${H}"/><g id="bl"></g></svg>`; sv = bw.querySelector('svg#board'); }
+  sv.setAttribute('width', W * z); sv.setAttribute('height', H * z);
+  const mi = sv.querySelector('image.mapimg'); if (mi.getAttribute('href') !== MAPSRC) mi.setAttribute('href', MAPSRC);
+  sv.querySelector('#bl').innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; scrollToUnit(); }
   const svg = $('#board');
   const tapHex = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
     if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else moveTo(fl === 0 && E.isStairs(1, best) ? 1 : fl, best); };
-  svg.addEventListener('click', ev => { if ((G.phase !== 'plan' && G.phase !== 'setup') || ev.target.closest('.unit')) return; tapHex(ev); });
+  svg.onclick = ev => { if ((G.phase !== 'plan' && G.phase !== 'setup') || ev.target.closest('.unit')) return; tapHex(ev); };
   // 駒をタップ：ほかの味方なら、その人に切り替える。選んでいる人自身なら、そのヘクスへの移動として扱う
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { const id = +g.dataset.id;
     if (G.tapMode !== 'los') miniCard(id);
@@ -787,7 +791,7 @@ const slashSVG = (x, y) => `<line x1="${x - 12}" y1="${y - 12}" x2="${x + 12}" y
 // 1つのセグメントを動かす：駒をすべらせ、そのあと斬り合いを刀の弧で見せる。かかる時間（ミリ秒）を返す
 function animSeg(from, f) {
   const tok = G.animTok = (G.animTok || 0) + 1, svg = $('#board'); if (!svg) return 0; const fl = G.floor, k = SPD();
-  const units = [...svg.querySelectorAll(':scope > g.unit')], slideMs = 700 * k;
+  const units = [...svg.querySelectorAll('#bl > g.unit')], slideMs = 700 * k;
   const moves = units.map(g => { const id = +g.dataset.id, o = from[id], v = f.units[id]; if (!o || o.fl !== v.fl || v.fl !== fl || (o.i === v.i && o.dir === v.dir)) return null;
     let a0 = E.FA(o.dir), a1 = E.FA(v.dir); while (a1 - a0 > 180) a1 -= 360; while (a1 - a0 < -180) a1 += 360;
     return { g, inner: g.firstElementChild && g.querySelector(':scope > g[transform^="rotate"]'), x0: E.cx(o.i), y0: E.cy(o.i), x1: E.cx(v.i), y1: E.cy(v.i), a0, a1 }; }).filter(Boolean);
@@ -800,7 +804,7 @@ function animSeg(from, f) {
   const seenId = id => G.st.units[id].side === G.me || f.vis.has(id);
   const evs = f.ev.filter(e => e.d && ['atk', 'guard', 'oji'].includes(e.d.type) && f.units[e.d.att] && f.units[e.d.att].fl === fl && (seenId(e.d.att) || seenId(e.d.tgt)));
   const swingMs = 420 * k, holdMs = 450 * k; let t = moves.length ? slideMs : 0;
-  const layer = () => { let L = svg.querySelector('#fxl'); if (!L) { L = document.createElementNS('http://www.w3.org/2000/svg', 'g'); L.id = 'fxl'; L.setAttribute('pointer-events', 'none'); svg.appendChild(L); } return L; };
+  const layer = () => { let L = svg.querySelector('#fxl'); if (!L) { L = document.createElementNS('http://www.w3.org/2000/svg', 'g'); L.id = 'fxl'; L.setAttribute('pointer-events', 'none'); (svg.querySelector('#bl') || svg).appendChild(L); } return L; };
   for (const e of evs) { const A = f.units[e.d.att], T = f.units[e.d.tgt], ax = E.cx(A.i), ay = E.cy(A.i), bx = E.cx(T.i), by = E.cy(T.i), mx = (ax + bx) / 2, my = (ay + by) / 2;
     const counter = e.d.type === 'oji';
     let mark = '', lab = '', col = '#14100b';
@@ -871,7 +875,7 @@ function popMenu(html, x, y, onButton, width) {
 function openHexMenu(i, x, y) {
   closeUnitMenu(); const st = G.st, fl = G.floor, v = hexInfo(st, fl, i), u = st.units[G.sel], plan = G.phase === 'plan' && u && u.fl === fl;
   const svg = $('#board'), mark = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  mark.id = 'hexmark'; mark.setAttribute('d', hexPath(i)); mark.setAttribute('fill', '#ffd35a'); mark.setAttribute('fill-opacity', '.35'); mark.setAttribute('stroke', '#c8261a'); mark.setAttribute('stroke-width', '3'); mark.setAttribute('pointer-events', 'none'); svg.appendChild(mark);
+  mark.id = 'hexmark'; mark.setAttribute('d', hexPath(i)); mark.setAttribute('fill', '#ffd35a'); mark.setAttribute('fill-opacity', '.35'); mark.setAttribute('stroke', '#c8261a'); mark.setAttribute('stroke-width', '3'); mark.setAttribute('pointer-events', 'none'); (svg.querySelector('#bl') || svg).appendChild(mark);
   popMenu(`<div class="uhead"><span>${v.title}</span><span class="hid">${E.idOf(i)}</span>${XBTN}</div>${v.img ? `<div class="himg"><img src="parts/${v.img}.png?v=89" alt=""></div>` : ''}
     ${v.rows.map(r => `<div class="hrow"><b>${r[0]}</b><span style="color:${TONE[r[2]]}">${r[1]}</span></div>`).join('')}
     ${u && u.fl === fl ? `<div class="hdist">${u.short || u.name}から ${E.dist(u.i, i)} ヘクス</div>` : ''}${plan ? '<button data-k="0">📏 ここまでの視線を見る</button>' : ''}`,
