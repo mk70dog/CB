@@ -169,6 +169,24 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 .rcb.kin.anim{animation:rcin .5s cubic-bezier(.2,.8,.2,1) both,rckin .25s .5s 2}
 @keyframes rcin{from{transform:translateX(110%);opacity:.2}75%{transform:translateX(-4%);opacity:1}to{transform:none}}
 @keyframes rckin{50%{transform:translateX(3px)}}
+#duel{position:fixed;z-index:58;background:#0000;display:flex;align-items:center;justify-content:center;animation:dudim calc(.25s * var(--k)) both;cursor:pointer}
+#duel.out{animation:duout .3s both}
+#duel .dw{position:relative;display:flex;gap:44px;padding-bottom:70px}
+#duel .dc{display:flex;flex-direction:column;align-items:center;gap:8px}
+#duel .dc b{font:400 19px 'Reggae One',serif;color:#f6e9d0;text-shadow:0 2px 4px #000}
+#duel .dc img{width:150px;border:3px solid #14100b;border-radius:6px;box-shadow:0 10px 26px #000c;background:#faf9f4}
+#duel .dc.l{animation:duinl calc(.45s * var(--k)) cubic-bezier(.2,.8,.2,1) both,duhitl calc(.25s * var(--k)) calc(.75s * var(--k)) both}
+#duel .dc.r{animation:duinr calc(.45s * var(--k)) calc(.15s * var(--k)) cubic-bezier(.2,.8,.2,1) both,duhitr calc(.25s * var(--k)) calc(.75s * var(--k)) both}
+#duel .ds{position:absolute;left:50%;bottom:0;transform:translateX(-50%) rotate(-6deg);font:400 30px 'Reggae One',serif;color:#f6e9d0;background:#a3201a;border:2px solid #f6e9d0;border-radius:9px;padding:4px 18px;white-space:nowrap;opacity:0}
+#duel .ds.on{animation:dustamp .22s both}
+#duel.hit .dc.l img{box-shadow:0 0 0 4px #a3201a,0 10px 26px #000c}
+@keyframes dudim{from{background:#0000}to{background:#0008}}
+@keyframes duout{to{opacity:0}}
+@keyframes duinl{from{transform:translateX(-70vw) rotate(-12deg)}to{transform:rotate(4deg)}}
+@keyframes duinr{from{transform:translateX(70vw) rotate(12deg)}to{transform:rotate(-4deg)}}
+@keyframes duhitl{0%,100%{transform:rotate(4deg)}50%{transform:translateX(-10px) rotate(-3deg)}}
+@keyframes duhitr{0%,100%{transform:rotate(-4deg)}50%{transform:translateX(-26px) rotate(-14deg)}}
+@keyframes dustamp{from{opacity:0;transform:translateX(-50%) rotate(-6deg) scale(1.8)}to{opacity:1;transform:translateX(-50%) rotate(-6deg) scale(1)}}
 #rcflip{position:fixed;z-index:60;background:#0008;display:flex;align-items:center;justify-content:center;perspective:1200px;animation:rcdim .25s both}
 #rcflip.out{animation:rcdim .4s reverse both}#rcflip.out .rcfw{transition:transform .4s ease-in,opacity .4s;transform:translate(35%,-20%) scale(.3);opacity:0}
 @keyframes rcdim{from{background:#0000}}

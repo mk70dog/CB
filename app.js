@@ -563,7 +563,7 @@ function playStep() {
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
-    G.panelOpen = true; render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); animSeg(from, f); sakiBanner(f); return; }
+    G.panelOpen = true; render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); const dur0 = animSeg(from, f); sakiBanner(f); duelStart(f, dur0 + 150); return; }
   G.judgeLine = null; G.panelOpen = false; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
 }
 // 勝負どころ（後の先・気攻めで待ちを崩す）は、盤に大きな帯を出す
@@ -581,7 +581,7 @@ function sakiBanner(f) { hideBanner();
   setTimeout(() => { if (!b.isConnected) return; const g = document.querySelector(`#board .unit[data-id="${oji ? e.d.tgt : e.d.who}"]`), y = g ? g.getBoundingClientRect().top : r.top;
     b.style.top = `${y > r.top + r.height / 2 ? r.top + r.height * .08 : r.top + r.height * .68}px`; b.style.visibility = ''; }, 420);
   setTimeout(() => { if (b.isConnected) b.remove(); }, 420 + Math.max(1200, 1800 * SPD())); }
-function nextJudge() { hideBanner(); rcGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
+function nextJudge() { hideBanner(); rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
 // ---- サイコロ：自分の駒の分は「振る」ボタン、相手の分は自動で転がる（出目は決定時に決まっている） ----
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -596,7 +596,7 @@ function rollDie(k, s) {
   function fin() { G.rolled = G.rolled || {}; G.rolled[k + s] = true; G.rolling = false; render(); }
 }
 // 画面を描いたあと：次に振るのが相手なら自動で転がす
-function judgeAfterRender() { rcAfter(); if (G.phase !== 'play' || !G.judge || G.rolling) return; const n = nextDie(); if (n && G.st.units[n.who].side !== G.me) setTimeout(() => rollDie(n.k, n.s), 350 * SPD()); }
+function judgeAfterRender() { rcAfter(); duelCheck(); if (G.phase !== 'play' || !G.judge || G.rolling) return; const n = nextDie(); if (n && G.st.units[n.who].side !== G.me) setTimeout(() => rollDie(n.k, n.s), 350 * SPD()); }
 // 結果カード：さいころの差で段が決まり、カードで所と中身が決まる。重傷はめくり（案1）、ほかは帯（案3）
 const danOf = x => x <= 2 ? 'かすり' : x <= 5 ? '軽傷' : '重傷';
 function rcKey(k) { return (G.playIdx || 0) + ':' + k; }
@@ -621,8 +621,42 @@ function rcFlip(d) {
 function rcGone() { const o = document.getElementById('rcflip'); if (o) o.remove(); }
 function rcAfter() {
   const L = G.rcNew || []; G.rcNew = []; G.rcSeen = G.rcSeen || {};
-  for (const x of L) { if (G.rcSeen[x.key]) continue; G.rcSeen[x.key] = 1; if (x.d.res === '重傷') rcFlip(x.d); }
+  for (const x of L) { if (G.rcSeen[x.key]) continue; G.rcSeen[x.key] = 1; if (x.d.res === '重傷') { if (DUEL) DUEL.flips.push(x.d); else rcFlip(x.d); } }
 }
+// ---- 行動カードの対決（案2）：駒が動いたあと、斬り合った2人の札を盤のまん中に出して、結果の判を押す ----
+let DUEL = null;
+const GUARD_KEY = n => Object.keys(E.CARDS).find(k => E.CARDS[k].n === n);
+const DUEL_WORD = { block: '受け止めた', parry: '払った', dodge: 'かわした', retreat: '下がってよけた', mikiri: '見切った' };
+function duelStart(f, delay) {
+  duelGone(); // 出すのは、見えている2人の斬り合いだけ。同じ2人の続き（三段突きの2本目など）は出さない。1つの場面で2組まで
+  const seen = id => G.st.units[id].side === G.me || f.vis.has(id), pairs = new Set();
+  const list = (G.judge || []).map((e, k) => ({ e, k })).filter(x => { const d = x.e.d; if (!d || !['atk', 'guard', 'oji'].includes(d.type) || !seen(d.att) || !seen(d.tgt)) return false;
+    const key = [d.att, d.tgt].sort().join('-'); if (pairs.has(key)) return false; pairs.add(key); return d.type !== 'oji'; }).slice(0, 2); // 後の先は大きな帯で見せるので、札は出さない
+  if (!list.length) return;
+  DUEL = { f, list, j: 0, el: null, stamped: false, flips: [], tok: Math.random() };
+  const tok = DUEL.tok; setTimeout(() => { if (DUEL && DUEL.tok === tok) duelShow(); }, delay);
+}
+function duelCardOf(f, id, alt) { const n = f.units[id] && f.units[id].now; return alt || (n ? { c: n.c, s: n.s, t: n.t } : null); }
+function duelShow() {
+  const D = DUEL; if (!D) return; const x = D.list[D.j], d = x.e.d, U = G.st.units, f = D.f, nm = id => U[id].short || U[id].name;
+  const aCard = duelCardOf(f, d.att), tCard = d.type === 'guard' ? { c: GUARD_KEY(d.guard) || 'block' } : d.type === 'oji' ? { c: 'oji' } : duelCardOf(f, d.tgt);
+  const img = a => a && E.CARDS[a.c] ? `<img src="${cardImg(a)}" alt="">` : `<img src="cards/back.jpg?v=154" alt="">`;
+  const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'duel';
+  o.style.cssText = `left:${bw.left}px;top:${bw.top}px;width:${visW()}px;height:${bw.height}px;--k:${SPD()}`;
+  o.innerHTML = `<div class="dw"><div class="dc l"><b>${nm(d.tgt)}</b>${img(tCard)}</div><div class="dc r"><b>${nm(d.att)}</b>${img(aCard)}</div><div class="ds"></div></div>`;
+  o.onclick = () => duelEnd(true); document.body.appendChild(o); D.el = o; D.stamped = false;
+  if (d.type !== 'atk') setTimeout(() => duelStamp(d.type === 'oji' ? '返した' : DUEL_WORD[GUARD_KEY(d.guard)] || '止めた'), 900 * SPD());
+  else duelCheck();
+}
+function duelCheck() { const D = DUEL; if (!D || !D.el || D.stamped) return; const x = D.list[D.j]; if (x.e.d.type !== 'atk') return;
+  if (rolled(x.k, 'a') && rolled(x.k, 'd')) setTimeout(() => duelStamp(x.e.d.diff > 0 ? '当たった' : 'しのいだ'), 250); }
+function duelStamp(t) { const D = DUEL; if (!D || !D.el || D.stamped) return; D.stamped = true;
+  const s = D.el.querySelector('.ds'); s.textContent = t; s.classList.add('on'); if (t === '当たった') D.el.classList.add('hit');
+  const tok = D.tok; setTimeout(() => { if (DUEL && DUEL.tok === tok) duelEnd(); }, 1100 * SPD()); }
+function duelEnd(skip) { const D = DUEL; if (!D) return; if (D.el) { const el = D.el; D.el = null; el.classList.add('out'); setTimeout(() => el.remove(), 300); }
+  if (!skip && D.j + 1 < D.list.length) { D.j++; setTimeout(() => { if (DUEL === D) duelShow(); }, 320); return; }
+  const fl = D.flips; DUEL = null; setTimeout(() => fl.forEach(d => rcFlip(d)), 320); }
+function duelGone() { if (DUEL && DUEL.el) DUEL.el.remove(); DUEL = null; const o = document.getElementById('duel'); if (o) o.remove(); }
 function judgeHTML() {
   const U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, nx = nextDie();
   const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
@@ -644,7 +678,7 @@ function judgeHTML() {
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
 const judgeDiceDone = () => !nextDie();
-function skipPlay() { hideBanner(); rcGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
+function skipPlay() { hideBanner(); rcGone(); duelGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
