@@ -725,8 +725,10 @@ const ENG = (() => {
           for (const w of mates) { const c = ring.filter(j => !taken.has(j)).sort((x, y) => dist(w.i, x) - dist(w.i, y) || x - y)[0]; if (c == null) break; taken.add(c); if (w === u) { mine = c; break; } }
           goal = (mine >= 0 ? [(fl, i) => fl === r0.fl && i === mine] : []).concat([1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u))); }
         else goal = [1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u)); }
-      else if (st.kind === 'yagi' && u.id === 0 && s.armed && (u.wounds > 0 || known.filter(k => k.fl === s.fl && dist(k.i, s.i) <= 4).length >= 2) && R() < .75) { const ks = known.filter(k => k.fl === s.fl); // 芹沢は囲まれそうなら、敵から離れた所へ逃げる（門が近ければ通りへ）
+      else if (st.kind === 'yagi' && u.id === 0 && (s.armed || st.__flee) && (st.__flee ? known.some(k => k.fl === s.fl && dist(k.i, s.i) <= 7) : (u.wounds > 0 || known.filter(k => k.fl === s.fl && dist(k.i, s.i) <= 4).length >= 2) && R() < .75)) { const ks = known.filter(k => k.fl === s.fl); // 芹沢は囲まれそうなら、敵から離れた所へ逃げる（門が近ければ通りへ）
         goal = [(fl, i) => HXI[fl][i].area === 'street', ...[6, 5, 4].map(D => (fl, i) => ks.every(k => dist(k.i, i) >= D))]; }
+      else if (st.kind === 'yagi' && u.side === 'tosa' && u.id !== 0 && s.armed && alive(st.units[0]) && st.__guard) { const se = st.units[0], ks = known.filter(k => k.fl === se.fl && dist(k.i, se.i) <= 7).sort((a, b) => dist(a.i, se.i) - dist(b.i, se.i));
+        if (ks.length) { const e0 = ks[0]; goal = [(fl, i) => fl === se.fl && dist(i, se.i) === 1 && dist(i, e0.i) < dist(se.i, e0.i) && !occupied(st, fl, i, u), (fl, i) => fl === se.fl && dist(i, se.i) <= 2 && dist(i, e0.i) <= dist(se.i, e0.i) && !occupied(st, fl, i, u)]; } }
       else if (s.armed && known.length) { const k0 = known.sort((a, b) => (a.fl !== s.fl) - (b.fl !== s.fl) || dist(a.i, s.i) - dist(b.i, s.i))[0]; if (k0.fl === s.fl && dist(k0.i, s.i) <= (st.kind === 'yagi' ? 12 : 4)) goal = [(fl, i) => fl === k0.fl && dist(i, k0.i) <= 1 && !occupied(st, fl, i, u)]; }
       else if (!s.armed && u.fist) { goal = [(fl, i) => fl === 1 && HXI[1][i].name === '飯塚家の屋根']; }
       if (goal) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); let path = null; for (const g of goal) { path = bfs(st, sim, g); if (path) break; }
@@ -745,11 +747,17 @@ const ENG = (() => {
   const canStep = (fl, i, d) => !!mvOK(fl, i, d);
 
   // ---------- 強い AI：候補の計画を、相手の手をいくつか想定して試し、平均でいちばん得なものを選ぶ ----------
+  const SDC = {}; function streetDist(fl, i) { if (!SDC[fl]) { const D = new Int16Array(N).fill(999), q = []; for (let j = 0; j < N; j++) if (HXI[fl][j] && HXI[fl][j].area === 'street') { D[j] = 0; q.push(j); }
+      for (let h = 0; h < q.length; h++) { const a = q[h]; for (let d = 0; d < 6; d++) { const b = NB[a * 6 + d]; if (b >= 0 && D[b] === 999 && mvOK(fl, b, (d + 3) % 6)) { D[b] = D[a] + 1; q.push(b); } } } SDC[fl] = D; } return SDC[fl][i]; }
   function sideScore(st, sd) { let v = 0;
     if (st.kind === 'sakurada') { const ii = st.units.find(u => u.kago), rs = st.units.filter(u => u.side === 'tosa' && alive(u)); // 浪士は駕籠に近づくほど得
       if (ii && !ii.out && rs.length) { const d = Math.min(...rs.map(u => dist(u.i, ii.i))); v += (sd === 'tosa' ? -1 : 1) * d * 2; }
       if (ii) v += (sd === 'tosa' ? 1 : -1) * ((ii.wounds || 0) * 15 + (ii.out ? 60 : 0)); }
-    if (st.kind === 'yagi') { const se = st.units[0]; v += (sd === 'mima' ? 1 : -1) * ((se.wounds || 0) * 15 + (se.out ? 60 : 0)); }
+    if (st.kind === 'yagi') { const se = st.units[0]; v += (sd === 'mima' ? 1 : -1) * ((se.wounds || 0) * 15 + (se.out ? 60 : 0));
+      if (alive(se)) { const ms = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken && w.fl === se.fl), sg = sd === 'tosa' ? 1 : -1;
+        const dmin = ms.length ? Math.min(...ms.map(w => dist(w.i, se.i))) : 9; v += sg * Math.min(dmin, 6) * 5;
+        const ds = streetDist(se.fl, se.i); v -= sg * Math.min(ds, 30) * 2.5;
+        for (const w of ms) if (dist(w.i, se.i) <= 3 && st.units.some(g => g.side === 'tosa' && g.id !== 0 && alive(g) && !g.broken && g.fl === se.fl && dist(g.i, w.i) < dist(se.i, w.i) && dist(g.i, se.i) <= 2)) v += sg * 6; } }
     if (st.over) v += st.over.win === sd ? 200 : st.over.win === 'draw' ? 0 : -200;
     for (const u of st.units) { const sg = u.side === sd ? 1 : -1; let x = 0;
       x -= u.out ? 30 : 0; x -= (u.wounds || 0) * 6; x -= u.broken ? 10 : 0; x -= Math.min(u.delay || 0, 4) * 1.2; x += (u.ki || 0) * .8; x -= u.armed || u.fist ? 0 : 4;
@@ -763,6 +771,7 @@ const ENG = (() => {
     if (!alive(u)) return aiPlan(st, u, R);
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
     for (let t = 0; t < N * 3 && cands.length < N; t++) { const p = aiPlan(st, u, R), key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
+    if (st.kind === 'yagi' && u.side === 'tosa') for (let t = 0; t < 6; t++) { st.__flee = u.id === 0; st.__guard = u.id !== 0; let p; try { p = aiPlan(st, u, R); } finally { st.__flee = st.__guard = false; } const key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
     // 受けて待つ手も必ず候補に
     for (const extra of [[{ c: 'oji' }, { c: 'oji' }], [{ c: 'block' }, { c: 'block' }, { c: 'block' }], [{ c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]]) { const key = JSON.stringify(extra); if (!seen.has(key) && !(extra[0].c === 'oji' && !foeNear(st, u, u.i)) && applyPlan(st, u, extra).ok) { seen.add(key); cands.push(extra); } }
     // 相手と味方の手は、ふつうの AI からいくつか引いておき、どの候補にも同じものを当てる（比べやすく）
