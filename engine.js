@@ -364,7 +364,9 @@ const ENG = (() => {
     return reach('l') > reach('r') ? 'l' : 'r'; }
   function stepSim(st, u, s, a) {
     const c = CARDS[a.c]; const n = Object.assign({}, s); faceFoe(st, u, n);
-    const mv = d => { const j = NB[n.i * 6 + d]; if (j < 0 || !mvOK(n.fl, n.i, d)) return false; n.i = j; return true; };
+    let door = 0; // 閉まった襖・障子を開けると1コマ遅れ（同じ襖は一度だけ）
+    const cross = j => { const d = dirTo(n.i, j); if (d < 0 || !SHO[n.fl][n.i * 6 + d]) return; const k = okey(n.fl, n.i, j); if ((st.open || []).includes(k) || (n.op || []).includes(k)) return; n.op = (n.op || []).concat([k]); door++; };
+    const mv = d => { const j = NB[n.i * 6 + d]; if (j < 0 || !mvOK(n.fl, n.i, d)) return false; cross(j); n.i = j; return true; };
     const i0 = n.i;
     switch (a.c) {
       case 'fwd': if (!mv(fdir(n.dir, a.s))) return null; break;
@@ -378,14 +380,14 @@ const ENG = (() => {
       case 'thrust': if (!n.armed || !['中段', '下段'].includes(n.stance)) return null; break;
       case 'block': case 'parry': if (!n.armed) return null; break;
       case 'lunge': if (!n.armed || u.fist) return null; if (!st.units.some(v => alive(v) && v.side !== u.side && v.fl === n.fl && dist(n.i, v.i) === 1 && frontArc(n, v))) mv(fdir(n.dir, lungeSide(st, u, n.fl, n.i, n.dir))); break;
-      case 'sider': case 'sidel': { const j = sideHex(st, u, n.fl, n.i, a.c === 'sider' ? 1 : -1); if (j < 0) return null; n.i = j; break; }
-      case 'stepr': case 'stepl': { const j = stepHex(n.fl, n.i, n.dir, a.c === 'stepr' ? 1 : -1); if (j < 0) return null; n.i = j; break; }
+      case 'sider': case 'sidel': { const j = sideHex(st, u, n.fl, n.i, a.c === 'sider' ? 1 : -1); if (j < 0) return null; cross(j); n.i = j; break; }
+      case 'stepr': case 'stepl': { const j = stepHex(n.fl, n.i, n.dir, a.c === 'stepr' ? 1 : -1); if (j < 0) return null; cross(j); n.i = j; break; }
       case 'oji': if (!n.armed) return null; break;
       case 'take': if (n.armed || !(u.fukuro || st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1))) return null; n.armed = true; n.stance = '中段'; break;
       case 'stairs': case 'stairs2': { const t = stairDest(n.fl, n.i); if (!t) return null; n.fl = t.fl; n.i = t.i; n.dir = t.dir; break; }
     }
     if (n.stance === '上段' && lowC(n.fl, n.i, u)) { if (a.c === 'stance') return null; n.stance = '中段'; }
-    if (!c) return null; if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) n.lag = (n.lag || 0) + 1;
+    if (!c) return null; n.lagT = []; if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push(terrAt(st, n.fl, n.i) === 'mud' ? '泥' : '雪'); } if (door) { n.lag = (n.lag || 0) + door; for (let q = 0; q < door; q++) n.lagT.push('襖'); }
     faceFoe(st, u, n); return n;
   }
   const MOVES = ['fwd', 'back', 'run', 'sider', 'sidel', 'stepr', 'stepl', 'lunge'];
@@ -528,7 +530,7 @@ const ENG = (() => {
     if (a.c === 'lunge') { // 正面に相手がいなければ一歩踏み込む
       const adj = st.units.some(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v));
       a.held = adj ? { fl: u.fl, i: u.i, d: fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)) } : null; // 正面に相手がいて踏み込めなかった。倒せば、そのまま踏み込む
-      if (!adj) { const d = fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)), j = NB[u.i * 6 + d]; if (j >= 0 && mvOK(u.fl, u.i, d) && !occupied(st, u.fl, j, u) && pursuit(st, u, j, seg, say, R)) { openShoji(st, u.fl, u.i, j); u.i = j; if (soft(st, u.fl, j) || (u.fl === 1 && CLUTTER.has(j))) u.delay += 1; } } }
+      if (!adj) { const d = fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)), j = NB[u.i * 6 + d]; if (j >= 0 && mvOK(u.fl, u.i, d) && !occupied(st, u.fl, j, u) && pursuit(st, u, j, seg, say, R)) { if (openShoji(st, u.fl, u.i, j)) { u.opened = true; u.delay += 1; say(`${u.name}は襖を開けた（1コマ遅れ）`, seg, 'info'); } u.i = j; if (soft(st, u.fl, j) || (u.fl === 1 && CLUTTER.has(j))) u.delay += 1; } } }
     const tech = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? bestTech(u) : a.t;
     const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v) && cutOK(u.fl, u.i, v.i) && (!ex.only || v === ex.only));
     if (!cand.length) { say(`${u.name}の${tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
