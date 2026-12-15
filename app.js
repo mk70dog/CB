@@ -364,7 +364,9 @@ function renderPanel() {
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button><button onclick="autoPlan(G.sel)">任せる</button><button class="r" onclick="autoAll()">全員<br>任せる</button></div>`;
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['足運び', ['run', 'back', 'about', 'stairs', 'stairs2']], ['その他', ['take']], ['移動', ['fwd', 'tl', 'tr', 'stepl', 'stepr']]];
+  const groups = [['構え', ['stance', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge', 'retreat']], ['その他', ['take']],
+    // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
+    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', 'stairs', 'stepr', ['back', 'l'], 'stairs2', ['back', 'r']]], ['向き', [null, null, null, 'tr', 'about', 'tl']]];
   const left = 5 - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = left >= 2 ? `階段のヘクスにいます。「階段」カード（用心して＝時間3／駆ける＝時間2）で${s0.fl ? '一階へ下りられます' : '二階へ上がれます'}。` : `階段のヘクスに着きます。時間が足りないので、次のターンに「階段」カード（時間2）を使ってください。`;
@@ -383,16 +385,19 @@ function renderPanel() {
   // 札は種類ごとのタブで、選んでいる種類だけを大きく出す
   const shown = [];
   for (const [gname, list] of groups) { let body = '';
-    for (const k of list) { const c = E.CARDS[k]; if (OPEN(st.kind) ? ['stairs', 'stairs2', ...(st.items.length ? [] : ['take'])].includes(k) : false) continue;
+    const grid = gname === '移動' || gname === '向き', gap = '<span class="hcard hgap"></span>';
+    for (const e of list) { if (e === null) { body += gap; continue; } const [k, sd] = Array.isArray(e) ? e : [e]; const c = E.CARDS[k];
+      if (OPEN(st.kind) ? ['stairs', 'stairs2', ...(st.items.length ? [] : ['take'])].includes(k) : false) { if (grid) body += gap; continue; }
+      if (sd) { body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       if (k === 'wait' && u.armed && !u.broken && !u.kago) continue; // 刀があれば「構える」で足りる
       if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; body += cardBtn(c, a, `構える・${sv}`); } continue; }
       if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; body += cardBtn(c, a, `斬る・${t}`); }  continue; }
       if (k === 'fwd' || k === 'back') { for (const sd of ['l', 'r']) body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       body += cardBtn(c, { c: k }, c.n); }
-    if (body) shown.push([gname, body]); }
+    if (body.replace(/<span class="hcard hgap"><\/span>/g, '')) shown.push([gname, body]); }
   const cur = shown.find(g => g[0] === G.ctab) || shown.find(g => g[0] === '攻め') || shown[0];
-  h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === '足運び' ? '足' : g[0] === 'その他' ? '他' : g[0]}</button>`).join('')}</div>`;
-  h += `<div class="cards"><div class="cg">${cur[1]}</div></div>`;
+  h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === 'その他' ? '他' : g[0]}</button>`).join('')}</div>`;
+  h += `<div class="cards"><div class="cg ${cur[0] === '移動' || cur[0] === '向き' ? 'g3' : ''}">${cur[1]}</div></div>`;
   const rg = G.react[u.id] === 'guard';
   h += '';
   P.innerHTML = `<div class="pmain">${h}${bottomButtons(u)}</div>` + logHTML();
