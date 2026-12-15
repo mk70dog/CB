@@ -455,4 +455,5 @@ body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
 <script>/* アプリ更新：?v=番号 で開くと、プログラムも新しく読み直す（古いものがキャッシュに残らないように） */
 (function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','engine.js','app.js','net.js','log.js','scen.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
 <script>netKeyInit();$("#appv").textContent="v"+APPV;appCheck();</script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(r){ if (r.active) r.active.postMessage('fill'); }).catch(function(){});</script>
 </body></html>

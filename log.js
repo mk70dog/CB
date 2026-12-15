@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 156; // 版の番号（version.json と合わせる）
+const APPV = 157; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -104,7 +104,7 @@ async function appUpdate() {
   const kept = typeof G !== 'undefined' && G && saveGame(); // 保存できたら聞かずに更新して、続きから
   if (!kept && typeof G !== 'undefined' && G && !G.st.over && !confirmOK()) return;
   await appCheck(); sysLog('操作', `アプリを更新 v${APPV}→v${NEWV || '?'}`);
-  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  // iPad に保存した絵は消さない（?v= で新しい物を取る。sw.js）
   if (kept) try { sessionStorage.setItem('cb_resume', '1'); } catch (e) {}
   location.replace(location.pathname + '?v=' + (NEWV || APPV) + '-' + Date.now().toString(36));
 }

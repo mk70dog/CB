@@ -25,6 +25,7 @@
    - AI どうしの対戦 40 回：`node tools/test.js`（エラーが出ないこと・勝ち負けの割合）
    - 画面：iPad 横 1180×820・縦 820×1180 で 1 ゲームを通しで、エラーがないこと：`python3 tools/ui_test.py`
 4. version.json の v と log.js の `APPV` をそろえて上げる。
+5. 絵のファイルを足したり消したりしたら `python3 tools/sw_list.py`（sw.js の ALL＝iPad に保存しておく絵の一覧を作り直す）。
 
 ## 版ができたら毎回すること
 - main にコミットして push（`git -c push.negotiate=true push origin HEAD:main`）。push の前に `git fetch origin main` して、ほかのチャットが先に上げていないか確かめる。
