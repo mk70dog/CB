@@ -94,7 +94,7 @@ function outline(list) { const seen = {};
 }
 // ヘクスの中心の点と座標（案C）
 const DOTS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<circle cx="${E.cx(i).toFixed(1)}" cy="${E.cy(i).toFixed(1)}" r="1.3"/>`; return `<g fill="#fff" fill-opacity=".85">${d}</g>`; })();
-const IDS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .62).toFixed(1)}">${E.idOf(i)}</text>`; return `<g text-anchor="middle" font-size="${(E.S * .32).toFixed(1)}" font-family="sans-serif" font-weight="700" fill="#0b0806" fill-opacity=".75" pointer-events="none">${d}</g>`; })();
+const IDS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`; return `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#0b0806" fill-opacity=".6" pointer-events="none">${d}</g>`; })();
 const GRID = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += hexPath(i); return d; })();
 function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.max(0.5, Math.min(2.5, w / W * 1.35)); G.scrollTo = true; }
 // 引き出しが開いているときは、その左の見える所の真ん中へ
