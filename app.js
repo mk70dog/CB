@@ -442,7 +442,7 @@ function lanesHTML() {
   return '<div class="lanes">' + rows.map(u => { let t = G.delay0[u.id] || 0, cells = '';
     for (let k = 0; k < t && k < 5; k++) cells += `<div class="lc dl">遅</div>`;
     for (const [j, a] of (G.lastPlans[u.id] || []).entries()) { const c = E.CARDS[a.c]; if (t >= 5) break; const end = t + c.t; const open = end <= seg, now = end === seg;
-      for (let q = 0; q < c.t && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">雪</div>`; t++; } }
+      for (let q = 0; q < c.t && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">雪</div>`; t++; } }
     for (let k = t; k < 5; k++) cells += `<div class="lc em"></div>`;
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
 }
@@ -626,7 +626,7 @@ function rcFlip(d) {
   const old = document.getElementById('rcflip'); if (old) old.remove();
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'rcflip';
   o.style.cssText = `left:${bw.left}px;top:${bw.top}px;width:${bw.width}px;height:${bw.height}px`;
-  o.innerHTML = `<div class="rcfw"><div class="rcfi"><img class="rcbk" src="cards/back.jpg">${rcFace(d)}</div></div>`;
+  o.innerHTML = `<div class="rcfw"><div class="rcfi"><img class="rcbk" src="cards/back.jpg?v=154">${rcFace(d)}</div></div>`;
   o.onclick = () => o.remove(); document.body.appendChild(o);
   setTimeout(() => { if (o.isConnected) { o.classList.add('out'); setTimeout(() => o.remove(), 420); } }, rcFlipMs() - 400);
 }
