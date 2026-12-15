@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 131; // 版の番号（version.json と合わせる）
+const APPV = 132; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -69,9 +69,8 @@ function showReport(keep) {
     ${n ? `<div class="lshots">${LS.shots.map(u => `<img src="${u}">`).join('')}</div>` : ''}<input id="lsfile" type="file" accept="image/*" multiple style="display:none" onchange="lsPick(this)">
     <div class="lr"><i>${IC.cmt}</i><div><b>コメント</b><small>どこで・何が起きたか。なくてもOK</small></div></div>
     <textarea id="lsnote" rows="4" placeholder="例：T3 で階段を上ったら、二階の盤に駒が出なかった"></textarea>
-    <div class="lr"><i>${IC.info}</i><div><b>このiPadに残す</b><small>ログをコピー、またはファイルに書き出す</small></div><span class="lbtns"><button onclick="sysCopy()">📋 コピー</button><button onclick="sysFileOut()">💾 ファイル出力</button></span></div>
-    <div id="lsmsg" class="lmsg">${lgTok() ? '' : '⚠ トークンが入っていません（左上の ⚙ から入れてください）'}</div>
-    <div class="lsend"><button id="lssend" onclick="sysSendGH()"><b>送信</b><small>${n ? `ログ＋画像${n}枚` : 'ログだけ'}</small></button></div>`);
+    <div class="lr"><i>${IC.info}</i><div><b>このiPadに残す</b><small>ログをコピー、またはファイルに書き出す</small></div><span class="lbtns"><button onclick="sysCopy()">📋 コピー</button><button onclick="sysFileOut()">💾 ファイル出力</button><button id="lssend" class="snd" onclick="sysSendGH()"><b>送信</b><small>${n ? `ログ＋画像${n}枚` : 'ログだけ'}</small></button></span></div>
+    <div id="lsmsg" class="lmsg">${lgTok() ? '' : '⚠ トークンが入っていません（左上の ⚙ から入れてください）'}</div>`);
   $('#lsnote').value = note;
 }
 // 🤖 Claude に送る設定
