@@ -137,8 +137,8 @@ const ENG = (() => {
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
     lunge: { n: '踏み込む', t: 2, sp: 3, k: 'atk', d: '一歩踏み込んで斬る（2ヘクス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
     oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。このマスと次のマスの間に正面から斬られたら、受けて斬り返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
-    sider: { n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1ヘクス回り込む（向きは変わらない）' },
-    sidel: { n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1ヘクス回り込む（向きは変わらない）' },
+    sider: { old: 1, n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1ヘクス回り込む（向きは変わらない）' },
+    sidel: { old: 1, n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1ヘクス回り込む（向きは変わらない）' },
     stepr: { n: '右横に移動', t: 1, sp: 3, k: 'move', d: '向きは変えずに、右の真横へ1ヘクス動く' },
     stepl: { n: '左横に移動', t: 1, sp: 3, k: 'move', d: '向きは変えずに、左の真横へ1ヘクス動く' },
     seme: { n: '気攻め', t: 1, sp: 2, k: 'etc', d: '2ヘクス以内の正面の相手を気で押す。待つ・構える相手は気−1、「返す」で待つ相手は崩す（遅れ2・気0）。自分の気＋1。ただしこのマスと次のマスは、踏み込みに弱い（相手の攻め＋2）' }
@@ -663,12 +663,12 @@ const ENG = (() => {
             if (add(sd ? { c: 'fwd', s: sd } : { c: (nd - s.dir + 6) % 6 < 3 ? 'tr' : 'tl' })) continue; } } }
       // 場所選び：となりに今より良い足場があり、間合いが離れないなら移る
       if (st.terr && d >= 2 && d <= 4) { const here = tval(st, s.fl, s.i);
-        const opts = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'sider' }, { c: 'sidel' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }].map(a => { const n = canAdd(st, u, plan, a) && stepSim(st, u, s, a); return n && n.i !== s.i && dist(n.i, v.i) <= Math.max(d, 2) ? { a, g: tval(st, n.fl, n.i) - here + (d - dist(n.i, v.i)) * .3 } : null; }).filter(x => x && x.g > .8).sort((x, y) => y.g - x.g);
+        const opts = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'stepr' }, { c: 'stepl' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }].map(a => { const n = canAdd(st, u, plan, a) && stepSim(st, u, s, a); return n && n.i !== s.i && dist(n.i, v.i) <= Math.max(d, 2) ? { a, g: tval(st, n.fl, n.i) - here + (d - dist(n.i, v.i)) * .3 } : null; }).filter(x => x && x.g > .8).sort((x, y) => y.g - x.g);
         if (opts.length && R() < .6 && add(opts[0].a)) continue;
         if (here >= 1.5 && d <= 3 && R() < (u.side === 'mima' ? .7 : .3) && add(full ? { c: 'oji' } : { c: 'stance', s: anyStance(s.stance) })) continue; } // 良い場所では待ち受ける
-      if (d >= 3) { k = pick({ fwd: 5, stance: full ? 0 : 2, seme: d === 3 && !full ? 1 : 0, sider: full ? .7 : 0, sidel: full ? .7 : 0 }); // 前がふさがっていたら横へ回る
-        if (k === 'fwd') { const j = NB[s.i * 6 + fdir(s.dir, lungeSide(st, u, s.fl, s.i, s.dir))]; if (j >= 0 && (occupied(st, s.fl, j, u) || (tval(st, s.fl, j) < 0 && R() < .7))) k = R() < .5 ? 'sider' : 'sidel'; } }
-      else if (d === 2) { const diag = zoneOf(v, s.i) !== '正面'; k = pick({ lunge: diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, sider: 1.5, sidel: 1.5 }); }
+      if (d >= 3) { k = pick({ fwd: 5, stance: full ? 0 : 2, seme: d === 3 && !full ? 1 : 0, stepr: full ? .7 : 0, stepl: full ? .7 : 0 }); // 前がふさがっていたら横へ回る
+        if (k === 'fwd') { const j = NB[s.i * 6 + fdir(s.dir, lungeSide(st, u, s.fl, s.i, s.dir))]; if (j >= 0 && (occupied(st, s.fl, j, u) || (tval(st, s.fl, j) < 0 && R() < .7))) k = R() < .5 ? 'stepr' : 'stepl'; } }
+      else if (d === 2) { const diag = zoneOf(v, s.i) !== '正面'; k = pick({ lunge: diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, stepr: 1.5, stepl: 1.5 }); }
       else k = pick({ cut: 4, thrust: 2, oji: agg ? 3 : 2, block: 2, back: 1 });
       const a = k === 'stance' ? { c: 'stance', s: anyStance(s.stance) } : k === 'cut' ? { c: 'cut', t: Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)) } : k === 'fwd' ? { c: k, s: lungeSide(st, u, s.fl, s.i, s.dir) } : k === 'back' ? { c: k, s: R() < .5 ? 'l' : 'r' } : { c: k };
       if (!add(a)) { if (!add({ c: 'wait' })) break; }
