@@ -17,7 +17,7 @@ let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
 function newGame(me, seed, kind) {
   const st = E.scenario(kind || 'omiya'); st.seed = seed ?? Math.floor(Math.random() * 1e9);
-  G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: false, panelOpen: true };
+  G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: true, panelOpen: true };
   st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
   const mine = st.units.filter(u => u.side === me);
   const first = mine.find(u => !u.kago) || mine[0]; G.sel = first.id; G.floor = first.fl;
@@ -92,6 +92,9 @@ function outline(list) { const seen = {};
     q.forEach((a, k) => { const b = q[(k + 1) % 6], key = [a, b].map(v => Math.round(v[0] / 2) + ',' + Math.round(v[1] / 2)).sort().join('|'); seen[key] = seen[key] ? 0 : `M${a.join(' ')}L${b.join(' ')}`; }); }
   return Object.values(seen).filter(x => x).join('');
 }
+// ヘクスの中心の点と座標（案C）
+const DOTS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<circle cx="${E.cx(i).toFixed(1)}" cy="${E.cy(i).toFixed(1)}" r="1.3"/>`; return `<g fill="#fff" fill-opacity=".85">${d}</g>`; })();
+const IDS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .62).toFixed(1)}">${E.idOf(i)}</text>`; return `<g text-anchor="middle" font-size="${(E.S * .32).toFixed(1)}" font-family="sans-serif" font-weight="700" fill="#0b0806" fill-opacity=".75" pointer-events="none">${d}</g>`; })();
 const GRID = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += hexPath(i); return d; })();
 function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.max(0.5, Math.min(2.5, w / W * 1.35)); G.scrollTo = true; }
 // 引き出しが開いているときは、その左の見える所の真ん中へ
@@ -204,13 +207,13 @@ function render() { try { syncMini(); } catch (e) {}
   const view = id => frame ? frame.units[id] : st.units[id];
   let s = `<svg id="board" width="${W * z}" height="${H * z}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   s += `<image href="${fl === 3 ? 'b4.jpg?v=109' : fl === 2 ? 'b3.jpg?v=55' : fl ? 'b2.jpg?v=100' : 'b1.jpg?v=100'}" width="${W}" height="${H}"/>`;
-  s += `<path d="${GRID}" fill="none" stroke="#1d140a" stroke-opacity=".35" stroke-width=".6"/>`;
+  s += `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>` + DOTS;
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += edgeSVG(st, fl);
   s += openSVG(st, fl);
   if (G.phase === 'setup') s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
-  if (G.showIds) for (let i = 0; i < E.N; i++) if (E.HXI[fl][i].walk) s += `<text x="${E.cx(i)}" y="${E.cy(i) - 9}" text-anchor="middle" font-size="5.5" fill="#1d140a" opacity=".7">${E.idOf(i)}</text>`;
+  if (G.showIds) s += IDS;
   // 霧：味方の誰からも見えないヘクスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const eyes = G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
@@ -690,7 +693,7 @@ function resumeGame() {
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
-    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds; G.scrollTo = true; render();
+    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
 }
 function showResume() {
