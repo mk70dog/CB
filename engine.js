@@ -292,8 +292,8 @@ const ENG = (() => {
         P('浪人 黒木弥十郎', 'tosa', 0, at(34, 3), 0, 5, 4, 7, 2, { short: '黒木', allround: true, pic: null }),
         P('浪人 赤松源吾', 'tosa', 0, at(35, 4), 0, 5, 3, 7, 2, { short: '赤松', allround: true, pic: null }),
         P('浪人 柴田小平太', 'tosa', 0, at(36, 3), 0, 4, 4, 6, 3, { short: '柴田', allround: true, pic: null }),
-        P('沖田総司', 'mima', 0, at(r - 1, 14), 3, 7, 5, 9, 1, { short: '沖田', allround: true, pic: null, sp: ['sandan'] }),
-        P('永倉新八', 'mima', 0, at(r + 1, 14), 3, 6, 5, 9, 1, { short: '永倉', allround: true, pic: null, sp: ['mikiri'] })
+        P('沖田総司', 'mima', 0, at(r - 1, 14), 3, 7, 5, 9, 1, { short: '沖田', allround: true, pic: 'yg04', sp: ['sandan'] }),
+        P('永倉新八', 'mima', 0, at(r + 1, 14), 3, 6, 5, 9, 1, { short: '永倉', allround: true, pic: 'rs00', sp: ['mikiri'] })
       ];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: U[0].i }, maxTurn: 15 };

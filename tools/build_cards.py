@@ -76,7 +76,16 @@ def card(p, por, side, col, cnt=None):
   if cnt:
     c = Image.open(cnt).convert('RGBA').resize((97, 97), Image.LANCZOS); im.paste(c, (W - 90 - 48, yw + 10 - 48), c)
   return im
-def face(por): return por.crop((80, 10, 250, 180)).resize((150, 150), Image.LANCZOS)
+def face(por):  # 顔の印：髪の上端と頭の中心を墨の濃さから探し、顔が円のまん中に来るように切る
+  g = por.convert('L'); w, h = g.size; px = g.load(); S = 170
+  dark = [[x for x in range(30, w - 30) if px[x, y] < 120] for y in range(h)]
+  line = [len(r) > (w - 60) * .45 for r in dark]  # シートの枠線（横に長い墨）は頭ではない
+  line = [any(line[max(0, y - 5):y + 6]) for y in range(h)]
+  y0 = next((y for y in range(12, h - 8) if all(not line[k] and len(dark[k]) >= 4 for k in range(y, y + 8))), 10)
+  xs = sorted(x for y in range(y0 + 15, min(h, y0 + 110)) if not line[y] for x in dark[y]); cx = (xs[len(xs) // 10] + xs[len(xs) * 9 // 10]) // 2 if xs else w // 2
+  top = max(0, min(h - S, y0 - 14)); left = max(0, min(w - S, cx - S // 2))
+  c = por.crop((left, top, left + S, top + S))
+  return c.resize((150, 150), Image.LANCZOS)
 
 def plist(fn):
   s = open(C + fn).read(); return ast.literal_eval(re.search(r'\nP\s*=\s*(\[.*?\])\n(?=\S)', s, re.S).group(1))
