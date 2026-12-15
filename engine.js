@@ -49,12 +49,14 @@ const ENG = (() => {
   const SN = (st, sd) => st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段（北から南へ下る）：階段のヘクスには立てない。二階は北の端の入口、一階は南の端の入口で「階段」の札を使う
   const STAIR = (() => { const cells = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') cells.push(i);
-    for (const i of cells) { HXI[0][i].walk = false; HXI[1][i].walk = false; }
+    for (const i of cells) { HXI[0][i].walk = false; HXI[1][i].walk = true; } // 階段のヘクスは二階の盤に置く（ふつうに歩いて上り下りする。v158）
     const n0 = cells.reduce((a, b) => (cy(a) < cy(b) ? a : b)), s0 = cells.reduce((a, b) => (cy(a) > cy(b) ? a : b));
     const pick = (fl, from, up) => { let best = -1, bd = -1; for (let d = 0; d < 6; d++) { const j = NB[from * 6 + d]; if (j < 0 || cells.includes(j) || !HXI[fl][j].walk) continue; if (best < 0 || (up ? cy(j) < cy(NB[from * 6 + bd]) : cy(j) > cy(NB[from * 6 + bd])) || (cy(j) === cy(NB[from * 6 + bd]) && Math.abs(cx(j) - cx(from)) < Math.abs(cx(NB[from * 6 + bd]) - cx(from)))) { best = j; bd = d; } } return [best, bd]; };
     const [top, dUp] = pick(1, n0, true), [foot, dDn] = pick(0, s0, false);
-    return { cells, foot: [foot], top: [top], up: { [foot]: top }, dn: { [top]: foot }, dirUp: dUp, dirDn: dDn }; })();
-  const stairEdgeOK = () => true;
+    return { cells, foot: [foot], top: [top], bot: s0, up: { [foot]: top }, dn: { [top]: foot }, dirUp: dUp, dirDn: dDn }; })();
+  // 二階の盤で、階段のヘクスと外がつながるのは上の口（top）だけ。下の口は一階の foot と portal でつながる
+  const stairEdgeOK = (fl, i, d, j) => { if (fl !== 1 || !STAIR.cells.length) return true; const a = STAIR.cells.includes(i), b = STAIR.cells.includes(j); return a === b || (a ? j : i) === STAIR.top[0]; };
+  const portal = (fl, i, j) => !STAIR.cells.length ? -1 : fl === 0 && i === STAIR.foot[0] && j === STAIR.bot ? 1 : fl === 1 && i === STAIR.bot && j === STAIR.foot[0] ? 0 : -1;
   const MOVE = F.map((_, fl) => { const m = new Uint8Array(N * 6), G = F[fl].G;
     for (let i = 0; i < N; i++) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0) continue;
       const A = [cx(i), cy(i)], B = [cx(j), cy(j)]; let ok = HXI[fl][j].walk && HXI[fl][i].walk && stairEdgeOK(fl, i, d, j);
@@ -64,6 +66,8 @@ const ENG = (() => {
   // 決闘の場の置き物（樽・大八車・柳）：通れず、向こうも見えない。一階だけ
   const XOBS = new Map();
   const mvOK = (fl, i, d) => { const j = NB[i * 6 + d]; return !!MOVE[fl][i * 6 + d] && !(fl !== 1 && XOBS.has(j)); };
+  // 一歩：行き先の [階, ヘクス]（階段の下の口では階が変わる）。行けなければ null
+  const stepTo = (fl, i, d) => { const j = NB[i * 6 + d]; if (j < 0) return null; const p = portal(fl, i, j); return p >= 0 ? [p, j] : mvOK(fl, i, d) ? [fl, j] : null; };
   function xobsBlocks(fl, a, b) { if (fl === 1 || !XOBS.size) return false; const A = [cx(a), cy(a)], B = [cx(b), cy(b)], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
     for (let t = 1; t < n; t++) { const h = hexAt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n); if (h !== a && h !== b && XOBS.has(h)) return true; } return false; }
   // 斬りが届くか（壁・戸・障子・格子をはさむと斬れない）
@@ -108,8 +112,8 @@ const ENG = (() => {
     const den = dx * ey - dy * ex; if (!den) return false; const t = ((x1 - A[0]) * ey - (y1 - A[1]) * ex) / den; const px = A[0] + dx * t, py = A[1] + dy * t;
     const L = Math.hypot(ex, ey), nx = -ey / L * 6, ny = ex / L * 6; const a = hexAt(px + nx, py + ny), b = hexAt(px - nx, py - ny);
     return a >= 0 && b >= 0 && a !== b && dist(a, b) === 1 && OPEN.has(okey(fl, a, b)); }
-  const stairDest = (fl, i) => fl >= 2 ? null : fl === 0 ? (STAIR.up[i] != null ? { fl: 1, i: STAIR.up[i], dir: STAIR.dirUp } : null) : (STAIR.dn[i] != null ? { fl: 0, i: STAIR.dn[i], dir: STAIR.dirDn } : null);
-  const isStairs = (fl, i) => !!stairDest(fl, i);
+  const stairDest = () => null; // 階段の札は v158 で廃止
+  const isStairs = (fl, i) => fl === 1 && STAIR.cells.includes(i); // 階段の上にいる（守り−2、振り返る・後ろへは時間＋1）
   const outdoor = (fl, i) => ['street', 'garden', 'roof', 'engawa'].includes(HXI[fl][i].area);
 
   // ---- 乱数（同じ種なら同じ結果） ----
@@ -132,8 +136,8 @@ const ENG = (() => {
     dodge: { n: 'かわす', t: 1, sp: 2, k: 'def', d: '面・突き・胴を止め、横へ1ヘクス' },
     retreat: { n: '下がる', t: 1, sp: 2, k: 'def', d: '面・小手・突きを止め、後ろへ1ヘクス' },
     take: { n: '刀を取る', t: 2, sp: 4, k: 'etc', d: 'となりにある刀を取る（中段になる）' },
-    stairs: { n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2セグメントの間は守り−2・気0' },
-    stairs2: { n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
+    stairs: { old: 1, n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2セグメントの間は守り−2・気0' },
+    stairs2: { old: 1, n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
     lunge: { n: '踏み込む', t: 2, sp: 3, k: 'atk', d: '一歩踏み込んで斬る（2ヘクス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
     oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。このセグメントと次のセグメントの間に正面から斬られたら、受けて斬り返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
@@ -374,7 +378,8 @@ const ENG = (() => {
     const c = CARDS[a.c]; const n = Object.assign({}, s); faceFoe(st, u, n);
     let door = 0; // 閉まった襖・障子を開けると1セグメント遅れ（同じ襖は一度だけ）
     const cross = j => { const d = dirTo(n.i, j); if (d < 0 || !SHO[n.fl][n.i * 6 + d]) return; const k = okey(n.fl, n.i, j); if ((st.open || []).includes(k) || (n.op || []).includes(k)) return; n.op = (n.op || []).concat([k]); door++; };
-    const mv = d => { const j = NB[n.i * 6 + d]; if (j < 0 || !mvOK(n.fl, n.i, d)) return false; cross(j); n.i = j; return true; };
+    const mv = d => { const t = stepTo(n.fl, n.i, d); if (!t) return false; if (t[0] === n.fl) cross(t[1]); n.fl = t[0]; n.i = t[1]; return true; };
+    const onS = isStairs(n.fl, n.i);
     const i0 = n.i;
     switch (a.c) {
       case 'fwd': if (!mv(fdir(n.dir, a.s))) return null; break;
@@ -396,10 +401,11 @@ const ENG = (() => {
       case 'sandan': if (!n.armed || !['中段', '下段'].includes(n.stance)) return null; break;
       case 'kabuto': if (!n.armed || n.stance !== '上段') return null; break;
       case 'take': if (n.armed || !(u.fukuro || st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1))) return null; n.armed = true; n.stance = '中段'; break;
-      case 'stairs': case 'stairs2': { const t = stairDest(n.fl, n.i); if (!t) return null; n.fl = t.fl; n.i = t.i; n.dir = t.dir; break; }
+      case 'stairs': case 'stairs2': return null;
     }
     if (n.stance === '上段' && lowC(n.fl, n.i, u)) { if (a.c === 'stance') return null; n.stance = '中段'; }
     if (!c) return null; n.lagT = []; if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push(terrAt(st, n.fl, n.i) === 'mud' ? '泥' : '雪'); } if (door) { n.lag = (n.lag || 0) + door; for (let q = 0; q < door; q++) n.lagT.push('襖'); }
+    if (onS && (a.c === 'about' || a.c === 'back')) { n.lag = (n.lag || 0) + 1; n.lagT.push('階段'); }
     faceFoe(st, u, n); return n;
   }
   const MOVES = ['fwd', 'back', 'run', 'sider', 'sidel', 'stepr', 'stepl', 'lunge', 'katate'];
@@ -467,7 +473,7 @@ const ENG = (() => {
           // 味方にふさがれたら、その一歩はなくさず、次のセグメントへ持ち越す（1回まで）
           const j = moveTarget(st, u, a), mate = j >= 0 && st.units.find(w => w !== u && alive(w) && w.side === u.side && w.fl === u.fl && w.i === j);
           if (mate && !a.carried) { a.carried = true; a.prog = CARDS[a.c].t - 1; u.queue.unshift(a); say(`${u.name}は${mate.name}に道をふさがれて、ひと息待った`, seg); continue; }
-          const p0 = u.fl * N + u.i; u.opened = false; doAction(st, u, a, seg, say, R); if (NOISE[a.c] && (u.fl * N + u.i !== p0 || a.c === 'take')) noisy.push([u, Math.max(NOISE[a.c] * (u.drunk > 0 ? 2 : 1), u.opened ? 4 : 0)]); }
+          const p0 = u.fl * N + u.i; u.opened = false; doAction(st, u, a, seg, say, R); if (NOISE[a.c] && (u.fl * N + u.i !== p0 || a.c === 'take')) noisy.push([u, Math.max(NOISE[a.c] * (u.drunk > 0 ? 2 : 1), u.opened ? 4 : 0, isStairs(u.fl, u.i) || isStairs(Math.floor(p0 / N), p0 % N) ? 2 : 0)]); }
         const pending = atks.map(([u, a]) => attack(st, u, a, seg, say, R)).filter(Boolean);
         pending.forEach(f => f());
       }
@@ -509,7 +515,8 @@ const ENG = (() => {
     return true; }
   function doAction0(st, u, a, seg, say, R) {
     const c = CARDS[a.c];
-    const mv = d => { const j = NB[u.i * 6 + d]; if (j < 0 || !mvOK(u.fl, u.i, d) || occupied(st, u.fl, j, u)) return false; if (!pursuit(st, u, j, seg, say, R)) return false; if (openShoji(st, u.fl, u.i, j)) { u.opened = true; u.delay += 1; say(`${u.name}は襖を開けた（1セグメント遅れ）`, seg, 'info'); } u.i = j; return true; };
+    const mv = d => { const t = stepTo(u.fl, u.i, d); if (!t) return false; const j = t[1]; if (occupied(st, t[0], j, u)) return false; if (!pursuit(st, u, j, seg, say, R)) return false; if (t[0] === u.fl && openShoji(st, u.fl, u.i, j)) { u.opened = true; u.delay += 1; say(`${u.name}は襖を開けた（1セグメント遅れ）`, seg, 'info'); } if (t[0] !== u.fl) say(`${u.name}は階段を${t[0] ? '上り始めた' : '下りきった'}`, seg); u.fl = t[0]; u.i = j; return true; };
+    const onS = isStairs(u.fl, u.i);
     const i0 = u.i;
     switch (a.c) {
       case 'fwd': if (!mv(fdir(u.dir, a.s))) say(`${u.name}は進めない`, seg); break;
@@ -531,13 +538,14 @@ const ENG = (() => {
         const h = t.queue[0]; if (!h || ['stance', 'wait', 'seme'].includes(h.c)) { t.ki = Math.max(0, t.ki - 1); say(`${u.name}の気攻めに、${t.name}は押された（気−1）`, seg, 'seme', { type: 'seme', who: u.id, tgt: t.id, res: 'push' }); }
         else say(`${u.name}は気で攻めた（気${u.ki}）`, seg, 'ki'); break; }
       case 'take': { if (u.fukuro && !u.armed) { u.armed = true; u.fukuro = false; u.stance = '中段'; say(`${u.name}は柄袋を外して刀を抜いた`, seg, 'take'); break; } const k = st.items.findIndex(it => it.fl === u.fl && dist(it.i, u.i) <= 1); if (k >= 0 && !u.armed) { u.armed = true; u.stance = '中段'; say(`${u.name}は${st.items[k].what}を取った`, seg, 'take'); st.items.splice(k, 1); } break; }
-      case 'stairs': case 'stairs2': { const t = stairDest(u.fl, u.i); if (t && !occupied(st, t.fl, t.i, u)) { u.fl = t.fl; u.i = t.i; u.dir = t.dir;
+      case 'stairs': case 'stairs2': { const t = null; if (t && !occupied(st, t.fl, t.i, u)) { u.fl = t.fl; u.i = t.i; u.dir = t.dir;
         if (a.c === 'stairs') { u.ki = 0; u.rush = 3; say(`${u.name}は階段を${u.fl ? '駆け上がった' : '駆け下りた'}（守り−2）`, seg); }
         else say(`${u.name}は用心して階段を${u.fl ? '上った' : '下りた'}`, seg); }
         else say(`${u.name}は階段を${u.fl ? '下りられない' : '上れない'}（ふさがっている）`, seg); break; }
     }
     if (MOVES.includes(a.c) && u.i !== i0 && clutterOf(u.fl) && clutterOf(u.fl).has(u.i)) { u.delay += 1; say(`${u.name}は${clutterOf(u.fl).get(u.i)}に${u.fl === 3 ? 'つまずいた' : '足を取られた'}`, seg); }
     if (MOVES.includes(a.c) && u.i !== i0 && soft(st, u.fl, u.i)) { u.delay += 1; say(`${u.name}は${terrAt(st, u.fl, u.i) === 'mud' ? 'ぬかるみ' : '深い雪'}に足を取られた`, seg); }
+    if (onS && (a.c === 'about' || a.c === 'back')) { u.delay += 1; say(`${u.name}は階段の上で足をそろえた（1セグメント遅れ）`, seg); }
   }
   function frontArc(u, v) { return Math.abs(relA(u.i, u.dir, v.i)) <= 60.5; }
   function fromBehind(att, tgt) { return Math.abs(relA(tgt.i, tgt.dir, att.i)) > 90.5; }
@@ -580,7 +588,7 @@ const ENG = (() => {
     const aM = [['攻撃力', u.atk]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
     P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '気', u.ki); P0(aM, '突き', -1, a.c === 'thrust'); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge'); P0(aM, '片手打ち', -1, a.c === 'katate'); P0(aM, '抜き打ち', 2, a.c === 'nukiuchi'); P0(aM, '兜割り', 2, a.c === 'kabuto'); P0(aM, `三段突きの${nth}本目`, 1 - nth, a.c === 'sandan' && nth > 1); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
     if (beats[u.stance] === v.stance) aM.push([`構え（${u.stance}は${v.stance}に強い）`, 1]); else if (beats[v.stance] === u.stance) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
-    P0(dM, '傷', v.mods.def); P0(dM, '酒に酔っている', -1, v.drunk > 0); P0(dM, '駕籠の中', 4, !!v.kago); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0);
+    P0(dM, '傷', v.mods.def); P0(dM, '酒に酔っている', -1, v.drunk > 0); P0(dM, '駕籠の中', 4, !!v.kago); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     P0(aM, '雪の山の上から', 2, tu === 'high'); P0(aM, '凍った足場', -2, tu === 'ice');
     P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '雪の山', 2, tv === 'high'); P0(dM, 'ぬかるみ', -2, tv === 'mud'); P0(dM, '凍った足場', -2, tv === 'ice');
     // 挟み撃ち：相手をはさんで反対側（120°以上）にも、刀を持って崩れていない味方が接している
@@ -626,7 +634,7 @@ const ENG = (() => {
     if (!cand.length) { say(`${u.name}の短筒は撃つ相手がいない（弾は残った）`, seg, 'miss'); u.spUsed.tanzutsu--; return null; }
     const v = cand[0], tv = terrAt(st, v.fl, v.i);
     const aM = [['短筒', 5]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
-    P0(aM, '傷', u.mods.atk); P0(aM, '遠い（4ヘクス以上）', -1, dist(u.i, v.i) >= 4); P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '傷', v.mods.def);
+    P0(aM, '傷', u.mods.atk); P0(aM, '遠い（4ヘクス以上）', -1, dist(u.i, v.i) >= 4); P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '傷', v.mods.def); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     const a1 = d6(R), a2 = d6(R), d1 = d6(R), d2 = d6(R), ar = a1 + a2, dr = d1 + d2, diff = ar + am - (dr + dm), tech = '短筒';
     return () => {
@@ -681,8 +689,7 @@ const ENG = (() => {
     const key = (fl, i) => fl * N + i; const prev = new Map(); const q = [[u.fl, u.i]]; prev.set(key(u.fl, u.i), null);
     while (q.length) { const [fl, i] = q.shift(); if (goalFn(fl, i) && !(fl === u.fl && i === u.i)) { let k = key(fl, i), path = [];
         while (k !== null) { path.push(k); k = prev.get(k); } path.reverse(); return path.map(k => [Math.floor(k / N), k % N]); }
-      for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || !mvOK(fl, i, d)) continue; const k = key(fl, j); if (!prev.has(k)) { prev.set(k, key(fl, i)); q.push([fl, j]); } }
-      { const t = stairDest(fl, i); if (t) { const k = key(t.fl, t.i); if (!prev.has(k)) { prev.set(k, key(fl, i)); q.push([t.fl, t.i]); } } } }
+      for (let d = 0; d < 6; d++) { const t = stepTo(fl, i, d); if (!t) continue; const k = key(t[0], t[1]); if (!prev.has(k)) { prev.set(k, key(fl, i)); q.push(t); } } }
     return null;
   }
   const foeNear = (st, u, i) => st.units.some(w => w.side !== u.side && alive(w) && !w.broken && w.fl === u.fl && dist(i, w.i) <= 2);
@@ -777,7 +784,6 @@ const ENG = (() => {
       else if (!s.armed && u.fist) { goal = [(fl, i) => fl === 1 && HXI[1][i].name === '飯塚家の屋根']; }
       if (goal) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); let path = null; for (const g of goal) { path = bfs(st, sim, g); if (path) break; }
         if (path && path.length > 1) { const [nf, ni] = path[1];
-          if (nf !== s.fl) { if (add({ c: 'stairs' })) continue; break; }
           const d = dirTo(s.i, ni), sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
           if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (rel === 3) { if (!add({ c: 'about' })) break; } else if (!add({ c: rel < 3 ? 'tr' : 'tl' })) break; continue; }
           if (path.length > 4 && !u.norun && add({ c: 'run', s: sd })) continue; if (add({ c: 'fwd', s: sd })) continue; } }
@@ -831,6 +837,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     useOpen(st); return best; }
-  return { MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
