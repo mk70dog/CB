@@ -556,7 +556,7 @@ function startPlay(res) {
   G.frames = res.frames.map(f => { const fake = { kind: st.kind, units: st.units.map((u, k) => Object.assign({}, u, f.units[k])) }; return Object.assign(f, { vis: E.visibleTo(fake, G.me) }); });
   st.units.forEach(u => G.plans[u.id] = []);
   G.prevU = G.pre || st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir })); G.trails = []; G.fxStatic = '';
-  G.phase = 'play'; G.panelOpen = false; G.playIdx = 0; $('#panel').scrollTop = 0; playStep();
+  G.phase = 'play'; G.panelOpen = false; G.playIdx = 0; G.rcSeen = {}; $('#panel').scrollTop = 0; playStep();
 }
 let playTimer = null;
 function playStep() {
@@ -588,7 +588,7 @@ function sakiBanner(f) { hideBanner();
   setTimeout(() => { if (!b.isConnected) return; const g = document.querySelector(`#board .unit[data-id="${oji ? e.d.tgt : e.d.who}"]`), y = g ? g.getBoundingClientRect().top : r.top;
     b.style.top = `${y > r.top + r.height / 2 ? r.top + r.height * .08 : r.top + r.height * .68}px`; b.style.visibility = ''; }, 420);
   setTimeout(() => { if (b.isConnected) b.remove(); }, 420 + Math.max(1200, 1800 * SPD())); }
-function nextJudge() { hideBanner(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
+function nextJudge() { hideBanner(); rcGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
 // ---- サイコロ：自分の駒の分は「振る」ボタン、相手の分は自動で転がる（出目は決定時に決まっている） ----
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -603,7 +603,31 @@ function rollDie(k, s) {
   function fin() { G.rolled = G.rolled || {}; G.rolled[k + s] = true; G.rolling = false; render(); }
 }
 // 画面を描いたあと：次に振るのが相手なら自動で転がす
-function judgeAfterRender() { if (G.phase !== 'play' || !G.judge || G.rolling) return; const n = nextDie(); if (n && G.st.units[n.who].side !== G.me) setTimeout(() => rollDie(n.k, n.s), 350 * SPD()); }
+function judgeAfterRender() { rcAfter(); if (G.phase !== 'play' || !G.judge || G.rolling) return; const n = nextDie(); if (n && G.st.units[n.who].side !== G.me) setTimeout(() => rollDie(n.k, n.s), 350 * SPD()); }
+// 結果カード：さいころの差で段が決まり、カードで所と中身が決まる。重傷はめくり（案1）、ほかは帯（案3）
+const danOf = x => x <= 2 ? 'かすり' : x <= 5 ? '軽傷' : '重傷';
+function rcKey(k) { return (G.playIdx || 0) + ':' + k; }
+function rcBand(d, k) {
+  const key = rcKey(k), first = !(G.rcSeen && G.rcSeen[key]); (G.rcNew = G.rcNew || []).push({ key, d });
+  const dan = danOf(d.diff), turned = d.res !== dan;
+  const why = turned ? `<i class="rcx">${dan}の段 → ${d.part === '刀' ? '刀で受けて' : '鴨居に当たって'}${d.res}</i>` : '';
+  return `<div class="rcb ${first ? 'anim' : ''} ${d.part === '刀' ? 'kin' : ''}" style="${first && d.res === '重傷' ? `animation-delay:${rcFlipMs()}ms` : ''}"><b class="rcp">${d.part}</b><span class="rcs r${d.res}">${d.res}</span><span class="rct">${d.txt}</span>${why}</div>`;
+}
+const rcFlipMs = () => Math.round(1700 * Math.min(SPD(), 1.6));
+function rcFace(d) { return `<div class="rcf"><b class="rcp">${d.part}</b><span class="rcs r${d.res}">${d.res}</span><span class="rct">${d.txt}</span><span class="rce">${d.wnd ? `傷＋${d.wnd}　` : ''}遅れ${d.dl}</span></div>`; }
+function rcFlip(d) {
+  const old = document.getElementById('rcflip'); if (old) old.remove();
+  const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'rcflip';
+  o.style.cssText = `left:${bw.left}px;top:${bw.top}px;width:${bw.width}px;height:${bw.height}px`;
+  o.innerHTML = `<div class="rcfw"><div class="rcfi"><img class="rcbk" src="cards/back.jpg">${rcFace(d)}</div></div>`;
+  o.onclick = () => o.remove(); document.body.appendChild(o);
+  setTimeout(() => { if (o.isConnected) { o.classList.add('out'); setTimeout(() => o.remove(), 420); } }, rcFlipMs() - 400);
+}
+function rcGone() { const o = document.getElementById('rcflip'); if (o) o.remove(); }
+function rcAfter() {
+  const L = G.rcNew || []; G.rcNew = []; G.rcSeen = G.rcSeen || {};
+  for (const x of L) { if (G.rcSeen[x.key]) continue; G.rcSeen[x.key] = 1; if (x.d.res === '重傷') rcFlip(x.d); }
+}
 function judgeHTML() {
   const U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, nx = nextDie();
   const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
@@ -614,8 +638,8 @@ function judgeHTML() {
   return G.judge.map((e, k) => { const d = e.d;
     if (d && d.type === 'atk') { const hit = d.res !== 'はずれ', done = rolled(k, 'a') && rolled(k, 'd');
       return `<div class="jb ${done ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jt">⚔ <b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div>${row(e, k, 'a')}${row(e, k, 'd')}
-        ${done ? `<div class="jd">差 <b>${d.diff}</b> → ${hit ? `<span class="hit">当たった</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
-        ${hit ? `<div class="jc"><span class="part">${d.part}</span><b class="res r${d.res}">${d.res}</b><span>${d.txt}</span></div><div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : ''}` : ''}
+        ${done ? `<div class="jd">差 <b>${d.diff}</b> → ${d.diff > 0 ? `<span class="hit">${danOf(d.diff)}の段</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
+        ${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}` : ''}
         <small>${RES_NOTE}</small></div>`; }
     if (!judgeDiceDone() && !(d && ['oji', 'seme'].includes(d.type))) return ''; // 後の出来事はサイコロを振り終えてから見せる
     if (d && d.type === 'oji') return `<div class="jb good"><div class="jt">⚡ <b>後の先</b>：<b>${nm(d.tgt)}</b> は「返す」で待っていた。<b>${nm(d.att)}</b> の${d.tech}を受けて、斬り返す</div><div class="jn">打ち込んだ${nm(d.att)}は遅れ2・気0。返しの攻めは＋2</div></div>`;
@@ -625,7 +649,7 @@ function judgeHTML() {
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
 const judgeDiceDone = () => !nextDie();
-function skipPlay() { hideBanner(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
+function skipPlay() { hideBanner(); rcGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
