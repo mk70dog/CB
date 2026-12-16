@@ -55,7 +55,7 @@ const NET = (() => {
     const d = await fbReq('GET', '/g/' + room);
     if (!d || d.seed == null) throw new Error('部屋が見つかりません（合言葉が同じか確かめてください）');
     coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
-    await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop ? coop.kind : d.kind, cfg: d.cfg || null, mine: coop && coop.g, judge: d.judge || 'dice' };
+    await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop ? coop.kind : d.kind, cfg: (coop ? coop.cfg : d.cfg) || null, mine: coop && coop.g, judge: d.judge || 'dice' };
   }
   // 判定（サイコロ／結果カードだけ）は部屋を作った人の設定にそろえる（部屋のデータの judge）
   // 2台の版をくらべる（ちがうと結果がずれる）。v201
@@ -141,15 +141,16 @@ async function netCreate(mySide) {
 }
 // ---- 協力プレーの部屋づくり ----
 const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null };
-const COOPK = [['omiya', '近江屋事件'], ['yagi', '芹沢鴨暗殺'], ['brawl', '乱戦']];
+const COOPK = [['omiya', '近江屋事件'], ['yagi', '芹沢鴨暗殺'], ['duel', '決闘']]; // v214：乱戦はやめた
 function netMode(m) { COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
   $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none'; if (m === 'coop') coopDraw(); else vsSide(COOP.vsSide || 'tosa'); }
-function coopUnits() { return E.scenario(COOP.kind).units.filter(u => u.side === COOP.side && !u.kago); }
+function coopUnits() { return E.scenario(COOP.kind, COOP.kind === 'duel' ? duelCfg() : undefined).units.filter(u => u.side === COOP.side && !u.kago); }
 function coopDraw() {
   const us = coopUnits(); if (!COOP.h || !COOP.h.every(id => us.some(u => u.id === id))) COOP.h = us.slice(0, Math.max(1, Math.floor(us.length / 2))).map(u => u.id);
   const seg = (list, cur, fn) => list.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')">${n}</button>`).join('');
   $('#coop-kind').innerHTML = seg(COOPK, COOP.kind, 'coopKind'); $('#coop-side').innerHTML = seg([['tosa', sideName(COOP.kind, 'tosa')], ['mima', sideName(COOP.kind, 'mima')]], COOP.side, 'coopSide');
   const f = u => `<span class="f" onclick="coopFlip(${u.id})">${face(u)}${u.short}</span>`;
+  $('#coop-duel').style.display = COOP.kind === 'duel' ? '' : 'none'; if (COOP.kind === 'duel' && !$('#coop-duel .dsel')) duelDraw();
   $('#coop-h').innerHTML = us.filter(u => COOP.h.includes(u.id)).map(f).join(''); $('#coop-g').innerHTML = us.filter(u => !COOP.h.includes(u.id)).map(f).join('');
 }
 function coopKind(k) { COOP.kind = k; COOP.h = null; coopDraw(); }
@@ -158,9 +159,11 @@ function coopFlip(id) { const us = coopUnits(), h = COOP.h.includes(id) ? COOP.h
   if (!h.length || h.length === us.length) { $('#netinfo').textContent = '2人とも、少なくとも1人は受け持ってください。'; return; } COOP.h = h; $('#netinfo').textContent = ''; coopDraw(); }
 async function netCreateCoop() {
   if (!netKeyFromInput()) return;
-  const us = coopUnits(), co = { kind: COOP.kind, h: COOP.h.slice(), g: us.map(u => u.id).filter(id => !COOP.h.includes(id)) };
+  const us = coopUnits(), co = Object.assign({ kind: COOP.kind, h: COOP.h.slice(), g: us.map(u => u.id).filter(id => !COOP.h.includes(id)) }, COOP.kind === 'duel' ? { cfg: duelCfg() } : {});
+  if (us.length < 2 || !co.g.length) { $('#netinfo').textContent = '協力では、2人の側に2人以上入れて、1人ずつは受け持ってください'; return; }
+  if (COOP.kind === 'duel' && !duelReady()) { $('#netinfo').textContent = '東と西に、1人以上ずつ入れてください'; return; }
   try { const r = await NET.create(COOP.side, co), kn = (COOPK.find(x => x[0] === COOP.kind) || [, ''])[1];
-    netWait(r, `協力・${kn}　2人で <b style="color:#f0c75e">${sideName(COOP.kind, COOP.side)}</b>　相手はAI`, () => NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge)); }
+    netWait(r, `協力・${kn}　2人で <b style="color:#f0c75e">${sideName(COOP.kind, COOP.side)}</b>　相手はAI`, () => NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge, co.cfg)); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 async function netJoin() {

@@ -26,7 +26,8 @@ async def main():
         await pg.expose_function('pyFb',fb)
         await pg.goto('file:///home/claude/cb/index.html'); await pg.wait_for_timeout(300); await pg.evaluate(MOCK); pages.append(pg)
     A,B=pages
-    if 'duel' in sys.argv: await A.evaluate("openNet();netMode('vs');vsKind('duel');DUELC.map='sakura';DUELC.tosa=['okita','kondo'];DUELC.mima=['izo','gensai'];duelDraw();vsSide('mima');netMake()")
+    if 'coop' in sys.argv: await A.evaluate("openNet();netMode('coop');DUELC.map='yagi';DUELC.tosa=['okita','kondo','saito'];DUELC.mima=['izo','gensai'];coopKind('duel');coopSide('tosa');netMake()")
+    elif 'duel' in sys.argv: await A.evaluate("openNet();netMode('vs');vsKind('duel');DUELC.map='sakura';DUELC.tosa=['okita','kondo'];DUELC.mima=['izo','gensai'];duelDraw();vsSide('mima');netMake()")
     else: await A.evaluate("openNet();netMode('vs');vsKind('omiya');vsSide('mima');netMake()"); await A.wait_for_timeout(600)
     room=await A.evaluate("NET.room"); await B.evaluate(f"$('#roomcode').value='{room}';netJoin()"); await B.wait_for_timeout(3500)
     print('sides',await A.evaluate("G&&G.me"),await B.evaluate("G&&G.me"))
@@ -39,6 +40,7 @@ async def main():
     waited=0; judged=0
     for t in range(6):
         for P in (A,B): await P.evaluate("autoAll();commit()")
+        if t==0: print('coop',await A.evaluate("JSON.stringify([G.coop&&G.coop.kind,G.mine])"),await B.evaluate("JSON.stringify([G.coop&&G.coop.kind,G.mine,G.me])"))
         for k in range(4): await A.evaluate("NET.check()"); await B.evaluate("NET.check()"); await A.wait_for_timeout(200)
         for step in range(400):
             ph=[await P.evaluate("G.phase") for P in (A,B)]
