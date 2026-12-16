@@ -917,7 +917,7 @@ function openUnitMenu(id, x, y) {
 // 駒をタップすると出る小さな人物カード。指で引いて動かせる（場所は端末に覚える）。短くタップすると大きく表示
 let MINI = null;
 function closeMini() { if (MINI) MINI.el.remove(); MINI = null; }
-function placeMini(el, x, y) { const W0 = 186, H0 = 260; el.style.left = Math.max(10, Math.min(innerWidth - W0 - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - H0 - 10, y)) + 'px'; }
+function placeMini(el, x, y) { const W0 = 236, H0 = 330; el.style.left = Math.max(10, Math.min(innerWidth - W0 - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - H0 - 10, y)) + 'px'; }
 function miniCard(id) {
   const u = G.st.units[id], src = u && cardOf(u); if (!src) return closeMini();
   if (!MINI) { const el = document.createElement('div'); el.id = 'mcard'; document.body.appendChild(el); MINI = { el };
