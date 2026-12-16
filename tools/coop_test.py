@@ -24,11 +24,12 @@ async def main():
         await pg.expose_function('pyFb',fb)
         await pg.goto('file:///home/claude/cb/index.html'); await pg.wait_for_timeout(300); await pg.evaluate(MOCK); pages.append(pg)
     A,B=pages
-    await A.click("#tmenu button >> text=2台で遊ぶ"); await A.click("#net-mode >> text=協力"); await A.wait_for_timeout(300)
+    await A.click("#tmenu button >> text=2台で遊ぶ"); await A.click("#net-mode >> text=協力（"); await A.wait_for_timeout(300)
     await A.screenshot(path='/tmp/smp60/ct_room.png')
-    await A.click("text=協力の部屋を作る"); await A.wait_for_timeout(500)
-    room=await A.evaluate("NET.room"); print('room',room, 'mine',await A.evaluate("G.mine"))
-    await B.evaluate(f"$('#roomcode').value='{room}';netJoin()"); await B.wait_for_timeout(600)
+    await A.click("#net-make button.go"); await A.wait_for_timeout(500)
+    room=await A.evaluate("NET.room"); print('room',room, 'code shown',await A.evaluate("$('#net-code').textContent"))
+    await B.evaluate(f"$('#roomcode').value='{room}';netJoin()"); await B.wait_for_timeout(3500)
+    print('A mine',await A.evaluate("G && G.mine"))
     print('B mine',await B.evaluate("G.mine"),'side',await B.evaluate("G.me"))
     for t in range(3):
         await A.evaluate("autoAll();commit()"); await A.wait_for_timeout(300)

@@ -48,8 +48,10 @@ const NET = (() => {
     sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co && co.kind, mine: co && co.h, judge: JUDGEI ? 'card' : 'dice' };
   }
   async function join(r) {
-    room = String(r || '').trim().toUpperCase(); const d = await fbReq('GET', '/g/' + room);
-    if (!d) throw new Error('部屋が見つかりません（合言葉が同じか確かめてください）');
+    room = String(r || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,8}$/.test(room)) throw new Error('部屋番号を入れてください（部屋を作った方の画面に出ている英字5文字）');
+    const d = await fbReq('GET', '/g/' + room);
+    if (!d || d.seed == null) throw new Error('部屋が見つかりません（合言葉が同じか確かめてください）');
     coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
     await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop && coop.kind, mine: coop && coop.g, judge: d.judge || 'dice' };
   }
@@ -96,17 +98,30 @@ const NET = (() => {
   return { create, join, start, send, check, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
+// ---- 2台で遊ぶの窓（v194：1台目＝部屋を作る、2台目＝部屋に入る）----
+let NETWAIT = null;
+function openNet() { $('#pk-net').style.display = 'flex'; netMode(COOP.mode); netTab(NETWAIT ? 'make' : ($('#net-join').style.display === '' ? 'join' : 'make')); try { syncStat(); } catch (e) {} }
+function netTab(t) { document.querySelectorAll('#net-tab button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (t === 'join')));
+  $('#net-make').style.display = t === 'make' && !NETWAIT ? '' : 'none'; $('#net-wait').style.display = t === 'make' && NETWAIT ? '' : 'none'; $('#net-join').style.display = t === 'join' ? '' : 'none'; $('#netinfo').textContent = ''; }
+function vsSide(s) { COOP.vsSide = s; $('#vs-side').innerHTML = [['tosa', '土佐（龍馬を守る）'], ['mima', '見廻組（龍馬を討つ）']].map(([k, n]) => `<button class="${k === s ? 'on' : ''}" onclick="vsSide('${k}')">${n}</button>`).join(''); }
+function netMake() { if (COOP.mode === 'coop') netCreateCoop(); else netCreate(COOP.vsSide || 'tosa'); }
+// 部屋を作ったら番号を大きく出し、相手が入るまで待ってから始める
+function netWait(r, what, go) { NETWAIT = { room: r.room, go };
+  $('#net-code').textContent = r.room; $('#net-what').innerHTML = what; netTab('make');
+  const tick = async () => { if (!NETWAIT || NETWAIT.room !== r.room) return; try { const g = await fbReq('GET', '/g/' + r.room + '/guest'); if (g) { const f = NETWAIT.go; NETWAIT = null; $('#pk-net').style.display = 'none'; netTab('make'); f(); return; } } catch (e) {} setTimeout(tick, 2000); };
+  setTimeout(tick, 1500); }
+function netCancel() { if (NETWAIT) fbReq('DELETE', '/g/' + NETWAIT.room).catch(() => null); NETWAIT = null; netTab('make'); }
 async function netCreate(mySide) {
   if (!netKeyFromInput()) return;
-  try { const r = await NET.create(mySide); $('#netinfo').textContent = `部屋番号 ${r.room}　もう1台で「部屋に入る」にこの番号を入れてください`; NET.start(r.seed, mySide, undefined, undefined, r.judge); }
+  try { const r = await NET.create(mySide), other = mySide === 'tosa' ? '見廻組' : '土佐';
+    netWait(r, `対戦・近江屋事件　あなたは <b style="color:#f0c75e">${mySide === 'tosa' ? '土佐' : '見廻組'}</b>　相手は${other}`, () => NET.start(r.seed, mySide, undefined, undefined, r.judge)); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 // ---- 協力プレーの部屋づくり ----
 const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null };
 const COOPK = [['omiya', '近江屋事件'], ['yagi', '芹沢鴨暗殺'], ['brawl', '乱戦']];
 function netMode(m) { COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
-  $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none';
-  $('#net-mnote').textContent = m === 'coop' ? '協力：2人で同じ側を持ち、相手の側はAIが動かします。' : '対戦：1人ずつ別の側を持って戦います。'; if (m === 'coop') coopDraw(); }
+  $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none'; if (m === 'coop') coopDraw(); else vsSide(COOP.vsSide || 'tosa'); }
 function coopUnits() { return E.scenario(COOP.kind).units.filter(u => u.side === COOP.side && !u.kago); }
 function coopDraw() {
   const us = coopUnits(); if (!COOP.h || !COOP.h.every(id => us.some(u => u.id === id))) COOP.h = us.slice(0, Math.max(1, Math.floor(us.length / 2))).map(u => u.id);
@@ -122,7 +137,8 @@ function coopFlip(id) { const us = coopUnits(), h = COOP.h.includes(id) ? COOP.h
 async function netCreateCoop() {
   if (!netKeyFromInput()) return;
   const us = coopUnits(), co = { kind: COOP.kind, h: COOP.h.slice(), g: us.map(u => u.id).filter(id => !COOP.h.includes(id)) };
-  try { const r = await NET.create(COOP.side, co); $('#netinfo').textContent = `部屋番号 ${r.room}　もう1台で「部屋に入る」にこの番号を入れてください`; NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge); }
+  try { const r = await NET.create(COOP.side, co), kn = (COOPK.find(x => x[0] === COOP.kind) || [, ''])[1];
+    netWait(r, `協力・${kn}　2人で <b style="color:#f0c75e">${sideName(COOP.kind, COOP.side)}</b>　相手はAI`, () => NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge)); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 async function netJoin() {

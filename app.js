@@ -744,7 +744,7 @@ function showSettings() {
   const row = (id, names, cur, call) => { $('#set-' + id).innerHTML = names.map((n, k) => `<button class="${k === cur ? 'on' : ''}" onclick="${call}(${k})">${n}</button>`).join(''); };
   row('bar', BARPOS.map(b => b[1]), BARI, 'setBar'); row('speed', SPDS.map(s => s[0]), SPDI, 'setSpeed'); row('judge', JUDGES, JUDGEI, 'setJudge');
   const ps = $('#pk-set'); if (ps.parentNode !== document.body) document.body.appendChild(ps); // ゲーム中のバーからも開けるように、タイトルの外に出す
-  const inGame = getComputedStyle($('#title')).display === 'none'; ps.querySelectorAll('.setrow').forEach(r => { if (/同期の方法/.test(r.textContent)) r.style.display = inGame ? 'none' : ''; }); // ゲーム中は「2台で遊ぶ」を出さない
+  // v194：ゲーム中も「同期の方法」を出す
   ps.style.display = 'flex';
 }
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }

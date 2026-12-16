@@ -441,6 +441,11 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 .jpw .go{position:sticky;bottom:-12px;margin-top:8px;box-shadow:0 -6px 12px #1d2029}
 .jpback{display:flex;gap:12px;align-items:center;background:#0d0e11;border:1px dashed #c9a24a;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:14px;color:#c8ccd2}.jpback .rcback{width:44px;height:62px;flex:none;border-radius:4px;background:url(cards/back.jpg?v=154) center/cover}.jpback div{flex:1}
 .jpline{background:#0d0e11;border:1px solid #a3201a;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:15px}.jpline b{color:#f0c75e}.jpline b.ng{color:#ff6a4d}.jpline b.ok{color:#8fd07a}
+#pk-net .nm .stat{background:#0d0e11;border-radius:8px;padding:6px 10px;font-size:14px;color:#c8ccd2;margin:6px 0 8px}#pk-net .nm .stat a{color:#c8ccd2;text-decoration:underline;cursor:pointer}
+#pk-net .tabs2{display:flex;gap:8px;margin:6px 0 10px}#pk-net .tabs2 button{flex:1;font-size:19px;padding:12px}#pk-net .tabs2 button.on{outline:2px solid #c9a24a;color:#f0c75e}
+#pk-net .step{display:flex;gap:8px;align-items:center;margin:10px 0 6px;color:#c8ccd2;font-size:15px}#pk-net .step i{font-style:normal;background:#c9a24a;color:#14100b;border-radius:50%;width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+#pk-net .big{width:100%;font-size:20px;padding:12px;margin-top:8px}#pk-net .code{font-family:'Reggae One',serif;font-size:56px;letter-spacing:10px;color:#f0c75e;text-align:center;background:#0d0e11;border-radius:10px;padding:8px;margin:6px 0}
+#pk-net .codein{width:100%;box-sizing:border-box;font-size:40px;letter-spacing:8px;text-align:center;padding:8px;font-family:'Reggae One',serif;text-transform:uppercase}#pk-net .netinfo{color:#ff8a7a;font-size:15px;min-height:1em}
 </style></head><body>
 <div id="title">
   <div id="poster"><img src="title.jpg?v=110" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>
@@ -450,7 +455,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
       <button id="resume" style="display:none" onclick="resumeGame()"><b>▶ 続きから</b><small></small></button>
     </div>
     <div class="tut">
-      <button onclick="$('#pk-net').style.display='flex'">2台で遊ぶ</button>
+      <button onclick="openNet()">2台で遊ぶ</button>
       <button onclick="showBook()">カードと人物</button>
       <button onclick="showSettings()">⚙ 設定</button>
     </div>
@@ -471,27 +476,41 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>
     <div class="setrow"><b>アプリ</b><div><button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button></div></div>
     <button class="tback" onclick="$('#pk-set').style.display='none'">戻る</button></div></div>
-  <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-net').style.display='none'">✕</button><h3>2台で遊ぶ</h3>
-    <div class="cap">遊び方</div>
-    <div class="seg2" id="net-mode"><button class="on" onclick="netMode('vs')">対戦</button><button onclick="netMode('coop')">協力</button></div>
-    <p class="tnote" id="net-mnote"></p>
-    <div id="net-vs"><div class="sides"><button onclick="netCreate('tosa')">土佐で部屋を作る</button><button onclick="netCreate('mima')">見廻組で部屋を作る</button></div></div>
-    <div id="net-coop" style="display:none">
-      <div class="cap">シナリオと側</div>
-      <div class="row2"><b>シナリオ</b><div class="seg2 sm" id="coop-kind"></div></div>
-      <div class="row2"><b>持つ側</b><div class="seg2 sm" id="coop-side"></div></div>
-      <div class="cap">受け持ち</div>
-      <div class="split"><div class="pl"><h4>あなた（部屋を作る人）</h4><div class="fc" id="coop-h"></div></div><div class="pl"><h4>相手</h4><div class="fc" id="coop-g"></div></div></div>
-      <p class="tnote">顔を押すと、受け持ちを入れ替えます。</p>
-      <div class="sides"><button class="go" onclick="netCreateCoop()">協力の部屋を作る</button></div>
+  <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div class="nm"><button class="xx" aria-label="閉じる" onclick="$('#pk-net').style.display='none'">✕</button><h3>2台で遊ぶ</h3>
+    <div class="stat">同期：<b class="fbstat"></b>　<a onclick="showSync()">🔥 同期の方法</a></div>
+    <div class="tabs2" id="net-tab"><button class="on" onclick="netTab('make')">1台目：部屋を作る</button><button onclick="netTab('join')">2台目：部屋に入る</button></div>
+    <div id="net-make">
+      <div class="step"><i>1</i>遊び方</div>
+      <div class="seg2" id="net-mode"><button class="on" onclick="netMode('vs')">対戦（1人ずつ別の側）</button><button onclick="netMode('coop')">協力（2人で同じ側・相手はAI）</button></div>
+      <div id="net-vs">
+        <div class="step"><i>2</i>シナリオと、あなたの側</div>
+        <div class="seg2"><button class="on">近江屋事件</button></div>
+        <div class="seg2" id="vs-side" style="margin-top:6px"></div>
+      </div>
+      <div id="net-coop" style="display:none">
+        <div class="step"><i>2</i>シナリオと、2人で持つ側</div>
+        <div class="row2"><b>シナリオ</b><div class="seg2 sm" id="coop-kind"></div></div>
+        <div class="row2"><b>持つ側</b><div class="seg2 sm" id="coop-side"></div></div>
+        <div class="split"><div class="pl"><h4>あなた</h4><div class="fc" id="coop-h"></div></div><div class="pl"><h4>相方</h4><div class="fc" id="coop-g"></div></div></div>
+        <p class="tnote">顔を押すと、受け持ちを入れ替えます。</p>
+      </div>
+      <div class="step"><i>3</i>部屋を作って、出た番号を相手に伝える</div>
+      <button class="big go" onclick="netMake()">部屋を作る</button>
     </div>
-    <div class="cap">部屋に入る</div>
-    <div class="sides"><input id="roomcode" placeholder="部屋番号" style="flex:1;font-size:20px;padding:10px;text-transform:uppercase"><button onclick="netJoin()">部屋に入る</button></div>
-    <p id="netinfo" style="font-size:14px"></p>
-    <div class="sides" style="margin-top:6px;align-items:center"><button onclick="showSync()" style="flex:none">🔥 同期の方法</button><b class="fbstat" style="font-size:15px"></b></div>
+    <div id="net-wait" style="display:none">
+      <div class="step">部屋ができました。相手の iPad で「2台目：部屋に入る」を押し、この番号を入れてもらってください。</div>
+      <div class="code" id="net-code"></div><div class="step" id="net-what"></div>
+      <div class="step">⏳ 相手が入るのを待っています…</div><button class="big" onclick="netCancel()">やめる</button>
+    </div>
+    <div id="net-join" style="display:none">
+      <div class="step"><i>1</i>相手の画面に出ている部屋番号（英字5文字）を入れる</div>
+      <input id="roomcode" class="codein" placeholder="例 VXBKT" maxlength="8" autocomplete="off" autocapitalize="characters">
+      <button class="big go" onclick="netJoin()">部屋に入る</button>
+      <div class="step">入ると、遊び方・シナリオ・あなたの側は、相手が作った部屋のとおりになります。</div>
+    </div>
+    <p id="netinfo" class="netinfo"></p>
     <p class="tnote">aslsk・sumo と同じ Firebase を使います（aslsk の設定が入っていれば、そのまま使えます）。</p>
   </div></div>
-</div>
 <div id="game" style="display:none"><div id="left"><div id="floors"></div><div id="boardwrap"></div></div><div id="panel"></div></div>
 <div id="help" style="display:none" onclick="if(event.target===this)this.style.display='none'"><div>
 <h3>遊び方（試作 v0.1）</h3>
