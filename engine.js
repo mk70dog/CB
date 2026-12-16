@@ -443,10 +443,12 @@ const ENG = (() => {
 
   // ---- 解決 ----
   // 動く札の行き先（最初の一歩）。動かない札は -1
-  function moveTarget(st, u, a) { const at = d => NB[u.i * 6 + d];
+  // 行き先（階もふくめて fl*N+i。v202：階段を上る一歩も見る。前は同じ階のとなりしか見ず、階段の上の味方が先に動くのを待てなかった）
+  function moveTarget(st, u, a) { const at = d => { const t = stepTo(u.fl, u.i, d); return t ? t[0] * N + t[1] : -1; };
     if (a.c === 'fwd') return at(fdir(u.dir, a.s)); if (a.c === 'back') return at(bdir(u.dir, a.s));
     if (a.c === 'run') return at(fdir(u.dir, runFirst(st, u, u.fl, u.i, u.dir)));
-    if (a.c === 'stepr' || a.c === 'stepl') return stepHex(u.fl, u.i, u.dir, a.c === 'stepr' ? 1 : -1); return -1; }
+    if (a.c === 'stepr' || a.c === 'stepl') { const j = stepHex(u.fl, u.i, u.dir, a.c === 'stepr' ? 1 : -1); return j < 0 ? -1 : u.fl * N + j; } return -1; }
+  const posOf = w => w.fl * N + w.i;
   // 計画の手ごとの居場所（1〜5手目の終わり）。盤上の他の人は考えない
   function segPath(st, u, plan) { const out = []; let t = u.delay || 0, k = 0, s = applyPlan(st, u, plan, 0);
     for (let seg = 1; seg <= 5; seg++) { while (k < plan.length && t + CARDS[plan[k].c].t <= seg) { t += CARDS[plan[k].c].t; k++; s = applyPlan(st, u, plan, k); if (!s.ok) break; } out.push([s.fl, s.i]); }
@@ -469,7 +471,7 @@ const ENG = (() => {
       // 行き先に、この手のうちにあとから動く味方がいるなら、その味方と同じ順番まで待つ（横移動の先の味方が前へ出るときなど）
       const esp = new Map(done.map(([u, a]) => [u, CARDS[a.c].sp]));
       for (let rep = 0; rep < 3; rep++) for (const [u, a] of done) { if (CARDS[a.c].k !== 'move') continue; const j = moveTarget(st, u, a); if (j < 0) continue;
-        const m = done.find(([w, b]) => w !== u && w.side === u.side && w.fl === u.fl && w.i === j && CARDS[b.c].k === 'move'); if (m && esp.get(m[0]) > esp.get(u)) esp.set(u, esp.get(m[0])); }
+        const m = done.find(([w, b]) => w !== u && w.side === u.side && posOf(w) === j && CARDS[b.c].k === 'move'); if (m && esp.get(m[0]) > esp.get(u)) esp.set(u, esp.get(m[0])); }
       done.sort((x, y) => esp.get(x[0]) - esp.get(y[0]) || (R() - 0.5));
       const groups = []; for (const d of done) { const sp = esp.get(d[0]); if (!groups.length || groups[groups.length - 1].sp !== sp) groups.push({ sp, list: [] }); groups[groups.length - 1].list.push(d); }
       for (const g of groups) {
@@ -477,10 +479,10 @@ const ENG = (() => {
         // 動く順：行き先にいる味方も同じときに動くなら、その味方を先に（縦に並んだ行進が詰まらない）
         const acts = g.list.filter(([u, a]) => alive(u) && CARDS[a.c].k !== 'atk'), order = [];
         for (const [u, a] of g.list) if (alive(u) && CARDS[a.c].k === 'atk') atks.push([u, a]);
-        while (acts.length) { let k = acts.findIndex(([u, a]) => { const j = moveTarget(st, u, a); return j < 0 || !acts.some(([w]) => w !== u && w.fl === u.fl && w.i === j); }); if (k < 0) k = 0; order.push(acts.splice(k, 1)[0]); }
+        while (acts.length) { let k = acts.findIndex(([u, a]) => { const j = moveTarget(st, u, a); return j < 0 || !acts.some(([w]) => w !== u && posOf(w) === j); }); if (k < 0) k = 0; order.push(acts.splice(k, 1)[0]); }
         for (const [u, a] of order) { if (!alive(u)) continue;
           // 味方にふさがれたら、その一歩はなくさず、次の手へ持ち越す（1回まで）
-          const j = moveTarget(st, u, a), mate = j >= 0 && st.units.find(w => w !== u && alive(w) && w.side === u.side && w.fl === u.fl && w.i === j);
+          const j = moveTarget(st, u, a), mate = j >= 0 && st.units.find(w => w !== u && alive(w) && w.side === u.side && posOf(w) === j);
           if (mate && !a.carried) { a.carried = true; a.prog = CARDS[a.c].t - 1; u.queue.unshift(a); say(`${u.name}は${mate.name}に道をふさがれて、ひと息待った`, seg); continue; }
           const p0 = u.fl * N + u.i; u.opened = false; doAction(st, u, a, seg, say, R); if (NOISE[a.c] && (u.fl * N + u.i !== p0 || a.c === 'take')) noisy.push([u, Math.max(NOISE[a.c] * (u.drunk > 0 ? 2 : 1), u.opened ? 4 : 0, isStairs(u.fl, u.i) || isStairs(Math.floor(p0 / N), p0 % N) ? 2 : 0)]); }
         const pending = atks.map(([u, a]) => attack(st, u, a, seg, say, R)).filter(Boolean);

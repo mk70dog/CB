@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 201; // 版の番号（version.json と合わせる）
+const APPV = 202; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -59,7 +59,7 @@ function sysFileOut() { dlFile(`kiriai_log_${lgStamp()}.txt`, sysReport($('#lsno
 const IC = { cam: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   cmt: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h6"/></svg>',
   info: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>' };
-function lsWin(html) { let d = $('#report'); if (!d) { d = document.createElement('div'); d.id = 'report'; d.onclick = e => { if (e.target === d) d.style.display = 'none'; }; document.body.appendChild(d); } d.innerHTML = `<div class="lsbox">${html}</div>`; d.style.display = ''; }
+function lsWin(html) { let d = $('#report'); if (!d) { d = document.createElement('div'); d.id = 'report'; let down = null; d.addEventListener('pointerdown', e => { down = e.target === d && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName)) ? Date.now() : null; }); d.onclick = e => { /* v202：外側を押しはじめて外側で離したときだけ閉じる（iPad はキーボードが出ると画面がずれて、コメント欄を押したのに外側を押したことになっていた） */ if (e.target === d && down && Date.now() - down < 800 && !window.__kbT) d.style.display = 'none'; down = null; }; if (window.visualViewport) visualViewport.addEventListener('resize', () => { window.__kbT = true; clearTimeout(window.__kbTm); window.__kbTm = setTimeout(() => window.__kbT = false, 700); }); document.body.appendChild(d); } d.innerHTML = `<div class="lsbox">${html}</div>`; d.style.display = ''; }
 // 🤖 システムログ → Claude
 function showReport(keep) {
   const note = keep && $('#lsnote') ? $('#lsnote').value : ''; if (!keep) LS.shots = [];
