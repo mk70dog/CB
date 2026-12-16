@@ -287,7 +287,7 @@ const ENG = (() => {
       const near = (x, y) => i => { let b = -1, bd = 1e9; for (let j = 0; j < N; j++) if (HXI[2][j].walk) { const d = Math.hypot(cx(j) - x, cy(j) - y); if (d < bd) { bd = d; b = j; } } return i === b; };
       const pick = f => { const out = []; for (let i = 0; i < N; i++) if (HXI[2][i].walk && f(i)) out.push(i); return out; };
       const stalls = [['banshou', inR(495, 560, 160, 246)], ['banshou', inR(236, 308, 200, 284)], ['banshou', inR(494, 560, 450, 545)],
-        ['oomatsu', inC(286, 432, 42)], ['oomatsu', inC(286, 716, 42)], ['oomatsu', inC(286, 1003, 42)], ['oomatsu', inC(304, 1185, 42)],
+        ['oomatsu', inC(290, 435, 42)], ['oomatsu', inC(290, 734, 42)], ['oomatsu', inC(289, 1022, 42)], ['oomatsu', inC(309, 1207, 42)],
         ['ume', near(512, 380)], ['matsu', near(525, 783)], ['take', near(529, 1041)]]
         .map(([n, f]) => ({ n, tree: n !== 'banshou', cells: pick(f) }));
       for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : s.n === 'banshou' ? '番所' : '屋台'); delete terr[i]; }
