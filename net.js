@@ -31,9 +31,10 @@ function fbAuth(force) {
 const fbBase = () => fbUrl() + '/kiriai/' + encodeURIComponent(fbRoom());
 async function fbReq(m, p, body) {
   if (!fbRoom()) throw new Error('ルーム鍵がありません（「🔥 同期の方法」で入れてください）');
-  for (let i = 0; i < 2; i++) { const t = await fbAuth(i > 0);
+  for (let i = 0; i < 2; i++) { const t = await Promise.race([fbAuth(i > 0), new Promise((_, no) => setTimeout(() => { FBA.pend = null; no(new Error('ログインの返事がない')); }, 12000))]);
     const o = { method: m, cache: 'no-store' }; if (body !== undefined) { o.headers = { 'Content-Type': 'application/json' }; o.body = JSON.stringify(body); }
-    let r; try { r = await fetch(fbBase() + p + '.json?auth=' + encodeURIComponent(t), o); } catch (e) { FBS.ok = false; FBS.err = '電波がない・つながらない'; syncStat(); throw e; }
+    let r; try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 10000); o.signal = ac.signal; // 10秒で返事がなければやめる（v198：iPad で通信が止まったままになり、決定しても進まなかった）
+      try { r = await fetch(fbBase() + p + '.json?auth=' + encodeURIComponent(t), o); } finally { clearTimeout(tm); } } catch (e) { FBS.ok = false; FBS.err = '電波がない・つながらない'; syncStat(); throw e; }
     if (r.status === 401 && i === 0) continue;
     if (!r.ok) { FBS.ok = false; FBS.err = `Firebase ${m} ${r.status}${r.status === 401 || r.status === 403 ? '（ルールで kiriai が許可されていない・鍵が違う）' : ''}`; syncStat(); throw new Error(FBS.err); }
     FBS.ok = true; FBS.err = ''; if (m === 'GET') { FBS.recv++; FBS.last = Date.now(); } else FBS.sent++; syncStat(); return r.json(); }
