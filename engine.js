@@ -291,7 +291,7 @@ const ENG = (() => {
         ['ume', near(512, 380)], ['matsu', near(525, 783)], ['take', near(529, 1041)]]
         .map(([n, f]) => ({ n, tree: n !== 'banshou', cells: pick(f) }));
       for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : s.n === 'banshou' ? '番所' : '屋台'); delete terr[i]; }
-      for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j] && !U.some(u => u.i === j)) terr[j] = 'cover'; }
+      for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j]) terr[j] = 'cover'; } // v191：人の立ち位置でも物陰にする（前は人のいるマスを飛ばして、印が抜けていた）
       // 3対5（井伊を含む。盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
