@@ -1030,7 +1030,7 @@ function showCardTip(btn) {
   TIPC.innerHTML = `<div class="mgrip">⠿</div><button class="mx" aria-label="閉じる" onclick="closeCardTip()">✕</button>
     <img class="ctface" src="${cardImg(a)}" alt="" draggable="false"><div class="ctband">${nm}${tipLines(a, u, btn.classList.contains('off')).map(([t, red]) => `<div class="${red ? 'red' : ''}">${t}</div>`).join('')}</div>`;
   let pos = null; try { pos = JSON.parse(localStorage.getItem('cb_ctip')); } catch (e) {}
-  if (!pos) { const P = $('#panel').getBoundingClientRect(); pos = [P.left - 345, 80]; }
+  if (!pos) { const P = $('#panel').getBoundingClientRect(), B = $('#boardwrap').getBoundingClientRect(), r = TIPC.getBoundingClientRect(); pos = [P.left - r.width - 8, B.bottom - r.height - 10]; } // はじめは盤の右下（行動パネルのすぐ左、下のバーの上）
   placeFloat(TIPC, ...pos);
 }
 { const P = $('#panel'); let timer = 0, at = null, fired = false; const stop = () => { clearTimeout(timer); timer = 0; };
