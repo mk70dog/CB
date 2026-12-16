@@ -163,10 +163,10 @@ function cntNums(u, view) {
   const one = (x, y, v, bg, fg) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(-90)"><circle r="3.4" fill="${bg}"/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
   const num = v => KANSU[v] ?? v, len = u.short.length, half = len * (len < 3 ? 4.6 : 3.9) / 2 * CS;
   const am = view.am ?? u.mods.atk;
-  // 手傷の太刀傷：数字の丸より下に敷く。傷などで攻が下がった丸は朱にする
-  let s = view.wounds ? '<path class="slash" d="M-6 -8Q2 -1 8 8Q0 2 -6 -8Z" fill="#e0261a" stroke="#e0261a" stroke-width="1" stroke-linejoin="round"/>' : '';
+  // 傷などで攻が下がった丸は朱にする
+  let s = ''; // v224：太刀傷の線はやめ、胆の丸を朱にして残りを出す
   s += one(.6, 12.2, num(u.atk + am), am < 0 ? '#d0261a' : '#14100b', '#fff') + one(.6, -12.2, num(u.def + (view.dm ?? u.mods.def)), '#fff', '#14100b');
-  s += one(-9.4 * CS - .55, -(half + .4), num(view.life ?? u.life), '#fff', '#14100b'); // 名前の横の胆（残り）
+  const lf = view.life ?? u.life; s += one(-9.4 * CS - .55, -(half + .4), num(lf), lf < u.mor ? '#d0261a' : '#fff', lf < u.mor ? '#fff' : '#14100b'); // 名前の横の胆（残り）。減ると朱
   if (view.armed && !u.fist) s += one(11, 6.2, (view.stance ?? u.stance)[0], '#14100b', '#fff'); // 刀の左の構え
   const at = d => `${(14.6 * Math.cos(d * Math.PI / 180)).toFixed(2)} ${(14.6 * Math.sin(d * Math.PI / 180)).toFixed(2)}`;
   for (let k = 0; k < (view.ki || 0); k++) s += `<path class="kimark" d="M${at(-10 - k * 16)}A14.6 14.6 0 0 0 ${at(-22 - k * 16)}" fill="none" stroke="#fff" stroke-width="2.8"/>`; // 気の刻み
