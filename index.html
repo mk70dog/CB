@@ -503,8 +503,8 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
       <div class="step">⏳ 相手が入るのを待っています…</div><button class="big" onclick="netCancel()">やめる</button>
     </div>
     <div id="net-join" style="display:none">
-      <div class="step"><i>1</i>相手の画面に出ている部屋番号（英字5文字）を入れる</div>
-      <input id="roomcode" class="codein" placeholder="例 VXBKT" maxlength="8" autocomplete="off" autocapitalize="characters">
+      <div class="step"><i>1</i>相手の画面に出ている部屋番号（数字3桁）を入れる</div>
+      <input id="roomcode" class="codein" placeholder="例 482" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
       <button class="big go" onclick="netJoin()">部屋に入る</button>
       <div class="step">入ると、遊び方・シナリオ・あなたの側は、相手が作った部屋のとおりになります。</div>
     </div>

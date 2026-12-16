@@ -41,15 +41,16 @@ async function fbReq(m, p, body) {
 const NET = (() => {
   let room = null, side = null, salt = null, myPayload = null, es = null, poll = null, busy = false, coop = null, slot = null; // coop：{ kind, h:[id], g:[id] }、slot：協力のときは h（部屋を作った人）か g
   async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-  const code = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = new Uint32Array(5); crypto.getRandomValues(r); for (const x of r) s += a[x % a.length]; return s; };
+  const code = () => { const r = new Uint32Array(1); crypto.getRandomValues(r); return String(100 + r[0] % 900); }; // 部屋番号は数字3桁（v196）
   async function create(mySide, co) {
-    room = code(); side = mySide; coop = co || null; slot = co ? 'h' : mySide; const seed = Math.floor(Math.random() * 1e9);
+    for (let k = 0; k < 8; k++) { room = code(); const old = await fbReq('GET', '/g/' + room + '/created').catch(() => null); if (!old || Date.now() - old > 6 * 3600e3) break; } // 6時間以内に使われた番号はよける
+    side = mySide; coop = co || null; slot = co ? 'h' : mySide; const seed = Math.floor(Math.random() * 1e9);
     await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV, judge: JUDGEI ? 'card' : 'dice' }, co ? { coop: co } : {}));
     sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co && co.kind, mine: co && co.h, judge: JUDGEI ? 'card' : 'dice' };
   }
   async function join(r) {
     room = String(r || '').trim().toUpperCase();
-    if (!/^[A-Z0-9]{4,8}$/.test(room)) throw new Error('部屋番号を入れてください（部屋を作った方の画面に出ている英字5文字）');
+    if (!/^\d{3}$/.test(room)) throw new Error('部屋番号を入れてください（部屋を作った方の画面に出ている数字3桁）');
     const d = await fbReq('GET', '/g/' + room);
     if (!d || d.seed == null) throw new Error('部屋が見つかりません（合言葉が同じか確かめてください）');
     coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
