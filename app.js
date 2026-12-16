@@ -566,7 +566,7 @@ function playStep() {
   f.units.forEach((v, k) => { const u = G.st.units[k]; if (f.ev.some(e => e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push({ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
   const mineFl = f.units.filter((v, k) => G.st.units[k].side === G.me && !v.out).map(v => v.fl);
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
-  G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
+  G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme', 'mor'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
     G.panelOpen = true; render(); if (G.judgeLine) scrollToHex(G.judgeLine.a); animSeg(from, f); sakiBanner(f); duelStart(f, 700 * SPD() + 150); return; } // 札の対決は、駒がすべり終わったらすぐ
   G.judgeLine = null; G.panelOpen = false; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
@@ -591,7 +591,7 @@ const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝か�
 // ---- サイコロ：自分の駒の分は「振る」ボタン、相手の分は自動で転がる（出目は決定時に決まっている） ----
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const dieHTML = (n, cls = '') => `<span class="die ${cls}">${[...Array(9).keys()].map(k => `<i class="${n && PIPS[n].includes(k) ? 'p' : ''}"></i>`).join('')}</span>`;
-function diceQueue() { const q = []; (G.judge || []).forEach((e, k) => { if (e.d && e.d.type === 'atk') { q.push({ k, s: 'a', who: e.d.att, v: e.d.aD }); if (e.d.mode !== 'card') q.push({ k, s: 'd', who: e.d.tgt, v: e.d.dD }); } }); return q; }
+function diceQueue() { const q = []; (G.judge || []).forEach((e, k) => { if (e.d && e.d.type === 'atk') { q.push({ k, s: 'a', who: e.d.att, v: e.d.aD }); if (e.d.mode !== 'card') q.push({ k, s: 'd', who: e.d.tgt, v: e.d.dD }); } if (e.d && e.d.type === 'mor') q.push({ k, s: 'm', who: e.d.who, v: e.d.r }); }); return q; }
 const rolled = (k, s) => G.rolled && (G.rolled[k + s] || (s === 'd' && G.judge && G.judge[k] && G.judge[k].d && G.judge[k].d.mode === 'card' && G.rolled[k + 'a']));
 function nextDie() { return diceQueue().find(x => !rolled(x.k, x.s)); }
 function rollDie(k, s) {
@@ -689,6 +689,7 @@ function judgeHTML() {
         ${done ? `<div class="jd">${cm ? `${d.am}−${d.dm}${d.rc.v >= 0 ? '＋' : '−'}${Math.abs(d.rc.v)}＝` : ''}差 <b>${d.diff}</b> → ${d.diff > 0 ? `<span class="hit">${danOf(d.diff)}の段</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
         ${locLine}${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}` : ''}
         <small>${RES_NOTE}</small></div>`; }
+    if (d && d.type === 'mor') { if (nx && nx.k < k) return ''; return morHTML(d, k, nx); }
     if (!judgeDiceDone() && !(d && ['oji', 'seme'].includes(d.type))) return ''; // 後の出来事はサイコロを振り終えてから見せる
     if (d && d.type === 'oji') return `<div class="jb good"><div class="jt">⚡ <b>後の先</b>：<b>${nm(d.tgt)}</b> は「返す」で待っていた。<b>${nm(d.att)}</b> の${d.tech}を受けた。次の手に突き返す</div><div class="jn">打ち込んだ${nm(d.att)}は遅れ2・気0。返しの突きは攻め＋2</div></div>`;
     if (d && d.type === 'seme') return `<div class="jb"><div class="jt">🔥 <b>気攻め</b>：<b>${nm(d.who)}</b> が <b>${nm(d.tgt)}</b> を気で押した</div><div class="jn">${d.res === 'break' ? `「返す」で待っていた${nm(d.tgt)}は、待ちを崩された（遅れ2・気0）` : `構えて待っていた${nm(d.tgt)}は気−1`}</div></div>`;
@@ -697,6 +698,16 @@ function judgeHTML() {
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
 const judgeDiceDone = () => !nextDie();
+// 胆の判定の枠：2d6 を振って「胆−不利＋隊長」以下なら耐える
+function morHTML(d, k, nx) { const U = G.st.units, u = U[d.who], ok = rolled(k, 'm'), turn = nx && nx.k === k && nx.s === 'm', mine = u.side === G.me;
+  const dice = ok ? dieHTML(d.r[0]) + dieHTML(d.r[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank');
+  const btn = !ok ? (mine ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'m')"` : 'disabled'}>🎲 振る</button>` : `<span class="rollwait">${turn ? '振っています…' : ''}</span>`) : '';
+  const calc = `胆${d.mor}${d.pen ? `　−${d.pen}（${d.rally ? '立ち直り' : d.why}）` : ''}${d.lead ? `　＋${d.lead}（隊長が近い）` : ''}`;
+  const res = d.rally ? (d.ok ? '立ち直った' : 'まだ崩れている') : (d.ok ? '踏みとどまった' : '崩れた');
+  const note = d.rally ? (d.ok ? '次のターンから、また斬れる' : '攻撃できず、守り−2のまま') : (d.ok ? '' : '崩れ：攻撃できず、守り−2・気0。ターンの終わりに立ち直りの判定（胆−2以下）');
+  return `<div class="jb mor ${ok ? (d.ok === mine ? 'good' : 'bad') : ''}"><div class="jt">🫀 <b>胆の判定</b>：<b>${u.name}</b>${d.rally ? '（立ち直り）' : `（${d.why}）`}</div>
+    <div class="jr"><em>胆</em><span class="dbox" id="dice-${k}m">${dice}</span>${ok ? `<span class="op">出目</span><b class="tot">${d.r[0] + d.r[1]}</b>` : btn}<div class="ml">${calc}　→ <b>${d.need}以下</b>で${d.rally ? '立ち直る' : '耐える'}</div></div>
+    ${ok ? `<div class="jd">出目 <b>${d.r[0] + d.r[1]}</b>${d.ok ? '≦' : '＞'}${d.need} → <span class="${d.ok ? 'miss' : 'hit'}">${res}</span></div>${note ? `<div class="jn">${note}</div>` : ''}` : ''}</div>`; }
 function skipPlay() { hideBanner(); rcGone(); duelGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
 function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }

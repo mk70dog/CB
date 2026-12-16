@@ -506,7 +506,8 @@ const ENG = (() => {
     // ターンの終わり：遅れは半分に、崩れの立ち直り
     for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info');
       if (u.broken) { const lead = U.some(l => l.side === u.side && alive(l) && l.lead && !l.broken && l.fl === u.fl && dist(l.i, u.i) <= 3) ? (st.command ? 2 : 1) : 0;
-        const r = d6(R) + d6(R); if (r <= u.mor - 2 + lead) { u.broken = false; say(`${u.name}は立ち直った（${r}）`, 5, 'rally'); } } }
+        const a = d6(R), b = d6(R), r = a + b, need = u.mor - 2 + lead, d = { type: 'mor', rally: true, who: u.id, mor: u.mor, pen: 2, why: '立ち直り', lead, need, r: [a, b], ok: r <= need };
+        if (d.ok) { u.broken = false; say(`${u.name}は立ち直った（${r}）`, 5, 'rally', d); } else say(`${u.name}はまだ崩れている（${r}）`, 5, 'still', d); } }
     if (!st.over) moveKago(st, say, frames);
     st.turn++; checkOver(st);
     if (!st.over) for (const u of command(st)) say(`${u.name}は指揮が届かず、次の動き出しが遅れる`, 5, 'info');
@@ -663,10 +664,13 @@ const ENG = (() => {
   // 特別ルール：指揮役が倒れたら、それが見えていた味方が胆の判定（胆−1）。st.leaderMorale のシナリオだけ（v167）
   function leaderDown(st, v, seg, say, R) { if (!v.lead || !st.leaderMorale) return; const ws = st.units.filter(w => w !== v && w.side === v.side && alive(w) && !w.broken && canSee(w, v.fl, v.i));
     if (ws.length) say(`指揮役の${v.name}が倒れ、${ws.map(w => w.short || w.name).join('・')}が動揺した（胆の判定）`, seg, 'info');
-    for (const w of ws) morale(st, w, seg, say, R, 1); }
-  function morale(st, u, seg, say, R, pen) {
+    for (const w of ws) morale(st, w, seg, say, R, 1, '指揮役が倒れた'); }
+  function morale(st, u, seg, say, R, pen, why = '') {
     if (u.broken) return; const lead = st.units.some(l => l !== u && l.side === u.side && alive(l) && l.lead && !l.broken && l.fl === u.fl && dist(l.i, u.i) <= 3) ? (st.command ? 2 : 1) : 0;
-    const r = d6(R) + d6(R); if (r > u.mor - pen + lead) { u.broken = true; u.ki = 0; u.queue = u.queue.filter(a => !['cut', 'thrust', 'stance'].includes(a.c)); say(`${u.name}は崩れた（${r}）`, seg, 'broken'); }
+    // 胆の判定：2d6 が「胆−重傷などの不利＋隊長」以下なら耐える。耐えても崩れても判定の枠に出す（d.type 'mor'）
+    const a = d6(R), b = d6(R), r = a + b, need = u.mor - pen + lead, d = { type: 'mor', who: u.id, mor: u.mor, pen, why: why || (pen ? '重傷' : '傷'), lead, need, r: [a, b], ok: r <= need };
+    if (!d.ok) { u.broken = true; u.ki = 0; u.queue = u.queue.filter(a => !['cut', 'thrust', 'stance'].includes(a.c)); say(`${u.name}は崩れた（${r}）`, seg, 'broken', d); }
+    else say(`${u.name}は踏みとどまった（${r}）`, seg, 'hold', d);
   }
   function checkOver(st) {
     if (st.over) return st.over; const U = st.units, ryoma = U[0];
