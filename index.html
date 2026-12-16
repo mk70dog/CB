@@ -138,7 +138,7 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 .log{margin-top:10px;font-size:13px}.log summary{font-weight:900}.ev{padding:3px 0;border-bottom:1px dotted #bba}.ev.wound,.ev.heavy,.ev.out{color:var(--red);font-weight:900}.ev.guard{color:var(--blue);font-weight:900}.ev.broken{color:#7a3}
 .seg{font-size:20px;font-weight:900;margin:8px 0}
 .over{text-align:center;padding:16px}.over h2{font-size:40px;margin:.2em}.over.win h2{color:var(--blue)}.over.lose h2{color:var(--red)}
-#help,#report,#sync{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9}
+#help,#report,#sync{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:95} /* v193：設定や「2台で遊ぶ」の窓（z-index 80）の上に出す */
 #help>div{background:var(--paper);max-width:640px;max-height:86vh;overflow:auto;padding:18px 20px;border-radius:10px;line-height:1.7;font-size:15px}
 @media (orientation:portrait),(max-width:900px){#game{grid-template-columns:1fr;grid-template-rows:55% 45%}#panel{border-left:0;border-top:3px solid var(--ink)}}
 .stairrow{display:flex;align-items:center;gap:6px;margin:6px 0;padding:4px 6px;border:2px solid #c98a00;border-radius:4px;background:#fff1c2;color:#5a3a00}
@@ -467,7 +467,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     <div class="setrow"><b>ボタン列の位置</b><div id="set-bar"></div></div>
     <div class="setrow"><b>再生の速さ</b><div id="set-speed"></div></div>
     <div class="setrow"><b>判定（ためし）</b><div id="set-judge"></div></div>
-    <div class="setrow"><b>2台で遊ぶ</b><div><button onclick="showSync()">同期の方法</button></div></div>
+    <div class="setrow"><b>2台で遊ぶ</b><div><button onclick="$('#pk-set').style.display='none';showSync()">同期の方法</button></div></div>
     <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>
     <div class="setrow"><b>アプリ</b><div><button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button></div></div>
     <button class="tback" onclick="$('#pk-set').style.display='none'">戻る</button></div></div>
