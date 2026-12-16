@@ -374,7 +374,7 @@ function renderPanel() {
   const st = G.st, P = $('#panel');
   if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx).flatMap(f => f.ev).reverse();
-    const top = G.judge && G.judge.length ? `<div class="judge"><div class="jh">${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${judgeDiceDone() ? '' : 'off'}" ${judgeDiceDone() ? 'onclick="nextJudge()"' : 'disabled'}>${judgeDiceDone() ? '次へ ▶' : '' + (G.st.judge === 'card' ? 'カードをめくってください' : 'サイコロを振ってください') + ''}</button></div>` : '';
+    const top = G.judge && G.judge.length ? `<div class="jh2">⚔ ${G.playFrame.seg}手目の判定は画面の中央</div>` : '';
     P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p>` + logHTML(); return; }
@@ -682,6 +682,7 @@ function judgeHTML() {
     const btn = !ok && mine(who) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : (!ok ? `<span class="rollwait">${turn ? '相手が振っています…' : '相手'}</span>` : '');
     return `<div class="jr"><em>${s === 'a' ? '攻め' : '守り'}</em><span class="dbox" id="dice-${k}${s}">${dice}</span>${ok ? `<span class="op">${dv[0] + dv[1]}＋</span><i class="mod">${m}</i><span class="op">＝</span><b class="tot">${dv[0] + dv[1] + m}</b>` : `<span class="op">＋</span><i class="mod">${m}</i>${btn}`}<div class="ml"><b>${nm(who)}</b>　${mods(s === 'a' ? d.aM : d.dM)}</div></div>`; };
   return G.judge.map((e, k) => { const d = e.d;
+    if (d && d.type === 'atk' && d.mode !== 'card') return atkPop(e, k, nx);
     if (d && d.type === 'atk') { const hit = d.res !== 'はずれ', done = rolled(k, 'a') && rolled(k, 'd');
       const cm = d.mode === 'card', locLine = d.rc && d.diff > 0 ? `<div class="jn rcl">結果カード ${d.rc.n}：${danOf(d.diff)}の段は「${CELLN[d.rc.loc[d.tier ?? 0]] || d.rc.loc[d.tier ?? 0]}」→ ${d.part}</div>` : '';
       const top = cm ? rcRows(e, k) : row(e, k, 'a') + row(e, k, 'd');
@@ -698,6 +699,23 @@ function judgeHTML() {
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
 const judgeDiceDone = () => !nextDie();
+// ---- 判定のポップアップ（画面の中央、黒の細かいドット）v180 ----
+function jpopSync() { let el = document.getElementById('jpop'); const on = G.phase === 'play' && G.judge && G.judge.length && G.playFrame;
+  if (!on) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'jpop'; document.body.appendChild(el); }
+  const done = judgeDiceDone();
+  const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.st.judge === 'card' ? 'カードをめくってください' : 'サイコロを振ってください')}</button></div>`;
+  if (el._h !== h && !G.rolling) { el._h = h; el.innerHTML = h; } } // 中身が変わったときだけ書き直す（押した指がそれないように）
+function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, done = rolled(k, 'a') && rolled(k, 'd'), hit = d.res !== 'はずれ';
+  const sg = v => (v >= 0 ? '＋' : '−') + Math.abs(v);
+  const col = s => { const who = s === 'a' ? d.att : d.tgt, D = s === 'a' ? d.aD : d.dD, M = s === 'a' ? d.aM : d.dM, m = s === 'a' ? d.am : d.dm, ok = rolled(k, s), turn = nx && nx.k === k && nx.s === s;
+    const btn = ok ? '' : mine(who) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : `<span class="rollwait">${turn ? '相手が振っています…' : '相手'}</span>`;
+    return `<div class="jpc"><div class="jph">${s === 'a' ? '攻め' : '守り'}<b>${nm(who)}</b></div><div class="jpd" id="dice-${k}${s}">${ok ? dieHTML(D[0]) + dieHTML(D[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank')}</div>${btn}
+      <table class="jpm">${M.map(([n, v]) => `<tr><td>${n}</td><td>${sg(v)}</td></tr>`).join('')}<tr class="sub"><td>修正の計</td><td>${sg(m)}</td></tr>${ok ? `<tr class="tot"><td>出目 ${D[0] + D[1]} ＋ 修正 ${m}</td><td>${D[0] + D[1] + m}</td></tr>` : ''}</table></div>`; };
+  const at = d.aD[0] + d.aD[1] + d.am, dt = d.dD[0] + d.dD[1] + d.dm;
+  const res = !done ? '' : `<div class="jpr"><span>${at}</span> 対 <span>${dt}</span>　→　差 <b>${d.diff}</b>　→　${d.diff > 0 ? `<em>${danOf(d.diff)}の段</em>` : '<em class="ok">はずれ（しのいだ）</em>'}</div><div class="jpn">${RES_NOTE}</div>
+    ${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}`;
+  return `<div class="jpa ${done ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${col('a')}<div class="jpvs">対</div>${col('d')}</div>${res}</div>`; }
 // 胆の判定の枠：2d6 を振って「胆−不利＋隊長」以下なら耐える
 function morHTML(d, k, nx) { const U = G.st.units, u = U[d.who], ok = rolled(k, 'm'), turn = nx && nx.k === k && nx.s === 'm', mine = u.side === G.me;
   const dice = ok ? dieHTML(d.r[0]) + dieHTML(d.r[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank');
@@ -764,7 +782,7 @@ window.addEventListener('load', () => { let go = false; try { go = sessionStorag
 window.addEventListener('pagehide', () => saveGame());
 window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 // 描くたびに、相手のサイコロを自動で振るか確かめる
-{ const _render = render; let saveT = null; render = function () { _render(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
+{ const _render = render; let saveT = null; render = function () { _render(); jpopSync(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（行動カード・人物カードの確認） ----------
 const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];

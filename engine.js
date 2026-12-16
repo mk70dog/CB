@@ -320,7 +320,7 @@ const ENG = (() => {
         P('土方歳三', 'mima', 3, 509, 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
         P('沖田総司', 'mima', 3, 510, 4, 7, 5, 9, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
         P('山南敬助', 'mima', 3, 125, 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
-        P('原田左之助', 'mima', 3, 134, 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06' })
+        P('原田左之助', 'mima', 3, 134, 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06', tr: ['yari'] })
       ];
       U.forEach((u, k) => { u.id = k; });
       const items = [{ fl: 3, i: 309, what: '芹沢の刀（枕元）' }, { fl: 3, i: 311, what: '平山の刀（枕元）' }, { fl: 3, i: 370, what: '平間の刀（枕元）' }];
@@ -558,6 +558,7 @@ const ENG = (() => {
     if (MOVES.includes(a.c) && u.i !== i0 && soft(st, u.fl, u.i)) { u.delay += 1; say(`${u.name}は${terrAt(st, u.fl, u.i) === 'mud' ? 'ぬかるみ' : '深い雪'}に足を取られた`, seg); }
     if (onS && (a.c === 'about' || a.c === 'back')) { u.delay += 1; say(`${u.name}は階段の上で足をそろえた（1手遅れ）`, seg); }
   }
+  const hasTr = (u, t) => !!(u && u.tr && u.tr.includes(t)); // いつも効く性質（槍・初太刀・怪力）
   function frontArc(u, v) { return Math.abs(relA(u.i, u.dir, v.i)) <= 60.5; }
   function fromBehind(att, tgt) { return Math.abs(relA(tgt.i, tgt.dir, att.i)) > 90.5; }
   const zoneOf = (v, i) => { const r = Math.abs(relA(v.i, v.dir, i)); return r <= 30.5 ? '正面' : r <= 90.5 ? '横' : '背後'; };
@@ -572,7 +573,10 @@ const ENG = (() => {
       a.held = adj ? { fl: u.fl, i: u.i, d: fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)) } : null; // 正面に相手がいて踏み込めなかった。倒せば、そのまま踏み込む
       if (!adj) { const d = fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)), j = NB[u.i * 6 + d]; if (j >= 0 && mvOK(u.fl, u.i, d) && !occupied(st, u.fl, j, u) && pursuit(st, u, j, seg, say, R)) { if (openShoji(st, u.fl, u.i, j)) { u.opened = true; u.delay += 1; say(`${u.name}は襖を開けた（1手遅れ）`, seg, 'info'); } u.i = j; if (soft(st, u.fl, j) || (u.fl === 1 && CLUTTER.has(j))) u.delay += 1; } } }
     const tech = a.c === 'thrust' || a.c === 'sandan' ? '突き' : a.c === 'kabuto' ? '面' : ['lunge', 'katate', 'kodachi', 'nukiuchi'].includes(a.c) ? bestTech(u) : a.t, nth = ex.nth || 1;
-    const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v) && cutOK(u.fl, u.i, v.i) && (!ex.only || v === ex.only));
+    // 槍（いつも効く性質）：突きは2マス先にも届く。まん中のマスが空いていて、襖・壁ごしでないこと
+    const yari = hasTr(u, 'yari') && (a.c === 'thrust' || a.c === 'sandan'), reach2 = v => { if (!yari || dist(u.i, v.i) !== 2 || Math.abs(relA(u.i, u.dir, v.i)) > 31) return false;
+      for (let d = 0; d < 6; d++) { const m = NB[u.i * 6 + d]; if (m < 0 || dist(m, v.i) !== 1 || !frontArc(u, { i: m }) || st.units.some(w => alive(w) && w.fl === u.fl && w.i === m) || !cutOK(u.fl, u.i, m) || !cutOK(u.fl, m, v.i)) continue; return true; } return false; };
+    const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && (dist(u.i, v.i) === 1 && cutOK(u.fl, u.i, v.i) || reach2(v)) && frontArc(u, v) && (!ex.only || v === ex.only));
     if (!cand.length) { if (nth === 1) say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
     cand.sort((x, y) => (y.wounds - x.wounds) || (x.id - y.id)); let v = cand[0]; // 傷の多い敵（とどめ）を先に
     // 身代わり：井伊を狙った攻めは、となりの護衛（刀を持ち、崩れていない）が受ける
@@ -591,6 +595,8 @@ const ENG = (() => {
     if (v.guard && !u.hidden && !pierce && STOPS[v.guard].includes(tech)) {
       return () => { if (!alive(u) || !alive(v)) return; if (a.c === 'sandan') { say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${nth}本目の突きを止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: 0 }); u.ki = 0; const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); return; }
         u.delay += PENALTY[v.guard]; u.ki = 0;
+        if (hasTr(u, 'shodachi') && !u.firstCut) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀は止められた。二の太刀がない（次のターンの終わりまで守り−1）`, seg, 'info'); } u.firstCut = true;
+        if (hasTr(u, 'kairiki') && v.guard === 'block') { v.delay += 1; say(`${u.name}の怪力。受け止めた${v.name}も手がしびれた（遅れ1）`, seg, 'info'); }
         say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${tech}を止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: PENALTY[v.guard] });
         if (v.guard === 'retreat') for (const d of [(v.dir + 3) % 6, (v.dir + 4) % 6]) { const j = NB[v.i * 6 + d]; if (j >= 0 && mvOK(v.fl, v.i, d) && !occupied(st, v.fl, j, v)) { v.i = j; break; } }
         if (v.guard === 'dodge') for (const dd of [2, 5, 3, 4]) { const d = (v.dir + dd) % 6, j = NB[v.i * 6 + d]; if (j >= 0 && mvOK(v.fl, v.i, d) && !occupied(st, v.fl, j, v)) { v.i = j; break; } } };
@@ -601,6 +607,9 @@ const ENG = (() => {
     P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '気', u.ki); P0(aM, '突き', -1, a.c === 'thrust' && !ex.counter); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge'); P0(aM, '片手打ち', -1, a.c === 'katate'); P0(aM, '抜き打ち', 2, a.c === 'nukiuchi'); P0(aM, '兜割り', 2, a.c === 'kabuto'); P0(aM, `三段突きの${nth}本目`, 1 - nth, a.c === 'sandan' && nth > 1); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
     if (beats[u.stance] === v.stance) aM.push([`構え（${u.stance}は${v.stance}に強い）`, 1]); else if (beats[v.stance] === u.stance) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
     P0(dM, '傷', v.mods.def); P0(dM, '酒に酔っている', -1, v.drunk > 0); P0(dM, '駕籠の中', 4, !!v.kago); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
+    // いつも効く性質
+    P0(aM, '初太刀', 2, hasTr(u, 'shodachi') && !u.firstCut); P0(aM, '槍が狭い所でつかえる', -1, hasTr(u, 'yari') && !!LOW[u.fl][u.i]);
+    P0(dM, '二の太刀がない', -1, hasTr(v, 'shodachi') && v.niUntil != null && st.turn <= v.niUntil);
     P0(aM, '雪の山の上から', 2, tu === 'high'); P0(aM, '凍った足場', -2, tu === 'ice');
     P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '雪の山', 2, tv === 'high'); P0(dM, 'ぬかるみ', -2, tv === 'mud'); P0(dM, '凍った足場', -2, tv === 'ice');
     // 挟み撃ち：相手をはさんで反対側（120°以上）にも、刀を持って崩れていない味方が接している
@@ -610,9 +619,10 @@ const ENG = (() => {
     const a1 = d6(R), a2 = d6(R), d1 = d6(R), d2 = d6(R), ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff = cm ? am - dm + rc.v : ar + am - (dr + dm);
     const kiUsed = u.ki; u.ki = 0;
     return () => {
-      if (!alive(v)) return;
+      if (!alive(v)) return; const first = hasTr(u, 'shodachi') && !u.firstCut; u.firstCut = true;
       
       const D = { type: 'atk', att: u.id, tgt: v.id, tech, card: CARDS[a.c].x ? CARDS[a.c].n : null, ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: cm ? 'card' : 'dice', rc: { n: rc.n, v: rc.v, loc: rc.loc } };
+      if (diff <= 0 && first) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀はかわされた。二の太刀がない（次のターンの終わりまで守り−1）`, seg, 'info'); }
       if (diff <= 0) { say(`${u.name}の${a.c === 'sandan' ? `${nth}本目の` : ''}${tech}を${v.name}がしのいだ（攻め${ar + am} 対 守り${dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); if (a.c === 'thrust') u.delay += 1; if (a.c === 'sandan' && nth < 3) { const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); } return; }
       // 結果カード
       // 結果カードの、その段の欄で当たる所を決める
