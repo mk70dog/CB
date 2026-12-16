@@ -774,7 +774,8 @@ function saveGame() {
     return true;
   } catch (e) { return false; }
 }
-function savedGame() { try { const d = JSON.parse(localStorage.getItem(SAVEK) || 'null'); return d && d.v === SAVEV && d.st && !d.st.over ? d : null; } catch (e) { return null; } }
+function savedGame() { try { const d = JSON.parse(localStorage.getItem(SAVEK) || 'null'); if (d && d.st && d.st.kind === 'sakurada' && (d.st.stalls || []).some(t => ['soba', 'tempura', 'keyaki'].includes(t.n))) return null; // v188 より前の桜田門（屋台のある盤）の続きは使わない
+  return d && d.v === SAVEV && d.st && !d.st.over ? d : null; } catch (e) { return null; } }
 function resumeGame() {
   const d = savedGame(); if (!d) return showResume();
   try {
