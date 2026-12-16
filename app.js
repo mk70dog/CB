@@ -1,3 +1,4 @@
+var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口の矢印（a）と「二階へ」札（l）の大きさ
 'use strict';
 // 斬合 v0.1 画面
 const E = ENG;
@@ -249,9 +250,9 @@ function render() { try { syncMini(); } catch (e) {}
       for (const ent of ents) { const x = E.cx(ent), y = E.cy(ent), nx = ST.cells.reduce((a, b) => (Math.hypot(E.cx(b) - x, E.cy(b) - y) < Math.hypot(E.cx(a) - x, E.cy(a) - y) ? b : a));
         const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI;
         s += `<path d="${hexPath(ent, .9)}" fill="#e3b341" fill-opacity=".25" stroke="#e3b341" stroke-width="2"/>`;
-        s += `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`; }
+        s += `<g transform="translate(${x} ${y}) rotate(${ang}) scale(${STSC.a})"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`; }
       const lx = Math.min(...ents.map(E.cx)), ly = E.cy(ents[0]);
-      s += `<g transform="translate(${lx - 34} ${ly})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; }
+      s += `<g transform="translate(${lx - STSC.dx} ${ly}) scale(${STSC.l})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; }
   }
   // 行動の予定：道すじ・行き先・向きは味方全員ぶん、5手の札は選んでいる人だけ
   let planTop = '';
@@ -272,7 +273,7 @@ function render() { try { syncMini(); } catch (e) {}
   // 刀などの物
   // 刀の場所の印は自分の側の人の刀だけ（相手の刀の場所は出さない）
   const ownSw = it => { const o = st.units.find(u => it.what.startsWith(u.short || u.name)); return !o || o.side === G.me; };
-  for (const it of st.items) if (it.fl === fl && ownSw(it)) { const nm = it.what.replace(/（.*/, ''); s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)})" pointer-events="none"><circle r="15" fill="#fff3d0" fill-opacity=".92" stroke="#a3201a" stroke-width="2.6"/><path d="M-9 6 L9 -6" stroke="#14100b" stroke-width="4" stroke-linecap="round"/><path d="M-9 6 L9 -6" stroke="#d9dde0" stroke-width="1.6" stroke-linecap="round"/><path d="M-5 0.5 L-2 5" stroke="#14100b" stroke-width="2.6"/><rect x="-24" y="-30" width="48" height="13" rx="3" fill="#a3201a"/><text y="-20.4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff6e6" font-family="'Reggae One',serif">${nm}</text></g>`; }
+  for (const it of st.items) if (it.fl === fl && ownSw(it)) { const nm = it.what.replace(/（.*/, ''); s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)}) scale(.65)" pointer-events="none"><circle r="15" fill="#fff3d0" fill-opacity=".92" stroke="#a3201a" stroke-width="2.6"/><path d="M-9 6 L9 -6" stroke="#14100b" stroke-width="4" stroke-linecap="round"/><path d="M-9 6 L9 -6" stroke="#d9dde0" stroke-width="1.6" stroke-linecap="round"/><path d="M-5 0.5 L-2 5" stroke="#14100b" stroke-width="2.6"/><rect x="-24" y="-30" width="48" height="13" rx="3" fill="#a3201a"/><text y="-20.4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff6e6" font-family="'Reggae One',serif">${nm}</text></g>`; }
   // 見えていない敵の最後の位置
   for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out || G.phase === 'setup') continue; const l = st.last[G.me + u.id];
     // 足音を聞いた場所だけ、足あとの絵で出す（誰の足音かは分からないので名前は出さない。最後に見えた場所の印は出さない）
