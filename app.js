@@ -1,4 +1,4 @@
-var SWC = { bg: '#fff3d0', ring: '#a3201a', edge: '#14100b', blade: '#d9dde0', lb: '#a3201a', lbs: 'none', lt: '#fff6e6' }; // 刀の印の色（見本で選ぶ）
+var SWC = { bg: '#14100b', ring: '#e3b341', edge: '#e3b341', blade: '#d9dde0', lb: '#14100b', lbs: '#e3b341', lt: '#e3b341' }; // 刀の印の色（v206：A 黒と黄）
 var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口の矢印（a）と「二階へ」札（l）の大きさ
 'use strict';
 // 斬合 v0.1 画面
