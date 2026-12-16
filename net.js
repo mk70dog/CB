@@ -74,14 +74,14 @@ const NET = (() => {
     fbAuth().then(t => { try { es = new EventSource(fbBase() + '/g/' + room + '/turns.json?auth=' + encodeURIComponent(t)); } catch (e) { return; }
       ['put', 'patch'].forEach(k => es.addEventListener(k, () => check()));
       es.addEventListener('auth_revoked', () => { fbAuth(true).then(listen); }); es.onerror = () => { sysLog('通信', 'つなぎ直し'); }; }).catch(e => sysLog('エラー', 'listen ' + e.message));
-    clearInterval(poll); poll = setInterval(() => { if (G && (G.phase === 'wait' || (coop && G.phase === 'plan'))) check(); }, 4000);
+    clearInterval(poll); poll = setInterval(() => { if (G && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 4000);
   }
   async function check() {
     if (busy || !room) return; busy = true;
     try {
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`); if (!cur || !cur.commit) return;
       const [A, B] = coop ? ['h', 'g'] : ['tosa', 'mima'], other = slot === A ? B : A;
-      if (coop) { const md = !!cur.commit[other]; if (md !== G.mateDone) { G.mateDone = md; if (G.phase === 'plan') render(); } }
+      { const md = !!cur.commit[other]; if (md !== G.mateDone) { G.mateDone = md; if (G.phase === 'plan') render(); } } // 相手（協力なら相方）が決定したか：バーに出す（v197）
       if (cur.commit[slot] && cur.commit[other] && myPayload && !(cur.reveal && cur.reveal[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/reveal/${slot}`, { p: myPayload, s: salt }); return; }
       if (cur.reveal && cur.reveal[A] && cur.reveal[B] && G.phase === 'wait') {
         const ro = cur.reveal[other]; if (await sha(ro.p + ro.s) !== cur.commit[other]) { G.netMsg = '相手の計画が改ざんされています'; sysLog('エラー', '改ざん T' + t); render(); return; }

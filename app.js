@@ -313,6 +313,7 @@ function render() { try { syncMini(); } catch (e) {}
   { const bar = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}" aria-label="${lab}" title="${lab}">${barIcon(ic)}<small>${lab}</small></button>`;
     const up = NEWV > APPV;
     $('#floors').innerHTML = bar(G.panelOpen ? 'close' : 'open', G.panelOpen ? '閉じる' : (G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'), 'togglePanel()', 'tbplan')
+      + (G.net && G.phase === 'plan' ? oppBadge() : '')
       + bar('home', '最初へ', 'goTitle()')
       + (st.kind !== 'omiya' ? [] : [0, 1]).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
       + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)') + bar('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : '')
@@ -1061,6 +1062,9 @@ function woundRow(src) {
   const box = (k, t) => `<rect x="${104 + k * 80}" y="${y}" width="66" height="33" rx="5" fill="${n > k ? '#b2251e' : 'none'}" stroke="#b2251e" stroke-width="2"/><text x="${137 + k * 80}" y="${y + 17.5}" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" font-family="'Yuji Syuku','Hiragino Mincho ProN',serif" fill="${n > k ? '#fff6e6' : '#b2251e'}">${t}</text>`;
   return `<svg viewBox="0 0 630 880"><rect x="98" y="${y - 7}" width="322" height="49" fill="#efe2c2"/>${box(0, '傷')}${box(1, '倒')}</svg>`;
 }
+// 2台で遊ぶとき：相手（協力なら相方）が行動を決定したかをバーに出す（v197）
+function oppBadge() { const who = G.coop ? '相方' : '相手', done = !!G.mateDone;
+  return `<button class="opp2 ${done ? 'done' : ''}" aria-label="${who}${done ? 'は決定済み' : 'は考え中'}"><span>${done ? '決定済み' : '考え中'}</span><small>${who}</small></button>`; }
 function showPCard(src) { const el = document.createElement('div'); el.id = 'pcard'; el.onclick = () => el.remove(); el.innerHTML = `<div class="pcwrap"><img src="${src}" alt="人物カード">${woundRow(src)}</div><p>タップで閉じる</p>`; document.body.appendChild(el); }
 
 // ---------- 目録：判定と修正値の早見表（右のバーの「目録」） ----------
