@@ -5,7 +5,7 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' } };
+const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' } };
 const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -17,8 +17,8 @@ const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=149` : OMIYA_CARD.includes(u.name
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
-function newGame(me, seed, kind) {
-  const st = E.scenario(kind || 'omiya'); st.seed = seed ?? Math.floor(Math.random() * 1e9); st.judge = JUDGEI ? 'card' : 'dice';
+function newGame(me, seed, kind, cfg) {
+  const st = E.scenario(kind || 'omiya', cfg); st.seed = seed ?? Math.floor(Math.random() * 1e9); st.judge = JUDGEI ? 'card' : 'dice';
   G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: true, panelOpen: true };
   st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
   const mine = st.units.filter(u => u.side === me);
@@ -390,7 +390,7 @@ function renderPanel() {
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p><button class="big" onclick="NET.check()">⟳ もう一度確かめる</button>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
-  let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b><span class="hn">${st.kind === 'duel' ? '決闘　' + st.units.find(x => x.side === G.me).name + ' 対 ' + st.units.find(x => x.side !== G.me).name : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
+  let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b><span class="hn">${st.kind === 'duel' ? '決闘　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m)).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
@@ -1128,3 +1128,26 @@ function toraHTML(t) {
 function showTora(tab) { if (tab) TORA = tab;
   let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
   el.innerHTML = `<div class="bbox"><div class="btabs">${TORA_TABS.map(([k, n]) => `<button class="${TORA === k ? 'on' : ''}" onclick="showTora('${k}')">${n}</button>`).join('')}<button class="bx" style="margin-left:auto" onclick="$('#book').remove()">✕</button></div><div class="bbody torab">${toraHTML(TORA)}</div></div>`; }
+
+// ---- 決闘の人選び（v213）：盤と、東・西に1〜5人ずつ。1台の決闘のシナリオカードと「2台で遊ぶ」で使う ----
+const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
+try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
+const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
+const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=155`; };
+const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
+function duelHTML() {
+  const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
+  const fc = k => `<div class="f" onclick="event.stopPropagation();duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}</div>`;
+  const side = (sd, lbl) => { const [a, d] = sum(sd); return `<div class="dside ${DUELC.cur === sd ? 'on' : ''}" onclick="duelCur('${sd}')"><h4>${lbl}<small>${DUELC[sd].length}人　攻${a}・守${d}</small></h4><div class="dfc">${DUELC[sd].map(fc).join('')}</div></div>`; };
+  return `<div class="dmaps">${Object.entries(E.DUEL_MAPS).map(([k, m]) => `<button class="${k === DUELC.map ? 'on' : ''}" onclick="duelMap('${k}')">${m.t}</button>`).join('')}</div>
+    <div class="dsel">${side('tosa', '東')}${side('mima', '西')}</div>
+    <div class="dnote">金の枠の側を押してから、下の顔を押すと入る（1〜5人）。入った顔を押すと外れる。数字は攻・守・胆</div>
+    <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m}</small></div>`).join('')}</div>`;
+}
+function duelDraw() { document.querySelectorAll('.duelpick').forEach(el => { el.innerHTML = duelHTML(); }); try { localStorage.setItem('cb_duel', JSON.stringify(DUELC)); } catch (e) {} }
+function duelCur(sd) { DUELC.cur = sd; duelDraw(); }
+function duelMap(m) { DUELC.map = m; duelDraw(); }
+function duelPick(k) { for (const sd of ['tosa', 'mima']) { const n = DUELC[sd].indexOf(k); if (n >= 0) { DUELC[sd].splice(n, 1); return duelDraw(); } }
+  const L = DUELC[DUELC.cur]; if (L.length >= 5) return; L.push(k); duelDraw(); }
+function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人以上ずつ入れてください'); newGame(sd, undefined, 'duel', duelCfg()); }

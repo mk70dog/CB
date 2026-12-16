@@ -1,5 +1,5 @@
 # 2台の対戦：相手が「振る」を押すまで、相手のサイコロを転がさないか（v210）。Firebase はまね
-import asyncio, json
+import asyncio, json, sys
 from playwright.async_api import async_playwright
 STORE={}
 def get(path):
@@ -26,9 +26,11 @@ async def main():
         await pg.expose_function('pyFb',fb)
         await pg.goto('file:///home/claude/cb/index.html'); await pg.wait_for_timeout(300); await pg.evaluate(MOCK); pages.append(pg)
     A,B=pages
-    await A.evaluate("openNet();netMode('vs');vsSide('mima');netMake()"); await A.wait_for_timeout(600)
+    if 'duel' in sys.argv: await A.evaluate("openNet();netMode('vs');vsKind('duel');DUELC.map='sakura';DUELC.tosa=['okita','kondo'];DUELC.mima=['izo','gensai'];duelDraw();vsSide('mima');netMake()")
+    else: await A.evaluate("openNet();netMode('vs');vsKind('omiya');vsSide('mima');netMake()"); await A.wait_for_timeout(600)
     room=await A.evaluate("NET.room"); await B.evaluate(f"$('#roomcode').value='{room}';netJoin()"); await B.wait_for_timeout(3500)
     print('sides',await A.evaluate("G&&G.me"),await B.evaluate("G&&G.me"))
+    print('kind',await A.evaluate('G.st.kind+" "+(G.st.map||"")'),await B.evaluate('G.st.kind+" "+G.st.units.map(u=>u.short+u.side).join(",")'))
     # 斬り合いが起きるように、見廻組を龍馬のまわりに置く（2台とも同じに）
     pos=await A.evaluate("""(()=>{const st=G.st,r=st.units.find(u=>u.side==='tosa');const ms=st.units.filter(u=>u.side==='mima');let k=0;
       for(let d=0;d<6&&k<ms.length;d++){const j=E.NB[r.i*6+d];if(j<0||!E.HXI[r.fl][j].walk||st.units.some(u=>u.fl===r.fl&&u.i===j))continue;const m=ms[k++];m.fl=r.fl;m.i=j;m.dir=(d+3)%6;m.delay=0;m.armed=true;}

@@ -448,6 +448,15 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 #pk-net .codein{width:100%;box-sizing:border-box;font-size:40px;letter-spacing:8px;text-align:center;padding:8px;font-family:'Reggae One',serif;text-transform:uppercase}#pk-net .netinfo{color:#ff8a7a;font-size:15px;min-height:1em}
 #floors button.opp2 span{display:block;font-size:13px;font-weight:900;color:#9aa0aa;border:1px solid #555;border-radius:6px;padding:2px 3px}#floors button.opp2.done span{color:#14100b;background:#f0c75e;border-color:#f0c75e}
 .netwarn{background:#a3201a;color:#fff;font-weight:900;padding:8px 10px;border-radius:8px;margin:6px 0;font-size:14px}
+
+/* v213：決闘の人選び */
+.duelpick .dmaps{display:flex;gap:6px;margin:6px 0}.duelpick .dmaps button{flex:1;font-size:15px;padding:8px 4px}.duelpick .dmaps button.on{outline:2px solid #c9a24a;color:#f0c75e}
+.duelpick .dsel{display:flex;gap:8px}.duelpick .dside{flex:1;background:#0d0e11;border-radius:10px;padding:6px 8px;border:2px solid transparent;cursor:pointer;min-width:0}.duelpick .dside.on{border-color:#c9a24a}
+.duelpick .dside h4{margin:0 0 4px;font:400 17px 'Reggae One',serif;color:#f0c75e}.duelpick .dside h4 small{color:#a7adb6;font:13px var(--f,serif);margin-left:6px}
+.duelpick .dfc{display:flex;gap:4px;flex-wrap:wrap;min-height:58px}.duelpick .f{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#e8eaed;cursor:pointer;width:48px}
+.duelpick .f img{width:40px;height:40px;border-radius:50%;border:2px solid #e3b341;object-fit:cover;background:#faf9f4}.duelpick .pool .f img{border:1.5px solid #8a7440}.duelpick .pool .f.on{opacity:.3}
+.duelpick .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px 2px;margin-top:4px}.duelpick .dnote{font-size:13px;color:#a7adb6;margin:6px 0 2px}
+.duelpick .f small{font-size:10px;color:#a7adb6}
 </style></head><body>
 <div id="title">
   <div id="poster"><img src="title.jpg?v=110" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>
@@ -463,7 +472,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     </div>
   </div>
   <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-list').style.display='none'">✕</button><h3>シナリオ</h3>
-    <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-yagi').style.display='flex'"><b>芹沢鴨暗殺</b><small>刺客 対 芹沢</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>龍馬 対 佐々木</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-brawl').style.display='flex'"><b>乱戦</b><small>新選組 対 浪人</small></button></div>
+    <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-yagi').style.display='flex'"><b>芹沢鴨暗殺</b><small>刺客 対 芹沢</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>盤と人物を選ぶ</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-brawl').style.display='flex'"><b>乱戦</b><small>新選組 対 浪人</small></button></div>
     <button class="tback" onclick="$('#pk-list').style.display='none'">戻る</button></div></div>
   <div class="tpop" id="pk-omiya" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-yagi" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
@@ -486,7 +495,8 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
       <div class="seg2" id="net-mode"><button class="on" onclick="netMode('vs')">対戦（1人ずつ別の側）</button><button onclick="netMode('coop')">協力（2人で同じ側・相手はAI）</button></div>
       <div id="net-vs">
         <div class="step"><i>2</i>シナリオと、あなたの側</div>
-        <div class="seg2"><button class="on">近江屋事件</button></div>
+        <div class="seg2" id="net-kind"></div>
+        <div id="net-duel" style="display:none"><div class="duelpick"></div></div>
         <div class="seg2" id="vs-side" style="margin-top:6px"></div>
       </div>
       <div id="net-coop" style="display:none">

@@ -46,7 +46,7 @@ const ENG = (() => {
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
   const YCLUTTER = new Map([[287, '文机'], [306, '文机']]); // 八木邸：芹沢は文机につまずいた
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : null;
-  const SN = (st, sd) => st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
+  const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段（北から南へ下る）：階段のマスには立てない。二階は北の端の入口、一階は南の端の入口で「階段」の札を使う
   const STAIR = (() => { const cells = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') cells.push(i);
     for (const i of cells) { HXI[0][i].walk = false; HXI[1][i].walk = true; } // 階段のマスは二階の盤に置く（ふつうに歩いて上り下りする。v158）
@@ -246,15 +246,55 @@ const ENG = (() => {
 
   // ---- シナリオ：近江屋 ----
   function findHex(fl, pred) { for (let i = 0; i < N; i++) if (pred(HXI[fl][i], i)) return i; return -1; }
+  // 決闘の人物（v213）。a 攻・d 守・m 胆・rx 反応。剣客カード（pc/rsNN）の数字
+  const ROSTER = {
+    ryoma: { name: '坂本龍馬', short: '龍馬', a: 5, d: 4, m: 8, rx: 2, o: { sp: ['tanzutsu'] } },
+    sasaki: { name: '佐々木只三郎', short: '佐々木', a: 6, d: 5, m: 9, rx: 1, o: { kodachi: true, sp: ['kodachi'] } },
+    imai: { name: '今井信郎', short: '今井', a: 6, d: 4, m: 8, rx: 1, o: { sp: ['katate'] } },
+    katsurah: { name: '桂早之助', short: '桂早', a: 6, d: 4, m: 8, rx: 1, o: { kodachi: true, sp: ['kodachi'] } },
+    okita: { name: '沖田総司', short: '沖田', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'yg04', sp: ['sandan'] } },
+    hijikata: { name: '土方歳三', short: '土方', a: 6, d: 5, m: 9, rx: 1, o: { pic: 'yg03' } },
+    harada: { name: '原田左之助', short: '原田', a: 6, d: 4, m: 8, rx: 1, o: { pic: 'yg06', tr: ['yari'] } },
+    serizawa: { name: '芹沢鴨', short: '芹沢', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'yg00' } },
+    nagakura: { name: '永倉新八', short: '永倉', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs00', sp: ['mikiri'] } },
+    saito: { name: '斎藤一', short: '斎藤', a: 7, d: 4, m: 9, rx: 1, o: { pic: 'rs01', sp: ['nukiuchi'] } },
+    kogoro: { name: '桂小五郎', short: '桂', a: 7, d: 5, m: 7, rx: 1, o: { pic: 'rs02' } },
+    takechi: { name: '武市半平太', short: '武市', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs03' } },
+    izo: { name: '岡田以蔵', short: '以蔵', a: 7, d: 3, m: 8, rx: 1, o: { pic: 'rs04' } },
+    shinbei: { name: '田中新兵衛', short: '新兵衛', a: 6, d: 4, m: 10, rx: 1, o: { pic: 'rs05' } },
+    gensai: { name: '河上彦斎', short: '彦斎', a: 7, d: 3, m: 9, rx: 1, o: { pic: 'rs06', sp: ['nukiuchi'] } },
+    hanjiro: { name: '中村半次郎', short: '半次郎', a: 7, d: 4, m: 10, rx: 1, o: { pic: 'rs07' } },
+    otani: { name: '男谷精一郎', short: '男谷', a: 7, d: 6, m: 9, rx: 1, o: { pic: 'rs08' } },
+    sakakibara: { name: '榊原鍵吉', short: '榊原', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs09', sp: ['kabuto'] } },
+    tesshu: { name: '山岡鉄舟', short: '鉄舟', a: 7, d: 6, m: 10, rx: 2, o: { pic: 'rs10' } },
+    iba: { name: '伊庭八郎', short: '伊庭', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs11' } },
+    kondo: { name: '近藤勇', short: '近藤', a: 6, d: 5, m: 10, rx: 1, o: { pic: 'rs12' } }
+  };
+  // 決闘の盤。a・b は東と西の人を置く中心
+  const DUEL_MAPS = {
+    kawara: { t: '河原町通', fl: 0, a: 35 * COLS + 4, b: 35 * COLS + 14 },
+    sakura: { t: '外桜田の通り', fl: 2, a: 15 * COLS + 10, b: 25 * COLS + 10 },
+    yagi: { t: '八木邸', fl: 3, a: 290, b: 509 }
+  };
+  const bfsOK = (fl, a, b) => { if (a === b) return true; const seen = new Set([a]), q = [a]; while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || seen.has(j) || !mvOK(fl, i, d)) continue; if (j === b) return true; seen.add(j); q.push(j); } } return false; };
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
-  function scenario(kind = 'omiya') {
+  function scenario(kind = 'omiya', cfg) {
     const P = (name, side, fl, i, dir, a, d, m, rx, opt = {}) => Object.assign({ name, side, fl, i, dir, atk: a, def: d, mor: m, rx, stance: '中段', armed: true, ki: 0, delay: 0, wounds: 0, broken: false, out: false, mods: { atk: 0, def: 0 }, norun: false, lead: 0, rxUsed: false }, opt);
-    if (kind === 'duel') { // 1対1の決闘：河原町通。4マス離れて向かい合う
-      const r = 35, a = r * COLS + 4, b = r * COLS + 14;
-      XOBS.clear(); [[34, 9, '大八車'], [34, 10, '大八車'], [36, 8, '天水桶'], [36, 12, '天水桶'], [33, 6, '柳'], [37, 15, '柳'], [33, 13, '天水桶']].forEach(([rr, c, k]) => XOBS.set(rr * COLS + c, k));
-      const U = [P('坂本龍馬', 'tosa', 0, a, 0, 5, 4, 8, 2, { short: '龍馬', allround: true, sp: ['tanzutsu'] }), P('佐々木只三郎', 'mima', 0, b, 3, 6, 5, 9, 1, { short: '佐々木', allround: true, kodachi: true, sp: ['kodachi'] })];
-      U.forEach((u, k) => { u.id = k; });
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: a } };
+    if (kind === 'duel') { // 決闘（v213）：盤と人物を選ぶ。東（tosa）と西（mima）に1〜5人ずつ。cfg = { map, tosa:[key], mima:[key] }
+      const c = Object.assign({ map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'] }, cfg || {}), M = DUEL_MAPS[c.map] || DUEL_MAPS.kawara;
+      let terr = null, base = null;
+      if (c.map === 'sakura') { base = scenario('sakurada'); terr = {}; for (const k in base.terr) if (['moat', 'back', 'cover'].includes(base.terr[k])) terr[k] = base.terr[k]; } // 雪の地形は使わない
+      else if (c.map === 'yagi') { XOBS.clear(); }
+      else { XOBS.clear(); [[34, 9, '大八車'], [34, 10, '大八車'], [36, 8, '天水桶'], [36, 12, '天水桶'], [33, 6, '柳'], [37, 15, '柳'], [33, 13, '天水桶']].forEach(([rr, cc, k]) => XOBS.set(rr * COLS + cc, k)); }
+      const fl = M.fl, used = new Set(), U = [];
+      const spots = (a, n) => { const out = []; const cand = []; for (let i = 0; i < N; i++) if (HXI[fl][i].walk && !XOBS.has(i) && !used.has(i) && (!M.area || M.area(HXI[fl][i]))) cand.push(i);
+        cand.sort((x, y) => dist(x, a) - dist(y, a) || Math.abs(cy(x) - cy(a)) - Math.abs(cy(y) - cy(a)) || x - y);
+        for (const i of cand) { if (out.length >= n) break; if (!bfsOK(fl, a, i)) continue; out.push(i); used.add(i); } return out; };
+      for (const [sd, a, foe] of [['tosa', M.a, M.b], ['mima', M.b, M.a]]) { const keys = (c[sd] || []).filter(k => ROSTER[k]).slice(0, 5), at = spots(a, keys.length);
+        keys.forEach((k, n) => { const R0 = ROSTER[k]; U.push(P(R0.name, sd, fl, at[n], angDir(at[n], foe), R0.a, R0.d, R0.m, R0.rx, Object.assign({ short: R0.short, allround: true, key: k }, R0.o || {}))); }); }
+      U.forEach((u, k) => { u.id = k; if (u.kodachi === undefined && (u.sp || []).includes('kodachi')) u.kodachi = true; });
+      if (terr) for (const u of U) delete terr[u.i];
+      return Object.assign({ kind, map: c.map, cfg: c, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl, i: M.b } }, terr ? { terr, tfl: fl } : {});
     }
     if (kind === 'sakurada') { // 桜田門外の変：雪の朝、浪士が井伊大老の駕籠を襲う
       const at = (rr, c) => rr * COLS + c; XOBS.clear(); Object.entries({"6": "柳", "166": "柳", "286": "柳", "506": "柳", "626": "柳", "726": "柳", "826": "柳", "294": "天水桶", "474": "天水桶", "634": "天水桶"}).forEach(([i, k]) => XOBS.set(+i, k));
@@ -688,9 +728,9 @@ const ENG = (() => {
   }
   function checkOver(st) {
     if (st.over) return st.over; const U = st.units, ryoma = U[0];
-    if (st.kind === 'duel') { const a = U[0], b = U[1];
-      if (a.out && b.out) return st.over = { win: 'draw', why: '相打ち' };
-      if (a.out) return st.over = { win: 'mima', why: `${a.name}が倒れた` }; if (b.out) return st.over = { win: 'tosa', why: `${b.name}が倒れた` };
+    if (st.kind === 'duel') { const side = sd => U.filter(u => u.side === sd), down = sd => side(sd).every(u => u.out || u.broken), nm = sd => side(sd).length === 1 ? side(sd)[0].name : (sd === 'tosa' ? '東' : '西') + 'が全員';
+      if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '相打ち' };
+      if (down('tosa')) return st.over = { win: 'mima', why: `${nm('tosa')}倒れるか崩れた` }; if (down('mima')) return st.over = { win: 'tosa', why: `${nm('mima')}倒れるか崩れた` };
       if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}ターンで決着つかず` }; return null; }
     if (st.kind === 'sakurada') { const ii = U.find(u => u.kago), ronin = U.filter(u => u.side === 'tosa');
       if (ii.out) return st.over = { win: 'tosa', why: '井伊大老を討ち取った' };
@@ -737,6 +777,12 @@ const ENG = (() => {
     let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
       const s = applyPlan(st, u, plan), d = dist(s.i, v.i), want = angVert(s.i, v.i);
+      if (st.map === 'yagi' && d >= 3 && !u.broken) { // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
+        const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === v.fl && dist(i, v.i) <= 1 && !occupied(st, fl, i, u));
+        if (path && path.length > 2) { const nd = dirTo(s.i, path[1][1]), sd = nd === s.dir ? 'l' : nd === (s.dir + 1) % 6 ? 'r' : null;
+          if (sd) { if (path.length > 5 && !u.norun && add({ c: 'run', s: sd })) continue; if (add({ c: 'fwd', s: sd })) continue; }
+          else { const r1 = (nd - s.dir + 6) % 6, r2 = (nd + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) continue; }
+          if (!add({ c: 'wait' })) break; continue; } }
       if (Math.abs(relA(s.i, s.dir, v.i)) > 30.5) { const rel = (want - s.dir + 6) % 6; if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
       if (u.broken) { if (!add({ c: 'back' })) add({ c: 'wait' }); continue; }
       if (d >= 2 && d <= 5 && sees(Object.assign({}, u, s), v) && R() < .5 && add({ c: 'tanzutsu' })) continue;
@@ -868,6 +914,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     useOpen(st); return best; }
-  return { MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

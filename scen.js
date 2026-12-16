@@ -32,6 +32,13 @@
       rules: ['浪人は数で囲み、背後を狙う', '挟み撃ちは攻め＋1', '新選組の二人は強い', '胆力が尽きると逃げ出す'] }
   ];
   for (const x of S) {
+    if (x.k === 'duel') { // v213：決闘は、盤と人物を選ぶ
+      const box = document.querySelector('#pk-duel>div'); box.className = 'scard';
+      box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-duel').style.display='none'">✕</button><div class="sbody"><h3 style="margin:4px 0 6px;font:400 26px 'Reggae One',serif;color:#f0c75e">決闘　盤と人物を選ぶ</h3>
+        <p>好きな盤で、名だたる剣客どうしを戦わせる。東と西に1人から5人まで。片方が全員倒れるか崩れたら勝負あり（10ターンで引き分け）。</p><div class="duelpick"></div></div>
+        <div class="sfoot"><div class="sides"><button style="background:${BLUE}" onclick="duelStartSolo('tosa')">東で遊ぶ<small>西はAI</small></button><button style="background:${RED}" onclick="duelStartSolo('mima')">西で遊ぶ<small>東はAI</small></button></div>
+        <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div>`;
+      duelDraw(); continue; }
     const sc = E.scenario(x.k), box = document.querySelector('#pk-' + x.k + '>div');
     const table = ([, name, members, win], n) => `<h4 style="color:${n ? RED : BLUE}">${name}</h4><table><colgroup><col style="width:52px"><col style="width:104px">${'<col style="width:52px">'.repeat(4)}<col></colgroup><tr><th></th><th></th><th>攻</th><th>守</th><th>胆</th><th>反応</th><th></th></tr>${members.map(m => {
       const u = sc.units.find(u => u.short === m);
