@@ -766,28 +766,33 @@ function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = '
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 1; // 保存の形を変えたら SAVEV を上げる
 const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺' };
+const NETK = 'cb_netgame'; // 2台の対戦の途中（v199：更新しても同じ部屋で続けられる）
 function saveGame() {
-  if (!G || G.net) return false;
+  if (!G) return false;
+  const key = G.net ? NETK : SAVEK, net = G.net ? NET.snapshot() : null; if (G.net && !net) return false;
   try {
-    if (G.st.over) { localStorage.removeItem(SAVEK); return false; }
+    if (G.st.over) { localStorage.removeItem(key); return false; }
     const plans = {}, react = {}; G.st.units.filter(u => u.side === G.me).forEach(u => { plans[u.id] = G.plans[u.id]; react[u.id] = G.react[u.id]; });
-    localStorage.setItem(SAVEK, JSON.stringify({ v: SAVEV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds }));
+    localStorage.setItem(key, JSON.stringify({ v: SAVEV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds, net, at: Date.now() }));
     return true;
   } catch (e) { return false; }
 }
-function savedGame() { try { const d = JSON.parse(localStorage.getItem(SAVEK) || 'null'); if (d && d.st && d.st.kind === 'sakurada' && (d.st.stalls || []).some(t => ['soba', 'tempura', 'keyaki'].includes(t.n))) return null; // v188 より前の桜田門（屋台のある盤）の続きは使わない
+function savedGame() { try { const n = JSON.parse(localStorage.getItem(NETK) || 'null'), s = JSON.parse(localStorage.getItem(SAVEK) || 'null');
+  const d = n && n.net && !n.st.over && Date.now() - (n.at || 0) < 6 * 3600e3 && (!s || !s.at || n.at > s.at) ? n : s; if (d && d.st && d.st.kind === 'sakurada' && (d.st.stalls || []).some(t => ['soba', 'tempura', 'keyaki'].includes(t.n))) return null; // v188 より前の桜田門（屋台のある盤）の続きは使わない
   return d && d.v === SAVEV && d.st && !d.st.over ? d : null; } catch (e) { return null; } }
 function resumeGame() {
   const d = savedGame(); if (!d) return showResume();
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
-    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; render();
+    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true;
+    if (d.net) { NET.resume(d.net); sysLog('通信', `部屋 ${d.net.room} の続きから（T${G.st.turn}）`); }
+    render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
 }
 function showResume() {
   const d = savedGame(), box = $('#resume'); if (!box) return; box.style.display = d ? '' : 'none';
-  if (d) box.querySelector('small').textContent = `${KINDN[d.st.kind] || ''}　ターン ${d.st.turn} / ${d.st.maxTurn}`;
+  if (d) box.querySelector('small').textContent = `${d.net ? `2台の対戦・部屋 ${d.net.room}　` : ''}${KINDN[d.st.kind] || ''}　ターン ${d.st.turn} / ${d.st.maxTurn}`;
 }
 window.addEventListener('load', () => { let go = false; try { go = sessionStorage.getItem('cb_resume') === '1'; sessionStorage.removeItem('cb_resume'); } catch (e) {} showResume(); if (go) resumeGame(); });
 window.addEventListener('pagehide', () => saveGame());

@@ -97,7 +97,13 @@ const NET = (() => {
       }
     } catch (e) { sysLog('エラー', 'check ' + e.message); } finally { busy = false; }
   }
-  return { create, join, start, send, check, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
+  // 途中保存と、更新後のつなぎ直し（v199）
+  function snapshot() { return room ? { room, side, slot, coop, mine: G.mine || null, payload: myPayload, salt, wait: G.phase === 'wait' } : null; }
+  function resume(n) { room = n.room; side = n.side; slot = n.slot; coop = n.coop || null; myPayload = n.payload || null; salt = n.salt || null;
+    G.net = true; G.mateDone = false; if (coop) { G.coop = coop; G.mine = (n.mine || []).slice(); }
+    G.netMsg = `部屋 ${room}`; if (myPayload && n.wait) { G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; }
+    listen(); check(); }
+  return { create, join, start, send, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
 // ---- 2台で遊ぶの窓（v194：1台目＝部屋を作る、2台目＝部屋に入る）----

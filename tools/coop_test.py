@@ -35,6 +35,9 @@ async def main():
         await A.evaluate("autoAll();commit()"); await A.wait_for_timeout(300)
         await B.wait_for_timeout(4500); await B.screenshot(path=f'/tmp/smp60/ct_b{t}.png')
         await B.evaluate("autoAll();commit()")
+        if t==1:  # 決定して待っている間に1台目を読みこみ直す
+            await A.wait_for_timeout(300); await A.evaluate("saveGame()"); await A.reload(); await A.wait_for_timeout(400); await A.evaluate(MOCK); await A.evaluate("resumeGame()"); await A.wait_for_timeout(300)
+            print('A after reload: phase',await A.evaluate("G.phase"))
         for _ in range(30):
             await A.wait_for_timeout(500)
             pa=await A.evaluate("G.phase"); pb=await B.evaluate("G.phase")
@@ -42,6 +45,9 @@ async def main():
         await A.evaluate("G.phase==='play'&&skipPlay()"); await B.evaluate("G.phase==='play'&&skipPlay()"); await A.wait_for_timeout(500)
         sa=await A.evaluate("JSON.stringify(G.st.units.map(u=>[u.fl,u.i,u.wounds,u.out]))"); sb=await B.evaluate("JSON.stringify(G.st.units.map(u=>[u.fl,u.i,u.wounds,u.out]))")
         print('turn',await A.evaluate("G.st.turn"),await B.evaluate("G.st.turn"),'same',sa==sb)
+        if t==0:  # 2台目を読みこみ直して、続きから（v199）
+            await B.evaluate("saveGame()"); await B.reload(); await B.wait_for_timeout(400); await B.evaluate(MOCK); await B.evaluate("resumeGame()"); await B.wait_for_timeout(500)
+            print('B after reload: turn',await B.evaluate("G.st.turn"),'phase',await B.evaluate("G.phase"),'net',await B.evaluate("G.net"),'mine',await B.evaluate("G.mine"),'room',await B.evaluate("NET.room"))
     await A.screenshot(path='/tmp/smp60/ct_a.png')
     print(errs); await b.close()
 asyncio.run(main())
