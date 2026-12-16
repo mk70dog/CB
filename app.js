@@ -596,7 +596,7 @@ function sakiBanner(f) { hideBanner();
   setTimeout(() => { if (!b.isConnected) return; const g = document.querySelector(`#board .unit[data-id="${oji ? e.d.tgt : e.d.who}"]`), y = g ? g.getBoundingClientRect().top : r.top;
     b.style.top = `${y > r.top + r.height / 2 ? r.top + r.height * .08 : r.top + r.height * .68}px`; b.style.visibility = ''; }, 420);
   setTimeout(() => { if (b.isConnected) b.remove(); }, 420 + Math.max(1200, 1800 * SPD())); }
-function nextJudge() { hideBanner(); rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
+function nextJudge() { G.waitRoll = null; G.autoPend = false; hideBanner(); rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
 // ---- サイコロ：自分の駒の分は「振る」ボタン、相手の分は自動で転がる（出目は決定時に決まっている） ----
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -606,6 +606,7 @@ const rolled = (k, s) => G.rolled && (G.rolled[k + s] || (s === 'd' && G.judge &
 function nextDie() { return diceQueue().find(x => !rolled(x.k, x.s)); }
 function rollDie(k, s) {
   if (G.rolling) return; const x = diceQueue().find(y => y.k === k && y.s === s); if (!x) return;
+  if (G.net && G.st.units[x.who].side === G.me) NET.rolledMine(rollKey(k, s)); // v210：自分が振った・めくったことを相手に知らせる
   if (s === 'c') { G.rolled = G.rolled || {}; G.rolled[k + 'c'] = true; rcFlip(G.judge[k].d); render(); return; } // 結果カードをめくる：盤の上で大きく裏返す
   const box = document.getElementById(`dice-${k}${s}`); G.rolling = true;
   const cm = G.judge && G.judge[k] && G.judge[k].d && G.judge[k].d.mode === 'card';
@@ -614,7 +615,15 @@ function rollDie(k, s) {
   function fin() { G.rolled = G.rolled || {}; G.rolled[k + s] = true; G.rolling = false; render(); }
 }
 // 画面を描いたあと：次に振るのが相手なら自動で転がす
-function judgeAfterRender() { rcAfter(); duelCheck(); if (G.phase !== 'play' || !G.judge || G.rolling) return; const n = nextDie(); if (n && G.st.units[n.who].side !== G.me) setTimeout(function go() { if (document.getElementById('rcflip')) return setTimeout(go, 300); rollDie(n.k, n.s); }, 350 * SPD()); } // 結果カードを見せている間は、相手のサイコロを待つ
+// v210：2台の対戦では、相手が自分の iPad で「振る」「めくる」を押してから転がす（20秒たっても来なければ自動）
+const rollKey = (k, s) => `${G.playIdx}_${k}${s}`;
+const remoteOK = n => !(G.net && !(NET.coop)) || (G.rollRemote && (G.rollRemote[rollKey(n.k, n.s)] || G.rollRemote.skip)) || (G.waitRoll && G.waitRoll.key === rollKey(n.k, n.s) && Date.now() - G.waitRoll.at > 20000);
+function judgeKick() { if (G && G.phase === 'play') judgeAfterRender(); }
+function judgeAfterRender() { rcAfter(); duelCheck(); if (G.phase !== 'play' || !G.judge || G.rolling || G.autoPend) return; const n = nextDie(); if (!n || G.st.units[n.who].side === G.me) { G.waitRoll = null; return; }
+  G.autoPend = true; setTimeout(function go() { if (G.phase !== 'play' || !G.judge) { G.autoPend = false; return; } const m = nextDie(); if (!m || m.k !== n.k || m.s !== n.s) { G.autoPend = false; return; }
+    if (document.getElementById('rcflip')) return setTimeout(go, 300); // 結果カードを見せている間は、相手のサイコロを待つ
+    if (!remoteOK(n)) { const key = rollKey(n.k, n.s); if (!G.waitRoll || G.waitRoll.key !== key) { G.waitRoll = { key, at: Date.now() }; render(); } return setTimeout(go, 400); }
+    G.waitRoll = null; G.autoPend = false; rollDie(n.k, n.s); }, 350 * SPD()); } // 結果カードを見せている間は、相手のサイコロを待つ
 // 結果カード：さいころの差で段が決まり、カードで所と中身が決まる。重傷はめくり（案1）、ほかは帯（案3）
 const danOf = x => x <= 2 ? 'かすり' : x <= 5 ? '軽傷' : '重傷';
 function rcKey(k) { return (G.playIdx || 0) + ':' + k; }
@@ -742,8 +751,8 @@ function morHTML(d, k, nx) { const U = G.st.units, u = U[d.who], ok = rolled(k, 
   return `<div class="jb mor ${ok ? (d.ok === mine ? 'good' : 'bad') : ''}"><div class="jt">🫀 <b>胆の判定</b>：<b>${u.name}</b>${d.rally ? '（立ち直り）' : `（${d.why}）`}</div>
     <div class="jr"><em>胆</em><span class="dbox" id="dice-${k}m">${dice}</span>${ok ? `<span class="op">出目</span><b class="tot">${d.r[0] + d.r[1]}</b>` : btn}<div class="ml">${calc}　→ <b>${d.need}以下</b>で${d.rally ? '立ち直る' : '耐える'}</div></div>
     ${ok ? `<div class="jd">出目 <b>${d.r[0] + d.r[1]}</b>${d.ok ? '≦' : '＞'}${d.need} → <span class="${d.ok ? 'miss' : 'hit'}">${res}</span></div>${note ? `<div class="jn">${note}</div>` : ''}` : ''}</div>`; }
-function skipPlay() { hideBanner(); rcGone(); duelGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
-function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
+function skipPlay() { if (G.net && G.phase === 'play') NET.rolledMine('skip'); G.waitRoll = null; G.autoPend = false; hideBanner(); rcGone(); duelGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
+function endPlay() { G.waitRoll = null; G.autoPend = false; G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
   const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
 
 // 設定の窓（最初の画面）。選んだものは端末に覚える

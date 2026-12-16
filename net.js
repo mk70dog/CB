@@ -81,11 +81,12 @@ const NET = (() => {
     fbAuth().then(t => { try { es = new EventSource(fbBase() + '/g/' + room + '/turns.json?auth=' + encodeURIComponent(t)); } catch (e) { return; }
       ['put', 'patch'].forEach(k => es.addEventListener(k, () => check()));
       es.addEventListener('auth_revoked', () => { fbAuth(true).then(listen); }); es.onerror = () => { sysLog('通信', 'つなぎ直し'); }; }).catch(e => sysLog('エラー', 'listen ' + e.message));
-    clearInterval(poll); poll = setInterval(() => { if (G && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 4000);
+    clearInterval(poll); let pc = 0; poll = setInterval(() => { if (!G) return; if (G.phase === 'play' && G.waitRoll) check(); else if (++pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
   }
   async function check() {
     if (busy || !room) return; busy = true;
     try {
+      if (G.phase === 'play' && G.playT != null && !coop) { const o = slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); } } // v210：相手が振ったサイコロ・めくった結果カード
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`);
       // 決定を送れていなかったら送り直す（v201）
       if (G.phase === 'wait' && myPayload && !(cur && cur.commit && cur.commit[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送り直した`); return; }
@@ -102,7 +103,7 @@ const NET = (() => {
         if (coop) { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => !['omiya', 'yagi'].includes(G.st.kind) || u.side === 'tosa';
           for (const u of G.st.units) if (ai(u)) plans[u.id] = smart(u) ? E.aiSmart(G.st, u, R) : E.aiPlan(G.st, u, R); }
         myPayload = null; G.mateDone = false; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
-        revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: (s, u, v) => (ai(u) || react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) }); sumCheck(t); startPlay(res); });
+        G.playT = t; G.rollRemote = {}; revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: (s, u, v) => (ai(u) || react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) }); sumCheck(t); startPlay(res); });
       }
     } catch (e) { sysLog('エラー', 'check ' + e.message); } finally { busy = false; }
   }
@@ -112,7 +113,8 @@ const NET = (() => {
     G.net = true; G.mateDone = false; if (coop) { G.coop = coop; G.mine = (n.mine || []).slice(); }
     G.netMsg = `部屋 ${room}`; if (myPayload && n.wait) { G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; }
     listen(); verCheck(); check(); }
-  return { create, join, start, send, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
+  function rolledMine(key) { if (!room || coop || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/roll/${slot}/${key}`, true).catch(e => sysLog('エラー', 'roll ' + e.message)); }
+  return { rolledMine, create, join, start, send, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
 // ---- 2台で遊ぶの窓（v194：1台目＝部屋を作る、2台目＝部屋に入る）----
