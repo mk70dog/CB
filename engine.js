@@ -286,9 +286,9 @@ const ENG = (() => {
       const inR = (x0, x1, y0, y1) => i => cx(i) >= x0 && cx(i) <= x1 && cy(i) >= y0 && cy(i) <= y1, inC = (x, y, r) => i => Math.hypot(cx(i) - x, cy(i) - y) <= r;
       const near = (x, y) => i => { let b = -1, bd = 1e9; for (let j = 0; j < N; j++) if (HXI[2][j].walk) { const d = Math.hypot(cx(j) - x, cy(j) - y); if (d < bd) { bd = d; b = j; } } return i === b; };
       const pick = f => { const out = []; for (let i = 0; i < N; i++) if (HXI[2][i].walk && f(i)) out.push(i); return out; };
-      const stalls = [['banshou', inR(495, 560, 160, 246)], ['banshou', inR(236, 308, 200, 284)], ['banshou', inR(494, 560, 450, 545)],
+      const stalls = [['banshou', inR(495, 560, 168, 262)], ['banshou', inR(236, 308, 200, 284)], ['banshou', inR(494, 560, 478, 575)],
         ['oomatsu', inC(290, 435, 42)], ['oomatsu', inC(290, 734, 42)], ['oomatsu', inC(289, 1022, 42)], ['oomatsu', inC(309, 1207, 42)],
-        ['ume', near(512, 380)], ['matsu', near(525, 783)], ['take', near(529, 1041)]]
+        ['ume', inC(527, 387, 25)], ['matsu', near(525, 783)], ['take', near(529, 1041)]]
         .map(([n, f]) => ({ n, tree: n !== 'banshou', cells: pick(f) }));
       for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : s.n === 'banshou' ? '番所' : '屋台'); delete terr[i]; }
       for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j]) terr[j] = 'cover'; } // v191：人の立ち位置でも物陰にする（前は人のいるマスを飛ばして、印が抜けていた）
