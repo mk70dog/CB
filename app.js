@@ -835,6 +835,9 @@ function drawBook() {
   } else {
     const xo = [...E.XOBS];
     const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['sakurada', 'tosa'], ['sakurada', 'mima'], ['yagi', 'tosa'], ['yagi', 'mima']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
+    { const seen = new Set(groups.flatMap(g => g[1].map(u => u.name))), ks = Object.keys(E.ROSTER).filter(k => !seen.has(E.ROSTER[k].name)), rs = [];
+      for (let n = 0; n < ks.length; n += 10) rs.push(...E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units);
+      rs.sort((a, b) => ks.indexOf(a.key) - ks.indexOf(b.key)); if (rs.length) groups.push(['剣客（決闘で選べる人）', rs, '#7a2a20']); }
     E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k));
     h = `<p class="bnote">顔を押すと人物カードが開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　反応＝敵に気づいて身構えるまでにかかる手数（1手 約0.4秒。小さいほど速く、気も多くためられる・気の上限 ${[1, 2, 3].map(r => '反応' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>反応</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
   }
