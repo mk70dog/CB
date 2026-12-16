@@ -757,7 +757,7 @@ function setSpeed(k) { SPDI = k; try { localStorage.setItem('cb_speed', k); } ca
 // 最初のメニューへ。途中経過は保存して、タイトルの「続きから」で戻れる（2台の対戦は保存しないので確かめる）
 function goTitle() {
   if (G.revealing) return; // カードを伏せている一瞬は待つ
-  if (G.net && !G.st.over && !confirm('2台の対戦は保存されません。最初のメニューに戻りますか？')) return;
+  if (G.net && !G.st.over && !confirm('最初のメニューに戻りますか？（2台の対戦は、あとで「続きから」で戻れます）')) return;
   if (G.phase === 'play') skipPlay();
   closeUnitMenu(); closeMini(); closeCardTip(); saveGame(); showTitle();
 }
@@ -798,7 +798,7 @@ window.addEventListener('load', () => { let go = false; try { go = sessionStorag
 window.addEventListener('pagehide', () => saveGame());
 window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 // 描くたびに、相手のサイコロを自動で振るか確かめる
-{ const _render = render; let saveT = null; render = function () { _render(); jpopSync(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
+{ const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（行動カード・人物カードの確認） ----------
 const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段']]], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'retreat', 'oji']], ['そのほか', ['seme', 'take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];

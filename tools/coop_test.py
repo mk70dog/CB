@@ -49,6 +49,7 @@ async def main():
         if t==0:  # 2台目を読みこみ直して、続きから（v199）
             await B.evaluate("saveGame()"); await B.reload(); await B.wait_for_timeout(400); await B.evaluate(MOCK); await B.evaluate("resumeGame()"); await B.wait_for_timeout(500)
             print('B after reload: turn',await B.evaluate("G.st.turn"),'phase',await B.evaluate("G.phase"),'net',await B.evaluate("G.net"),'mine',await B.evaluate("G.mine"),'room',await B.evaluate("NET.room"))
+    print('warn A',await A.evaluate('G.netWarn||""'),'B',await B.evaluate('G.netWarn||""'))
     await A.screenshot(path='/tmp/smp60/ct_a.png')
     print(errs); await b.close()
 asyncio.run(main())

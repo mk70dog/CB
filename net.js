@@ -58,9 +58,15 @@ const NET = (() => {
     await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop && coop.kind, mine: coop && coop.g, judge: d.judge || 'dice' };
   }
   // 判定（サイコロ／結果カードだけ）は部屋を作った人の設定にそろえる（部屋のデータの judge）
+  // 2台の版をくらべる（ちがうと結果がずれる）。v201
+  async function verCheck() { try { await fbReq('PUT', `/g/${room}/ver/${slot}`, APPV); const v = await fbReq('GET', `/g/${room}/ver`) || {}, o = Object.entries(v).find(([k]) => k !== slot); if (o && +o[1] !== APPV) { G.netWarn = `相手は v${o[1]}、こちらは v${APPV} です。2台とも「更新」で同じ版にしてください`; sysLog('エラー', G.netWarn); render(); } else if (G.netWarn && G.netWarn.startsWith('相手は v')) { G.netWarn = ''; render(); } } catch (e) {} }
+  // 解いたあとの盤のようすを2台でくらべる（ずれたらすぐ分かるように）。v201
+  async function sumCheck(t) { try { const sum = (await sha(JSON.stringify(G.st.units.map(u => [u.fl, u.i, u.dir, u.wounds, u.out ? 1 : 0, u.broken ? 1 : 0])))).slice(0, 12);
+    await fbReq('PUT', `/g/${room}/sum/${t}/${slot}`, sum); const all = await fbReq('GET', `/g/${room}/sum/${t}`) || {}, o = Object.entries(all).find(([k]) => k !== slot);
+    if (o && o[1] !== sum) { G.netWarn = `T${t} の結果が2台でずれました。新しく部屋を作り直してください`; sysLog('エラー', `ずれ T${t} ${sum} / ${o[1]}`); render(); } } catch (e) {} }
   function start(seed, mySide, kind, mine, judge) { newGame(mySide, seed, kind); G.net = true; G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
-    listen(); render(); }
+    listen(); verCheck(); render(); }
   async function send() {
     const t = G.st.turn, mine = {}; G.st.units.filter(u => u.side === side && (!coop || G.mine.includes(u.id))).forEach(u => { mine[u.id] = { plan: G.plans[u.id], react: G.react[u.id] }; });
     salt = Math.random().toString(36).slice(2); myPayload = JSON.stringify(mine);
@@ -80,7 +86,10 @@ const NET = (() => {
   async function check() {
     if (busy || !room) return; busy = true;
     try {
-      const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`); if (!cur || !cur.commit) return;
+      const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`);
+      // 決定を送れていなかったら送り直す（v201）
+      if (G.phase === 'wait' && myPayload && !(cur && cur.commit && cur.commit[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送り直した`); return; }
+      if (!cur || !cur.commit) return;
       const [A, B] = coop ? ['h', 'g'] : ['tosa', 'mima'], other = slot === A ? B : A;
       { const md = !!cur.commit[other]; if (md !== G.mateDone) { G.mateDone = md; if (G.phase === 'plan') render(); } } // 相手（協力なら相方）が決定したか：バーに出す（v197）
       if (cur.commit[slot] && cur.commit[other] && myPayload && !(cur.reveal && cur.reveal[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/reveal/${slot}`, { p: myPayload, s: salt }); return; }
@@ -93,7 +102,7 @@ const NET = (() => {
         if (coop) { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => !['omiya', 'yagi'].includes(G.st.kind) || u.side === 'tosa';
           for (const u of G.st.units) if (ai(u)) plans[u.id] = smart(u) ? E.aiSmart(G.st, u, R) : E.aiPlan(G.st, u, R); }
         myPayload = null; G.mateDone = false; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
-        revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: (s, u, v) => (ai(u) || react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) }); startPlay(res); });
+        revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: (s, u, v) => (ai(u) || react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) }); sumCheck(t); startPlay(res); });
       }
     } catch (e) { sysLog('エラー', 'check ' + e.message); } finally { busy = false; }
   }
@@ -102,7 +111,7 @@ const NET = (() => {
   function resume(n) { room = n.room; side = n.side; slot = n.slot; coop = n.coop || null; myPayload = n.payload || null; salt = n.salt || null;
     G.net = true; G.mateDone = false; if (coop) { G.coop = coop; G.mine = (n.mine || []).slice(); }
     G.netMsg = `部屋 ${room}`; if (myPayload && n.wait) { G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; }
-    listen(); check(); }
+    listen(); verCheck(); check(); }
   return { create, join, start, send, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
