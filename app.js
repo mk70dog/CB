@@ -925,7 +925,7 @@ function openUnitMenu(id, x, y) {
   items.push([viewing ? '👁 視界を全員に戻す' : '👁 この人の視界', () => {
     if (viewing) { G.losMode = null; G.losWho = null; } else { G.losMode = 'one'; if (mine) { G.sel = id; G.losWho = null; } else G.losWho = id; } render(); }]);
   if (plan) items.push(['📏 ここから視線を測る', () => { G.tapMode = 'los'; G.losFrom = id; G.losTarget = null; render(); }]);
-  if (plan && mine && !u.out) items.push(['🎲 任せる', () => { G.sel = id; autoPlan(id); }], ['✕ 計画を消す', () => { G.sel = id; G.plans[id] = []; render(); }]);
+  if (plan && mine && !u.out) items.push(['✕ 計画を消す', () => { G.sel = id; G.plans[id] = []; render(); }]);
   const v = hexInfo(G.st, u.fl, u.i);
   popMenu(`<div class="uhead"><span>${u.name}${mine ? '' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=89" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
     ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 260);
