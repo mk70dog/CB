@@ -40,7 +40,7 @@ async function fbReq(m, p, body) {
     FBS.ok = true; FBS.err = ''; if (m === 'GET') { FBS.recv++; FBS.last = Date.now(); } else FBS.sent++; syncStat(); return r.json(); }
 }
 const NET = (() => {
-  let room = null, side = null, salt = null, myPayload = null, es = null, poll = null, busy = false, coop = null, slot = null; // coop：{ kind, h:[id], g:[id] }、slot：協力のときは h（部屋を作った人）か g
+  let doneT = null, room = null, side = null, salt = null, myPayload = null, es = null, poll = null, busy = false, coop = null, slot = null; // coop：{ kind, h:[id], g:[id] }、slot：協力のときは h（部屋を作った人）か g
   async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   const code = () => { const r = new Uint32Array(1); crypto.getRandomValues(r); return String(100 + r[0] % 900); }; // 部屋番号は数字3桁（v196）
   async function create(mySide, co) {
@@ -84,7 +84,7 @@ const NET = (() => {
       const [A, B] = coop ? ['h', 'g'] : ['tosa', 'mima'], other = slot === A ? B : A;
       { const md = !!cur.commit[other]; if (md !== G.mateDone) { G.mateDone = md; if (G.phase === 'plan') render(); } } // 相手（協力なら相方）が決定したか：バーに出す（v197）
       if (cur.commit[slot] && cur.commit[other] && myPayload && !(cur.reveal && cur.reveal[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/reveal/${slot}`, { p: myPayload, s: salt }); return; }
-      if (cur.reveal && cur.reveal[A] && cur.reveal[B] && G.phase === 'wait') {
+      if (cur.reveal && cur.reveal[A] && cur.reveal[B] && (G.phase === 'wait' || G.phase === 'plan') && doneT !== t) { G.phase = 'wait'; doneT = t; // 同じターンを2度解かない（v200：見せている間に次の確かめが来て、2ターン進んでいた）。両方の中身が出そろっていれば、読みこみ直したあと（計画中）でも解く
         const ro = cur.reveal[other]; if (await sha(ro.p + ro.s) !== cur.commit[other]) { G.netMsg = '相手の計画が改ざんされています'; sysLog('エラー', '改ざん T' + t); render(); return; }
         const all = Object.assign({}, JSON.parse(cur.reveal[A].p), JSON.parse(cur.reveal[B].p));
         const plans = {}, react = {}; G.st.units.forEach(u => { plans[u.id] = (all[u.id] || {}).plan || []; react[u.id] = (all[u.id] || {}).react || 'keep'; });

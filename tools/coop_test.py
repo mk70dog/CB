@@ -35,6 +35,7 @@ async def main():
         await A.evaluate("autoAll();commit()"); await A.wait_for_timeout(300)
         await B.wait_for_timeout(4500); await B.screenshot(path=f'/tmp/smp60/ct_b{t}.png')
         await B.evaluate("autoAll();commit()")
+        for k in range(6): await A.evaluate("NET.check()"); await B.evaluate("NET.check()"); await A.wait_for_timeout(250)  # 確かめを何度も（2度解かないか）
         if t==1:  # 決定して待っている間に1台目を読みこみ直す
             await A.wait_for_timeout(300); await A.evaluate("saveGame()"); await A.reload(); await A.wait_for_timeout(400); await A.evaluate(MOCK); await A.evaluate("resumeGame()"); await A.wait_for_timeout(300)
             print('A after reload: phase',await A.evaluate("G.phase"))
