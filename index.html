@@ -29,7 +29,7 @@ button.on{background:#ffd257}
 #tmenu{position:static;height:auto;padding:16px 20px 30px;gap:14px}
 .tsc{flex:none}#tmenu .tsc button{height:96px;font-size:23px}.tsc .scbtn b{font-size:40px}.tsc .scbtn small,.tsc small{font-size:14px;margin-top:6px}
 .tut{flex:none}#tmenu .tut button{height:52px;font-size:16px}}
-.tpop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.65);align-items:center;justify-content:center;font-family:var(--f)}
+.tpop{display:none;position:fixed;inset:0;z-index:5;}body>.tpop{z-index:80}.tpop{background:rgba(0,0,0,.65);align-items:center;justify-content:center;font-family:var(--f)}
 .tpop>div{background:var(--paper);width:min(92vw,680px);max-height:92dvh;overflow:auto;padding:14px 22px 18px;border-radius:12px;border-top:10px solid #d80015}
 #title .tpop .fbstat{background:#222;border-radius:6px;padding:4px 10px}#title .tpop .fbstat:empty{display:none}
 .tpop h3{margin:4px 0;font-size:24px}.tpop p{line-height:1.7;margin:8px 0;font-size:15px}.tpop .tnote{font-size:12px;color:#5a4a36}
@@ -63,8 +63,8 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 .tpop>div:not(.scard){width:min(92vw,620px);padding:16px 22px 20px}
 .tpop h3{font-family:'Reggae One',serif;font-weight:400;color:#a7adb6;font-size:26px;margin:2px 50px 12px 0}
 .tpop .xx{position:absolute;right:14px;top:12px;z-index:2;width:44px;height:44px;min-height:0;padding:0;border-radius:50%!important;background:#14161c!important;color:#e8eaed!important;border:0!important;font-size:20px;box-shadow:0 2px 4px #0006!important}
-#title .tpop button,#book button{background:#14161c;color:#e8eaed;border:0;border-radius:12px;box-shadow:0 2px 4px #0006;font-family:var(--f);font-weight:400}
-#title .tpop button.on,#book .btabs button.on{background:#2b303a!important;color:#e3b341!important;box-shadow:inset 0 0 0 1px #e3b341,0 2px 4px #0006!important}
+#title .tpop button,body>.tpop button,#book button{background:#14161c;color:#e8eaed;border:0;border-radius:12px;box-shadow:0 2px 4px #0006;font-family:var(--f);font-weight:400}
+#title .tpop button.on,body>.tpop button.on,#book .btabs button.on{background:#2b303a!important;color:#e3b341!important;box-shadow:inset 0 0 0 1px #e3b341,0 2px 4px #0006!important}
 .tpop p,.tpop .tnote{color:#a7adb6}.tpop .tback{display:none!important}
 .tpop input{background:#14161c!important;border:0!important;color:#e8eaed!important;border-radius:12px!important;font-family:var(--f)}
 #title .sclist button{background:#14161c!important;border:0!important;font-family:'Reggae One',serif!important}#title .sclist small{color:#8d949e!important;font-family:var(--f)}

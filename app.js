@@ -318,12 +318,13 @@ function render() { try { syncMini(); } catch (e) {}
       + bar('speed', SPDS[SPDI][0], 'cycleSpeed()', 'tbspeed')
       + bar('pos', '位置・' + BARPOS[BARI][1], 'cycleBar()', 'tbpos')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
-      + bar('tora', '目録', 'showTora()') + bar('book', 'カード', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
+      + bar('gear', '設定', 'showSettings()') + bar('tora', '目録', 'showTora()') + bar('book', 'カード', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
 }
 // 右のバーの絵（線の絵）
 const BAR_ICONS = { home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
   coord: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="1.5"/>', eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>', ruler: '<path d="M4 18L18 4l2 2L6 20zM8 14l2 2M11 11l2 2M14 8l2 2"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', tora: '<path d="M4 5h13v14H4z"/><path d="M17 5a2 2 0 014 0v14a2 2 0 01-4 0"/><path d="M7 9h7M7 12h7M7 15h5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
   pos: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M15 4v16"/>',
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>', log: '<path d="M7 3h10l2 4v14H5V7zM9 11h6M9 15h6"/>' };
@@ -704,7 +705,9 @@ function endPlay() { G.everSeen = null; G.playFrame = null; G.flash = null; G.ph
 function showSettings() {
   const row = (id, names, cur, call) => { $('#set-' + id).innerHTML = names.map((n, k) => `<button class="${k === cur ? 'on' : ''}" onclick="${call}(${k})">${n}</button>`).join(''); };
   row('bar', BARPOS.map(b => b[1]), BARI, 'setBar'); row('speed', SPDS.map(s => s[0]), SPDI, 'setSpeed'); row('judge', JUDGES, JUDGEI, 'setJudge');
-  $('#pk-set').style.display = 'flex';
+  const ps = $('#pk-set'); if (ps.parentNode !== document.body) document.body.appendChild(ps); // ゲーム中のバーからも開けるように、タイトルの外に出す
+  const inGame = getComputedStyle($('#title')).display === 'none'; ps.querySelectorAll('.setrow').forEach(r => { if (/同期の方法/.test(r.textContent)) r.style.display = inGame ? 'none' : ''; }); // ゲーム中は「2台で遊ぶ」を出さない
+  ps.style.display = 'flex';
 }
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
 function setBar(k) { BARI = k; try { localStorage.setItem('cb_bar', k); } catch (e) {} applyBar(); showSettings(); }
