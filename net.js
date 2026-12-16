@@ -81,7 +81,7 @@ const NET = (() => {
     fbAuth().then(t => { try { es = new EventSource(fbBase() + '/g/' + room + '/turns.json?auth=' + encodeURIComponent(t)); } catch (e) { return; }
       ['put', 'patch'].forEach(k => es.addEventListener(k, () => check()));
       es.addEventListener('auth_revoked', () => { fbAuth(true).then(listen); }); es.onerror = () => { sysLog('通信', 'つなぎ直し'); }; }).catch(e => sysLog('エラー', 'listen ' + e.message));
-    clearInterval(poll); let pc = 0; poll = setInterval(() => { if (!G) return; if (G.phase === 'play' && G.waitRoll) check(); else if (++pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
+    clearInterval(poll); let pc = 0; poll = setInterval(() => { if (!G) return; if (++pc % 20 === 0) verCheck(); /* v211：相手が更新したら、版ちがいの知らせを消す */ if (G.phase === 'play' && G.waitRoll) check(); else if (pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
   }
   async function check() {
     if (busy || !room) return; busy = true;
