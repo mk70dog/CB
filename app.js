@@ -55,7 +55,10 @@ function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S /
 function partsSVG(st, fl) {
   if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:grayscale(.85)">' + E.PROPS.filter(o => !o.sword || st.items.some(t => t.fl === 1 && t.i === o.i)).map(o => { const w = o.cm / 95.5 * 36, x = E.cx(o.i), y = E.cy(o.i);
     return `<image href="parts/${o.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
-  if (!st.terr || fl !== 2) return ''; let s = '<g pointer-events="none" style="filter:grayscale(.85)">';
+  if (!st.terr || fl !== 2) return '';
+  if (st.kind === 'sakurada') { // v188：屋台・木・天水桶は盤の絵（b3）に描きこみ済み。地形の印（雪の山・深い雪・ぬかるみ・凍った地面）だけ、色を抜かずに重ねる
+    let t = '<g pointer-events="none">'; for (const k in st.terr) if (PARTS[st.terr[k]]) t += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2); return t + '</g>'; }
+  let s = '<g pointer-events="none" style="filter:grayscale(.85)">';
   for (const k in st.terr) if (PARTS[st.terr[k]]) s += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2);
   for (const o of [...st.obs].sort((a, b) => a.i - b.i)) if (OBJ[o.k] && !(o.k === '屋台' && st.stalls)) s += partSVG(OBJ[o.k][0], o.i, OBJ[o.k][1]);
   for (const t of st.stalls || []) { const [pw, ph] = PARTS[t.n], w = STALLW[t.n] * (t.tree ? 1 : 1 + 56 / (pw - 56)), h = ph * w / pw, n = t.cells.length;
@@ -208,7 +211,7 @@ function render() { try { syncMini(); } catch (e) {}
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = fl === 3 ? 'b4.jpg?v=186' : fl === 2 ? 'b3.jpg?v=187' : fl ? 'b2.jpg?v=162' : 'b1.jpg?v=161';
+  const MAPSRC = fl === 3 ? 'b4.jpg?v=186' : fl === 2 ? 'b3.jpg?v=188' : fl ? 'b2.jpg?v=162' : 'b1.jpg?v=161';
   let s = '';
   s += `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>` + DOTS;
   s += partsSVG(st, fl);
@@ -875,13 +878,13 @@ const boardPt = (x, y) => { const svg = $('#boardwrap>svg'); if (svg && svg.getS
   bw.addEventListener('wheel', ev => { if (!ev.ctrlKey || !G) return; ev.preventDefault(); const p = boardPt(ev.clientX, ev.clientY); zoomAt(G.zoom * Math.exp(-ev.deltaY * 0.01), p[0], p[1], ev.clientX, ev.clientY); }, { passive: false });
 }
 // マスの説明（長押し・右クリック）。桜田門の地形、置き物、屋内の家具など
-const PROPN = { soba: '担ぎそば屋台', tempura: '天ぷら屋台', chaya: 'よしず張りの茶屋', keyaki: '欅の大木', ume: '紅梅', matsu: '小さい松', take: '竹', oomatsu: '大きな松' };
+const PROPN = { banshou: '番所', soba: '担ぎそば屋台', tempura: '天ぷら屋台', chaya: 'よしず張りの茶屋', keyaki: '欅の大木', ume: '紅梅', matsu: '小さい松', take: '竹', oomatsu: '大きな松' };
 const TERRI = { moat: ['濠ぎわ', '傷を受けると濠に落ちる', 'bad', '注意'], deep: ['深い雪', '走れない。踏み込むと1手よけいにかかる', 'bad', '移動'], ice: ['凍った地面', '攻め・守り−2', 'bad', '効果'], mud: ['ぬかるみ', '走れず遅れる。守り−2', 'bad', '効果'],
   cover: ['物陰', '守り＋2', 'good', '効果'], back: ['壁ぎわ', '背後を取られない', 'good', '効果'], high: ['雪の山', '攻め・守り＋2', 'good', '効果'] };
 function hexInfo(st, fl, i) {
   const h = E.HXI[fl][i], obs = fl !== 1 ? E.XOBS.get(i) : null;
   if (obs) { const s = fl === 2 && (st.stalls || []).find(t => t.cells.includes(i));
-    const title = s ? PROPN[s.n] : obs, img = s ? s.n : fl === 2 ? { 天水桶: 'barrel', 柳: 'willow', 屋台: 'soba' }[obs] : null;
+    const title = s ? PROPN[s.n] : obs, img = s ? (PARTS[s.n] ? s.n : null) : fl === 2 ? { 天水桶: 'barrel', 柳: 'willow', 屋台: 'soba' }[obs] : null;
     const rows = [['移動', s && s.cells.length > 1 ? `通れない（${s.cells.length}マス）` : '通れない', 'bad'], ['見通し', '向こう側は見えない', 'bad']];
     if (fl === 2) rows.push(['まわり', 'となりは物陰：守り＋2', 'good']);
     return { title, img, rows, short: [title, '通れない', 'bad'] }; }

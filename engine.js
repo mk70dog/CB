@@ -282,15 +282,15 @@ const ENG = (() => {
       for (const u of U) delete terr[u.i];
       delete terr[GOAL];
       // 屋台はマス数ぶんを通れなくする。地形は先に決めて、屋台の下だけ消し、まわりを物陰にする（偶数の行を起点に並べる）
-      const stalls = [
-        // 屋台の関：駕籠の前後を屋台でふさいで、浪士の入る道を絞る
-        ['soba', 0, 8, [[0, 0], [0, 1]]], ['tempura', 8, 7, [[0, 0], [0, 1], [1, 0]]], ['soba', 8, 11, [[0, 0], [0, 1]]]]
-        .map(([n, r, c, off]) => ({ n, cells: off.map(([dr, dc]) => at(r + dr, c + dc)) }));
-      // 大きい木も同じ扱い
-      const trees = [['keyaki', 6, 13, 7], ['ume', 10, 12, 3], ['matsu', 16, 13, 1], ['take', 33, 12, 1], ['oomatsu', 38, 8, 7]].map(([n, r, c, k]) => ({ n, tree: true,
-        cells: (k === 1 ? [[0, 0]] : k === 3 ? [[0, 0], [0, 1], [1, 0]] : [[0, 0], [0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]).map(([dr, dc]) => at(r + dr, c + dc)) }));
-      stalls.push(...trees);
-      for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : '屋台'); delete terr[i]; }
+      // v188：盤の絵（b3）に描きこんだ番所・松・小さな木の場所（盤の座標）から、通れないマスを決める。屋台はなくした
+      const inR = (x0, x1, y0, y1) => i => cx(i) >= x0 && cx(i) <= x1 && cy(i) >= y0 && cy(i) <= y1, inC = (x, y, r) => i => Math.hypot(cx(i) - x, cy(i) - y) <= r;
+      const near = (x, y) => i => { let b = -1, bd = 1e9; for (let j = 0; j < N; j++) if (HXI[2][j].walk) { const d = Math.hypot(cx(j) - x, cy(j) - y); if (d < bd) { bd = d; b = j; } } return i === b; };
+      const pick = f => { const out = []; for (let i = 0; i < N; i++) if (HXI[2][i].walk && f(i)) out.push(i); return out; };
+      const stalls = [['banshou', inR(495, 560, 160, 246)], ['banshou', inR(236, 308, 200, 284)], ['banshou', inR(494, 560, 450, 545)],
+        ['oomatsu', inC(286, 432, 42)], ['oomatsu', inC(286, 716, 42)], ['oomatsu', inC(286, 1003, 42)], ['oomatsu', inC(304, 1185, 42)],
+        ['ume', near(512, 380)], ['matsu', near(525, 783)], ['take', near(529, 1041)]]
+        .map(([n, f]) => ({ n, tree: n !== 'banshou', cells: pick(f) }));
+      for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : s.n === 'banshou' ? '番所' : '屋台'); delete terr[i]; }
       for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j] && !U.some(u => u.i === j)) terr[j] = 'cover'; }
       // 3対5（井伊を含む。盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
