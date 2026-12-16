@@ -54,9 +54,10 @@ const ENG = (() => {
     const pick = (fl, from, up) => { let best = -1, bd = -1; for (let d = 0; d < 6; d++) { const j = NB[from * 6 + d]; if (j < 0 || cells.includes(j) || !HXI[fl][j].walk) continue; if (best < 0 || (up ? cy(j) < cy(NB[from * 6 + bd]) : cy(j) > cy(NB[from * 6 + bd])) || (cy(j) === cy(NB[from * 6 + bd]) && Math.abs(cx(j) - cx(from)) < Math.abs(cx(NB[from * 6 + bd]) - cx(from)))) { best = j; bd = d; } } return [best, bd]; };
     const [top, dUp] = pick(1, n0, true), [foot, dDn] = pick(0, s0, false);
     const feet = [foot]; for (let d = 0; d < 6; d++) { const j = NB[s0 * 6 + d]; if (j >= 0 && j !== foot && !cells.includes(j) && HXI[0][j].walk && cy(j) > cy(s0)) feet.push(j); } // v202：階段の下の口に接する一階のマスは、どれからでも上れる（U15 も）
-    return { cells, foot: feet, top: [top], bot: s0, up: { [foot]: top }, dn: { [top]: foot }, dirUp: dUp, dirDn: dDn }; })();
+    const tops = [top]; for (const c of cells) if (cy(c) === cy(n0)) for (let d = 0; d < 6; d++) { const j = NB[c * 6 + d]; if (j >= 0 && !tops.includes(j) && !cells.includes(j) && HXI[1][j].walk && HXI[1][j].area === HXI[1][top].area && cy(j) < cy(n0)) tops.push(j); } // v205：二階の上の口も、階段の上の段に接するマスならどれでも（P14 も）
+    return { cells, foot: feet, top: tops, bot: s0, up: { [foot]: top }, dn: { [top]: foot }, dirUp: dUp, dirDn: dDn }; })();
   // 二階の盤で、階段のマスと外がつながるのは上の口（top）だけ。下の口は一階の foot と portal でつながる
-  const stairEdgeOK = (fl, i, d, j) => { if (fl !== 1 || !STAIR.cells.length) return true; const a = STAIR.cells.includes(i), b = STAIR.cells.includes(j); return a === b || (a ? j : i) === STAIR.top[0]; };
+  const stairEdgeOK = (fl, i, d, j) => { if (fl !== 1 || !STAIR.cells.length) return true; const a = STAIR.cells.includes(i), b = STAIR.cells.includes(j); return a === b || STAIR.top.includes(a ? j : i); };
   const portal = (fl, i, j) => !STAIR.cells.length ? -1 : fl === 0 && STAIR.foot.includes(i) && j === STAIR.bot ? 1 : fl === 1 && i === STAIR.bot && STAIR.foot.includes(j) ? 0 : -1;
   const MOVE = F.map((_, fl) => { const m = new Uint8Array(N * 6), G = F[fl].G;
     for (let i = 0; i < N; i++) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0) continue;

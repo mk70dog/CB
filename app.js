@@ -1,3 +1,4 @@
+var SWC = { bg: '#fff3d0', ring: '#a3201a', edge: '#14100b', blade: '#d9dde0', lb: '#a3201a', lbs: 'none', lt: '#fff6e6' }; // 刀の印の色（見本で選ぶ）
 var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口の矢印（a）と「二階へ」札（l）の大きさ
 'use strict';
 // 斬合 v0.1 画面
@@ -273,7 +274,7 @@ function render() { try { syncMini(); } catch (e) {}
   // 刀などの物
   // 刀の場所の印は自分の側の人の刀だけ（相手の刀の場所は出さない）
   const ownSw = it => { const o = st.units.find(u => it.what.startsWith(u.short || u.name)); return !o || o.side === G.me; };
-  for (const it of st.items) if (it.fl === fl && ownSw(it)) { const nm = it.what.replace(/（.*/, ''); s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)}) scale(.65)" pointer-events="none"><circle r="15" fill="#fff3d0" fill-opacity=".92" stroke="#a3201a" stroke-width="2.6"/><path d="M-9 6 L9 -6" stroke="#14100b" stroke-width="4" stroke-linecap="round"/><path d="M-9 6 L9 -6" stroke="#d9dde0" stroke-width="1.6" stroke-linecap="round"/><path d="M-5 0.5 L-2 5" stroke="#14100b" stroke-width="2.6"/><rect x="-24" y="-30" width="48" height="13" rx="3" fill="#a3201a"/><text y="-20.4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff6e6" font-family="'Reggae One',serif">${nm}</text></g>`; }
+  for (const it of st.items) if (it.fl === fl && ownSw(it)) { const nm = it.what.replace(/（.*/, ''); s += `<g transform="translate(${E.cx(it.i)} ${E.cy(it.i)}) scale(.65)" pointer-events="none"><circle r="15" fill="${SWC.bg}" fill-opacity=".92" stroke="${SWC.ring}" stroke-width="2.6"/><path d="M-9 6 L9 -6" stroke="${SWC.edge}" stroke-width="4" stroke-linecap="round"/><path d="M-9 6 L9 -6" stroke="${SWC.blade}" stroke-width="1.6" stroke-linecap="round"/><path d="M-5 0.5 L-2 5" stroke="${SWC.edge}" stroke-width="2.6"/><rect x="-24" y="-30" width="48" height="13" rx="3" fill="${SWC.lb}" stroke="${SWC.lbs}" stroke-width="1.4"/><text y="-20.4" text-anchor="middle" font-size="9.5" font-weight="700" fill="${SWC.lt}" font-family="'Reggae One',serif">${nm}</text></g>`; }
   // 見えていない敵の最後の位置
   for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out || G.phase === 'setup') continue; const l = st.last[G.me + u.id];
     // 足音を聞いた場所だけ、足あとの絵で出す（誰の足音かは分からないので名前は出さない。最後に見えた場所の印は出さない）
