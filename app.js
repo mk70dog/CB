@@ -642,8 +642,8 @@ function rcFlip(d) {
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'rcflip';
   o.style.cssText = `left:${bw.left}px;top:${bw.top}px;width:${bw.width}px;height:${bw.height}px`;
   o.innerHTML = `<div class="rcfw"><div class="rcfi"><img class="rcbk" src="cards/back.jpg?v=154">${rcFace(d)}</div></div>`;
-  o.onclick = () => o.remove(); document.body.appendChild(o);
-  setTimeout(() => { if (o.isConnected) { o.classList.add('out'); setTimeout(() => o.remove(), 420); } }, rcFlipMs() - 400);
+  o.onclick = () => { o.remove(); render(); }; document.body.appendChild(o);
+  setTimeout(() => { if (o.isConnected) { o.classList.add('out'); setTimeout(() => { o.remove(); if (G && G.phase === 'play') render(); }, 420); } }, rcFlipMs() - 400);
 }
 function rcGone() { const o = document.getElementById('rcflip'); if (o) o.remove(); }
 function rcAfter() {
@@ -720,7 +720,7 @@ function judgeHTML() {
     if (d && d.type === 'rx') return `<div class="jb"><div class="jt">👁 <b>${nm(d.who)}</b> が ${nm(d.saw)} を見つけて身構え直した</div><div class="jn">遅れ${U[d.who].rx}。残りのカードを「${d.cards.join('・')}」に入れ替え</div></div>`;
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
-const judgeDiceDone = () => !nextDie();
+const judgeDiceDone = () => !nextDie() && !document.getElementById('rcflip'); // v212：結果カードをめくって見せている間は「次へ」を出さない
 // ---- 判定のポップアップ（画面の中央、黒の細かいドット）v180 ----
 function jpopSync() { let el = document.getElementById('jpop'); const on = G.phase === 'play' && G.judge && G.judge.length && G.playFrame;
   if (!on) { if (el) el.remove(); return; }
