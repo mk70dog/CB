@@ -279,7 +279,7 @@ const ENG = (() => {
   const bfsOK = (fl, a, b) => { if (a === b) return true; const seen = new Set([a]), q = [a]; while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || seen.has(j) || !mvOK(fl, i, d)) continue; if (j === b) return true; seen.add(j); q.push(j); } } return false; };
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
   function scenario(kind = 'omiya', cfg) {
-    const P = (name, side, fl, i, dir, a, d, m, rx, opt = {}) => Object.assign({ name, side, fl, i, dir, atk: a, def: d, mor: m, rx, stance: '中段', armed: true, ki: 0, delay: 0, wounds: 0, broken: false, out: false, mods: { atk: 0, def: 0 }, norun: false, lead: 0, rxUsed: false }, opt);
+    const P = (name, side, fl, i, dir, a, d, m, rx, opt = {}) => Object.assign({ name, side, fl, i, dir, atk: a, def: d, mor: m - 2, life: m - 2, rx, stance: '中段', armed: true, ki: 0, delay: 0, wounds: 0, broken: false, out: false, mods: { atk: 0, def: 0 }, norun: false, lead: 0, rxUsed: false }, opt);
     if (kind === 'duel') { // 決闘（v213）：盤と人物を選ぶ。東（tosa）と西（mima）に1〜5人ずつ。cfg = { map, tosa:[key], mima:[key] }
       const c = Object.assign({ map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'] }, cfg || {}), M = DUEL_MAPS[c.map] || DUEL_MAPS.kawara;
       let terr = null, base = null;
@@ -397,7 +397,7 @@ const ENG = (() => {
     const items = [{ fl: 1, i: toko, what: '龍馬の刀（床の間）' }, { fl: 1, i: byobu, what: '中岡の刀（屏風の陰）' }];
     return { kind, units: U, items, turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
   }
-  const kiCap = u => u.armed ? ({ 1: 4, 2: 3, 3: 2 }[u.rx] || 0) : 0;
+  const kiCap = u => u.armed ? 3 : 0; // v223：反応をなくし、気の上限は全員3
   const alive = u => !u.out;
   function occupied(st, fl, i, except) { return st.units.some(u => alive(u) && u !== except && u.fl === fl && u.i === i); }
 
@@ -541,19 +541,15 @@ const ENG = (() => {
       for (const side of ['tosa', 'mima']) { const now = visibleTo(st, side);
         for (const id of now) if (!seen0[side].has(id)) { const v = U[id];
           say(`${SN(st, side)}が${v.name}を見つけた`, seg, 'see');
-          for (const u of U) if (u.side === side && alive(u) && sees(u, v) && u.rx && !u.rxUsed && u.queue.length && hooks.react) {
-            const choice = hooks.react(st, u, v, seg); if (choice && choice.length) { u.rxUsed = true; u.delay += u.rx; u.queue = choice.map(a => Object.assign({ prog: 0 }, a)); say(`${u.name}は${v.name}を見つけて身構え直した（遅れ${u.rx}）`, seg, 'rx', { type: 'rx', who: u.id, saw: v.id, cards: choice.map(a => CARDS[a.c].n) }); } } }
+          /* v223：身構え（見つけたら行動を入れ替える）はなくした */ }
         seen0[side] = now; }
       for (const side of ['tosa', 'mima']) for (const id of visibleTo(st, side)) st.last[side + id] = { fl: U[id].fl, i: U[id].i };
       markGone(st);
-      frames.push({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, broken: u.broken, stance: u.stance, armed: u.armed, ki: u.ki, wounds: u.wounds, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, oji: (u.oji || 0) > 0, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
+      frames.push({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, broken: u.broken, stance: u.stance, armed: u.armed, ki: u.ki, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, oji: (u.oji || 0) > 0, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
       if (checkOver(st)) break;
     }
-    // ターンの終わり：遅れは半分に、崩れの立ち直り
-    for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info');
-      if (u.broken) { const lead = U.some(l => l.side === u.side && alive(l) && l.lead && !l.broken && l.fl === u.fl && dist(l.i, u.i) <= 3) ? (st.command ? 2 : 1) : 0;
-        const a = d6(R), b = d6(R), r = a + b, need = u.mor - 2 + lead, d = { type: 'mor', rally: true, who: u.id, mor: u.mor, pen: 2, why: '立ち直り', lead, need, r: [a, b], ok: r <= need };
-        if (d.ok) { u.broken = false; say(`${u.name}は立ち直った（${r}）`, 5, 'rally', d); } else say(`${u.name}はまだ崩れている（${r}）`, 5, 'still', d); } }
+    // ターンの終わり：遅れは半分に
+    for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info'); }
     if (!st.over) moveKago(st, say, frames);
     st.turn++; checkOver(st);
     if (!st.over) for (const u of command(st)) say(`${u.name}は指揮が届かず、次の動き出しが遅れる`, 5, 'info');
@@ -624,10 +620,10 @@ const ENG = (() => {
       for (let d = 0; d < 6; d++) { const m = NB[u.i * 6 + d]; if (m < 0 || dist(m, v.i) !== 1 || !frontArc(u, { i: m }) || st.units.some(w => alive(w) && w.fl === u.fl && w.i === m) || !cutOK(u.fl, u.i, m) || !cutOK(u.fl, m, v.i)) continue; return true; } return false; };
     const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && (dist(u.i, v.i) === 1 && cutOK(u.fl, u.i, v.i) || reach2(v)) && frontArc(u, v) && (!ex.only || v === ex.only));
     if (!cand.length) { if (nth === 1) say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
-    cand.sort((x, y) => (y.wounds - x.wounds) || (x.id - y.id)); let v = cand[0]; // 傷の多い敵（とどめ）を先に
+    cand.sort((x, y) => (x.life - y.life) || (x.id - y.id)); let v = cand[0]; // 胆の少ない敵（とどめ）を先に
     // 身代わり：井伊を狙った攻めは、となりの護衛（刀を持ち、崩れていない）が受ける
     let sub = false;
-    if (v.kago) { const g = st.units.filter(w => w !== v && w.side === v.side && alive(w) && !w.broken && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1).sort((x, y) => x.wounds - y.wounds)[0];
+    if (v.kago) { const g = st.units.filter(w => w !== v && w.side === v.side && alive(w) && !w.broken && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1).sort((x, y) => y.life - x.life)[0];
       if (g) { say(`${g.name}が${v.name}の身代わりに入る`, seg, 'guard'); v = g; sub = true; } }
     // 後の先：「返す」で待っている相手に正面から打ち込むと、受けられて斬り返される
     const zone = sub ? '正面' : zoneOf(v, u.i);
@@ -683,22 +679,21 @@ const ENG = (() => {
       say(`${u.name}の${tech}が${v.name}に当たった「${card[0]}」${res}：${txt}（攻め${ar + am} 対 守り${dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
       if (eff.self) { u.delay += eff.self; return; }
       v.delay += dl; if (res === 'はずれ') return;
-      if (res === 'かすり') return;
-      v.ki = 0; v.wounds += res === '重傷' ? 2 : 1;
+      v.life = Math.max(0, v.life - DMG[res]); D.life = v.life; if (res === 'かすり' && v.life > 0) return;
+      v.ki = 0; if (res !== 'かすり') v.wounds += res === '重傷' ? 2 : 1;
       if (eff.atk) v.mods.atk += eff.atk; if (eff.def) v.mods.def += eff.def; if (eff.norun) v.norun = true;
       if (eff.drop && v.armed) { v.armed = false; v.stance = 'なし'; st.items.push({ fl: v.fl, i: v.i, what: v.name + 'の刀' }); say(`${v.name}は刀を落とした`, seg, 'drop'); }
-      if (v.wounds >= 2) { v.out = true; say(`${v.name}は倒れた`, seg, 'out');
+      if (v.life <= 0) { v.out = true; say(`${v.name}は倒れた`, seg, 'out');
         if (a.c === 'lunge' && a.held && u.fl === a.held.fl && u.i === a.held.i) { const j = NB[u.i * 6 + a.held.d]; if (j >= 0 && mvOK(u.fl, u.i, a.held.d) && !occupied(st, u.fl, j, u)) { u.i = j; say(`${u.name}は踏み込んだ`, seg); } }
         leaderDown(st, v, seg, say, R); return; }
       if (terrAt(st, v.fl, v.i) === 'moat') { v.out = true; say(`${v.name}は濠に落ちた`, seg, 'out');
         leaderDown(st, v, seg, say, R); return; }
-      morale(st, v, seg, say, R, res === '重傷' ? 1 : 0);
     };
   }
   // 短筒：見えている正面の相手を撃つ（受け・返しは効かない）
   function shoot(st, u, seg, say, R) {
     if (u.broken) return null;
-    const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) <= 5 && frontArc(u, v) && sees(u, v)).sort((x, y) => dist(u.i, x.i) - dist(u.i, y.i) || (y.wounds - x.wounds));
+    const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) <= 5 && frontArc(u, v) && sees(u, v)).sort((x, y) => dist(u.i, x.i) - dist(u.i, y.i) || (x.life - y.life));
     if (!cand.length) { say(`${u.name}の短筒は撃つ相手がいない（弾は残った）`, seg, 'miss'); u.spUsed.tanzutsu--; return null; }
     const v = cand[0], tv = terrAt(st, v.fl, v.i);
     const aM = [['短筒', 5]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
@@ -714,24 +709,17 @@ const ENG = (() => {
       const card = RESULTS.find(x => x[0] === pt) || RESULTS[2]; D.tier = tier; D.cell = cl;
       const [res, dl, txt0, eff = {}] = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4], txt = res === 'かすり' ? '弾がかすめる' : txt0;
       say(`${u.name}の短筒が${v.name}に当たった「${card[0]}」${res}：${txt}（攻め${ar + am} 対 守り${dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
-      v.delay += dl; if (res === 'かすり') return;
-      v.ki = 0; v.wounds += res === '重傷' ? 2 : 1;
+      v.delay += dl; v.life = Math.max(0, v.life - DMG[res]); D.life = v.life; if (res === 'かすり' && v.life > 0) return;
+      v.ki = 0; if (res !== 'かすり') v.wounds += res === '重傷' ? 2 : 1;
       if (eff.atk) v.mods.atk += eff.atk; if (eff.def) v.mods.def += eff.def; if (eff.norun) v.norun = true;
       if (eff.drop && v.armed) { v.armed = false; v.stance = 'なし'; st.items.push({ fl: v.fl, i: v.i, what: v.name + 'の刀' }); say(`${v.name}は刀を落とした`, seg, 'drop'); }
-      if (v.wounds >= 2) { v.out = true; say(`${v.name}は倒れた`, seg, 'out'); leaderDown(st, v, seg, say, R); return; }
-      morale(st, v, seg, say, R, res === '重傷' ? 1 : 0); };
+      if (v.life <= 0) { v.out = true; say(`${v.name}は倒れた`, seg, 'out'); leaderDown(st, v, seg, say, R); return; } };
   }
-  // 特別ルール：指揮役が倒れたら、それが見えていた味方が胆の判定（胆−1）。st.leaderMorale のシナリオだけ（v167）
-  function leaderDown(st, v, seg, say, R) { if (!v.lead || !st.leaderMorale) return; const ws = st.units.filter(w => w !== v && w.side === v.side && alive(w) && !w.broken && canSee(w, v.fl, v.i));
-    if (ws.length) say(`指揮役の${v.name}が倒れ、${ws.map(w => w.short || w.name).join('・')}が動揺した（胆の判定）`, seg, 'info');
-    for (const w of ws) morale(st, w, seg, say, R, 1, '指揮役が倒れた'); }
-  function morale(st, u, seg, say, R, pen, why = '') {
-    if (u.broken) return; const lead = st.units.some(l => l !== u && l.side === u.side && alive(l) && l.lead && !l.broken && l.fl === u.fl && dist(l.i, u.i) <= 3) ? (st.command ? 2 : 1) : 0;
-    // 胆の判定：2d6 が「胆−重傷などの不利＋隊長」以下なら耐える。耐えても崩れても判定の枠に出す（d.type 'mor'）
-    const a = d6(R), b = d6(R), r = a + b, need = u.mor - pen + lead, d = { type: 'mor', who: u.id, mor: u.mor, pen, why: why || (pen ? '重傷' : '傷'), lead, need, r: [a, b], ok: r <= need };
-    if (!d.ok) { u.broken = true; u.ki = 0; u.queue = u.queue.filter(a => !['cut', 'thrust', 'stance'].includes(a.c)); say(`${u.name}は崩れた（${r}）`, seg, 'broken', d); }
-    else say(`${u.name}は踏みとどまった（${r}）`, seg, 'hold', d);
-  }
+  // 特別ルール：指揮役が倒れたら、それが見えていた味方は胆−1（1より下にはならない）。st.leaderMorale のシナリオだけ（v167→v223）
+  function leaderDown(st, v, seg, say, R) { if (!v.lead || !st.leaderMorale) return; const ws = st.units.filter(w => w !== v && w.side === v.side && alive(w) && canSee(w, v.fl, v.i));
+    if (ws.length) say(`指揮役の${v.name}が倒れ、${ws.map(w => w.short || w.name).join('・')}が動揺した（胆−1）`, seg, 'info');
+    for (const w of ws) w.life = Math.max(1, w.life - 1); }
+  const DMG = { かすり: 2, 軽傷: 4, 重傷: 6 }; // v223：胆はライフ。かすり−2・軽傷−4・重傷−6、0で倒れる
   function checkOver(st) {
     if (st.over) return st.over; const U = st.units, ryoma = U[0];
     if (st.kind === 'duel') { const side = sd => U.filter(u => u.side === sd), down = sd => side(sd).every(u => u.out || u.broken), nm = sd => side(sd).length === 1 ? side(sd)[0].name : (sd === 'tosa' ? '東' : '西') + 'が全員';
@@ -751,7 +739,7 @@ const ENG = (() => {
     if (st.kind === 'yagi') { const se = U[0];
       if (se.out) return st.over = { win: 'mima', why: '芹沢鴨を討ち取った' };
       if (HXI[se.fl][se.i].area === 'street') return st.over = { win: 'tosa', why: '芹沢が門から逃げ切った' };
-      if (U.filter(u => u.side === 'mima' && (u.out || u.broken)).length >= 3) return st.over = { win: 'tosa', why: '刺客が3人倒れるか崩れて、引き上げた' };
+      if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
       if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}ターン生き延びた（騒ぎで人が集まった）` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
     const esc = (ryoma.fl === 1 && HXI[1][ryoma.i].name === '飯塚家の屋根') || (ryoma.fl === 0 && HXI[0][ryoma.i].area === 'street');
@@ -859,7 +847,7 @@ const ENG = (() => {
           for (const w of mates) { const c = ring.filter(j => !taken.has(j)).sort((x, y) => dist(w.i, x) - dist(w.i, y) || x - y)[0]; if (c == null) break; taken.add(c); if (w === u) { mine = c; break; } }
           goal = (mine >= 0 ? [(fl, i) => fl === r0.fl && i === mine] : []).concat([1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u))); }
         else goal = [1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u)); }
-      else if (st.kind === 'yagi' && u.id === 0 && (s.armed || st.__flee) && (st.__flee ? known.some(k => k.fl === s.fl && dist(k.i, s.i) <= 7) : (u.wounds > 0 || known.filter(k => k.fl === s.fl && dist(k.i, s.i) <= 4).length >= 2) && R() < .75)) { const ks = known.filter(k => k.fl === s.fl); // 芹沢は囲まれそうなら、敵から離れた所へ逃げる（門が近ければ通りへ）
+      else if (st.kind === 'yagi' && u.id === 0 && (s.armed || st.__flee) && (st.__flee ? known.some(k => k.fl === s.fl && dist(k.i, s.i) <= 7) : (u.life < u.mor || known.filter(k => k.fl === s.fl && dist(k.i, s.i) <= 4).length >= 2) && R() < .75)) { const ks = known.filter(k => k.fl === s.fl); // 芹沢は囲まれそうなら、敵から離れた所へ逃げる（門が近ければ通りへ）
         goal = [(fl, i) => HXI[fl][i].area === 'street', ...[6, 5, 4].map(D => (fl, i) => ks.every(k => dist(k.i, i) >= D))]; }
       else if (st.kind === 'yagi' && u.side === 'tosa' && u.id !== 0 && s.armed && alive(st.units[0]) && st.__guard) { const se = st.units[0], ks = known.filter(k => k.fl === se.fl && dist(k.i, se.i) <= 7).sort((a, b) => dist(a.i, se.i) - dist(b.i, se.i));
         if (ks.length) { const e0 = ks[0]; goal = [(fl, i) => fl === se.fl && dist(i, se.i) === 1 && dist(i, e0.i) < dist(se.i, e0.i) && !occupied(st, fl, i, u), (fl, i) => fl === se.fl && dist(i, se.i) <= 2 && dist(i, e0.i) <= dist(se.i, e0.i) && !occupied(st, fl, i, u)]; } }
@@ -885,8 +873,8 @@ const ENG = (() => {
   function sideScore(st, sd) { let v = 0;
     if (st.kind === 'sakurada') { const ii = st.units.find(u => u.kago), rs = st.units.filter(u => u.side === 'tosa' && alive(u)); // 浪士は駕籠に近づくほど得
       if (ii && !ii.out && rs.length) { const d = Math.min(...rs.map(u => dist(u.i, ii.i))); v += (sd === 'tosa' ? -1 : 1) * d * 2; }
-      if (ii) v += (sd === 'tosa' ? 1 : -1) * ((ii.wounds || 0) * 15 + (ii.out ? 60 : 0)); }
-    if (st.kind === 'yagi') { const se = st.units[0]; v += (sd === 'mima' ? 1 : -1) * ((se.wounds || 0) * 15 + (se.out ? 60 : 0));
+      if (ii) v += (sd === 'tosa' ? 1 : -1) * ((ii.mor - ii.life) / 2 * 15 + (ii.out ? 60 : 0)); }
+    if (st.kind === 'yagi') { const se = st.units[0]; v += (sd === 'mima' ? 1 : -1) * ((se.mor - se.life) / 2 * 15 + (se.out ? 60 : 0));
       if (alive(se)) { const ms = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken && w.fl === se.fl), sg = sd === 'tosa' ? 1 : -1;
         const dmin = ms.length ? Math.min(...ms.map(w => dist(w.i, se.i))) : 9; v += sg * Math.min(dmin, 6) * 5;
         if (sd === 'mima') v -= ms.reduce((t, w) => t + Math.min(dist(w.i, se.i), 10), 0) * 1.5; // 刺客は、みなで芹沢に詰め寄るほど得
@@ -894,7 +882,7 @@ const ENG = (() => {
         for (const w of ms) if (dist(w.i, se.i) <= 3 && st.units.some(g => g.side === 'tosa' && g.id !== 0 && alive(g) && !g.broken && g.fl === se.fl && dist(g.i, w.i) < dist(se.i, w.i) && dist(g.i, se.i) <= 2)) v += sg * 6; } }
     if (st.over) v += st.over.win === sd ? 200 : st.over.win === 'draw' ? 0 : -200;
     for (const u of st.units) { const sg = u.side === sd ? 1 : -1; let x = 0;
-      x -= u.out ? 30 : 0; x -= (u.wounds || 0) * 6; x -= u.broken ? 10 : 0; x -= Math.min(u.delay || 0, 4) * 1.2; x += (u.ki || 0) * .8; x -= u.armed || u.fist ? 0 : 4;
+      x -= u.out ? 30 : 0; x -= (u.mor - u.life) / 2 * 6; x -= u.broken ? 10 : 0; x -= Math.min(u.delay || 0, 4) * 1.2; x += (u.ki || 0) * .8; x -= u.armed || u.fist ? 0 : 4;
       if (!u.out) { // 位置：相手を正面に置き、相手の正面には立たない
         for (const w of st.units) { if (w.side === u.side || w.out || w.fl !== u.fl) continue; const d = dist(u.i, w.i);
           if (d <= 2) { if (frontArc(u, w)) x += 1.2; const z = zoneOf(w, u.i); if (z === '横') x += 1.5; if (z === '背後') x += 3; } } }

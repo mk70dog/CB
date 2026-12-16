@@ -13,7 +13,7 @@ const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階�
 const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=220" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=222` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=222` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=223` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=223` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -166,7 +166,7 @@ function cntNums(u, view) {
   // 手傷の太刀傷：数字の丸より下に敷く。傷などで攻が下がった丸は朱にする
   let s = view.wounds ? '<path class="slash" d="M-6 -8Q2 -1 8 8Q0 2 -6 -8Z" fill="#e0261a" stroke="#e0261a" stroke-width="1" stroke-linejoin="round"/>' : '';
   s += one(.6, 12.2, num(u.atk + am), am < 0 ? '#d0261a' : '#14100b', '#fff') + one(.6, -12.2, num(u.def + (view.dm ?? u.mods.def)), '#fff', '#14100b');
-  s += one(-9.4 * CS - .55, -(half + .4), num(u.mor), '#fff', '#14100b'); // 名前の横の胆
+  s += one(-9.4 * CS - .55, -(half + .4), num(view.life ?? u.life), '#fff', '#14100b'); // 名前の横の胆（残り）
   if (view.armed && !u.fist) s += one(11, 6.2, (view.stance ?? u.stance)[0], '#14100b', '#fff'); // 刀の左の構え
   const at = d => `${(14.6 * Math.cos(d * Math.PI / 180)).toFixed(2)} ${(14.6 * Math.sin(d * Math.PI / 180)).toFixed(2)}`;
   for (let k = 0; k < (view.ki || 0); k++) s += `<path class="kimark" d="M${at(-10 - k * 16)}A14.6 14.6 0 0 0 ${at(-22 - k * 16)}" fill="none" stroke="#fff" stroke-width="2.8"/>`; // 気の刻み
@@ -377,7 +377,7 @@ function swordHint(u) {
 }
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
-  if (u.delay) parts.push(`遅れ${u.delay}`); if (u.wounds) parts.push(`傷${u.wounds}/2`); if (u.broken) parts.push('崩れ'); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}ターン）`); if (u.out) parts.push('倒れた');
+  if (u.delay) parts.push(`遅れ${u.delay}`); if (u.life < u.mor && !u.out) parts.push(`胆${u.life}/${u.mor}`); if (u.broken) parts.push('崩れ'); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}ターン）`); if (u.out) parts.push('倒れた');
   return parts.join('・');
 }
 function renderPanel() {
@@ -394,7 +394,7 @@ function renderPanel() {
   if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m)).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
-  h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.mor}・反応${u.rx}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">人物カード</button>` : ''}</div>`;
+  h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.life}/${u.mor}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">人物カード</button>` : ''}</div>`;
   // タイムライン
   let tl = '<div class="tl">'; let used = 0;
   for (let k = 0; k < u.delay && k < 5; k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
@@ -439,8 +439,6 @@ function renderPanel() {
   // 酔い：移動のタブで、動く札がもう出せないときだけ、札の上に帯を出す
   if (cur[0] === '移動' && u.drunk > 0 && plan.filter(x => E.MOVES.includes(x.c)).length >= 2) h += `<div class="drunkbar">🍶 酔い：動く札は1ターンに2枚まで（あと${u.drunk}ターン）</div>`;
   h += `<div class="cards"><div class="cg ${cur[0] === '移動' || cur[0] === '向き' ? 'g3' : ''}">${cur[1]}</div></div>`;
-  const rg = G.react[u.id] === 'guard';
-  h += '';
   P.innerHTML = `<div class="pmain">${h}${bottomButtons(u)}</div>` + logHTML();
 }
 function setupHTML() {
@@ -471,8 +469,6 @@ function cardBtn(c, a, label) {
 }
 function bottomButtons(u) {
   let tags = '';
-  if (u && !u.out) { const rg = G.react[u.id] === 'guard';
-    tags = `<span class="rlab">見つけたら</span><button class="rk ${rg ? 'on' : ''}" onclick="G.react[${u.id}]='guard';render()"><b>身構え</b><small>遅れ${u.rx || '−'}</small></button><button class="rk ${!rg ? 'on' : ''}" onclick="G.react[${u.id}]='keep';render()"><b>構わず</b><small>そのまま</small></button>`; }
   return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
 function logHTML(open) {
   const L = G.st.log.slice(-40).reverse();
@@ -545,7 +541,7 @@ function commit() {
   { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）
     for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, { fixed }) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } }
   const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
-  const react = (s, u, v) => (u.side === G.me ? (G.react[u.id] === 'guard' ? E.aiReact(s, u, v) : null) : E.aiReact(s, u, v));
+  const react = () => null; // v223：身構えはなくした
   revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react }); startPlay(res); });
 }
 // 再生の速さ（ゆっくりほど、カードを開く間を長くする）。端末に覚える
@@ -710,7 +706,7 @@ function judgeHTML() {
       const top = cm ? rcRows(e, k) : row(e, k, 'a') + row(e, k, 'd');
       return `<div class="jb ${done ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jt">⚔ <b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div>${top}
         ${done ? `<div class="jd">${cm ? `${d.am}−${d.dm}${d.rc.v >= 0 ? '＋' : '−'}${Math.abs(d.rc.v)}＝` : ''}差 <b>${d.diff}</b> → ${d.diff > 0 ? `<span class="hit">${danOf(d.diff)}の段</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
-        ${locLine}${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}` : ''}
+        ${locLine}${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.life !== undefined ? `胆−${({ かすり: 2, 軽傷: 4, 重傷: 6 })[d.res] || 0}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}` : ''}
         <small>${RES_NOTE}</small></div>`; }
     if (d && d.type === 'mor') { if (nx && nx.k < k) return ''; return morHTML(d, k, nx); }
     if (!judgeDiceDone() && !(d && ['oji', 'seme'].includes(d.type))) return ''; // 後の出来事はサイコロを振り終えてから見せる
@@ -737,7 +733,7 @@ function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name
   const at = d.aD[0] + d.aD[1] + d.am, dt = d.dD[0] + d.dD[1] + d.dm;
   const cOk = rolled(k, 'c'), cTurn = nx && nx.k === k && nx.s === 'c';
   const card = d.diff <= 0 ? '' : !cOk ? `<div class="jpback"><span class="rcback"></span><div>結果カード（${danOf(d.diff)}の段）。当たった所は、めくるまで分からない</div>${mine(d.att) ? `<button class="rollbtn ${cTurn ? '' : 'wait'}" ${cTurn ? `onclick="rollDie(${k},'c')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${cTurn ? '相手がめくります…' : ''}</span>`}</div>`
-    : `<div class="jpline">結果カード：<b>${d.part}</b>・<b class="${d.res === 'はずれ' ? 'ok' : 'ng'}">${d.res}</b>　${d.txt || ''}${hit ? `　→ ${nm(d.tgt)}：${d.wnd ? `傷＋${d.wnd}（2で倒れる）・` : ''}遅れ${d.dl}` : d.dl ? `　→ ${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`;
+    : `<div class="jpline">結果カード：<b>${d.part}</b>・<b class="${d.res === 'はずれ' ? 'ok' : 'ng'}">${d.res}</b>　${d.txt || ''}${hit ? `　→ ${nm(d.tgt)}：${d.life !== undefined ? `胆−${({ かすり: 2, 軽傷: 4, 重傷: 6 })[d.res] || 0}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・` : ''}遅れ${d.dl}` : d.dl ? `　→ ${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`;
   const res = !done ? '' : `<div class="jpr"><span>${at}</span> 対 <span>${dt}</span>　→　差 <b>${d.diff}</b>　→　${d.diff > 0 ? `<em>${danOf(d.diff)}の段</em>` : '<em class="ok">はずれ（しのいだ）</em>'}</div><div class="jpn">${RES_NOTE}</div>${card}`;
   const fin = done && (d.diff <= 0 || cOk);
   return `<div class="jpa ${fin ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${col('a')}<div class="jpvs">対</div>${col('d')}</div>${res}</div>`; }
@@ -779,7 +775,7 @@ function goTitle() {
 function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
-const SAVEK = 'cb_game', SAVEV = 1; // 保存の形を変えたら SAVEV を上げる
+const SAVEK = 'cb_game', SAVEV = 2; // 保存の形を変えたら SAVEV を上げる
 const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺' };
 const NETK = 'cb_netgame'; // 2台の対戦の途中（v199：更新しても同じ部屋で続けられる）
 function saveGame() {
@@ -839,7 +835,7 @@ function drawBook() {
       for (let n = 0; n < ks.length; n += 10) rs.push(...E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units);
       rs.sort((a, b) => ks.indexOf(a.key) - ks.indexOf(b.key)); if (rs.length) groups.push(['剣客（決闘で選べる人）', rs, '#7a2a20']); }
     E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k));
-    h = `<p class="bnote">顔を押すと人物カードが開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（崩れにくさ）　反応＝敵に気づいて身構えるまでにかかる手数（1手 約0.4秒。小さいほど速く、気も多くためられる・気の上限 ${[1, 2, 3].map(r => '反応' + r + '＝' + E.kiCap({ rx: r, armed: true })).join('、')}）</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th><th>反応</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td>${u.rx}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
+    h = `<p class="bnote">顔を押すと人物カードが開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（命の残り。かすり−2・軽傷−4・重傷−6、0で倒れる）。気は全員3までためられる</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
   }
   el.innerHTML = `<div class="bbox">${tabs}<div class="bbody">${h}</div></div>`;
 }
@@ -1077,13 +1073,13 @@ function showCardTip(btn) {
   document.addEventListener('pointerout', ev => { if (ev.pointerType === 'mouse' && !ev.relatedTarget) leave(); });
   document.addEventListener('pointerdown', ev => { if (keep(ev.target)) stay(); else if (ev.pointerType !== 'mouse') closeCardTip(); }, true);
 }
-// カードの絵の「傷」の欄は、今のルールに合わせて「傷」「倒」の2つに描き直し、受けた分を朱で塗る
+// カードの絵の「傷」の欄に、胆の残りを出す（v223：胆はライフ。減った分を朱で塗る）
 function woundRow(src) {
-  const u = G && G.st && G.st.units.find(x => cardOf(x) === src); // 見えていない敵の傷は出さない
-  const n = u && (u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id)) ? (u.out ? 2 : Math.min(1, u.wounds || 0)) : 0;
-  const y = /om0[4-7]/.test(src) ? 715 : 755; // 欄の高さがちがうカードがある
-  const box = (k, t) => `<rect x="${104 + k * 80}" y="${y}" width="66" height="33" rx="5" fill="${n > k ? '#b2251e' : 'none'}" stroke="#b2251e" stroke-width="2"/><text x="${137 + k * 80}" y="${y + 17.5}" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" font-family="'Yuji Syuku','Hiragino Mincho ProN',serif" fill="${n > k ? '#fff6e6' : '#b2251e'}">${t}</text>`;
-  return `<svg viewBox="0 0 630 880"><rect x="98" y="${y - 7}" width="322" height="49" fill="#efe2c2"/>${box(0, '傷')}${box(1, '倒')}</svg>`;
+  const u = G && G.st && G.st.units.find(x => cardOf(x) === src); if (!u) return '';
+  const show = u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id), lost = show ? u.mor - u.life : 0; // 見えていない敵の傷は出さない
+  const y = 756; // v223：どのカードも同じ高さ
+  const box = k => { const on = k >= u.mor - lost; return `<rect x="${104 + k * 40}" y="${y}" width="34" height="33" rx="5" fill="${on ? '#b2251e' : 'none'}" stroke="#b2251e" stroke-width="2"/><text x="${121 + k * 40}" y="${y + 17.5}" text-anchor="middle" dominant-baseline="central" font-size="19" font-weight="700" font-family="'Yuji Syuku','Hiragino Mincho ProN',serif" fill="${on ? '#fff6e6' : '#b2251e'}">${k + 1}</text>`; };
+  return `<svg viewBox="0 0 630 880"><rect x="44" y="${y - 7}" width="${66 + u.mor * 40}" height="49" fill="#efe2c2"/><text x="72" y="${y + 17.5}" text-anchor="middle" dominant-baseline="central" font-size="22" font-family="'Reggae One',serif" fill="#a3201a">胆</text>${Array.from({ length: u.mor }, (_, k) => box(k)).join('')}</svg>`;
 }
 // 2台で遊ぶとき：相手（協力なら相方）が行動を決定したかをバーに出す（v197）
 function oppBadge() { const who = G.coop ? '相方' : '相手', done = !!G.mateDone;
@@ -1102,7 +1098,7 @@ function toraHTML(t) {
     + tb(['差', '当たる', '軽傷以上', '一太刀で倒す'], [[-2, '23%', '9%', '1%'], [0, '43%', '23%', '5%'], [2, '65%', '42%', '15%'], [4, '83%', '64%', '31%'], [6, '94%', '82%', '52%']].map(r => [r[0] > 0 ? '＋' + r[0] : r[0], r[1], r[2], r[3]]))
     + `<p class="tn">差は（攻＋攻めの修正）−（守＋守りの修正）。サイコロを振る前の見込み。</p>`;
   if (t === 'mods') return `<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（構えるたびに＋1）', '＋気'], ['後ろから', sg(2)], ['横から', sg(1)], ['挟み撃ち（反対側に味方）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない・崩れ', sg(2)], ['構えの相性（勝ち／負け）', '＋1／−1'], ['踏み込む', sg(1)], ['気攻め中の相手へ踏み込む', sg(2)], ['返し（後の先）', sg(2)], ['突き', sg(-1)], ['酒に酔っている', sg(-1)], ['雪の山の上から', sg(2)], ['凍った足場', sg(-2)]])
-    + `</div><div><h5>守りに足す</h5>` + tb(['こと', '値'], [['物陰・雪の山', sg(2)], ['駕籠の中', sg(4)], ['階段の上', sg(-2)], ['崩れている', sg(-2)], ['刀を持っていない', sg(-2)], ['ぬかるみ・凍った足場', sg(-2)], ['酒に酔っている', sg(-1)], ['傷（結果カード）', '−1〜−2']])
+    + `</div><div><h5>守りに足す</h5>` + tb(['こと', '値'], [['物陰・雪の山', sg(2)], ['駕籠の中', sg(4)], ['階段の上', sg(-2)], ['刀を持っていない', sg(-2)], ['ぬかるみ・凍った足場', sg(-2)], ['酒に酔っている', sg(-1)], ['傷（結果カード）', '−1〜−2']])
     + `<h5>特技の札</h5>` + tb(['札', '値'], [['抜き打ち・兜割り', sg(2)], ['片手打ち', sg(-1)], ['三段突き 2本目／3本目', '−1／−2'], ['短筒（攻めの代わり）', '＋5、4マス以上−1']]) + `</div></div>`;
   if (t === 'tech') return tb(['構え', '出せる技', '強い相手', '弱い相手'], [['上段', '面・袈裟', '中段 ＋1', '下段 −1'], ['八相', '袈裟・小手', '中段 ＋1', '下段 −1'], ['中段', '胴・小手・突き', '下段 ＋1', '上段・八相 −1'], ['下段', '逆袈裟・突き', '上段・八相 ＋1', '中段 −1']])
     + `<p class="tn">上段は大技で攻める：面は攻め＋1、気攻めは動いている相手も押す。そのかわり胴を受けると守り−1。<br>八相は鴨居の下・天井の低い所の上段（上段を選ぶと八相になる）。面は打てないが隙もない。<br>中段は剣先で制する：相手の「踏み込む」に守り＋1。ただし中段の「返す」は、上段・八相の打ち下ろしには効かない。<br>下段は待って返す：「返す」の突き返しが攻め＋1（合わせて＋3）。逆袈裟は脚をねらう。<br>上段（八相）と下段は直接変えられない（中段を通る）。</p>`
@@ -1125,8 +1121,8 @@ function toraHTML(t) {
   if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '返すが効く'], ['横', sg(1), '返すは効かない'], ['後ろ', sg(2), '結果カードに「背」。背を守る地形では＋0']])
     + tb(['こと', '決まり'], [['閉まった襖・障子', '開けると遅れ1（通ったあとは開いたまま）'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない']])
     + tb(['足音（聞こえるマス）', ''], [['すり足（前へ）・刀を取る', '1'], ['後ろへ・階段', '2'], ['走る・襖を開ける', '4'], ['雨', '半分']]);
-  return tb(['傷', '中身'], [['軽傷', '傷＋1'], ['重傷', '傷＋2'], ['傷2', '倒れる']])
-    + tb(['胆（崩れ）', '中身'], [['崩れる', '傷を受けたら 2d6 を振り、胆を超えると崩れる（かすりでは振らない）'], ['崩れやすい', '重傷を受けたときは、胆−1で比べる（桜田門外など特別ルールのシナリオでは、指揮役が倒れるのを見たときも）'], ['崩れにくい', '自分以外の指揮役が3マス以内にいると、胆＋1で比べる'], ['崩れている間', '攻められない・守り−2'], ['立ち直り', 'ターンの終わりに 2d6 ≦ 胆−2（指揮が3マス以内なら＋1）'], ['気の上限', '反応1＝4、反応2＝3、反応3＝2。走る・振り返る・斬ると0']]);
+  return tb(['胆（命の残り）', '中身'], [['はじめ', '人物カードの胆（4〜8）'], ['かすり', '胆−2'], ['軽傷', '胆−4（傷の効き目もつく：攻−1・走れないなど）'], ['重傷', '胆−6'], ['0', '倒れる'], ['胆7・8の人', '重傷ひとつには耐える']])
+    + tb(['そのほか', '中身'], [['指揮役が倒れたら', '桜田門外など特別ルールのシナリオだけ：見ていた味方は胆−1（1より下にはならない）'], ['気の上限', '全員3。走る・振り返る・斬ると0']]);
 }
 function showTora(tab) { if (tab) TORA = tab;
   let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
