@@ -137,6 +137,7 @@ function openSVG(st, fl) {
       const t = ((g[1] - A[0]) * ey - (g[2] - A[1]) * ex) / den, u = ((g[1] - A[0]) * dy - (g[2] - A[1]) * dx) / den; if (t <= 0 || t >= 1 || u <= 0 || u >= 1) continue;
       const n = Math.max(1, Math.round(Math.hypot(ex, ey) / 36)); (opened[gi] = opened[gi] || new Set()).add(Math.min(n - 1, Math.floor(u * n))); break; } }
   let s = '<g pointer-events="none">', top = '';
+  E.F[fl].G.forEach(g => { if (g[0] === 'wall' && g[5]) s += `<line x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke="#1a130c" stroke-width="6" stroke-linecap="square"/><line x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke="#4a3622" stroke-width="1.6" opacity=".7"/>`; }); // v207：絵にない壁（あとから壁にした所）を描く
   E.F[fl].G.forEach((g, gi) => { if (g[0] !== 'shoji') return; const L = Math.hypot(g[3] - g[1], g[4] - g[2]), n = Math.max(1, Math.round(L / 36)), ang = Math.atan2(g[4] - g[2], g[3] - g[1]) * 180 / Math.PI, k = doorKind(fl, g), [ox, oy] = off(gi, g), op = opened[gi] || new Set(), len = L / n;
     const at = t => [g[1] + (g[3] - g[1]) * t + ox, g[2] + (g[4] - g[2]) * t + oy];
     for (let j = 0; j < n; j++) { const [x, y] = at((j + .5) / n);
