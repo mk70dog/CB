@@ -244,13 +244,14 @@ function render() { try { syncMini(); } catch (e) {}
     s += `<text x="${x}" y="${y + r * .95}" text-anchor="middle" font-size="7" font-weight="900" fill="#2a1d10">${o.k}</text>`; }
   s += '</g>'; }
   // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
-  if (fl !== 2 && st.kind === 'omiya') { const ST = E.STAIR, ent = fl ? ST.top[0] : ST.foot[0];
-    const x = E.cx(ent), y = E.cy(ent), nx = ST.cells.reduce((a, b) => (Math.hypot(E.cx(b) - x, E.cy(b) - y) < Math.hypot(E.cx(a) - x, E.cy(a) - y) ? b : a));
-    const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI, lab = fl ? '一階へ' : '二階へ', ar = fl ? '↓' : '↑';
+  if (fl !== 2 && st.kind === 'omiya') { const ST = E.STAIR, ents = fl ? ST.top : ST.foot, lab = fl ? '一階へ' : '二階へ', ar = fl ? '↓' : '↑';
     { for (const i of ST.cells) s += `<path d="${hexPath(i)}" fill="#e3b341" fill-opacity=".14" stroke="#e3b341" stroke-width="1.6" stroke-dasharray="4 3"/>`;
-      s += `<path d="${hexPath(ent, .9)}" fill="#e3b341" fill-opacity=".25" stroke="#e3b341" stroke-width="2"/>`;
-      s += `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`;
-      s += `<g transform="translate(${x - 34} ${y})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; }
+      for (const ent of ents) { const x = E.cx(ent), y = E.cy(ent), nx = ST.cells.reduce((a, b) => (Math.hypot(E.cx(b) - x, E.cy(b) - y) < Math.hypot(E.cx(a) - x, E.cy(a) - y) ? b : a));
+        const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI;
+        s += `<path d="${hexPath(ent, .9)}" fill="#e3b341" fill-opacity=".25" stroke="#e3b341" stroke-width="2"/>`;
+        s += `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`; }
+      const lx = Math.min(...ents.map(E.cx)), ly = E.cy(ents[0]);
+      s += `<g transform="translate(${lx - 34} ${ly})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; }
   }
   // 行動の予定：道すじ・行き先・向きは味方全員ぶん、5手の札は選んでいる人だけ
   let planTop = '';
