@@ -992,8 +992,10 @@ function showCardTip(btn) {
     el.addEventListener('pointermove', ev => { if (at) placeFloat(el, at[2] + ev.clientX - at[0], at[3] + ev.clientY - at[1]); });
     el.addEventListener('pointerup', () => { if (!at) return; at = null; try { localStorage.setItem('cb_ctip', JSON.stringify([parseFloat(el.style.left), parseFloat(el.style.top)])); } catch (e) {} });
     el.addEventListener('pointercancel', () => at = null); }
+  const nm = btn.dataset.l !== c.n ? `<div class="ctnm">${btn.dataset.l}</div>` : '';
+  TIPC.className = 'big';
   TIPC.innerHTML = `<div class="mgrip">⠿</div><button class="mx" aria-label="閉じる" onclick="closeCardTip()">✕</button>
-    <div class="ctimg"><img src="${cardImg(a)}" alt="" draggable="false"></div><div class="ctbody"><h3>${btn.dataset.l}</h3><p class="ctchips"><span>時${c.t}</span><span>速${c.sp}</span></p><div class="ctlines">${tipLines(a, u, btn.classList.contains('off')).map(([t, red]) => `<div class="${red ? 'red' : ''}">${t}</div>`).join('')}</div></div>`;
+    <img class="ctface" src="${cardImg(a)}" alt="" draggable="false"><div class="ctband">${nm}${tipLines(a, u, btn.classList.contains('off')).map(([t, red]) => `<div class="${red ? 'red' : ''}">${t}</div>`).join('')}</div>`;
   let pos = null; try { pos = JSON.parse(localStorage.getItem('cb_ctip')); } catch (e) {}
   if (!pos) { const P = $('#panel').getBoundingClientRect(); pos = [P.left - 345, 80]; }
   placeFloat(TIPC, ...pos);
