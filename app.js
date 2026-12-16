@@ -668,7 +668,9 @@ function duelShow() {
   else duelCheck();
 }
 function duelCheck() { const D = DUEL; if (!D || !D.el || D.stamped) return; const x = D.list[D.j]; if (x.e.d.type !== 'atk') return;
-  if (rolled(x.k, 'a') && rolled(x.k, 'd')) setTimeout(() => duelStamp(x.e.d.diff > 0 ? '当たった' : 'しのいだ'), 250); }
+  if (rolled(x.k, 'a') && rolled(x.k, 'd')) return setTimeout(() => duelStamp(x.e.d.diff > 0 ? '当たった' : 'しのいだ'), 250);
+  // v209：自分がサイコロを振る番なら、札は少し見せてから下げる（札が「振る」ボタンをふさいで、2台の対戦で止まっていた）
+  const n = nextDie(); if (n && n.k === x.k && G.st.units[n.who].side === G.me && D.waitMine !== D.j) { D.waitMine = D.j; const tok = D.tok, j = D.j; setTimeout(() => { if (DUEL && DUEL.tok === tok && DUEL.j === j && DUEL.el && !DUEL.stamped) duelEnd(); }, 1300 * SPD()); } }
 function duelStamp(t) { const D = DUEL; if (!D || !D.el || D.stamped) return; D.stamped = true;
   const s = D.el.querySelector('.ds'); s.textContent = t; s.classList.add('on'); if (t === '当たった') D.el.classList.add('hit');
   const tok = D.tok; setTimeout(() => { if (DUEL && DUEL.tok === tok) duelEnd(); }, 1100 * SPD()); }
