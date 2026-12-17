@@ -11,7 +11,7 @@ out = sys.argv[1] if len(sys.argv) > 1 else R + '/pc'; only = sys.argv[2:]; cdir
 for name, (top, size) in sorted(place.items()):
   if only and name not in only: continue
   im = Image.open(f'{R}/pc/{name}.jpg').convert('RGB')
-  x0 = 592 - size; im.paste(PAPER.crop((x0 - 6, top - 6, 598, top + size + 6)), (x0 - 6, top - 6))  # 前の駒を消す
+  x0 = 592 - size; e = (round(size * 46 / 38) - size) // 2 + 2; im.paste(PAPER.crop((x0 - 6, top - 6, 598, top + size + e)), (x0 - 6, top - 6))  # v244：前の駒の矢印の先まで消す  # 前の駒を消す
   big = round(size * 46 / 38); c = Image.open(f'{cdir}/{name}.png').convert('RGBA').resize((big, big), Image.LANCZOS)
   im.paste(c, (x0 - (big - size) // 2, top - (big - size) // 2), c)
   im.save(f'{out}/{name}.jpg', quality=88); print(name, top, size)

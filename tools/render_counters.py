@@ -19,7 +19,7 @@ async def main():
     svgs = await pg.evaluate("""([U, dir]) => { COLOR.omi = '#7a5232'; COLOR.bk = '#5a3c28'; COLOR.kk = '#4e4e4a'; COLOR.gr = '#4a3e5c'; const base = G.st.units[3], out = {};
       for (const [k, d] of Object.entries(U)) { const u = Object.assign({}, base, d, { id: 99, life: d.mor, mods: { atk: 0, def: 0 }, ki: 0, stance: d.armed ? '中段' : 'なし', delay: 0, out: false, wounds: 0, sp: d.sp });
         const v = Object.assign({}, u, { i: 0, dir }), x = E.cx(0), y = E.cy(0);
-        out[k] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - 23} ${y - 23} 46 46" width="400" height="400"><defs><clipPath id="cntclip" clipPathUnits="userSpaceOnUse"><circle r="14.6"/></clipPath></defs>${counterSVG(u, v)}</svg>`; } return out; }""", [units, DIR])
+        out[k] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - 23} ${y - 23} 46 46" width="400" height="400"><defs><clipPath id="cntclip" clipPathUnits="userSpaceOnUse"><circle r="14.6"/></clipPath></defs>${counterSVG(u, v).replace(/<path d="M15.2 -5 L21.5 0 L15.2 5 Z"[^>]*>/, '')}</svg>`; } return out; }""", [units, DIR])
     for k, svg in svgs.items():
       await pg.set_content(f"<html><head><style>{CSS}body{{margin:0;background:transparent}}</style></head><body>{svg}</body></html>")
       await pg.wait_for_timeout(250)
