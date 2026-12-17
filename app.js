@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=236" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=237" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=236` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=236` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=237` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=237` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -1101,7 +1101,15 @@ function woundRow(src) {
 // 2台で遊ぶとき：相手（協力なら相方）が行動を決定したかをバーに出す（v197）
 function oppBadge() { const who = G.coop ? '相方' : '相手', done = !!G.mateDone;
   return `<button class="opp2 ${done ? 'done' : ''}" aria-label="${who}${done ? 'は決定済み' : 'は考え中'}"><span>${done ? '決定済み' : '考え中'}</span><small>${who}</small></button>`; }
-function showPCard(src) { const el = document.createElement('div'); el.id = 'pcard'; el.onclick = () => el.remove(); el.innerHTML = `<div class="pcwrap"><img src="${src}" alt="人物カード">${woundRow(src)}</div><p>タップで閉じる</p>`; document.body.appendChild(el); }
+function showPCard(src, side = 'f') { // v237：人物カードの表と裏（裏は人となりと数値のわけ）
+  const el = document.createElement('div'); el.id = 'pcard'; el.onclick = () => el.remove();
+  const key = (src.match(/([a-z]{2}\d{2})\.jpg/) || [])[1], b = typeof BIO !== 'undefined' && BIO[key], nm = b ? b.n : ''
+  const back = b ? `<div class="pback"><h3>${nm}</h3><div class="py">${b.r}　${b.y}　${b.g}</div><h4>人となり</h4>${b.t.map(p => `<p>${p}</p>`).join('')}<h4>ゲームでの数値</h4><div class="pwhy">${b.w}</div></div>` : '';
+  el.innerHTML = `<div class="pcwrap"><img src="${src}" alt="人物カード">${woundRow(src)}${back}</div>${b ? '<div class="pctabs"><button data-s="f">表</button><button data-s="b">裏</button></div>' : ''}<p>外をタップで閉じる</p>`;
+  const set = s => { el.classList.toggle('isback', s === 'b'); el.querySelectorAll('.pctabs button').forEach(x => x.classList.toggle('on', x.dataset.s === s)); };
+  el.querySelectorAll('.pctabs button').forEach(x => x.onclick = ev => { ev.stopPropagation(); set(x.dataset.s); });
+  el.querySelector('.pcwrap').onclick = ev => { if (b) { ev.stopPropagation(); set(el.classList.contains('isback') ? 'f' : 'b'); } };
+  set(side); document.body.appendChild(el); }
 
 // ---------- 目録：判定と修正値の早見表（右のバーの「目録」） ----------
 let TORA = 'judge';
@@ -1150,7 +1158,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=236`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=237`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
