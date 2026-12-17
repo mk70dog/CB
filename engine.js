@@ -142,10 +142,10 @@ const ENG = (() => {
     stance: { n: '構える', t: 1, sp: 4, k: 'stance', d: '構えを選ぶ。気＋1。上段と下段は直接変えられず、中段を通る' },
     cut: { n: '斬る', t: 2, sp: 3, k: 'atk', d: '前の相手を斬る。技は構えで決まる' },
     thrust: { n: '突き', t: 1, sp: 2, k: 'atk', d: '速いが攻撃−1。外すと遅れ1（中段・下段）' },
-    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '面・袈裟・逆袈裟・胴を止める' },
-    parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '小手・突きを止める' },
-    dodge: { n: 'かわす', t: 1, sp: 2, k: 'def', d: '面・突き・胴を止め、横へ1マス' },
-    retreat: { n: '下がる', t: 1, sp: 2, k: 'def', d: '面・小手・突きを止め、後ろへ1マス' },
+    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '正面から来た面・袈裟・逆袈裟・胴を止める' },
+    parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '正面から来た小手・突きを止める' },
+    dodge: { n: 'かわす', t: 1, sp: 2, k: 'def', d: '正面から来た面・突き・胴を止め、横へ1マス' },
+    retreat: { n: '下がる', t: 1, sp: 2, k: 'def', d: '正面から来た面・小手・突きを止め、後ろへ1マス' },
     take: { n: '刀を取る', t: 2, sp: 4, k: 'etc', d: 'となりにある刀を取る（中段になる）' },
     stairs: { old: 1, n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2手の間は守り−2・気0' },
     stairs2: { old: 1, n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
@@ -163,7 +163,7 @@ const ENG = (() => {
     sandan: { n: '三段突き', t: 2, sp: 3, k: 'atk', x: 1, d: '中段から、続けて三度突く。受けで止められても、しのがれても次を突く（2本目は攻め−1、3本目は−2）。当たればそこで終わり。1巡に1回' },
     katate: { n: '片手打ち', t: 1, sp: 2, k: 'atk', x: 1, d: '上段か八相から、片手で伸ばして2マス先まで届く（踏み込む）。速いが攻め−1。1巡に1回' },
     kodachi: { n: '小太刀', t: 2, sp: 2, k: 'atk', x: 1, d: '中段か下段から、となりの相手のふところへ入って斬る。「斬る」より速く、受け止めるでは止まらない。1巡に1回' },
-    mikiri: { n: '見切り', t: 1, sp: 1, k: 'def', x: 1, d: '下段で待ち、どの技も紙一重でかわす。かわされた相手は遅れ2。1巡に1回' },
+    mikiri: { n: '見切り', t: 1, sp: 1, k: 'def', x: 1, d: '下段で待ち、正面から来たどの技も紙一重でかわす。かわされた相手は遅れ2。1巡に1回' },
     kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。受け止めるでは止まらない。1巡に1回' }
   };
   const TECH = { '面': ['上段'], '袈裟': ['上段', '八相'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['中段', '八相'], '突き': ['中段', '下段'] }; // v215：八相（鴨居の下の上段）は袈裟と小手
@@ -656,7 +656,7 @@ const ENG = (() => {
     }
     // 受けで止まるか
     const pierce = (a.c === 'kodachi' && v.guard === 'block') || (a.c === 'kabuto' && v.guard === 'block') || (a.c === 'sandan' && nth > 1);
-    if (v.guard && !u.hidden && !pierce && STOPS[v.guard].includes(tech)) {
+    if (v.guard && !u.hidden && !pierce && zone === '正面' && STOPS[v.guard].includes(tech)) { // v258：受けが効くのは正面（左右30°）から来た斬りだけ
       return () => { if (!alive(u) || !alive(v)) return; if (a.c === 'sandan') { say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${nth}本目の突きを止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: 0 }); u.ki = 0; const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); return; }
         u.delay += PENALTY[v.guard]; u.ki = 0;
         if (hasTr(u, 'shodachi') && !u.firstCut) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀は止められた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); } u.firstCut = true;
