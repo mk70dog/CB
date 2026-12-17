@@ -469,14 +469,28 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 #title #tmenu .pills button{background:#fbf6ea;border:1.5px solid #14100b;color:#14100b;border-radius:22px;padding:6px 12px;font:400 14px 'Yuji Syuku',serif;min-height:0;height:auto}
 @media (orientation:portrait){#title #tmenu{position:static;width:420px;margin:24px 0 30px 40px}#title #tmenu .it b{font-size:30px}#title #tmenu .it small{font-size:14px}#title #tmenu .pills button{font-size:16px;padding:8px 16px}}
 
-/* v253：判定の画面は右に寄せて8割に。二人が出していた札を小さく */
-#jpop{justify-content:flex-end;padding-right:70px;background:rgba(0,0,0,.18)}
-#jpop .jpw{zoom:.8;max-height:calc(96vh / .8)}
-#jpop .jph{position:relative;padding-right:76px;min-height:40px}
-#jpop .jph .jcard{position:absolute;right:0;top:0;height:96px;border-radius:5px;outline:2px solid #c9a24a;box-shadow:0 2px 6px #000a}
-#jpop .jcard.none{display:flex;align-items:center;justify-content:center;width:62px;height:88px;background:#3a3e48;color:#c8ccd2;font-size:14px;border-radius:5px}
-#jpop .ml .jcard{height:58px;float:right;margin-left:8px;border-radius:4px;outline:1.5px solid #c9a24a}
-#jpop .ml .jcard.none{width:40px;height:58px;font-size:11px}
+/* v253→v254：判定の画面は右に寄せて大きめ。二人がその手に出していた札が落ちて返り、ぶつかる。終わると判 */
+#jpop{justify-content:flex-end;padding-right:60px;background:rgba(0,0,0,.18)}
+#jpop .jpw{zoom:.93;max-height:calc(96vh / .93)}
+#jpop .jpc{position:relative}
+#jpop .jpm{clear:both}
+#jpop .jc3{float:right;position:relative;width:92px;height:128px;margin:0 0 8px 8px;perspective:420px}
+#jpop .jc3 .in{position:absolute;inset:0;transform-style:preserve-3d}
+#jpop .jc3 img,#jpop .jc3 .f{position:absolute;inset:0;width:100%;height:100%;border-radius:5px;backface-visibility:hidden;-webkit-backface-visibility:hidden;outline:2px solid #c9a24a;box-shadow:0 2px 6px #000a}
+#jpop .jc3 img.b{transform:rotateY(180deg)}
+#jpop .jc3 span.f{display:flex;align-items:center;justify-content:center;text-align:center;background:#3a3e48;color:#c8ccd2;font-size:15px;line-height:1.5}
+#jpop .jc3.drop .in{animation:jdrop 1.3s var(--dl,0s) both}
+#jpop .jc3.drop{animation:jfin .36s var(--dl,0s) both}@keyframes jfin{from{opacity:0}to{opacity:1}}
+@keyframes jdrop{0%{transform:translateY(-160px) scale(1.7) rotateY(180deg)}28%{transform:translateY(0) scale(1) rotateY(180deg)}42%{transform:rotateY(180deg)}66%{transform:rotateY(0)}80%{transform:translateX(var(--nx,0))}100%{transform:none}}
+#jpop .jpvs.drop{animation:jvs .7s calc(var(--dl,0s) + 1s) both}
+@keyframes jvs{0%{transform:scale(1)}35%{transform:scale(2.1);color:#ffd257;text-shadow:0 0 18px #ffd257,0 0 30px #ffd257}100%{transform:scale(1)}}
+#jpop .jpcols{position:relative}
+#jpop .jstamp{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-8deg);border:4px solid #7ad06a;color:#7ad06a;font-size:46px;padding:0 22px;border-radius:8px;background:rgba(13,14,17,.86);pointer-events:none;white-space:nowrap;animation:jst .35s var(--dl,0s) both,jfade .8s calc(var(--dl,0s) + 1.8s) forwards}
+#jpop .jstamp.hit{border-color:#e0402a;color:#e0402a}
+@keyframes jst{0%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2.3)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
+@keyframes jfade{to{opacity:.28}}
+#jpop .ml .jcard{height:70px;float:right;margin-left:8px;border-radius:4px;outline:1.5px solid #c9a24a}
+#jpop .jcard.none{display:inline-flex;align-items:center;justify-content:center;width:50px;height:70px;background:#3a3e48;color:#c8ccd2;font-size:12px;border-radius:4px;float:right}
 @media (orientation:portrait){#jpop{padding-right:10px}}
 </style></head><body>
 <div id="title">

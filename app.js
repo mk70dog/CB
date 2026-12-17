@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=253" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=254" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=253` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=253` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=254` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=254` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -639,7 +639,7 @@ function sakiBanner(f) { hideBanner();
   setTimeout(() => { if (!b.isConnected) return; const g = document.querySelector(`#board .unit[data-id="${oji ? e.d.tgt : e.d.who}"]`), y = g ? g.getBoundingClientRect().top : r.top;
     b.style.top = `${y > r.top + r.height / 2 ? r.top + r.height * .08 : r.top + r.height * .68}px`; b.style.visibility = ''; }, 420);
   setTimeout(() => { if (b.isConnected) b.remove(); }, 420 + Math.max(1200, 1800 * SPD())); }
-function nextJudge() { G.waitRoll = null; G.autoPend = false; hideBanner(); rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
+function nextJudge() { G.jT = {}; G.waitRoll = null; G.autoPend = false; hideBanner(); rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝かすり、3〜5＝軽傷、6以上＝重傷';
 // ---- サイコロ：自分の駒の分は「振る」ボタン、相手の分は自動で転がる（出目は決定時に決まっている） ----
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -698,7 +698,7 @@ let DUEL = null;
 const GUARD_KEY = n => Object.keys(E.CARDS).find(k => E.CARDS[k].n === n);
 const DUEL_WORD = { block: '受け止めた', parry: '払った', dodge: 'かわした', retreat: '下がってよけた', mikiri: '見切った' };
 function duelStart(f, delay) {
-  duelGone(); // 出すのは、見えている2人の斬り合いだけ。同じ2人の続き（三段突きの2本目など）は出さない。1つの場面で2組まで
+  duelGone(); return; // v254：札の対決は判定の画面の中で見せる（盤の上には出さない） // 出すのは、見えている2人の斬り合いだけ。同じ2人の続き（三段突きの2本目など）は出さない。1つの場面で2組まで
   const seen = id => G.st.units[id].side === G.me || f.vis.has(id), pairs = new Set();
   const list = (G.judge || []).map((e, k) => ({ e, k })).filter(x => { const d = x.e.d; if (!d || !['atk', 'guard', 'oji'].includes(d.type) || !seen(d.att) || !seen(d.tgt)) return false;
     const key = [d.att, d.tgt].sort().join('-'); if (pairs.has(key)) return false; pairs.add(key); return d.type !== 'oji'; }).slice(0, 2); // 後の先は大きな帯で見せるので、札は出さない
@@ -731,7 +731,12 @@ function duelEnd(skip) { const D = DUEL; if (!D) return; if (D.el) { const el = 
   const fl = D.flips; DUEL = null; setTimeout(() => fl.forEach(d => rcFlip(d)), 320); }
 function duelGone() { if (DUEL && DUEL.el) DUEL.el.remove(); DUEL = null; const o = document.getElementById('duel'); if (o) o.remove(); }
 // v253：判定の画面に、その手に二人が出していた札を小さく
-function jcard(id) { const n = G.playFrame && G.playFrame.units[id] && G.playFrame.units[id].now; return n ? `<img class="jcard" src="${cardImg(n)}" alt="${(E.CARDS[n.c] || {}).n || ''}">` : '<span class="jcard none">遅れ</span>'; }
+function jcard(id, key, base = 0, nx = 0) { const n = G.playFrame && G.playFrame.units[id] && G.playFrame.units[id].now;
+  if (!key) return n ? `<img class="jcard" src="${cardImg(n)}" alt="">` : '<span class="jcard none">遅れ</span>';
+  const el = janim(key), anim = el < 1.6 ? ` drop" style="--dl:${(base - el).toFixed(2)}s;--nx:${nx}px` : '';
+  return n ? `<span class="jc3${anim}"><span class="in"><img class="f" src="${cardImg(n)}" alt=""><img class="b" src="cards/back.jpg?v=154" alt=""></span></span>` : `<span class="jc3 none${anim}"><span class="in"><span class="f">遅れ<br>札なし</span></span></span>`; }
+// v254：判定の画面の中の動き（札が落ちて返る・判を押す）。描き直しても途中から続けるため、はじめて出した時刻をおぼえる
+function janim(key) { G.jT = G.jT || {}; if (G.jT[key] == null) G.jT[key] = performance.now(); return (performance.now() - G.jT[key]) / 1000; }
 function judgeScroll(L) { const bw = $('#boardwrap'), x = (E.cx(L.a) + E.cx(L.b)) / 2, y = (E.cy(L.a) + E.cy(L.b)) / 2, w = bw.clientWidth, pw = Math.min(640, innerWidth * .92) * .8 + 70;
   bw.scrollLeft = x * G.zoom - Math.max(w * .2, (w - pw) / 2); bw.scrollTop = y * G.zoom - bw.clientHeight / 2; }
 // ---- 結果カード式の判定：攻めと守りの合計（サイコロなし）と、めくる結果カード ----
@@ -780,7 +785,7 @@ function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name
   const sg = v => (v >= 0 ? '＋' : '−') + Math.abs(v);
   const col = s => { const who = s === 'a' ? d.att : d.tgt, D = s === 'a' ? d.aD : d.dD, M = s === 'a' ? d.aM : d.dM, m = s === 'a' ? d.am : d.dm, ok = rolled(k, s), turn = nx && nx.k === k && nx.s === s;
     const btn = ok ? '' : mine(who) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : `<span class="rollwait">${turn ? '相手が振っています…' : '相手'}</span>`;
-    return `<div class="jpc"><div class="jph">${s === 'a' ? '攻め' : '守り'}<b>${nm(who)}</b>${jcard(who)}</div><div class="jpd" id="dice-${k}${s}">${ok ? dieHTML(D[0]) + dieHTML(D[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank')}</div>${btn}
+    return `<div class="jpc">${jcard(who, k + s, s === 'a' ? .1 : .35, s === 'a' ? 14 : -14)}<div class="jph">${s === 'a' ? '攻め' : '守り'}<b>${nm(who)}</b></div><div class="jpd" id="dice-${k}${s}">${ok ? dieHTML(D[0]) + dieHTML(D[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank')}</div>${btn}
       <table class="jpm">${M.map(([n, v]) => `<tr><td>${n}</td><td>${sg(v)}</td></tr>`).join('')}<tr class="sub"><td>修正の計</td><td>${sg(m)}</td></tr>${ok ? `<tr class="tot"><td>出目 ${D[0] + D[1]} ＋ 修正 ${m}</td><td>${D[0] + D[1] + m}</td></tr>` : ''}</table></div>`; };
   const at = d.aD[0] + d.aD[1] + d.am, dt = d.dD[0] + d.dD[1] + d.dm;
   const cOk = rolled(k, 'c'), cTurn = nx && nx.k === k && nx.s === 'c';
@@ -788,7 +793,8 @@ function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name
     : `<div class="jpline">結果カード：<b>${d.part}</b>・<b class="${d.res === 'はずれ' ? 'ok' : 'ng'}">${d.res}</b>　${d.txt || ''}${hit ? `　→ ${nm(d.tgt)}：${d.life !== undefined ? `胆−${({ かすり: 2, 軽傷: 4, 重傷: 6 })[d.res] || 0}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・` : ''}遅れ${d.dl}` : d.dl ? `　→ ${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`;
   const res = !done ? '' : `<div class="jpr"><span>${at}</span> 対 <span>${dt}</span>　→　差 <b>${d.diff}</b>　→　${d.diff > 0 ? `<em>${danOf(d.diff)}の段</em>` : '<em class="ok">はずれ（しのいだ）</em>'}</div><div class="jpn">${RES_NOTE}</div>${card}`;
   const fin = done && (d.diff <= 0 || cOk);
-  return `<div class="jpa ${fin ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${col('a')}<div class="jpvs">対</div>${col('d')}</div>${res}</div>`; }
+  return `<div class="jpa ${fin ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${col('a')}<div class="jpvs${janim('v' + k) < 1.8 ? ' drop" style="--dl:' + (0 - janim('v' + k)).toFixed(2) + 's' : ''}">対</div>${col('d')}${fin ? jstamp(k, hit) : ''}</div>${res}</div>`; }
+function jstamp(k, hit) { const el = janim('st' + k); return `<div class="jstamp ${hit ? 'hit' : ''}" style="--dl:${(-el).toFixed(2)}s">${hit ? '当たった' : 'しのいだ'}</div>`; }
 // 胆の判定の枠：2d6 を振って「胆−不利＋隊長」以下なら耐える
 function morHTML(d, k, nx) { const U = G.st.units, u = U[d.who], ok = rolled(k, 'm'), turn = nx && nx.k === k && nx.s === 'm', mine = u.side === G.me;
   const dice = ok ? dieHTML(d.r[0]) + dieHTML(d.r[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank');
@@ -1208,7 +1214,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=253`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=254`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
