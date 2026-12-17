@@ -40,11 +40,13 @@ function meDraw() {
     <div class="mrow">切り取った絵 ${ME.clip ? `<img src="${ME.clip.toDataURL('image/png')}" style="max-width:90px;max-height:90px;border:2px solid #c9a24a">` : '（まだない）'}<button onclick="meRot()" ${ME.clip ? '' : 'disabled'}>⟳ 90°</button></div>
     <div class="mrow">墨の線の太さ<input type="range" min="2" max="14" value="${ME.inkw}" oninput="ME.inkw=+this.value">${ME.inkw}</div>
     <div class="minfo">切り取る：盤の上を指でなぞって四角くかこむ。はる：はりたい所をタップ（タップした所が絵のまん中）。墨の線：引きたい所を始めから終わりまでなぞる。<br>直した絵はこの iPad に保存。「この盤で遊ぶ」を入れると、ゲームの盤の絵も直した絵になります。</div>`;
+  const sc0 = [$('#mebd'), $('#mepn')].map(x => x ? [x.scrollLeft, x.scrollTop] : null); /* v271：描き直してもスクロールを保つ */
   el.innerHTML = `<div id="mebd"><div class="mefl">${ME_FLOORS.filter(x => MAPDATA[x[0]]).map(x => `<button class="${ME.fl === x[0] ? 'on' : ''}" onclick="ME.fl='${x[0]}';ME.undo=[];meDraw()">${x[1]}</button>`).join('')}</div>${s}</div>
     <div id="mepn"><h2>盤の編集<button class="mx" onclick="meClose()">✕</button></h2><div class="mtabs">${tabs}</div>${body}
     <div class="mbtns"><button onclick="meUndo()">元に戻す</button><button onclick="meReset()">この階を最初に</button></div>
     <div class="mbtns"><button class="${ME.st.use ? 'on' : ''}" onclick="meUse()">${ME.st.use ? '✓ この盤で遊ぶ（入）' : 'この盤で遊ぶ（切）'}</button><button onclick="meOut()">書き出す</button></div>
     <div class="mbtns"><button class="go" onclick="meSend()">Claude に送る</button></div><div id="memsg"></div></div>`;
+  [$('#mebd'), $('#mepn')].forEach((x, k) => { if (x && sc0[k]) { x.scrollLeft = sc0[k][0]; x.scrollTop = sc0[k][1]; } });
   const sv = $('#mesvg'); let down = false;
   const pt = ev => { const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(sv.getScreenCTM().inverse()); return [p.x, p.y]; };
   let p0 = null;
