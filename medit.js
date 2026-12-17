@@ -70,6 +70,7 @@ function meDraw() {
       l.setAttribute('stroke', w[2]); l.setAttribute('stroke-width', 4.5); l.setAttribute('stroke-dasharray', '8 5');
       l.setAttribute('x1', g[1]); l.setAttribute('y1', g[2]); l.setAttribute('x2', g[3]); l.setAttribute('y2', g[4]); l.setAttribute('opacity', 1);
       const hl = $('#mehl'); hl.setAttribute('x1', g[1]); hl.setAttribute('y1', g[2]); hl.setAttribute('x2', g[3]); hl.setAttribute('y2', g[4]); hl.setAttribute('opacity', .55); return; }
+    if (ME.tab === 'wall') { ME.tp = [ev.clientX, ev.clientY, ...pt(ev)]; return; } /* v274：さかい目は指をはなしたときに置く（盤を動かした指では置かない） */
     mePush(); meAct(...pt(ev), true); });
   sv.addEventListener('pointermove', ev => { if (!down) return; if (ME.tab === 'hex') meAct(...pt(ev), false);
     if (ME.tab === 'wall' && p0) { const p = pt(ev), l = $('#meink');
@@ -86,7 +87,9 @@ function meDraw() {
         else f.G.push([ME.wall, T(q[0]), T(q[1]), T(p[0]), T(p[1])]); }
       if (ME.wm === 'move') { const dx = p[0] - q[0], dy = p[1] - q[1]; if (Math.hypot(dx, dy) >= 2) { mePush(); const g = f.G[ME.mv]; f.G[ME.mv] = [g[0], T(g[1] + dx), T(g[2] + dy), T(g[3] + dx), T(g[4] + dy)]; } }
       meSave(); meDraw(); return; }
+    if (ME.tab === 'wall' && ME.tp) { const t = ME.tp; ME.tp = null; if (Math.hypot(ev.clientX - t[0], ev.clientY - t[1]) > 10) return; mePush(); meAct(t[2], t[3], true); }
     meSave(); meDraw(); });
+  sv.addEventListener('pointercancel', () => { down = false; ME.tp = null; });
 }
 function meDist(p, g) { const ax = g[1], ay = g[2], bx = g[3], by = g[4], L2 = (bx - ax) ** 2 + (by - ay) ** 2; let t = L2 ? ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay)); }
 let ME_LAST = -1;
