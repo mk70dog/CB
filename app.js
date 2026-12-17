@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=244" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=245" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=244` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=244` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=245` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=245` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -25,7 +25,7 @@ function newGame(me, seed, kind, cfg) {
   const first = mine.find(u => !u.kago) || mine[0]; G.sel = first.id; G.floor = first.fl;
   // 配置を選ぶ場面（桜田門）は、相手の駒を先に置いてから、自分の駒を置く
   if (st.deploy) { G.phase = 'setup'; E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', AIR); G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); }
-  else noteSeen(st);
+  else { G.phase = 'setup'; G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); } // v245：配置のない場面も、始める前に向きだけ変えられる（場所は変えない）
   $('#title').style.display = 'none'; $('#game').style.display = '';
   fitZoom(); render();
 }
@@ -36,6 +36,7 @@ function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.
 // ---------- 配置（開始前） ----------
 function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago) return;
   if (i === u.i) { u.dir = (u.dir + 1) % 6; render(); return; }
+  if (!st.deploy) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のとなりのマスをタップすると、そちらを向きます'); return; }
   if (!st.deploy[G.me].includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
   if (st.units.some(w => w !== u && w.i === i)) { flashMsg('そこには味方がいます'); return; }
   u.i = i; render(); }
@@ -238,14 +239,14 @@ function render() { try { syncMini(); } catch (e) {}
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += edgeSVG(st, fl);
   s += openSVG(st, fl);
-  if (G.phase === 'setup') s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
+  if (G.phase === 'setup' && st.deploy) s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   if (G.showIds) s += IDS;
   // 霧：味方の誰からも見えないマスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const eyes = G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
     const foe = eyes[0] && eyes[0].side !== G.me; // 敵の視界：その人に見えない所だけを暗くする
     let d = '', d2 = ''; const vis = [], fm = G.losMode ? 'dark' : (G.fogMode || 'none'); // 灰色は「視界」ボタンのときだけ（v156）
-    for (let i = 0; i < (G.phase === 'setup' ? 0 : E.N); i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else { vis.push(i); if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); } }
+    for (let i = 0; i < (G.phase === 'setup' && st.deploy ? 0 : E.N); i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else { vis.push(i); if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); } }
     const op = fm === 'light' ? .25 : .62;
     if (fm === 'dark' || fm === 'light') { s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity="${op}" stroke-opacity="${op}"/>`;
       if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity="${op / 2}" stroke-opacity="${op / 2}"/>`; }
@@ -301,7 +302,7 @@ function render() { try { syncMini(); } catch (e) {}
   if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
   for (const u of st.units) { const v = view(u.id); if (!onFl(v.fl, v.i, fl)) continue;
-    if (u.side !== G.me && (G.phase === 'setup' || (!(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over))) continue;
+    if (u.side !== G.me && ((G.phase === 'setup' && st.deploy) || (!(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !st.over))) continue;
     s += counterSVG(u, v, { sel: (G.phase === 'plan' || G.phase === 'setup') && u.id === G.sel }); }
   s += planTop;
   if (frame) { // 受けの輪と札、いまのカード名
@@ -460,13 +461,13 @@ function renderPanel() {
 }
 function setupHTML() {
   const st = G.st, mine = st.units.filter(u => u.side === G.me && !u.kago), u = st.units[G.sel], far = outOfCommand(st), lead = mine.find(m => m.lead);
-  return `<div class="pmain"><div class="head"><b>配置</b>　${sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>
-    <div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''}" onclick="G.sel=${m.id};G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${m.lead ? '隊長' : far.includes(m.id) ? '指揮外（遅れ1）' : '指揮内'}</small></button>`).join('')}</div>
-    <div class="hint">${G.msg || `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}`}</div>
+  return `<div class="pmain"><div class="head"><b>${st.deploy ? '配置' : '向き'}</b>　${sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>
+    <div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''}" onclick="G.sel=${m.id};G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${!st.command ? '' : m.lead ? '隊長' : far.includes(m.id) ? '指揮外（遅れ1）' : '指揮内'}</small></button>`).join('')}</div>
+    <div class="hint">${G.msg || !st.deploy ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、となりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}`}</div>
     <div class="inkbtns"><button onclick="turnUnit(-1)">左を<br>向く</button><button onclick="turnUnit(1)">右を<br>向く</button><button onclick="resetSetup()">最初の<br>配置</button></div>
-    ${u && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
-    <div class="hint">${Object.keys(TERR).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>
-    <div class="row gorow"><button class="big go" onclick="deployDone()">この配置で始める</button></div></div>` + logHTML();
+    ${u && st.terr && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
+    ${st.terr ? `<div class="hint">${Object.keys(TERR).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>` : ''}
+    <div class="row gorow"><button class="big go" onclick="deployDone()">${st.deploy ? 'この配置で始める' : 'この向きで始める'}</button></div></div>` + logHTML();
 }
 function lanesHTML() {
   const f = G.playFrame, seg = f ? f.seg : 0, st = G.st; if (!G.lastPlans) return '';
@@ -1158,7 +1159,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=244`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=245`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);

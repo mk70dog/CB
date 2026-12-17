@@ -13,6 +13,8 @@ async def main():
       await pg.click('#pk-list >> text=近江屋事件')
       await pg.screenshot(path=f'/tmp/ui_scard_{name}.png')
       await pg.click('#pk-omiya .sides button >> text=' + ('龍馬を守る' if name=='land' else '龍馬を討つ'));await pg.wait_for_timeout(500)
+      await pg.screenshot(path=f'/tmp/ui_setup_{name}.png')
+      await pg.evaluate("G.phase==='setup'&&deployDone()");await pg.wait_for_timeout(300)
       await pg.screenshot(path=f'/tmp/ui_plan_{name}.png')
       # 盤と行動パネルが画面に出ているか（v194 で閉じタグが抜けて真っ暗になった）
       vis=await pg.evaluate("(()=>{const r=$('#game').getBoundingClientRect(), b=$('#boardwrap').getBoundingClientRect();return r.width>100&&r.height>100&&b.width>100})()")

@@ -64,7 +64,7 @@ const NET = (() => {
   async function sumCheck(t) { try { const sum = (await sha(JSON.stringify(G.st.units.map(u => [u.fl, u.i, u.dir, u.wounds, u.out ? 1 : 0, u.broken ? 1 : 0])))).slice(0, 12);
     await fbReq('PUT', `/g/${room}/sum/${t}/${slot}`, sum); const all = await fbReq('GET', `/g/${room}/sum/${t}`) || {}, o = Object.entries(all).find(([k]) => k !== slot);
     if (o && o[1] !== sum) { G.netWarn = `T${t} の結果が2台でずれました。新しく部屋を作り直してください`; sysLog('エラー', `ずれ T${t} ${sum} / ${o[1]}`); render(); } } catch (e) {} }
-  function start(seed, mySide, kind, mine, judge, cfg) { newGame(mySide, seed, kind, cfg); G.net = true; G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
+  function start(seed, mySide, kind, mine, judge, cfg) { newGame(mySide, seed, kind, cfg); G.net = true; if (G.phase === 'setup' && !G.st.deploy) { G.phase = 'plan'; noteSeen(G.st); } // v245：2台では向き決めはしない（相手に伝わらないため） G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     listen(); verCheck(); render(); }
   async function send() {
