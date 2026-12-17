@@ -268,7 +268,8 @@ const ENG = (() => {
     sakakibara: { name: '榊原鍵吉', short: '榊原', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs09', sp: ['kabuto'] } },
     tesshu: { name: '山岡鉄舟', short: '鉄舟', a: 7, d: 6, m: 10, rx: 2, o: { pic: 'rs10' } },
     iba: { name: '伊庭八郎', short: '伊庭', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs11' } },
-    kondo: { name: '近藤勇', short: '近藤', a: 6, d: 5, m: 10, rx: 1, o: { pic: 'rs12' } }
+    kondo: { name: '近藤勇', short: '近藤', a: 6, d: 5, m: 10, rx: 1, o: { pic: 'rs12' } },
+    inoue: { name: '井上源三郎', short: '井上', a: 5, d: 5, m: 9, rx: 2, o: { pic: 'rs13' } } // v228：天然理心流免許、六番組長。温厚で頑固
   };
   // 決闘の盤。a・b は東と西の人を置く中心
   const DUEL_MAPS = {
