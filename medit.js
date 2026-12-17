@@ -44,7 +44,7 @@ function meDraw() {
     <div class="minfo">切り取る：盤の上を指でなぞって四角くかこむ。はる：はりたい所をタップ（タップした所が絵のまん中）。墨の線：引きたい所を始めから終わりまでなぞる。<br>直した絵はこの iPad に保存。「この盤で遊ぶ」を入れると、ゲームの盤の絵も直した絵になります。</div>`;
   const sc0 = [$('#mebd'), $('#mepn')].map(x => x ? [x.scrollLeft, x.scrollTop] : null); /* v271：描き直してもスクロールを保つ */
   el.innerHTML = `<div id="mebd"><div class="mefl">${ME_FLOORS.filter(x => MAPDATA[x[0]]).map(x => `<button class="${ME.fl === x[0] ? 'on' : ''}" onclick="ME.fl='${x[0]}';ME.undo=[];meDraw()">${x[1]}</button>`).join('')}</div>${s}</div>
-    <div id="mepn"><h2>盤の編集<button class="mx" onclick="meClose()">✕</button></h2><div class="mtabs">${tabs}</div>${body}
+    <div id="mepn"><h2>盤の編集<button class="mx" onclick="meClose()">✕</button></h2><div class="mtabs">${tabs}</div>${body}${ME.tab !== 'lay' ? `<div class="minfo" style="margin-top:4px">盤を動かすときは、2本指でなぞります。</div>` : ''}
     <div class="mbtns"><button onclick="meUndo()">元に戻す</button><button onclick="meReset()">この階を最初に</button></div>
     <div class="mbtns"><button class="${ME.st.use ? 'on' : ''}" onclick="meUse()">${ME.st.use ? '✓ この盤で遊ぶ（入）' : 'この盤で遊ぶ（切）'}</button><button onclick="meOut()">書き出す</button></div>
     <div class="mbtns"><button class="go" onclick="meSend()">Claude に送る</button></div><div id="memsg"></div></div>`;
@@ -52,7 +52,16 @@ function meDraw() {
   const sv = $('#mesvg'); let down = false;
   const pt = ev => { const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(sv.getScreenCTM().inverse()); return [p.x, p.y]; };
   let p0 = null;
-  sv.addEventListener('pointerdown', ev => { if (ME.tab === 'lay') return; down = true; sv.setPointerCapture(ev.pointerId); ev.preventDefault();
+  /* v273：iPad で、なぞる・動かす・塗る・切り取るの指で盤が動かないように。盤を動かすのは2本指 */
+  const bd = $('#mebd'); let two = null;
+  const grab = t => { if (ME.tab === 'hex') return true; if (ME.tab === 'art') return ME.am !== 'paste'; if (ME.tab !== 'wall' || ME.wm === 'tap') return false;
+    if (ME.wm === 'draw') return true; const p = pt(t); return ME.st.maps[ME.fl].G.some(g => meDist(p, g) < 14); };
+  const mid = ts => [(ts[0].clientX + ts[1].clientX) / 2, (ts[0].clientY + ts[1].clientY) / 2];
+  sv.addEventListener('touchstart', ev => { if (ev.touches.length >= 2) { ev.preventDefault(); two = mid(ev.touches); down = false; p0 = null; ['#meink', '#mehl'].forEach(q => $(q).setAttribute('opacity', 0)); $('#mesel').setAttribute('width', 0); return; }
+    if (grab(ev.touches[0])) ev.preventDefault(); }, { passive: false });
+  sv.addEventListener('touchmove', ev => { if (!two || ev.touches.length < 2) return; ev.preventDefault(); const m = mid(ev.touches); bd.scrollLeft -= m[0] - two[0]; bd.scrollTop -= m[1] - two[1]; two = m; }, { passive: false });
+  sv.addEventListener('touchend', ev => { if (ev.touches.length < 2) two = null; });
+  sv.addEventListener('pointerdown', ev => { if (ME.tab === 'lay' || !ev.isPrimary || two) return; down = true; sv.setPointerCapture(ev.pointerId); ev.preventDefault();
     if (ME.tab === 'art') { p0 = pt(ev); if (ME.am === 'paste') { down = false; meArtPaste(...p0); } return; }
     if (ME.tab === 'wall' && ME.wm !== 'tap') { p0 = pt(ev); const l = $('#meink');
       if (ME.wm === 'draw') { const w = ME_WALLS.find(x => x[0] === ME.wall); l.setAttribute('stroke', w[2]); l.setAttribute('stroke-width', ME.wall === 'wall' ? 4.5 : 3.5); if (ME.wall === 'window') l.setAttribute('stroke-dasharray', '5 4'); return; }
