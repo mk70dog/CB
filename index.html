@@ -498,6 +498,25 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 .die.crit{box-shadow:0 0 0 3px #ffd257,0 0 16px #ffd257}.die.save{box-shadow:0 0 0 3px #6cc4ff,0 0 16px #6cc4ff}
 .ctag{display:inline-block;margin-left:8px;font-size:15px;padding:2px 8px;border-radius:5px;vertical-align:middle;color:#fff}.ctag.crit{background:#a3201a}.ctag.save{background:#1f6fb2}
 .jpr s{color:#8a8f99}
+
+/* v267：盤の編集 */
+#medit{position:fixed;inset:0;z-index:80;display:flex;background:#111;font-family:var(--f);color:#e8eaed}
+#mebd{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
+#mesvg{width:150%;min-width:760px;height:auto;display:block;touch-action:pan-x pan-y pinch-zoom}
+.mefl{position:sticky;left:0;top:0;display:flex;gap:6px;width:max-content;padding:8px;z-index:2;background:rgba(17,17,17,.7);border-radius:0 0 10px 0}
+.mefl button,#mepn button{font-family:var(--f);font-size:15px;border-radius:8px;border:1px solid #c9a24a;background:#14161c;color:#e8eaed;padding:6px 10px;min-height:0}
+.mefl button.on{background:#f0c75e;color:#14100b}
+#mepn{width:330px;flex:none;padding:12px 14px;box-sizing:border-box;overflow:auto;border-left:3px solid #14100b;background:#1d2029}
+#mepn h2{margin:0 0 10px;font:400 22px var(--f);color:#f0c75e;display:flex;justify-content:space-between;align-items:center}
+#mepn .mx{border-radius:50%;width:34px;height:34px;padding:0}
+.mtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.mtabs button.on,.mbtns button.on{background:#a3201a!important;color:#fff!important;border-color:#a3201a!important}
+.mrow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:15px}.mrow input[type=range]{flex:1}.mrow input:not([type]){flex:1;font-size:16px;padding:5px 8px;border-radius:6px;border:0}
+.mpal{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}.mpal button{padding:9px 2px!important;border-width:2px!important}.mpal button.on{box-shadow:0 0 0 3px #f0c75e}
+.mpal button i{display:inline-block;width:14px;height:4px;margin-right:5px;vertical-align:middle}
+.minfo{background:#fbf6ea;color:#14100b;border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.6;margin:8px 0}
+.mbtns{display:flex;gap:8px;margin-top:8px}.mbtns button{flex:1;padding:10px 0!important}.mbtns .go{background:#a3201a!important;border-color:#a3201a!important}
+#memsg{font-size:13px;color:#f0c75e;margin-top:8px}
+@media (orientation:portrait){#medit{flex-direction:column}#mepn{width:auto;height:44%;border-left:0;border-top:3px solid #14100b}}
 </style></head><body>
 <div id="title">
   <div id="poster"><img src="title.jpg?v=110" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>
@@ -505,7 +524,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     <button class="it" onclick="$('#pk-list').style.display='flex'"><i></i><span><b>シナリオ</b><small>近江屋・芹沢・決闘・桜田門</small></span></button>
     <button class="it" onclick="openNet()"><i></i><span><b>二台で</b><small>2台の iPad で遊ぶ</small></span></button>
     <button class="it off" id="resume" onclick="resumeGame()"><i></i><span><b>続きから</b><small>保存なし</small></span></button>
-    <div class="pills"><button onclick="showSettings()">⚙ 設定</button><button onclick="showBook()">カードと人物</button><button onclick="appUpdate()">⟳ アプリ更新</button></div>
+    <div class="pills"><button onclick="showSettings()">⚙ 設定</button><button onclick="showBook()">カードと人物</button><button onclick="appUpdate()">⟳ アプリ更新</button><button onclick="showMapEdit()">盤の編集</button></div>
   </div>
   <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-list').style.display='none'">✕</button><h3>シナリオ</h3>
     <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-yagi').style.display='flex'"><b>芹沢鴨暗殺</b><small>刺客 対 芹沢</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>盤と人物を選ぶ</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button></div>
@@ -582,7 +601,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 <p><b>足音</b>：見えていない相手が動くと、近くにいれば足音で分かる（すり足1・後ろへ2・階段2・走る4マス。階をまたぐと1短い）。聞こえた場所に足あとの印が出る（誰の足音かは分からない）。雨の夜は半分しか届かず、酔った人の足音は2倍、襖を開ける音は4マス。</p>
 <button class="big" onclick="$('#help').style.display='none'">閉じる</button></div></div>
 <script>/* アプリ更新：?v=番号 で開くと、プログラムも新しく読み直す（古いものがキャッシュに残らないように） */
-(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','engine.js','bio.js','app.js','net.js','log.js','scen.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
+(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','medit.js','engine.js','bio.js','app.js','net.js','log.js','scen.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
 <script>netKeyInit();$("#appv").textContent="v"+APPV;appCheck();</script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(r){ if (r.active) r.active.postMessage('fill'); }).catch(function(){});</script>
 </body></html>
