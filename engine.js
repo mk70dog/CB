@@ -686,7 +686,7 @@ const ENG = (() => {
     P0(aM, '挟み撃ち', 1, !sub && st.units.some(w => w !== u && w.side === u.side && alive(w) && !w.broken && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1 && [2, 3, 4].includes((dirTo(v.i, w.i) - dirTo(v.i, u.i) + 6) % 6)));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     const rc = drawCard(R), cm = st.judge === 'card'; // 結果カード式：サイコロは振らず、めくったカードの勢いを差に足す
-    const a1 = d6(R), a2 = d6(R), d1 = d6(R), d2 = d6(R), ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff = cm ? am - dm + rc.v : ar + am - (dr + dm);
+    const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff = cm ? am - dm + rc.v : ar + am - (dr + dm);
     const kiUsed = u.ki; u.ki = 0;
     return () => {
       if (!alive(v)) return; const first = hasTr(u, 'shodachi') && !u.firstCut; u.firstCut = true;
@@ -724,7 +724,7 @@ const ENG = (() => {
     P0(aM, '傷', u.mods.atk); P0(aM, '遠い（4マス以上）', -1, dist(u.i, v.i) >= 4); P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '傷', v.mods.def); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     const rc = drawCard(R), cm = st.judge === 'card';
-    const a1 = d6(R), a2 = d6(R), d1 = d6(R), d2 = d6(R), ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff = cm ? am - dm + rc.v : ar + am - (dr + dm), tech = '短筒';
+    const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff = cm ? am - dm + rc.v : ar + am - (dr + dm), tech = '短筒';
     return () => {
       if (!alive(v) || !alive(u)) return; say(`銃声が響いた（${u.name}の短筒、のこり${2 - u.spUsed.tanzutsu}発）`, seg, 'info');
       const D = { type: 'atk', att: u.id, tgt: v.id, tech, card: '短筒', ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: cm ? 'card' : 'dice', rc: { n: rc.n, v: rc.v, loc: rc.loc } };
