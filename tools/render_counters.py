@@ -16,7 +16,7 @@ async def main():
     await pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body=CSS, content_type='text/css'))
     await pg.goto('http://127.0.0.1:8791/index.html'); await pg.wait_for_timeout(800)
     await pg.evaluate("newGame('tosa', 1, 'omiya')"); await pg.wait_for_timeout(500)
-    svgs = await pg.evaluate("""([U, dir]) => { COLOR.omi = '#7a5232'; COLOR.bk = '#5a3c28'; const base = G.st.units[3], out = {};
+    svgs = await pg.evaluate("""([U, dir]) => { COLOR.omi = '#7a5232'; COLOR.bk = '#5a3c28'; COLOR.kk = '#4e4e4a'; const base = G.st.units[3], out = {};
       for (const [k, d] of Object.entries(U)) { const u = Object.assign({}, base, d, { id: 99, life: d.mor, mods: { atk: 0, def: 0 }, ki: 0, stance: d.armed ? '中段' : 'なし', delay: 0, out: false, wounds: 0, sp: d.sp });
         const v = Object.assign({}, u, { i: 0, dir }), x = E.cx(0), y = E.cy(0);
         out[k] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - 19} ${y - 19} 38 38" width="400" height="400">${counterSVG(u, v)}</svg>`; } return out; }""", [units, DIR])
