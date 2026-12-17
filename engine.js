@@ -410,6 +410,7 @@ const ENG = (() => {
     ];
     U.forEach((u, k) => { u.id = k; });
     const items = [{ fl: 1, i: toko, what: '龍馬の刀（床の間）' }, { fl: 1, i: byobu, what: '中岡の刀（屏風の陰）' }];
+    cutRoof();
     return { kind, units: U, items, turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
   }
   const kiCap = u => u.armed ? 3 : 0; // v223：反応をなくし、気の上限は全員3
@@ -765,7 +766,7 @@ const ENG = (() => {
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
       if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
-    const esc = roofDeep(st, ryoma.fl, ryoma.i) || (ryoma.fl === 0 && HXI[0][ryoma.i].area === 'street');
+    const esc = /* v264：屋根は逃げ場（史実では中岡が助けを呼びに出た所）。逃げ切りは表の通りだけ */ (ryoma.fl === 0 && HXI[0][ryoma.i].area === 'street');
     if (esc) return st.over = { win: 'tosa', why: '龍馬が逃げ切った' };
     if (U.filter(u => u.side === 'mima').every(u => u.out || u.broken)) return st.over = { win: 'tosa', why: '見廻組が総崩れ' };
     if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡守り切った` };
@@ -783,6 +784,8 @@ const ENG = (() => {
         const nc = c + CARDS[a.c].t * 100 + ((r.lag || 0) - (s.lag || 0)) * 100 + (['run', 'back', 'stepr', 'stepl'].includes(a.c) ? 1 : 0), k = key(r);
         if (!best.has(k) || nc < best.get(k)) { best.set(k, nc); push([nc, r, first || a]); } } }
     return null; }
+  // v264：屋根は物干しから4マスまで（隣の家の屋根だけ）。その先へは行けない＝追いつめられる
+  const ROOF_MAX = 4; let roofCut = false; function cutRoof() { if (roofCut) return; roofCut = true; const G = roofGate(); for (let i = 0; i < N; i++) if (HXI[1][i] && HXI[1][i].name === '飯塚家の屋根' && G.every(g => dist(g, i) > ROOF_MAX)) { HXI[1][i].walk = false; for (let d = 0; d < 6; d++) { const k = NB[i * 6 + d]; if (k >= 0) MOVE[1][k * 6 + (d + 3) % 6] = 0; } } }
   let ROOFG = null; function roofGate() { if (ROOFG) return ROOFG; const s = new Set(); for (let r = 0; r < N; r++) { if (!HXI[1][r] || HXI[1][r].name !== '飯塚家の屋根') continue; for (let d = 0; d < 6; d++) { const j = NB[r * 6 + d]; if (j >= 0 && HXI[1][j].walk && HXI[1][j].name !== '飯塚家の屋根' && mvOK(1, j, (d + 3) % 6)) s.add(j); } } return ROOFG = [...s]; }
   // ---- AI（ルールで動く簡単なもの） ----
   function bfs(st, u, goalFn) { // 階段もたどる。戻り値：次の一歩の情報
@@ -869,7 +872,7 @@ const ENG = (() => {
           if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; return rel === 3 ? add({ c: 'about' }) : add({ c: rel < 3 ? 'tr' : 'tl' }); }
           if (path.length > 2 && path[2][0] === s.fl) { const n = canAdd(st, u, plan, { c: 'run' }) && stepSim(st, u, s, { c: 'run' }); if (n && n.i === path[2][1] && add({ c: 'run', s: sd })) return true; }
           return add({ c: 'fwd', s: sd }); };
-        if (u.id === 0 && known.length) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); // v261：足音を聞くか敵を見つけてから逃げる
+        if (u.id === 0 && known.length) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); // v261：足音を聞くか敵を見つけてから逃げる。v264：屋根の奥は勝ちではなく逃げ場（時間かせぎ）
           const path = bfs(st, sim, (fl, i) => roofDeep(st, fl, i) || (fl === 0 && HXI[0][i].area === 'street'));
           if (path && path.length > 1) { if (step(path)) continue; } }
         if (u.id === 2 && !(st.__strat && st.__strat.nodecoy) && STAIR.foot.length) { const post = STAIR.foot[0]; // v263（作戦会議）：藤吉は階段の下の口をふさぐ（おとり）
@@ -907,20 +910,21 @@ const ENG = (() => {
       let goal = null;
       if (st.kind === 'omiya' && u.side === 'mima' && !goal) { // v260：見廻組のひとりは物干し（屋根への出口）を押さえる
         const ms = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken).sort((x, y) => x.id - y.id), gk = ms.length >= 3 && known.some(k => k.v.id === 0) ? ms[ms.length - 1] : null, G0 = roofGate();
-        if (gk === u && s.fl === 1 && G0.includes(s.i)) { // 物干しに着いたら動かずに待ち構える。龍馬（敵）の来る方を向く
+        const ryOnRoof = alive(st.units[0]) && isRoof(st, st.units[0].fl, st.units[0].i) && known.some(k => k.v.id === 0); // v264：龍馬が屋根へ出たら、見張りも追う
+        if (gk === u && s.fl === 1 && G0.includes(s.i) && !ryOnRoof) { // 物干しに着いたら動かずに待ち構える。龍馬（敵）の来る方を向く
           const k = known.filter(k => k.fl === 1).sort((x, y) => dist(x.i, s.i) - dist(y.i, s.i))[0];
           if (k && Math.abs(relA(s.i, s.dir, k.i)) > 30.5) { const rel = (angVert(s.i, k.i) - s.dir + 6) % 6; if (add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) continue; }
           if (u.ki < kiCap(u) && add({ c: 'stance', s: s.stance === 'なし' ? '中段' : s.stance })) continue; if (add({ c: 'block' })) continue; add({ c: 'wait' }); continue; }
-        if (gk === u && G0.length) goal = [(fl, i) => fl === 1 && G0.includes(i) && !occupied(st, fl, i, u), (fl, i) => fl === 1 && G0.some(g => dist(g, i) <= 1) && !occupied(st, fl, i, u)]; }
+        if (gk === u && G0.length && !ryOnRoof) goal = [(fl, i) => fl === 1 && G0.includes(i) && !occupied(st, fl, i, u), (fl, i) => fl === 1 && G0.some(g => dist(g, i) <= 1) && !occupied(st, fl, i, u)]; }
       if (!goal && st.kind === 'omiya' && u.side === 'mima' && (st.__strat || {}).flankN && s.fl === 1) { const n1 = st.units[1]; // 作戦会議：中岡が正面の相手と向き合っていれば、横から当たる
         const front = alive(n1) && n1.fl === 1 && st.units.some(w => w !== u && w.side === 'mima' && alive(w) && w.fl === 1 && dist(w.i, n1.i) === 1 && zoneOf(n1, w.i) === '正面');
         if (front && dist(s.i, n1.i) <= 4 && !(dist(s.i, n1.i) === 1 && zoneOf(n1, s.i) !== '正面')) goal = [(fl, i) => fl === 1 && dist(i, n1.i) === 1 && zoneOf(n1, i) !== '正面' && !occupied(st, fl, i, u)]; }
       if (goal) {} else
       if (u.side === 'mima') { // 龍馬を見た・聞いた所へ。分からなければ、見つけた土佐の者の所、それもなければ龍馬の部屋（ryomaHint）
-        const r0 = (st.kind === 'yagi' && alive(st.units[0]) ? { v: st.units[0], fl: st.units[0].fl, i: st.units[0].i } : null) || known.find(k => k.v.id === 0) || known.filter(k => k.fl === (st.kind === 'yagi' ? 3 : 1) && !k.v.fist && !/屋根/.test(HXI[k.fl][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
+        const r0 = (st.kind === 'yagi' && alive(st.units[0]) ? { v: st.units[0], fl: st.units[0].fl, i: st.units[0].i } : null) || (st.kind === 'omiya' && alive(st.units[0]) && isRoof(st, st.units[0].fl, st.units[0].i) ? { v: st.units[0], fl: 1, i: st.units[0].i } : null) /* v264：屋根の瓦を踏む音で、龍馬の居場所は分かる */ || known.find(k => k.v.id === 0) || known.filter(k => k.fl === (st.kind === 'yagi' ? 3 : 1) && !k.v.fist && !/屋根/.test(HXI[k.fl][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
         // 二階で龍馬の近くまで来たら、味方がもう1人来るまで間合いの外（3〜4マス）で待って、そろってから斬り込む
         const mates = st.units.filter(w => w !== u && w.side === 'mima' && alive(w) && !w.broken && w.fl === r0.fl && dist(w.i, r0.i) <= 5).length;
-        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 1 && st.turn < st.maxTurn - 1) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
+        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 1 && st.turn < st.maxTurn - 1 && !isRoof(st, r0.fl, r0.i)) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
         else if (st.kind === 'yagi' && s.fl === r0.fl && dist(s.i, r0.i) <= 6) { // 八木邸：刺客は芹沢を囲む。まわりのマスを手分けして受け持つ（逃げ道をふさぐ）
           const ring = []; for (let d = 0; d < 6; d++) { const j = NB[r0.i * 6 + d]; if (j >= 0 && HXI[r0.fl][j].walk) ring.push(j); }
           const mates = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken && w.fl === r0.fl).sort((a, b) => dist(a.i, r0.i) - dist(b.i, r0.i) || a.id - b.id), taken = new Set(); let mine = -1;
