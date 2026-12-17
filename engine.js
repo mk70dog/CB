@@ -785,7 +785,7 @@ const ENG = (() => {
         if (!best.has(k) || nc < best.get(k)) { best.set(k, nc); push([nc, r, first || a]); } } }
     return null; }
   // v264：屋根は物干しから4マスまで（隣の家の屋根だけ）。その先へは行けない＝追いつめられる
-  const ROOF_MAX = 4; let roofCut = false; function cutRoof() { if (roofCut) return; roofCut = true; const G = roofGate(); for (let i = 0; i < N; i++) if (HXI[1][i] && HXI[1][i].name === '飯塚家の屋根' && G.every(g => dist(g, i) > ROOF_MAX)) { HXI[1][i].walk = false; for (let d = 0; d < 6; d++) { const k = NB[i * 6 + d]; if (k >= 0) MOVE[1][k * 6 + (d + 3) % 6] = 0; } } }
+  const ROOF_MAX = -1; /* v265：屋根には出られない（-1）。前は4マスまで */ let roofCut = false; function cutRoof() { if (roofCut) return; roofCut = true; const G = roofGate(); for (let i = 0; i < N; i++) if (HXI[1][i] && HXI[1][i].name === '飯塚家の屋根' && G.every(g => dist(g, i) > ROOF_MAX)) { HXI[1][i].walk = false; for (let d = 0; d < 6; d++) { const k = NB[i * 6 + d]; if (k >= 0) MOVE[1][k * 6 + (d + 3) % 6] = 0; } } }
   let ROOFG = null; function roofGate() { if (ROOFG) return ROOFG; const s = new Set(); for (let r = 0; r < N; r++) { if (!HXI[1][r] || HXI[1][r].name !== '飯塚家の屋根') continue; for (let d = 0; d < 6; d++) { const j = NB[r * 6 + d]; if (j >= 0 && HXI[1][j].walk && HXI[1][j].name !== '飯塚家の屋根' && mvOK(1, j, (d + 3) % 6)) s.add(j); } } return ROOFG = [...s]; }
   // ---- AI（ルールで動く簡単なもの） ----
   function bfs(st, u, goalFn) { // 階段もたどる。戻り値：次の一歩の情報
@@ -872,12 +872,14 @@ const ENG = (() => {
           if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; return rel === 3 ? add({ c: 'about' }) : add({ c: rel < 3 ? 'tr' : 'tl' }); }
           if (path.length > 2 && path[2][0] === s.fl) { const n = canAdd(st, u, plan, { c: 'run' }) && stepSim(st, u, s, { c: 'run' }); if (n && n.i === path[2][1] && add({ c: 'run', s: sd })) return true; }
           return add({ c: 'fwd', s: sd }); };
-        if (u.id === 0 && known.length) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); // v261：足音を聞くか敵を見つけてから逃げる。v264：屋根の奥は勝ちではなく逃げ場（時間かせぎ）
+        if (u.id === 0 && known.length && (st.__strat || {}).ryflee) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); // v261：足音を聞くか敵を見つけてから逃げる。v264：屋根の奥は勝ちではなく逃げ場（時間かせぎ）
           const path = bfs(st, sim, (fl, i) => roofDeep(st, fl, i) || (fl === 0 && HXI[0][i].area === 'street'));
           if (path && path.length > 1) { if (step(path)) continue; } }
         if (u.id === 2 && !(st.__strat && st.__strat.nodecoy) && STAIR.foot.length) { const post = STAIR.foot[0]; // v263（作戦会議）：藤吉は階段の下の口をふさぐ（おとり）
           if (!(s.fl === 0 && s.i === post)) { const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === 0 && i === post && !occupied(st, fl, i, u)); if (path && path.length > 1) { if (step(path)) continue; } }
           else { add({ c: 'wait' }); continue; } }
+        if (u.id === 0 && known.length && (st.__strat || {}).ryref && s.armed) { const G0 = roofGate(); // 作戦会議：龍馬は物干し（行き止まり）にこもって受ける
+          if (!(s.fl === 1 && G0.includes(s.i))) { const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === 1 && G0.includes(i) && !occupied(st, fl, i, u)); if (path && path.length > 1) { if (step(path)) continue; } } }
         if (u.id === 1 && s.armed && STAIR.top.length) { const near = (st.__strat || {}).nhold && known.filter(k => k.fl === 1 && s.fl === 1 && dist(k.i, s.i) <= 3).sort((x, y) => dist(x.i, s.i) - dist(y.i, s.i))[0];
           const post = near ? s.i : STAIR.top[0], cell = near ? near.i : STAIR.cells.find(c => dist(c, post) === 1); // 作戦会議：敵がもう二階に来ていたら、その場で向き合って受ける
           if (!(s.fl === 1 && s.i === post)) { const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === 1 && i === post);
