@@ -686,7 +686,7 @@ const ENG = (() => {
     P0(aM, '挟み撃ち', 1, !sub && st.units.some(w => w !== u && w.side === u.side && alive(w) && !w.broken && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1 && [2, 3, 4].includes((dirTo(v.i, w.i) - dirTo(v.i, u.i) + 6) % 6)));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     const rc = drawCard(R), cm = st.judge === 'card'; // 結果カード式：サイコロは振らず、めくったカードの勢いを差に足す
-    const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff = cm ? am - dm + rc.v : ar + am - (dr + dm);
+    const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff0 = cm ? am - dm + rc.v : ar + am - (dr + dm), crit = st.crit && one && !cm && a1 === 6 /* 小さいほど良い目で1＝会心（一段上げる） */, guardC = st.crit && one && !cm && d1 === 6 /* 守る側の1＝紙一重（一段下げる） */, t0 = diff0 <= 0 ? -1 : diff0 <= 2 ? 0 : diff0 <= 5 ? 1 : 2, t1 = Math.max(-1, Math.min(2, t0 + (crit ? 1 : 0) - (guardC ? 1 : 0))), diff = t1 === t0 ? diff0 : [0, 1, 3, 6][t1 + 1];
     const kiUsed = u.ki; u.ki = 0;
     return () => {
       if (!alive(v)) return; const first = hasTr(u, 'shodachi') && !u.firstCut; u.firstCut = true;
