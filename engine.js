@@ -816,6 +816,13 @@ const ENG = (() => {
         const opts = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'stepr' }, { c: 'stepl' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }].map(a => { const n = canAdd(st, u, plan, a) && stepSim(st, u, s, a); return n && n.i !== s.i && dist(n.i, v.i) <= Math.max(d, 2) ? { a, g: tval(st, n.fl, n.i) - here + (d - dist(n.i, v.i)) * .3 } : null; }).filter(x => x && x.g > .8).sort((x, y) => y.g - x.g);
         if (opts.length && R() < .6 && add(opts[0].a)) continue;
         if (here >= 1.5 && d <= 3 && R() < (u.side === 'mima' ? .7 : .3) && add(full ? { c: 'oji' } : { c: 'stance', s: anyStance(s.stance) })) continue; } // 良い場所では待ち受ける
+      // v259：回りこみ。味方が相手の正面で向き合っているなら、相手の横・後ろのとなりへ回る（受けが効かない所から斬る）
+      if (d >= 2 && d <= 5 && !u.broken && zoneOf(v, s.i) === '正面' && st.units.some(w => w !== u && w.side === u.side && alive(w) && !w.broken && w.fl === v.fl && dist(w.i, v.i) <= 2 && zoneOf(v, w.i) === '正面') && R() < .8) {
+        const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === v.fl && dist(i, v.i) === 1 && zoneOf(v, i) !== '正面' && !occupied(st, fl, i, u));
+        if (path && path.length > 1 && path.length <= 6) { const nd = dirTo(s.i, path[1][1]), sd = nd === s.dir ? 'l' : nd === (s.dir + 1) % 6 ? 'r' : null;
+          const side = nd === (s.dir + 2) % 6 ? 'stepr' : nd === (s.dir + 5) % 6 ? 'stepl' : null;
+          if (sd && add({ c: 'fwd', s: sd })) continue; if (side && add({ c: side })) continue;
+          if (!sd && !side) { const r1 = (nd - s.dir + 6) % 6, r2 = (nd + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (rel !== 3 && add({ c: rel < 3 ? 'tr' : 'tl' })) continue; } } }
       if (d >= 3) { k = pick({ fwd: 5, stance: full ? 0 : 2, seme: d === 3 && !full ? 1 : 0, stepr: full ? .7 : 0, stepl: full ? .7 : 0 }); // 前がふさがっていたら横へ回る
         if (k === 'fwd') { const j = NB[s.i * 6 + fdir(s.dir, lungeSide(st, u, s.fl, s.i, s.dir))]; if (j >= 0 && (occupied(st, s.fl, j, u) || (tval(st, s.fl, j) < 0 && R() < .7))) k = R() < .5 ? 'stepr' : 'stepl'; } }
       else if (d === 2) { const diag = zoneOf(v, s.i) !== '正面'; k = pick({ lunge: diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, stepr: 1.5, stepl: 1.5 }); }
@@ -867,12 +874,12 @@ const ENG = (() => {
           const mates = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken && w.fl === r0.fl).sort((a, b) => dist(a.i, r0.i) - dist(b.i, r0.i) || a.id - b.id), taken = new Set(); let mine = -1;
           for (const w of mates) { const c = ring.filter(j => !taken.has(j)).sort((x, y) => dist(w.i, x) - dist(w.i, y) || x - y)[0]; if (c == null) break; taken.add(c); if (w === u) { mine = c; break; } }
           goal = (mine >= 0 ? [(fl, i) => fl === r0.fl && i === mine] : []).concat([1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u))); }
-        else goal = [1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u)); }
+        else { const rv = r0.v || st.units[0], busy = rv && st.units.some(w => w !== u && w.side === 'mima' && alive(w) && w.fl === r0.fl && dist(w.i, r0.i) <= 2 && zoneOf(rv, w.i) === '正面'); goal = (busy && rv.i === r0.i ? [(fl, i) => fl === r0.fl && dist(i, r0.i) === 1 && zoneOf(rv, i) !== '正面' && !occupied(st, fl, i, u)] : []).concat([1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u))); } } // v259：味方が正面にいれば横・後ろへ
       else if (st.kind === 'yagi' && u.id === 0 && (s.armed || st.__flee) && (st.__flee ? known.some(k => k.fl === s.fl && dist(k.i, s.i) <= 7) : (u.life < u.mor || known.filter(k => k.fl === s.fl && dist(k.i, s.i) <= 4).length >= 2) && R() < .75)) { const ks = known.filter(k => k.fl === s.fl); // 芹沢は囲まれそうなら、敵から離れた所へ逃げる（門が近ければ通りへ）
         goal = [(fl, i) => HXI[fl][i].area === 'street', ...[6, 5, 4].map(D => (fl, i) => ks.every(k => dist(k.i, i) >= D))]; }
       else if (st.kind === 'yagi' && u.side === 'tosa' && u.id !== 0 && s.armed && alive(st.units[0]) && st.__guard) { const se = st.units[0], ks = known.filter(k => k.fl === se.fl && dist(k.i, se.i) <= 7).sort((a, b) => dist(a.i, se.i) - dist(b.i, se.i));
         if (ks.length) { const e0 = ks[0]; goal = [(fl, i) => fl === se.fl && dist(i, se.i) === 1 && dist(i, e0.i) < dist(se.i, e0.i) && !occupied(st, fl, i, u), (fl, i) => fl === se.fl && dist(i, se.i) <= 2 && dist(i, e0.i) <= dist(se.i, e0.i) && !occupied(st, fl, i, u)]; } }
-      else if (s.armed && known.length) { const k0 = known.sort((a, b) => (a.fl !== s.fl) - (b.fl !== s.fl) || dist(a.i, s.i) - dist(b.i, s.i))[0]; if (k0.fl === s.fl && dist(k0.i, s.i) <= (st.kind === 'yagi' ? 12 : 4)) goal = [(fl, i) => fl === k0.fl && dist(i, k0.i) <= 1 && !occupied(st, fl, i, u)]; }
+      else if (s.armed && known.length) { const k0 = known.sort((a, b) => (a.fl !== s.fl) - (b.fl !== s.fl) || dist(a.i, s.i) - dist(b.i, s.i))[0]; if (k0.fl === s.fl && dist(k0.i, s.i) <= (st.kind === 'yagi' ? 12 : 4)) { const busy = st.units.some(w => w !== u && w.side === u.side && alive(w) && w.fl === k0.fl && dist(w.i, k0.i) <= 2 && zoneOf(k0.v, w.i) === '正面'); goal = (busy ? [(fl, i) => fl === k0.fl && dist(i, k0.i) === 1 && zoneOf(k0.v, i) !== '正面' && !occupied(st, fl, i, u)] : []).concat([(fl, i) => fl === k0.fl && dist(i, k0.i) <= 1 && !occupied(st, fl, i, u)]); } } // v259：味方が正面にいれば横・後ろへ
       else if (!s.armed && u.fist) { goal = [(fl, i) => fl === 1 && HXI[1][i].name === '飯塚家の屋根']; }
       if (goal) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); let path = null; for (const g of goal) { path = bfs(st, sim, g); if (path) break; }
         if (path && path.length > 1) { const [nf, ni] = path[1];
