@@ -1,16 +1,26 @@
 # 人物カードの似顔絵を、Gemini の正方形の絵に差し替える（v216〜）。リポジトリ直下で
-#   python3 tools/put_portrait.py 絵.png pc/om05.jpg pt/p5.jpg
+#   python3 tools/put_portrait.py 絵.png pc/om05.jpg pt/p5.jpg [顔の範囲 x0 y0 x1 y1] [--washi]
+#   --washi：絵の白い背景をカードの和紙に合わせる（乗算で重ね、右と下のふちをぼかす。v226〜）
 # カードの (32,100)-(328,508) に絵を縦いっぱいに入れ（左右は少し切れる）、ふちをぼかす。顔のアイコンは絵の上の方を切り出す
-import sys
-from PIL import Image, ImageDraw, ImageFilter
+import sys, os
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 src_p, card_p, face_p = sys.argv[1:4]
-fb = [float(x) for x in sys.argv[4:8]] if len(sys.argv) >= 8 else [.3, .12, .7, .52] # 顔のアイコンにする範囲（絵の幅・高さの割合）
+fb = [float(x) for x in [a for a in sys.argv if not a.startswith('--')][4:8]] if len([a for a in sys.argv if not a.startswith('--')]) >= 8 else [.3, .12, .7, .52] # 顔のアイコンにする範囲（絵の幅・高さの割合）
 src = Image.open(src_p).convert('RGB'); W, H = src.size
 card = Image.open(card_p).convert('RGB')
 x0, y0, x1, y1 = 22, 100, 328, 508; w, h = x1 - x0, y1 - y0
 big = src.resize((h + 20, h + 20), Image.LANCZOS); off = (big.size[0] - w) // 2
 patch = big.crop((off, 10, off + w, 10 + h))
 mk = Image.new('L', (w, h), 0); ImageDraw.Draw(mk).rectangle((2, 5, w - 5, h - 5), fill=255); mk = mk.filter(ImageFilter.GaussianBlur(2))
+if '--washi' in sys.argv:  # 背景の白を和紙に：和紙の上に絵を「乗算」で重ねる（白は和紙になり、墨だけが乗る）
+  bsrc = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_cards.py')).read(); g = {'__file__': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_cards.py')}
+  exec(bsrc[:bsrc.index('def card(')], g); paper = g['PAPER'].crop((x0, y0, x1, y1)).convert('RGB')
+  lv = patch.convert('L').point(lambda v: 255 if v > 236 else v)  # ほぼ白は真っ白に
+  patch = ImageChops.multiply(paper, Image.merge('RGB', [Image.eval(c, lambda v: 255 if v > 236 else v) for c in patch.split()]))
+  mk = Image.new('L', (w, h), 255); md = ImageDraw.Draw(mk)  # ふちを和紙へなだらかに：左は枠の線を残す、右と下はぼかす
+  for k in range(40):
+    v = int(255 * k / 40); md.line((w - 1 - k, 0, w - 1 - k, h), fill=v); md.line((0, h - 1 - k, w, h - 1 - k), fill=v)
+  md.rectangle((0, 0, 12, h), fill=0); mk = mk.filter(ImageFilter.GaussianBlur(3))
 card.paste(patch, (x0, y0), mk); card.save(card_p, quality=88)
 src.crop((int(W * fb[0]), int(H * fb[1]), int(W * fb[2]), int(H * fb[3]))).resize((150, 150), Image.LANCZOS).save(face_p, quality=88)
 print('ok', card_p, face_p)
