@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=254" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=255" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=254` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=254` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=255` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=255` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -201,6 +201,7 @@ function counterSVG(u, view, opts = {}) {
   if (opts.sel) s += `<circle class="selring" r="${(17 / CS).toFixed(2)}" fill="none" stroke="#14100b" stroke-width="${(3.6 / CS).toFixed(2)}" stroke-opacity=".55"/><circle r="${(17 / CS).toFixed(2)}" fill="none" stroke="#e3b341" stroke-width="${(2.2 / CS).toFixed(2)}"/>`;
   s += cntName2(u.name, view.out ? '#d8d8d8' : '#efe2c2');
   if (!view.out) s += cntNums2(u, view);
+  if (!view.out && G.phase === 'plan' && view === u && E.ishukuBy(G.st, u)) s += '<g transform="translate(12.2 -10.2)"><circle r="4.3" fill="#7a2a8a" stroke="#fff" stroke-width=".7"/><text y="1.75" text-anchor="middle" font-size="5" fill="#fff" font-family="\'Reggae One\',serif">萎</text></g>'; // v255：萎縮の印
   s += '</g>';
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
   if (!view.armed && !view.out) s += '<g transform="translate(-15.5 12.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
@@ -398,6 +399,7 @@ function swordHint(u) {
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
   if (u.delay) parts.push(`遅れ${u.delay}`); if (u.life < u.mor && !u.out) parts.push(`胆${u.life}/${u.mor}`); if (u.broken) parts.push('崩れ'); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}ターン）`); if (u.out) parts.push('倒れた');
+  if (G.phase === 'plan' && !u.out) { const w = E.ishukuBy(G.st, u); if (w) parts.push(`萎縮（${w.short || w.name}の前。動くと遅れ1）`); }
   return parts.join('・');
 }
 function renderPanel() {
@@ -1214,7 +1216,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=254`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=255`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);

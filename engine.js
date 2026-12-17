@@ -470,11 +470,18 @@ const ENG = (() => {
       case 'stairs': case 'stairs2': return null;
     }
     if (n.stance === '上段' && lowC(n.fl, n.i, u)) n.stance = '八相'; else if (n.stance === '八相' && !lowC(n.fl, n.i, u)) n.stance = '上段'; // v215：鴨居の下では上段は八相に
-    if (!c) return null; n.lagT = []; if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push(terrAt(st, n.fl, n.i) === 'mud' ? '泥' : '雪'); } if (door) { n.lag = (n.lag || 0) + door; for (let q = 0; q < door; q++) n.lagT.push('襖'); }
+    if (!c) return null; n.lagT = []; if (STEPS.includes(a.c) && n.i !== i0 && !n.ishukuDone && ishukuBy(st, u)) { n.ishukuDone = true; n.lag = (n.lag || 0) + 1; n.lagT.push('萎縮'); } if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push(terrAt(st, n.fl, n.i) === 'mud' ? '泥' : '雪'); } if (door) { n.lag = (n.lag || 0) + door; for (let q = 0; q < door; q++) n.lagT.push('襖'); }
     if (onS && (a.c === 'about' || a.c === 'back')) { n.lag = (n.lag || 0) + 1; n.lagT.push('階段'); }
     faceFoe(st, u, n); return n;
   }
   const MOVES = ['fwd', 'back', 'run', 'sider', 'sidel', 'stepr', 'stepl', 'lunge', 'katate'];
+  // v255：萎縮。となりの敵の正面（左右60°）にいると、動いたあと1手遅れる（1ターンに1度）。正面どうしで向き合っていて、攻＋胆が相手より上なら、その相手には萎縮しない
+  const STEPS = ['fwd', 'back', 'run', 'sider', 'sidel', 'stepr', 'stepl'];
+  const nerve = u => u.atk + ((u.mods && u.mods.atk) || 0) + (u.life ?? 0);
+  function ishukuBy(st, u) { if (!alive(u) || u.kago) return null;
+    for (const w of st.units) { if (w.side === u.side || !alive(w) || w.kago || w.fist || !w.armed || w.broken || w.fl !== u.fl || dist(w.i, u.i) !== 1 || !cutOK(u.fl, w.i, u.i) || !frontArc(w, u)) continue;
+      if (frontArc(u, w) && nerve(u) > nerve(w)) continue; return w; }
+    return null; }
   const planTime = plan => plan.reduce((t, a) => t + CARDS[a.c].t, 0);
   function canAdd(st, u, plan, a) {
     if (u.out) return false; if (u.kago && a.c !== 'wait') return false; if (u.broken && ['cut', 'thrust', 'stance'].includes(a.c)) return false; if (a.c === 'tanzutsu' && st.rain) return false;
@@ -515,6 +522,7 @@ const ENG = (() => {
     const ev = []; const say = (t, seg, kind = 'info', d = null) => { ev.push({ seg, t, kind, d }); };
     const U = st.units;
     U.forEach(u => { u.queue = (plans[u.id] || []).map(a => Object.assign({ prog: 0 }, a)); u.guard = null; u.rxUsed = false; });
+    U.forEach(u => { u.ishukuW = ishukuBy(st, u); u.ishukuDone = false; }); // 萎縮はターンの始めの並びで決める
     const seen0 = { tosa: visibleTo(st, 'tosa'), mima: visibleTo(st, 'mima') };
     const frames = [];
     for (let seg = 1; seg <= 5; seg++) {
@@ -541,7 +549,7 @@ const ENG = (() => {
           // 味方にふさがれたら、その一歩はなくさず、次の手へ持ち越す（1回まで）
           const j = moveTarget(st, u, a), mate = j >= 0 && st.units.find(w => w !== u && alive(w) && w.side === u.side && posOf(w) === j);
           if (mate && !a.carried) { a.carried = true; a.prog = CARDS[a.c].t - 1; u.queue.unshift(a); say(`${u.name}は${mate.name}に道をふさがれて、ひと息待った`, seg); continue; }
-          const p0 = u.fl * N + u.i; u.opened = false; doAction(st, u, a, seg, say, R); if (NOISE[a.c] && (u.fl * N + u.i !== p0 || a.c === 'take')) noisy.push([u, Math.max(NOISE[a.c] * (u.drunk > 0 ? 2 : 1), u.opened ? 4 : 0, isStairs(u.fl, u.i) || isStairs(Math.floor(p0 / N), p0 % N) ? 2 : 0)]); }
+          const p0 = u.fl * N + u.i; u.opened = false; doAction(st, u, a, seg, say, R); if (u.ishukuW && !u.ishukuDone && STEPS.includes(a.c) && u.fl * N + u.i !== p0 && alive(u)) { u.ishukuDone = true; u.delay += 1; say(`${u.name}は${u.ishukuW.name}の剣気に萎縮した（遅れ1）`, seg, 'info'); } if (NOISE[a.c] && (u.fl * N + u.i !== p0 || a.c === 'take')) noisy.push([u, Math.max(NOISE[a.c] * (u.drunk > 0 ? 2 : 1), u.opened ? 4 : 0, isStairs(u.fl, u.i) || isStairs(Math.floor(p0 / N), p0 % N) ? 2 : 0)]); }
         const pending = atks.map(([u, a]) => attack(st, u, a, seg, say, R)).filter(Boolean);
         pending.forEach(f => f());
       }
@@ -921,6 +929,6 @@ const ENG = (() => {
         try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
       if (sum > bv) { bv = sum; best = c; } }
     useOpen(st); return best; }
-  return { ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
