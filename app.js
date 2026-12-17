@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=251" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=252" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=251` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=251` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=252` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=252` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -770,7 +770,8 @@ function jpopSync() { let el = document.getElementById('jpop'); const on = G.pha
   if (!el) { el = document.createElement('div'); el.id = 'jpop'; document.body.appendChild(el); }
   const done = judgeDiceDone();
   const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.st.judge === 'card' ? 'カードをめくってください' : 'サイコロを振ってください')}</button></div>`;
-  if (el._h !== h && !G.rolling) { el._h = h; el.innerHTML = h; } } // 中身が変わったときだけ書き直す（押した指がそれないように）
+  if (el._h !== h && !G.rolling) { el._h = h; const w0 = el.querySelector('.jpw'), y = w0 ? w0.scrollTop : 0; el.innerHTML = h; const w = el.querySelector('.jpw'); // v252：書き直しても、見ていた所から動かさない（2段目を振ると1段目へ戻っていた）
+    if (w) { w.scrollTop = y; const b = w.querySelector('.rollbtn:not(.wait)') || (done && w.querySelector('.big.go')); if (b) { const r = b.getBoundingClientRect(), R = w.getBoundingClientRect(); if (r.bottom > R.bottom || r.top < R.top) b.scrollIntoView({ block: 'nearest' }); } } } } // 中身が変わったときだけ書き直す（押した指がそれないように）
 function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, done = rolled(k, 'a') && rolled(k, 'd'), hit = d.res !== 'はずれ';
   const sg = v => (v >= 0 ? '＋' : '−') + Math.abs(v);
   const col = s => { const who = s === 'a' ? d.att : d.tgt, D = s === 'a' ? d.aD : d.dD, M = s === 'a' ? d.aM : d.dM, m = s === 'a' ? d.am : d.dm, ok = rolled(k, s), turn = nx && nx.k === k && nx.s === s;
@@ -1203,7 +1204,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=251`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=252`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
