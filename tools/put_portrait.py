@@ -12,7 +12,7 @@ for a in sys.argv:
     cx0, cy0, cs = [float(v) for v in a[7:].split(',')]; src = src.crop((int(W * cx0), int(H * cy0), int(W * (cx0 + cs)), int(H * (cy0 + cs)))); W, H = src.size
 card = Image.open(card_p).convert('RGB')
 x0, y0, x1, y1 = 22, 100, 328, 508; w, h = x1 - x0, y1 - y0
-big = src.resize((h + 20, h + 20), Image.LANCZOS); off = (big.size[0] - w) // 2
+big = src.resize((round(W * (h + 20) / H), h + 20), Image.LANCZOS); off = (big.size[0] - w) // 2  # 縦の長さに合わせる（正方形でも3:4でも形を変えない）
 for a in sys.argv:
   if a.startswith('--x='): off = int((big.size[0] - w) * float(a[4:]))  # 左右の位置（0＝左いっぱい、.5＝まん中、1＝右いっぱい）
 patch = big.crop((off, 10, off + w, 10 + h))
