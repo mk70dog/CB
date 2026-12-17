@@ -13,7 +13,7 @@ const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階�
 const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=232" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=232` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=232` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=233` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=233` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -158,7 +158,6 @@ function cntName(n, dy = 0) { // dy：胆の丸を横に置くぶん、名前を
   return [...n].map((ch, k) => `<text transform="translate(-9.4 ${(((n.length - 1) / 2 - k) * fs * 1.02 + dy).toFixed(2)}) rotate(-90)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="400" fill="#efe2c2" font-family="'Reggae One',serif">${ch}</text>`).join('');
 }
 // 両肩の横の漢数字：右手側の黒丸が攻、左手側の白丸が守（傷などで下がった今の値）。駒といっしょに回る
-const KANSU = '〇一二三四五六七八九十';
 function cntNums(u, view) {
   const one = (x, y, v, bg, fg) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(-90)"><circle r="3.4" fill="${bg}"/><text y="1.8" text-anchor="middle" font-size="4.8" font-weight="400" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
   const num = v => KANSU[v] ?? v, len = u.short.length, half = len * (len < 3 ? 4.6 : 3.9) / 2 * CS;
@@ -174,16 +173,35 @@ function cntNums(u, view) {
 }
 // 駒の丸はマスの幅ぎりぎりまで（素の半径15を拡大する）
 const CS = (E.F[0].hex.HW / 2 - 0.6) / 15;
+// v233：駒の新しい形（案2）。駒は回さず字はいつも上向き。フルネーム、上が胆・左下が攻・右下が守・下が構え・左上が気。
+// 向きは、前のふちの金の弧と矢じり（この部分だけ回る。動きのアニメはこの rotate を回す）
+function cntName2(n, col) {
+  const L = n.length > 6 ? [n.slice(0, Math.ceil(n.length / 2)), n.slice(Math.ceil(n.length / 2))] : [n], fs = L.length > 1 ? 4.0 : ({ 1: 5.6, 2: 5.6, 3: 5.4, 4: 5.0, 5: 4.3, 6: 3.7 })[n.length];
+  return L.map((l, k) => `<text y="${((k - (L.length - 1) / 2) * fs * 1.08 + fs * .36).toFixed(2)}" text-anchor="middle" font-size="${fs}" fill="${col}" font-family="'Reggae One',serif">${l}</text>`).join('');
+}
+const KANSU = '〇一二三四五六七八九十';
+function cntNums2(u, view) {
+  const one = (x, y, v, bg, fg, r = 3.3, fs = 4.6) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${bg}" stroke="#14100b" stroke-width=".3"/><text y="${(fs * .36).toFixed(2)}" text-anchor="middle" font-size="${fs}" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
+  const num = v => KANSU[v] ?? v, am = view.am ?? u.mods.atk, lf = view.life ?? u.life;
+  let s = one(0, -9.6, num(lf), lf < u.mor ? '#d0261a' : '#fff', lf < u.mor ? '#fff' : '#14100b'); // 胆（残り）。減ると朱
+  s += one(-8.2, 6.6, num(u.atk + am), am < 0 ? '#d0261a' : '#14100b', '#fff') + one(8.2, 6.6, num(u.def + (view.dm ?? u.mods.def)), '#fff', '#14100b');
+  if (view.armed && !u.fist) s += one(0, 10.6, (view.stance ?? u.stance)[0], '#14100b', '#fff', 2.9, 4);
+  for (let k = 0; k < (view.ki || 0); k++) { const a0 = (-160 + k * 16) * Math.PI / 180, a1 = (-148 + k * 16) * Math.PI / 180;
+    s += `<path class="kimark" d="M${(14.4 * Math.cos(a0)).toFixed(2)} ${(14.4 * Math.sin(a0)).toFixed(2)}A14.4 14.4 0 0 1 ${(14.4 * Math.cos(a1)).toFixed(2)} ${(14.4 * Math.sin(a1)).toFixed(2)}" fill="none" stroke="#fff" stroke-width="2.4"/>`; } // 気の刻み
+  return s;
+}
 function counterSVG(u, view, opts = {}) {
   const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : COLOR[u.side];
-  const lead = u.lead && G.st.command; // 隊長は名前の半円が朱色
-  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}">${u.kago ? `<g transform="rotate(${E.FA(view.dir)})"><rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/></g>` : ''}<g transform="scale(${CS.toFixed(3)})"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><g transform="rotate(${rot})">`;
-  s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>`;
+  const lead = u.lead && G.st.command; // 隊長は内側の輪が朱色
+  const P = a => `${(16.3 * Math.cos(a * Math.PI / 180)).toFixed(2)} ${(16.3 * Math.sin(a * Math.PI / 180)).toFixed(2)}`;
+  let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}"><g transform="rotate(${rot})">${u.kago ? `<rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/>` : ''}`;
+  if (!view.out) s += `<g transform="scale(${CS.toFixed(3)})"><path d="M${P(-40)} A16.3 16.3 0 0 1 ${P(40)}" fill="none" stroke="#14100b" stroke-width="4.4"/><path d="M${P(-38)} A16.3 16.3 0 0 1 ${P(38)}" fill="none" stroke="#f0c75e" stroke-width="2.8"/><path d="M15.2 -4 L21 0 L15.2 4 Z" fill="#f0c75e" stroke="#14100b" stroke-width=".8"/></g>`;
+  s += `</g><g transform="scale(${CS.toFixed(3)})"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/>`;
+  s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="${lead && !view.out ? '#e0402a' : '#efe2c2'}" stroke-width="${lead && !view.out ? 1.1 : .5}"/>`;
   if (opts.sel) s += `<circle class="selring" r="${(17 / CS).toFixed(2)}" fill="none" stroke="#14100b" stroke-width="${(3.6 / CS).toFixed(2)}" stroke-opacity=".55"/><circle r="${(17 / CS).toFixed(2)}" fill="none" stroke="#e3b341" stroke-width="${(2.2 / CS).toFixed(2)}"/>`;
-  s += `<path d="M-4.8 -14.3 A15 15 0 0 0 -4.8 14.3 Z" fill="${lead && !view.out ? '#c8261a' : '#14100b'}"/>`;
-  s += `<g transform="translate(1 0) scale(.58)" opacity="${view.broken ? .45 : 1}">${topFig(c, view.armed && !u.fist)}</g>${cntName(u.short, view.out ? 0 : 3.8 / CS)}</g></g>`;
-  if (!view.out) s += cntNums(u, view);
-  if (view.broken) s += `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#c0201a" stroke="#fff" stroke-width="2.5" paint-order="stroke">崩</text>`;
+  s += cntName2(u.name, view.out ? '#d8d8d8' : '#efe2c2');
+  if (!view.out) s += cntNums2(u, view);
+  s += '</g>';
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
   if (!view.armed && !view.out) s += '<g transform="translate(-15.5 12.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
   return s + '</g>';
