@@ -872,7 +872,7 @@ const ENG = (() => {
         if (u.id === 0 && known.length) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); // v261：足音を聞くか敵を見つけてから逃げる
           const path = bfs(st, sim, (fl, i) => roofDeep(st, fl, i) || (fl === 0 && HXI[0][i].area === 'street'));
           if (path && path.length > 1) { if (step(path)) continue; } }
-        if (u.id === 2 && st.__strat && st.__strat.decoy && STAIR.foot.length) { const post = STAIR.foot[0]; // 作戦会議：藤吉は階段の下の口をふさぐ
+        if (u.id === 2 && !(st.__strat && st.__strat.nodecoy) && STAIR.foot.length) { const post = STAIR.foot[0]; // v263（作戦会議）：藤吉は階段の下の口をふさぐ（おとり）
           if (!(s.fl === 0 && s.i === post)) { const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === 0 && i === post && !occupied(st, fl, i, u)); if (path && path.length > 1) { if (step(path)) continue; } }
           else { add({ c: 'wait' }); continue; } }
         if (u.id === 1 && s.armed && STAIR.top.length) { const post = STAIR.top[0], cell = STAIR.cells.find(c => dist(c, post) === 1);
@@ -888,7 +888,8 @@ const ENG = (() => {
             if (add({ c: R() < .5 ? 'block' : 'parry' })) continue; add({ c: 'wait' }); continue; } } }
       const adj = known.filter(k => k.fl === s.fl && dist(k.i, s.i) === 1 && cutOK(s.fl, s.i, k.i));
       if (adj.length && s.armed && !u.fist) {
-        const t = adj[0]; const rel = (angVert(s.i, t.i) - s.dir + 6) % 6;
+        const t = adj[0];
+        if (st.kind === 'omiya' && u.side === 'mima' && (t.v.fist || (t.v.id === 1 && !(st.__strat && st.__strat.nothrustN))) && !(st.__strat && st.__strat.nokill) && Math.abs(relA(s.i, s.dir, t.i)) <= 60.5) { if (add({ c: 'thrust' })) continue; } /* v263（作戦会議）：素手の藤吉と、受けを重ねる中岡には、速い突き（受け止めるでは止まらない） */ const rel = (angVert(s.i, t.i) - s.dir + 6) % 6;
         if (Math.abs(relA(s.i, s.dir, t.i)) > 60.5) { if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
         const left = 5 - (u.delay || 0) - planTime(plan); const r = R();
         const techs = Object.keys(TECH).filter(x => x !== '突き' && TECH[x].includes(s.stance));
