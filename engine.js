@@ -773,13 +773,13 @@ const ENG = (() => {
   }
 
   // v262：手数（時間＋遅れ）のいちばん少ない札の並びを探して、最初の1枚を返す（前へ・後ろへ・横に移動・向き・走る。襖や足場の遅れも数える）
-  function fastFirst(st, u, s0, fl, goal) {
+  function fastFirst(st, u, s0, fl, goal, noRun) {
     const H = [], push = x => { H.push(x); let k = H.length - 1; while (k) { const p = (k - 1) >> 1; if (H[p][0] <= H[k][0]) break; [H[p], H[k]] = [H[k], H[p]]; k = p; } },
       pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === k) break; [H[m], H[k]] = [H[k], H[m]]; k = m; } } return top; };
     const key = s => (s.fl * N + s.i) * 6 + s.dir, best = new Map(), A = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'stepr' }, { c: 'stepl' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'tr' }, { c: 'tl' }];
     const base = Object.assign({}, s0, { lag: 0 }); best.set(key(base), 0); push([0, base, null]); let n = 0;
     while (H.length && n++ < 4000) { const [c, s, first] = pop(); if (c > best.get(key(s))) continue; if (s.fl === fl && s.i === goal) return first; if (c >= 700) continue;
-      for (const a of A) { const r = stepSim(st, u, s, a); if (!r || (r.fl === s.fl && r.i === s.i && r.dir === s.dir)) continue;
+      for (const a of A) { if (noRun && a.c === 'run') continue; const r = stepSim(st, u, s, a); if (!r || (r.fl === s.fl && r.i === s.i && r.dir === s.dir)) continue;
         const nc = c + CARDS[a.c].t * 100 + ((r.lag || 0) - (s.lag || 0)) * 100 + (['run', 'back', 'stepr', 'stepl'].includes(a.c) ? 1 : 0), k = key(r);
         if (!best.has(k) || nc < best.get(k)) { best.set(k, nc); push([nc, r, first || a]); } } }
     return null; }
@@ -872,6 +872,9 @@ const ENG = (() => {
         if (u.id === 0 && known.length) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); // v261：足音を聞くか敵を見つけてから逃げる
           const path = bfs(st, sim, (fl, i) => roofDeep(st, fl, i) || (fl === 0 && HXI[0][i].area === 'street'));
           if (path && path.length > 1) { if (step(path)) continue; } }
+        if (u.id === 2 && st.__strat && st.__strat.decoy && STAIR.foot.length) { const post = STAIR.foot[0]; // 作戦会議：藤吉は階段の下の口をふさぐ
+          if (!(s.fl === 0 && s.i === post)) { const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === 0 && i === post && !occupied(st, fl, i, u)); if (path && path.length > 1) { if (step(path)) continue; } }
+          else { add({ c: 'wait' }); continue; } }
         if (u.id === 1 && s.armed && STAIR.top.length) { const post = STAIR.top[0], cell = STAIR.cells.find(c => dist(c, post) === 1);
           if (!(s.fl === 1 && s.i === post)) { const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === 1 && i === post);
             if (path && path.length > 1) { if (step(path)) continue; } }
@@ -926,7 +929,7 @@ const ENG = (() => {
       else if (s.armed && known.length) { const k0 = known.sort((a, b) => (a.fl !== s.fl) - (b.fl !== s.fl) || dist(a.i, s.i) - dist(b.i, s.i))[0]; if (k0.fl === s.fl && dist(k0.i, s.i) <= (st.kind === 'yagi' ? 12 : 4)) { const busy = st.units.some(w => w !== u && w.side === u.side && alive(w) && w.fl === k0.fl && dist(w.i, k0.i) <= 2 && zoneOf(k0.v, w.i) === '正面'); goal = (busy ? [(fl, i) => fl === k0.fl && dist(i, k0.i) === 1 && zoneOf(k0.v, i) !== '正面' && !occupied(st, fl, i, u)] : []).concat([(fl, i) => fl === k0.fl && dist(i, k0.i) <= 1 && !occupied(st, fl, i, u)]); } } // v259：味方が正面にいれば横・後ろへ
       else if (!s.armed && u.fist) { goal = [(fl, i) => fl === 1 && HXI[1][i].name === '飯塚家の屋根']; }
       if (goal) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); let path = null; for (const g of goal) { path = bfs(st, sim, g); if (path) break; }
-        if (path && path.length > 1 && st.kind === 'omiya' && u.side === 'mima') { const sub = path[Math.min(path.length - 1, 7)], c = fastFirst(st, u, s, sub[0], sub[1]); if (c && add(c)) continue; } // v262：見廻組は手数のいちばん少ない札の並びで
+        if (path && path.length > 1 && st.kind === 'omiya' && u.side === 'mima') { const sub = path[Math.min(path.length - 1, 7)], c = fastFirst(st, u, s, sub[0], sub[1], st.__strat && st.__strat.stealth && s.fl === 0 && !known.length); if (c && add(c)) continue; } // v262：見廻組は手数のいちばん少ない札の並びで
         if (path && path.length > 1) { const [nf, ni] = path[1];
           const d = dirTo(s.i, ni), sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
           if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (rel === 3) { if (!add({ c: 'about' })) break; } else if (!add({ c: rel < 3 ? 'tr' : 'tl' })) break; continue; }
