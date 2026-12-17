@@ -4,16 +4,16 @@
   const S = [
     { k: 'omiya', t: '近江屋事件', date: '慶応三年十一月十五日　夜', map: 'b2.jpg?v=149', pos: '50% 42%/170%',
       story: '河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。',
-      sides: [['tosa', '土佐　龍馬を守る', ['龍馬', '中岡', '藤吉'], '10ターン守り切る／龍馬が物干しから屋根へか、表の通りへ逃げる'],
-        ['mima', '京都見廻組　龍馬を討つ', ['佐々木', '今井', '桂', '渡辺'], '10ターン以内に龍馬を倒す']],
+      sides: [['tosa', '土佐　龍馬を守る', ['龍馬', '中岡', '藤吉'], '10巡守り切る／龍馬が物干しから屋根へか、表の通りへ逃げる'],
+        ['mima', '京都見廻組　龍馬を討つ', ['佐々木', '今井', '桂', '渡辺'], '10巡以内に龍馬を倒す']],
       note: { 龍馬: '刀は床の間', 中岡: '刀は屏風の陰', 藤吉: '素手・店の間', 佐々木: '隊長' },
       rules: ['龍馬と中岡は、刀を取るまで素手', '屏風は見通しをさえぎる', '火鉢と軍鶏鍋は通れない', '座布団と膳は踏むと1手遅れる', '階段は「前へ」で上り下り。階段の上は守り−2'] },
     { k: 'yagi', t: '芹沢鴨暗殺', date: '文久三年九月十六日　雨の夜', map: 'b4.jpg?v=186', pos: '40% 30%/260%',
       story: '壬生の八木邸。島原の宴から戻った芹沢鴨と平山五郎は、奥の間で酔って寝入っている。土砂降りの雨にまぎれて、土方歳三と沖田総司は式台の前に、山南敬助と原田左之助は北の庭に忍び寄った。',
-      sides: [['tosa', '芹沢側　生き延びる', ['芹沢', '平山', '平間'], '7ターン生き延びる／芹沢が門から通りへ逃げる／刺客を2人倒す'],
-        ['mima', '刺客　芹沢を討つ', ['土方', '沖田', '山南', '原田'], '7ターン以内に芹沢を倒す']],
+      sides: [['tosa', '芹沢側　生き延びる', ['芹沢', '平山', '平間'], '7巡生き延びる／芹沢が門から通りへ逃げる／刺客を2人倒す'],
+        ['mima', '刺客　芹沢を討つ', ['土方', '沖田', '山南', '原田'], '7巡以内に芹沢を倒す']],
       note: { 芹沢: '寝込み・刀は枕元', 平山: '寝込み・刀は枕元', 平間: '寝込み・中の間', 土方: '隊長・式台の前', 沖田: '式台の前', 山南: '北の庭', 原田: '北の庭' },
-      rules: ['芹沢側は寝込み：はじめのターンは3手遅れ、刀を取るまで素手', '酒に酔っていて、3ターンのあいだ攻め・守り−1、1ターンに2歩まで、足音が大きい', '襖・障子ははじめ閉まっている：通れるが見えず斬れない。通ると開いて1手遅れ、音が雨でも響く', '暗い家の中では誰も走れない（庭と縁側は走れる）', '雨で足音が半分しか届かない', '土砂降りで庭はぬかるみ：走れず、一歩ごとに1手遅れ、守り−2', '文机につまずくと1手遅れる', '襖・障子の敷居の上では上段に構えられない'] },
+      rules: ['芹沢側は寝込み：はじめの巡は3手遅れ、刀を取るまで素手', '酒に酔っていて、3巡のあいだ攻め・守り−1、1巡に2歩まで、足音が大きい', '襖・障子ははじめ閉まっている：通れるが見えず斬れない。通ると開いて1手遅れ、音が雨でも響く', '暗い家の中では誰も走れない（庭と縁側は走れる）', '雨で足音が半分しか届かない', '土砂降りで庭はぬかるみ：走れず、一歩ごとに1手遅れ、守り−2', '文机につまずくと1手遅れる', '襖・障子の敷居の上では上段に構えられない'] },
     { k: 'duel', t: '決闘', date: '慶応三年　秋の夕暮れ', map: 'b1.jpg?v=149', pos: '50% 84%/150%',
       story: '河原町通の往来で、坂本龍馬と佐々木只三郎が向かい合う。間合いを読み合う一対一の勝負。',
       sides: [['tosa', '坂本龍馬', ['龍馬'], '佐々木を倒す'], ['mima', '佐々木只三郎', ['佐々木'], '龍馬を倒す']],
@@ -22,7 +22,7 @@
     { k: 'sakurada', t: '桜田門外の変', date: '万延元年三月三日　雪の朝', map: 'b3.jpg?v=188', pos: '50% 2%/100%',
       story: '桜田門へ向かう井伊大老の行列を、水戸・薩摩の浪士が襲う。雪の中、護衛の刀は柄袋に包まれている。',
       sides: [['tosa', '浪士　駕籠を襲う', ['関', '森', '有村'], '駕籠の井伊を討つ'],
-        ['mima', '井伊家の行列　駕籠を守る', ['井伊', '河西', '永田', '日下部', '小河原'], '橋へ着く／8ターン守る／浪士を全員倒すか退ける']],
+        ['mima', '井伊家の行列　駕籠を守る', ['井伊', '河西', '永田', '日下部', '小河原'], '橋へ着く／8巡守る／浪士を全員倒すか退ける']],
       note: { 関: '隊長', 井伊: '駕籠の中', 河西: '隊長', 日下部: '柄袋', 小河原: '柄袋' },
       rules: ['始める前に自分の駒の配置を決める', '指揮役（関・河西）が倒れると、それを見た味方は胆−1', '駕籠は護衛が2マス以内で浪士がとなりにいなければ1歩進む（4歩で橋）', '井伊は守り＋4。となりの護衛が身代わりに受ける', '雪で誰も走れない', '深い雪や濠ぎわなど、有利な場所と不利な場所がある', '隊長から離れると動き出しが1遅れる'] },
     { k: 'brawl', t: '乱戦', date: '慶応三年　夜明け', map: 'b1.jpg?v=149', pos: '50% 86%/125%',
@@ -35,7 +35,7 @@
     if (x.k === 'duel') { // v213：決闘は、盤と人物を選ぶ
       const box = document.querySelector('#pk-duel>div'); box.className = 'scard';
       box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-duel').style.display='none'">✕</button><div class="sbody"><h3 style="margin:4px 0 6px;font:400 26px 'Reggae One',serif;color:#f0c75e">決闘　盤と人物を選ぶ</h3>
-        <p>好きな盤で、名だたる剣客どうしを戦わせる。東と西に1人から5人まで。片方が全員倒れたら勝負あり（10ターンで引き分け）。</p><div class="duelpick"></div></div>
+        <p>好きな盤で、名だたる剣客どうしを戦わせる。東と西に1人から5人まで。片方が全員倒れたら勝負あり（10巡で引き分け）。</p><div class="duelpick"></div></div>
         <div class="sfoot"><div class="sides"><button style="background:${BLUE}" onclick="duelStartSolo('tosa')">東で遊ぶ<small>西はAI</small></button><button style="background:${RED}" onclick="duelStartSolo('mima')">西で遊ぶ<small>東はAI</small></button></div>
         <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div>`;
       duelDraw(); continue; }
@@ -45,7 +45,7 @@
       return `<tr><td>${face(u)}</td><td class="n">${m}</td><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td class="nt">${x.note[m] || ''}</td></tr>`; }).join('')}</table><div class="win">勝ち：${win}</div>`;
     const arg = x.k === 'omiya' ? '' : `,undefined,'${x.k}'`;
     box.className = 'scard';
-    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">ターン<b>${sc.maxTurn}</b></div><div class="smap" style="background:url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
+    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn}</b></div><div class="smap" style="background:url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
       <p>${x.story}</p>${x.sides.map(table).join('')}<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}</ul></div>
       <div class="sfoot"><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="newGame('${side}'${arg})">${name}<small>この側で遊ぶ</small></button>`).join('')}</div>
       <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;

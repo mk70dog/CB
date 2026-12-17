@@ -157,14 +157,14 @@ const ENG = (() => {
     stepr: { n: '右横に移動', t: 1, sp: 3, k: 'move', d: '向きは変えずに、右の真横へ1マス動く' },
     stepl: { n: '左横に移動', t: 1, sp: 3, k: 'move', d: '向きは変えずに、左の真横へ1マス動く' },
     seme: { n: '気攻め', t: 1, sp: 2, k: 'etc', d: '2マス以内の正面の相手を気で押す。待つ・構える相手は気−1、「返す」で待つ相手は崩す（遅れ2・気0）。自分の気＋1。ただしこの手と次の手は、踏み込みに弱い（相手の攻め＋2）' },
-    // 特技（その人だけの札）。uses：1ゲームの回数（なければ1ターンに1回）
+    // 特技（その人だけの札）。uses：1ゲームの回数（なければ1巡に1回）
     tanzutsu: { n: '短筒', t: 1, sp: 1, k: 'atk', x: 1, uses: 2, d: '5マス以内の、見えている正面の相手を撃つ。2d6＋5 対 守り（受けでは止まらない）。外すと遅れ1。1ゲームに2発' },
     nukiuchi: { n: '抜き打ち', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '鞘から抜きざまに、となりの相手を斬る。構えに関係なく使え、攻め＋2。1ゲームに1回' },
-    sandan: { n: '三段突き', t: 2, sp: 3, k: 'atk', x: 1, d: '中段から、続けて三度突く。受けで止められても、しのがれても次を突く（2本目は攻め−1、3本目は−2）。当たればそこで終わり。1ターンに1回' },
-    katate: { n: '片手打ち', t: 1, sp: 2, k: 'atk', x: 1, d: '上段か八相から、片手で伸ばして2マス先まで届く（踏み込む）。速いが攻め−1。1ターンに1回' },
-    kodachi: { n: '小太刀', t: 2, sp: 2, k: 'atk', x: 1, d: '中段か下段から、となりの相手のふところへ入って斬る。「斬る」より速く、受け止めるでは止まらない。1ターンに1回' },
-    mikiri: { n: '見切り', t: 1, sp: 1, k: 'def', x: 1, d: '下段で待ち、どの技も紙一重でかわす。かわされた相手は遅れ2。1ターンに1回' },
-    kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。受け止めるでは止まらない。1ターンに1回' }
+    sandan: { n: '三段突き', t: 2, sp: 3, k: 'atk', x: 1, d: '中段から、続けて三度突く。受けで止められても、しのがれても次を突く（2本目は攻め−1、3本目は−2）。当たればそこで終わり。1巡に1回' },
+    katate: { n: '片手打ち', t: 1, sp: 2, k: 'atk', x: 1, d: '上段か八相から、片手で伸ばして2マス先まで届く（踏み込む）。速いが攻め−1。1巡に1回' },
+    kodachi: { n: '小太刀', t: 2, sp: 2, k: 'atk', x: 1, d: '中段か下段から、となりの相手のふところへ入って斬る。「斬る」より速く、受け止めるでは止まらない。1巡に1回' },
+    mikiri: { n: '見切り', t: 1, sp: 1, k: 'def', x: 1, d: '下段で待ち、どの技も紙一重でかわす。かわされた相手は遅れ2。1巡に1回' },
+    kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。受け止めるでは止まらない。1巡に1回' }
   };
   const TECH = { '面': ['上段'], '袈裟': ['上段', '八相'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['中段', '八相'], '突き': ['中段', '下段'] }; // v215：八相（鴨居の下の上段）は袈裟と小手
   const STOPS = { block: ['面', '袈裟', '逆袈裟', '胴'], parry: ['小手', '突き'], dodge: ['面', '突き', '胴'], retreat: ['面', '小手', '突き'], mikiri: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'] };
@@ -183,7 +183,7 @@ const ENG = (() => {
     ['鴨居', 2, ['はずれ', 1, '切っ先が鴨居に食い込む', { self: 1 }], ['はずれ', 2, '刀が鴨居に食い込んで抜けない', { self: 2 }], ['かすり', 1, '鴨居をかすめて浅く当たる']]
   ];
 
-  // ---- 駕籠の行き先（桜田門の方）。ターンの終わりに、浪士がとなりにいなければ1歩進む ----
+  // ---- 駕籠の行き先（桜田門の方）。巡の終わりに、浪士がとなりにいなければ1歩進む ----
   // 行列は桜田門の橋の前（SHIFT 行ぶん北）。GOAL は橋のたもと
   const SHIFT = 24, GOAL = 4 * COLS + 6;
   function moveKago(st, say, frames) {
@@ -223,7 +223,7 @@ const ENG = (() => {
   const soft = (st, fl, i) => ['deep', 'mud'].includes(terrAt(st, fl, i)); // 深い雪・ぬかるみ：走れない。踏み込むと1手遅れる
   const TVAL = { high: 2, cover: 1.5, back: .5, deep: -1.5, mud: -2, ice: -2, moat: -2 }; // AI が立ちたい場所
   const tval = (st, fl, i) => TVAL[terrAt(st, fl, i)] || 0;
-  // 指揮：隊長から6マス以上離れた駒は、次のターンの動き出しが1遅れる。隊長がいなくなったら、味方が2マス以内にいない駒が遅れる
+  // 指揮：隊長から6マス以上離れた駒は、次の巡の動き出しが1遅れる。隊長がいなくなったら、味方が2マス以内にいない駒が遅れる
   function command(st) { const out = []; if (!st.command) return out;
     for (const u of st.units) { u.nocmd = false; if (u.out || u.kago || u.lead) continue;
       const L = st.units.find(l => l.side === u.side && l.lead && !l.out && !l.broken);
@@ -489,7 +489,7 @@ const ENG = (() => {
       if (CARDS[a.c].uses ? inPlan + ((u.spUsed || {})[a.c] || 0) >= CARDS[a.c].uses : inPlan >= 1) return false; }
     const s = applyPlan(st, u, plan); if (!s.ok) return false;
     if (planTime(plan) + (s.lag || 0) + CARDS[a.c].t > 5 - (u.delay || 0)) return false;
-    if (u.drunk > 0 && MOVES.includes(a.c) && plan.filter(x => MOVES.includes(x.c)).length >= 2) return false; // 酔って足がもつれる：1ターンに2歩まで
+    if (u.drunk > 0 && MOVES.includes(a.c) && plan.filter(x => MOVES.includes(x.c)).length >= 2) return false; // 酔って足がもつれる：1巡に2歩まで
     return !!stepSim(st, u, s, a);
   }
 
@@ -568,7 +568,7 @@ const ENG = (() => {
       frames.push({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, broken: u.broken, stance: u.stance, armed: u.armed, ki: u.ki, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, oji: (u.oji || 0) > 0, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
       if (checkOver(st)) break;
     }
-    // ターンの終わり：遅れは半分に
+    // 巡の終わり：遅れは半分に
     for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info'); }
     if (!st.over) moveKago(st, say, frames);
     st.turn++; checkOver(st);
@@ -659,7 +659,7 @@ const ENG = (() => {
     if (v.guard && !u.hidden && !pierce && STOPS[v.guard].includes(tech)) {
       return () => { if (!alive(u) || !alive(v)) return; if (a.c === 'sandan') { say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${nth}本目の突きを止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: 0 }); u.ki = 0; const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); return; }
         u.delay += PENALTY[v.guard]; u.ki = 0;
-        if (hasTr(u, 'shodachi') && !u.firstCut) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀は止められた。二の太刀がない（次のターンの終わりまで守り−1）`, seg, 'info'); } u.firstCut = true;
+        if (hasTr(u, 'shodachi') && !u.firstCut) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀は止められた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); } u.firstCut = true;
         if (hasTr(u, 'kairiki') && v.guard === 'block') { v.delay += 1; say(`${u.name}の怪力。受け止めた${v.name}も手がしびれた（遅れ1）`, seg, 'info'); }
         say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${tech}を止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: PENALTY[v.guard] });
         if (v.guard === 'retreat') for (const d of [(v.dir + 3) % 6, (v.dir + 4) % 6]) { const j = NB[v.i * 6 + d]; if (j >= 0 && mvOK(v.fl, v.i, d) && !occupied(st, v.fl, j, v)) { v.i = j; break; } }
@@ -689,7 +689,7 @@ const ENG = (() => {
       if (!alive(v)) return; const first = hasTr(u, 'shodachi') && !u.firstCut; u.firstCut = true;
       
       const D = { type: 'atk', att: u.id, tgt: v.id, tech, card: CARDS[a.c].x ? CARDS[a.c].n : null, ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: cm ? 'card' : 'dice', rc: { n: rc.n, v: rc.v, loc: rc.loc } };
-      if (diff <= 0 && first) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀はかわされた。二の太刀がない（次のターンの終わりまで守り−1）`, seg, 'info'); }
+      if (diff <= 0 && first) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀はかわされた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); }
       if (diff <= 0) { say(`${u.name}の${a.c === 'sandan' ? `${nth}本目の` : ''}${tech}を${v.name}がしのいだ（攻め${ar + am} 対 守り${dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); if (a.c === 'thrust') u.delay += 1; if (a.c === 'sandan' && nth < 3) { const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); } return; }
       // 結果カード
       // 結果カードの、その段の欄で当たる所を決める
@@ -746,27 +746,27 @@ const ENG = (() => {
     if (st.kind === 'duel') { const side = sd => U.filter(u => u.side === sd), down = sd => side(sd).every(u => u.out || u.broken), nm = sd => side(sd).length === 1 ? side(sd)[0].name : (sd === 'tosa' ? '東' : '西') + 'が全員';
       if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '相打ち' };
       if (down('tosa')) return st.over = { win: 'mima', why: `${nm('tosa')}倒れるか崩れた` }; if (down('mima')) return st.over = { win: 'tosa', why: `${nm('mima')}倒れるか崩れた` };
-      if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}ターンで決着つかず` }; return null; }
+      if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}巡で決着つかず` }; return null; }
     if (st.kind === 'sakurada') { const ii = U.find(u => u.kago), ronin = U.filter(u => u.side === 'tosa');
       if (ii.out) return st.over = { win: 'tosa', why: '井伊大老を討ち取った' };
       if (st.goal != null && ii.i === st.goal) return st.over = { win: 'mima', why: '駕籠が桜田門にたどり着いた' };
       if (ronin.every(u => u.out || u.broken)) return st.over = { win: 'mima', why: '浪士が全員倒れるか逃げ出した' };
-      if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}ターン、駕籠を守り切った（門の番兵が駆けつけた）` }; return null; }
+      if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}巡、駕籠を守り切った（門の番兵が駆けつけた）` }; return null; }
     if (st.kind === 'brawl') { const down = sd => U.filter(u => u.side === sd).every(u => u.out || u.broken);
       if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '両方とも崩れた' };
       if (down('tosa')) return st.over = { win: 'mima', why: '浪人が全員倒れるか逃げ出した' };
       if (down('mima')) return st.over = { win: 'tosa', why: '新選組が全員倒れるか逃げ出した' };
-      if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}ターンで決着つかず` }; return null; }
+      if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}巡で決着つかず` }; return null; }
     if (st.kind === 'yagi') { const se = U[0];
       if (se.out) return st.over = { win: 'mima', why: '芹沢鴨を討ち取った' };
       if (HXI[se.fl][se.i].area === 'street') return st.over = { win: 'tosa', why: '芹沢が門から逃げ切った' };
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
-      if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}ターン生き延びた（騒ぎで人が集まった）` }; return null; }
+      if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
     const esc = (ryoma.fl === 1 && HXI[1][ryoma.i].name === '飯塚家の屋根') || (ryoma.fl === 0 && HXI[0][ryoma.i].area === 'street');
     if (esc) return st.over = { win: 'tosa', why: '龍馬が逃げ切った' };
     if (U.filter(u => u.side === 'mima').every(u => u.out || u.broken)) return st.over = { win: 'tosa', why: '見廻組が総崩れ' };
-    if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}ターン守り切った` };
+    if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡守り切った` };
     return null;
   }
 

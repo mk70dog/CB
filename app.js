@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=256" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=257" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=256` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=256` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=257` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=257` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -211,7 +211,7 @@ function counterSVG(u, view, opts = {}) {
 const lagsOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lag || 0);
 // 各カードで遅れる理由（雪・泥・襖）
 const lagTOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lagT || []);
-// 駒の下の札：1ターン5手を1字ずつ（遅れは「遅」、2手以上かかる行動の続きは「…」）
+// 駒の下の札：1巡5手を1字ずつ（遅れは「遅」、2手以上かかる行動の続きは「…」）
 const PLAN_CH = { fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', dodge: '避', retreat: '下', take: '取', stairs: '階', stairs2: '階', wait: '待', lunge: '踏', oji: '返', seme: '気', sider: '回', sidel: '回', stepr: '横', stepl: '横' };
 function planTag(u, plan, sel) {
   const cells = Array(u.delay || 0).fill('遅');
@@ -398,7 +398,7 @@ function swordHint(u) {
 }
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
-  if (u.delay) parts.push(`遅れ${u.delay}`); if (u.life < u.mor && !u.out) parts.push(`胆${u.life}/${u.mor}`); if (u.broken) parts.push('崩れ'); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}ターン）`); if (u.out) parts.push('倒れた');
+  if (u.delay) parts.push(`遅れ${u.delay}`); if (u.life < u.mor && !u.out) parts.push(`胆${u.life}/${u.mor}`); if (u.broken) parts.push('崩れ'); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}巡）`); if (u.out) parts.push('倒れた');
   if (G.phase === 'plan' && !u.out && u.ishukuW != null) { const w = G.st.units[u.ishukuW]; parts.push(`萎縮（${w.short || w.name}の前。動き出しが遅れ1）`); }
   return parts.join('・');
 }
@@ -412,7 +412,7 @@ function renderPanel() {
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p><button class="big" onclick="NET.check()">⟳ もう一度確かめる</button>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
-  let h = `<div class="head"><b>ターン ${st.turn} / ${st.maxTurn}</b><span class="hn">${st.kind === 'duel' ? '決闘　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
+  let h = `<div class="head"><b>${st.turn}巡目 / ${st.maxTurn}</b><span class="hn">${st.kind === 'duel' ? '決闘　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m)).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
@@ -459,7 +459,7 @@ function renderPanel() {
   const cur = shown.find(g => g[0] === G.ctab) || shown.find(g => g[0] === '攻め') || shown[0];
   h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === 'その他' ? '他' : g[0]}</button>`).join('')}</div>`;
   // 酔い：移動のタブで、動く札がもう出せないときだけ、札の上に帯を出す
-  if (cur[0] === '移動' && u.drunk > 0 && plan.filter(x => E.MOVES.includes(x.c)).length >= 2) h += `<div class="drunkbar">🍶 酔い：動く札は1ターンに2枚まで（あと${u.drunk}ターン）</div>`;
+  if (cur[0] === '移動' && u.drunk > 0 && plan.filter(x => E.MOVES.includes(x.c)).length >= 2) h += `<div class="drunkbar">🍶 酔い：動く札は1巡に2枚まで（あと${u.drunk}巡）</div>`;
   h += `<div class="cards"><div class="cg ${cur[0] === '移動' || cur[0] === '向き' ? 'g3' : ''}">${cur[1]}</div></div>`;
   P.innerHTML = `<div class="pmain">${h}${bottomButtons(u)}</div>` + logHTML();
 }
@@ -552,7 +552,7 @@ function afterStairs(u, plan, r) {
   const s1 = E.applyPlan(G.st, u, plan);
   if (r.climbed && E.isStairs(s1.fl, s1.i)) flashMsg('階段を上っています（守り−2）');
   else if (r.climbed) { G.floor = s1.fl; flashMsg(`${s1.fl ? '二階へ上がります' : '一階へ下ります'}。盤を${s1.fl ? '二階' : '一階'}に切り替えました`); }
-  else if (r.rest) flashMsg(`今ターンはここまで。続きはあと${Math.ceil(r.restT / 5)}ターンほど`);
+  else if (r.rest) flashMsg(`この巡はここまで。続きはあと${Math.ceil(r.restT / 5)}巡ほど`);
 }
 function moveTo(fl, goal) {
   const u = G.st.units[G.sel], plan = G.plans[G.sel]; if (!u || u.out) return;
@@ -772,7 +772,7 @@ function judgeHTML() {
     if (d && d.type === 'seme') return `<div class="jb"><div class="jt">🔥 <b>気攻め</b>：<b>${nm(d.who)}</b> が <b>${nm(d.tgt)}</b> を気で押した</div><div class="jn">${d.res === 'break' ? `「返す」で待っていた${nm(d.tgt)}は、待ちを崩された（遅れ2・気0）` : `構えて待っていた${nm(d.tgt)}は気−1`}</div></div>`;
     if (d && d.type === 'guard') return `<div class="jb"><div class="jt">🛡 <b>${nm(d.tgt)}</b> が <b>${d.guard}</b> で <b>${nm(d.att)}</b> の${d.tech}を止めた</div><div class="jn">止められた${nm(d.att)}は遅れ${d.pen}・気0</div></div>`;
     if (d && d.type === 'rx') return `<div class="jb"><div class="jt">👁 <b>${nm(d.who)}</b> が ${nm(d.saw)} を見つけて身構え直した</div><div class="jn">遅れ${U[d.who].rx}。残りのカードを「${d.cards.join('・')}」に入れ替え</div></div>`;
-    return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。ターンの終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
+    return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。巡の終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
 const judgeDiceDone = () => !nextDie() && !document.getElementById('rcflip'); // v212：結果カードをめくって見せている間は「次へ」を出さない
 // ---- 判定のポップアップ（画面の中央、黒の細かいドット）v180 ----
@@ -803,7 +803,7 @@ function morHTML(d, k, nx) { const U = G.st.units, u = U[d.who], ok = rolled(k, 
   const btn = !ok ? (mine ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'m')"` : 'disabled'}>🎲 振る</button>` : `<span class="rollwait">${turn ? '振っています…' : ''}</span>`) : '';
   const calc = `胆${d.mor}${d.pen ? `　−${d.pen}（${d.rally ? '立ち直り' : d.why}）` : ''}${d.lead ? `　＋${d.lead}（隊長が近い）` : ''}`;
   const res = d.rally ? (d.ok ? '立ち直った' : 'まだ崩れている') : (d.ok ? '踏みとどまった' : '崩れた');
-  const note = d.rally ? (d.ok ? '次のターンから、また斬れる' : '攻撃できず、守り−2のまま') : (d.ok ? '' : '崩れ：攻撃できず、守り−2・気0。ターンの終わりに立ち直りの判定（胆−2以下）');
+  const note = d.rally ? (d.ok ? '次の巡から、また斬れる' : '攻撃できず、守り−2のまま') : (d.ok ? '' : '崩れ：攻撃できず、守り−2・気0。巡の終わりに立ち直りの判定（胆−2以下）');
   return `<div class="jb mor ${ok ? (d.ok === mine ? 'good' : 'bad') : ''}"><div class="jt">🫀 <b>胆の判定</b>：<b>${u.name}</b>${d.rally ? '（立ち直り）' : `（${d.why}）`}</div>
     <div class="jr"><em>胆</em><span class="dbox" id="dice-${k}m">${dice}</span>${ok ? `<span class="op">出目</span><b class="tot">${d.r[0] + d.r[1]}</b>` : btn}<div class="ml">${calc}　→ <b>${d.need}以下</b>で${d.rally ? '立ち直る' : '耐える'}</div></div>
     ${ok ? `<div class="jd">出目 <b>${d.r[0] + d.r[1]}</b>${d.ok ? '≦' : '＞'}${d.need} → <span class="${d.ok ? 'miss' : 'hit'}">${res}</span></div>${note ? `<div class="jn">${note}</div>` : ''}` : ''}</div>`; }
@@ -862,7 +862,7 @@ function resumeGame() {
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
 }
 function showResume() {
-  const d = savedGame(), box = $('#resume'); if (!box) return; box.classList.toggle('off', !d); box.querySelector('small').textContent = !d ? '保存なし' : `${d.net ? `2台の対戦・部屋 ${d.net.room}　` : ''}${KINDN[d.st.kind] || ''}　ターン ${d.st.turn} / ${d.st.maxTurn}`;
+  const d = savedGame(), box = $('#resume'); if (!box) return; box.classList.toggle('off', !d); box.querySelector('small').textContent = !d ? '保存なし' : `${d.net ? `2台の対戦・部屋 ${d.net.room}　` : ''}${KINDN[d.st.kind] || ''}　${d.st.turn}巡目 / ${d.st.maxTurn}`;
 }
 window.addEventListener('load', () => { let go = false; try { go = sessionStorage.getItem('cb_resume') === '1'; sessionStorage.removeItem('cb_resume'); } catch (e) {} showResume(); if (go) resumeGame(); });
 window.addEventListener('pagehide', () => saveGame());
@@ -1216,7 +1216,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=256`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=257`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
