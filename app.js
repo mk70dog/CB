@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=242" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=243" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=242` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=242` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=243` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=243` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -176,16 +176,16 @@ const CS = (E.F[0].hex.HW / 2 - 0.6) / 15;
 // v236：駒の形（案1＋三角1のA）。駒は回さず字はいつも上向き。名前はまん中の濃い帯に。上が胆（金、減ると朱）・左下が攻・右下が守・下の小さな金の丸が構え・左上の刻みが気。
 // 向きは、駒の外の金の三角（この部分だけ回る。動きのアニメはこの rotate を回す）
 function cntName2(n, col) {
-  const L = n.length > 6 ? [n.slice(0, Math.ceil(n.length / 2)), n.slice(Math.ceil(n.length / 2))] : [n], fs = L.length > 1 ? 3.6 : ({ 1: 5.4, 2: 5.4, 3: 5.2, 4: 4.8, 5: 4.1, 6: 3.5 })[n.length], y0 = -1.2, h = L.length * fs * 1.08 + 1.6;
+  const L = n.length > 6 ? [n.slice(0, Math.ceil(n.length / 2)), n.slice(Math.ceil(n.length / 2))] : [n], fs = L.length > 1 ? 3.9 : ({ 1: 5.6, 2: 5.6, 3: 5.4, 4: 5.2, 5: 4.8, 6: 4.3 })[n.length], y0 = -2.6, h = Math.max(8.4, L.length * fs * 1.08 + 1.8); // v243：帯を広く、丸と重ならないよう上に
   return `<rect clip-path="url(#cntclip)" x="-15" y="${(y0 - h / 2).toFixed(2)}" width="30" height="${h.toFixed(2)}" fill="#0b0907" opacity=".82"/>` + L.map((l, k) => `<text y="${(y0 + (k - (L.length - 1) / 2) * fs * 1.08 + fs * .36).toFixed(2)}" text-anchor="middle" font-size="${fs}" fill="${col}" font-family="'Reggae One',serif">${l}</text>`).join('');
 }
 const KANSU = '〇一二三四五六七八九十';
 function cntNums2(u, view) {
   const one = (x, y, v, bg, fg, r = 3.3, fs = 4.6) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${bg}" stroke="#14100b" stroke-width=".35"/><text y="${(fs * .36).toFixed(2)}" text-anchor="middle" font-size="${fs}" fill="${fg}" font-family="'Reggae One',serif">${v}</text></g>`;
   const num = v => KANSU[v] ?? v, am = view.am ?? u.mods.atk, lf = view.life ?? u.life;
-  let s = one(0, -9.6, num(lf), lf < u.mor ? '#d0261a' : '#f0c75e', lf < u.mor ? '#fff' : '#14100b'); // 胆（残り）。減ると朱
-  s += one(-8.31, 4.8, num(u.atk + am), am < 0 ? '#d0261a' : '#14100b', '#fff') + one(8.31, 4.8, num(u.def + (view.dm ?? u.mods.def)), '#fff', '#14100b');
-  if (view.armed && !u.fist) s += one(0, 10.6, (view.stance ?? u.stance)[0], '#f0c75e', '#14100b', 2.6, 3.6);
+  let s = one(0, -10.6, num(lf), lf < u.mor ? '#d0261a' : '#f0c75e', lf < u.mor ? '#fff' : '#14100b'); // 胆（残り）。減ると朱
+  s += one(-8.31, 5.4, num(u.atk + am), am < 0 ? '#d0261a' : '#14100b', '#fff') + one(8.31, 5.4, num(u.def + (view.dm ?? u.mods.def)), '#14100b', '#fff');
+  if (view.armed && !u.fist) s += one(0, 10.4, (view.stance ?? u.stance)[0], '#f0c75e', '#14100b');
   for (let k = 0; k < (view.ki || 0); k++) { const a0 = (-160 + k * 16) * Math.PI / 180, a1 = (-148 + k * 16) * Math.PI / 180;
     s += `<path class="kimark" d="M${(14.4 * Math.cos(a0)).toFixed(2)} ${(14.4 * Math.sin(a0)).toFixed(2)}A14.4 14.4 0 0 1 ${(14.4 * Math.cos(a1)).toFixed(2)} ${(14.4 * Math.sin(a1)).toFixed(2)}" fill="none" stroke="#fff" stroke-width="2.4"/>`; } // 気の刻み
   return s;
@@ -1158,7 +1158,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=242`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=243`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
