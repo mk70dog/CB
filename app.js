@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=249" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=250" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=249` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=249` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=250` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=250` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -519,6 +519,7 @@ function fastRoute(st, u, s0, fl, goal) {
     const go = (nf, ni, nd, card, cost) => { const nk = key(nf, ni, nd), nc = c + cost; if (!dist.has(nk) || nc < dist.get(nk)) { dist.set(nk, nc); prev.set(nk, [k, card]); front.push([nc, nf, ni, nd]); } };
     for (const s of ['l', 'r']) { const t = E.stepTo(f, i, E.fdir(d, s)); if (t) go(t[0], t[1], d, { c: 'fwd', s }, 100);
       const b = E.stepTo(f, i, E.bdir(d, s)); if (b) go(b[0], b[1], d, { c: 'back', s }, 101); }
+    for (const [c2, dd] of [['stepr', 2], ['stepl', 5]]) { const t = E.stepTo(f, i, (d + dd) % 6); if (t && t[0] === f) go(f, t[1], d, { c: c2 }, 101); } // v250：横に移動も使う
     go(f, i, (d + 1) % 6, { c: 'tr' }, 100); go(f, i, (d + 5) % 6, { c: 'tl' }, 100);
     if (canRun(f, i)) { const a = E.stepTo(f, i, E.fdir(d, 'r')); if (a && a[0] === f && !soft(f, a[1])) { const b = E.stepTo(f, a[1], E.fdir(d, 'l')); if (b && b[0] === f) go(f, b[1], d, { c: 'run' }, 101); } } }
   return null; }
@@ -1195,7 +1196,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=249`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=250`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
