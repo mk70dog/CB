@@ -3,7 +3,7 @@
 const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
 (function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps) for (const k in s.maps) if (MAPDATA[k]) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
 
-const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null };
+const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [] };
 const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null]];
 const ME_AREAS = [['tatami', '畳', '#e8efc0', 1], ['wood', '板の間', '#d9b98a', 1], ['doma', '土間', '#e8dcc0', 1], ['garden', '庭', '#b9d9a0', 1], ['stairs', '階段', '#c0855a', 1], ['neighbor', '入れない', '#888', 0]];
 const ME_WALLS = [['wall', '壁', '#14100b'], ['shoji', '襖・障子', '#2f7fd0'], ['window', '窓', '#8a8f99'], ['door', '戸', '#a0522d'], ['erase', '消す', '#d0261a']];
@@ -20,15 +20,15 @@ const meHex = (x, y, r) => [0, 1, 2, 3, 4, 5].map(k => { const a = (60 * k + 30)
 function meDraw() {
   const el = $('#medit'), f = ME.st.maps[ME.fl], fd = ME_FLOORS.find(x => x[0] === ME.fl), hx = MAPDATA[ME.fl].hex, R = hx.S;
   const other = fd[3] ? ME_FLOORS.find(x => x[0] === fd[3]) : null;
-  let s = `<svg id="mesvg" viewBox="0 0 ${hx.W} ${hx.H}"><image href="${fd[2]}" width="${hx.W}" height="${hx.H}"/>`;
-  if (other && ME.op > 0) s += `<image href="${other[2]}" width="${hx.W}" height="${hx.H}" opacity="${ME.op}"/>`;
-  for (let i = 0; i < E.N; i++) { const h = f.H[i], x = E.cx(i), y = E.cy(i), tint = ME.tab === 'hex' && h ? ME_COL[h[0]] : null;
+  let s = `<svg id="mesvg" viewBox="0 0 ${hx.W} ${hx.H}"><image id="meimg" href="${meArtGet(ME.fl) || fd[2]}" width="${hx.W}" height="${hx.H}" preserveAspectRatio="none"/>`;
+  if (other && ME.op > 0 && ME.tab !== 'art') s += `<image href="${meArtGet(other[0]) || other[2]}" width="${hx.W}" height="${hx.H}" opacity="${ME.op}" preserveAspectRatio="none"/>`;
+  for (let i = 0; i < E.N && ME.tab !== 'art'; i++) { const h = f.H[i], x = E.cx(i), y = E.cy(i), tint = ME.tab === 'hex' && h ? ME_COL[h[0]] : null;
     s += `<polygon points="${meHex(x, y, R)}" fill="${tint || 'none'}" fill-opacity="${tint ? .42 : 0}" stroke="#14100b" stroke-opacity=".35" stroke-width=".8"/>`;
     if (ME.tab === 'hex' && h && !h[4]) s += `<path d="M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}" stroke="#a3201a" stroke-width="1.6"/>`; }
-  for (const g of f.G) { const w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
+  if (ME.tab !== 'art') for (const g of f.G) { const w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
     s += `<line x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke="${w[2]}" stroke-width="${g[0] === 'wall' ? 4.5 : 3.5}" stroke-linecap="round" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''} opacity=".9"/>`; }
-  s += '</svg>';
-  const tabs = [['lay', '重ねて見る'], ['hex', 'マス'], ['wall', '壁・襖']].map(([k, n]) => `<button class="${ME.tab === k ? 'on' : ''}" onclick="ME.tab='${k}';meDraw()">${n}</button>`).join('');
+  s += '<rect id="mesel" fill="none" stroke="#f0c75e" stroke-width="2" stroke-dasharray="6 4" width="0" height="0"/><line id="meink" stroke="#14100b" stroke-width="4" stroke-linecap="round" opacity="0"/></svg>';
+  const tabs = [['lay', '重ねて見る'], ['hex', 'マス'], ['wall', '壁・襖'], ['art', '絵のつぎはぎ']].map(([k, n]) => `<button class="${ME.tab === k ? 'on' : ''}" onclick="ME.tab='${k}';meDraw()">${n}</button>`).join('');
   let body = '';
   if (ME.tab === 'lay') body = other ? `<div class="mrow">${other[1]}の重ね<input type="range" min="0" max="100" value="${Math.round(ME.op * 100)}" oninput="ME.op=this.value/100;meDraw()">${Math.round(ME.op * 100)}%</div><div class="minfo">上下のずれ：${meMismatch()}</div>` : '<div class="minfo">この盤は1階だけです。</div>';
   if (ME.tab === 'hex') body = `<div class="mpal">${ME_AREAS.map(a => `<button class="${ME.area === a[0] ? 'on' : ''}" style="background:${a[2]};color:${a[0] === 'neighbor' || a[0] === 'stairs' ? '#fff' : '#14100b'}" onclick="ME.area='${a[0]}';meDraw()">${a[1]}</button>`).join('')}</div>
@@ -36,6 +36,10 @@ function meDraw() {
     <div class="minfo">マスをタップするか、指でなぞると変わります。×は入れないマス。</div>`;
   if (ME.tab === 'wall') body = `<div class="mpal">${ME_WALLS.map(w => `<button class="${ME.wall === w[0] ? 'on' : ''}" style="border-color:${w[2]}" onclick="ME.wall='${w[0]}';meDraw()"><i style="background:${w[2]}"></i>${w[1]}</button>`).join('')}</div>
     <div class="minfo">マスとマスのさかい目をタップすると、そこに置きます（同じ所は置きかえ）。「消す」はさかい目の線を消します。<br>壁＝通れず見えない　襖・障子＝通れる（開けると1手遅れ）・見えない　窓＝通れず見える　戸＝通れる</div>`;
+  if (ME.tab === 'art') body = `<div class="mpal">${[['cut', '切り取る'], ['paste', 'はる'], ['ink', '墨の線']].map(m => `<button class="${ME.am === m[0] ? 'on' : ''}" onclick="ME.am='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
+    <div class="mrow">切り取った絵 ${ME.clip ? `<img src="${ME.clip.toDataURL('image/png')}" style="max-width:90px;max-height:90px;border:2px solid #c9a24a">` : '（まだない）'}<button onclick="meRot()" ${ME.clip ? '' : 'disabled'}>⟳ 90°</button></div>
+    <div class="mrow">墨の線の太さ<input type="range" min="2" max="14" value="${ME.inkw}" oninput="ME.inkw=+this.value">${ME.inkw}</div>
+    <div class="minfo">切り取る：盤の上を指でなぞって四角くかこむ。はる：はりたい所をタップ（タップした所が絵のまん中）。墨の線：引きたい所を始めから終わりまでなぞる。<br>直した絵はこの iPad に保存。「この盤で遊ぶ」を入れると、ゲームの盤の絵も直した絵になります。</div>`;
   el.innerHTML = `<div id="mebd"><div class="mefl">${ME_FLOORS.filter(x => MAPDATA[x[0]]).map(x => `<button class="${ME.fl === x[0] ? 'on' : ''}" onclick="ME.fl='${x[0]}';ME.undo=[];meDraw()">${x[1]}</button>`).join('')}</div>${s}</div>
     <div id="mepn"><h2>盤の編集<button class="mx" onclick="meClose()">✕</button></h2><div class="mtabs">${tabs}</div>${body}
     <div class="mbtns"><button onclick="meUndo()">元に戻す</button><button onclick="meReset()">この階を最初に</button></div>
@@ -43,9 +47,17 @@ function meDraw() {
     <div class="mbtns"><button class="go" onclick="meSend()">Claude に送る</button></div><div id="memsg"></div></div>`;
   const sv = $('#mesvg'); let down = false;
   const pt = ev => { const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(sv.getScreenCTM().inverse()); return [p.x, p.y]; };
-  sv.addEventListener('pointerdown', ev => { if (ME.tab === 'lay') return; down = true; sv.setPointerCapture(ev.pointerId); mePush(); meAct(...pt(ev), true); });
-  sv.addEventListener('pointermove', ev => { if (down && ME.tab === 'hex') meAct(...pt(ev), false); });
-  sv.addEventListener('pointerup', () => { if (down) { down = false; meSave(); meDraw(); } });
+  let p0 = null;
+  sv.addEventListener('pointerdown', ev => { if (ME.tab === 'lay') return; down = true; sv.setPointerCapture(ev.pointerId); ev.preventDefault();
+    if (ME.tab === 'art') { p0 = pt(ev); if (ME.am === 'paste') { down = false; meArtPaste(...p0); } return; }
+    mePush(); meAct(...pt(ev), true); });
+  sv.addEventListener('pointermove', ev => { if (!down) return; if (ME.tab === 'hex') meAct(...pt(ev), false);
+    if (ME.tab === 'art' && p0) { const p = pt(ev);
+      if (ME.am === 'cut') { const r = $('#mesel'); r.setAttribute('x', Math.min(p0[0], p[0])); r.setAttribute('y', Math.min(p0[1], p[1])); r.setAttribute('width', Math.abs(p[0] - p0[0])); r.setAttribute('height', Math.abs(p[1] - p0[1])); }
+      if (ME.am === 'ink') { const l = $('#meink'); l.setAttribute('x1', p0[0]); l.setAttribute('y1', p0[1]); l.setAttribute('x2', p[0]); l.setAttribute('y2', p[1]); l.setAttribute('stroke-width', ME.inkw / 1.5); l.setAttribute('opacity', 1); } } });
+  sv.addEventListener('pointerup', ev => { if (!down) return; down = false;
+    if (ME.tab === 'art' && p0) { const p = pt(ev); if (ME.am === 'cut') meArtCut(p0, p); if (ME.am === 'ink') meArtInk(p0, p); p0 = null; return; }
+    meSave(); meDraw(); });
 }
 let ME_LAST = -1;
 function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
@@ -71,11 +83,25 @@ function meIP(a, b, c, d) { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[
 function meMismatch() { const a = ME.st.maps.f1, b = ME.st.maps.f2; if (!a || !b) return '—'; let n = 0;
   for (let i = 0; i < E.N; i++) { const lo = a.H[i], up = b.H[i]; if (lo && up && up[4] && ['tatami', 'wood', 'engawa', 'stairs'].includes(up[0]) && ['garden', 'street'].includes(lo[0])) n++; }
   return n ? `2階の床の下が1階の庭・通りになっているマスが ${n} あります` : 'ありません'; }
-function meUndo() { const u = ME.undo.pop(); if (!u) return; ME.st.maps[ME.fl] = JSON.parse(u); meSave(); meDraw(); }
-function meReset() { if (!confirm('この階を、もとの盤にもどしますか？')) return; mePush(); ME.st.maps[ME.fl] = { H: JSON.parse(JSON.stringify(MAPDATA_ORIG[ME.fl].H)), G: JSON.parse(JSON.stringify(MAPDATA_ORIG[ME.fl].G)) }; meSave(); meDraw(); }
+function meUndo() { if (ME.tab === 'art') { const a = ME.aundo.pop(); if (!a) return; try { if (a[1]) localStorage.setItem('cb_mapart_' + a[0], a[1]); else localStorage.removeItem('cb_mapart_' + a[0]); } catch (e) {} meDraw(); return; } const u = ME.undo.pop(); if (!u) return; ME.st.maps[ME.fl] = JSON.parse(u); meSave(); meDraw(); }
+function meReset() { if (!confirm('この階を、もとの盤にもどしますか？')) return; mePush(); ME.st.maps[ME.fl] = { H: JSON.parse(JSON.stringify(MAPDATA_ORIG[ME.fl].H)), G: JSON.parse(JSON.stringify(MAPDATA_ORIG[ME.fl].G)) }; try { localStorage.removeItem('cb_mapart_' + ME.fl); } catch (e) {} meSave(); meDraw(); }
 function meUse() { ME.st.use = !ME.st.use; meSave(); if (confirm(ME.st.use ? '編集した盤で遊びます。アプリを読みこみ直しますか？' : 'もとの盤にもどします。アプリを読みこみ直しますか？')) location.reload(); else meDraw(); }
 function meOut() { dlFile(`kiriai_map_${lgStamp()}.json`, JSON.stringify(ME.st.maps), 'application/json'); }
 async function meSend() { const m = $('#memsg'); if (!lgTok()) { m.textContent = 'トークンが入っていません（ログの画面で入れてください）'; return; }
   try { m.textContent = '送っています…'; const dir = `logs/${lgStamp()}_v${APPV}_map/`; await lgPut(dir + 'map.json', lgB64(JSON.stringify(ME.st.maps)));
+    for (const [k] of ME_FLOORS) { const a = meArtGet(k); if (a) { m.textContent = `送っています…（${k} の絵）`; await lgPut(dir + k + '.jpg', a.split(',')[1]); } }
     await lgPut(dir + 'log.txt', lgB64(`盤の編集 v${APPV} ${new Date().toLocaleString()}\n`)); m.textContent = '送りました。「盤を見て」と伝えてください。'; sysLog('操作', '盤の編集を送った ' + dir); }
   catch (e) { m.textContent = '送れませんでした：' + e.message; } }
+
+// ---- 絵のつぎはぎ：盤の絵を切り取って、ほかの所にはる・墨の線を引く。絵は端末に保存（cb_mapart_f1 など） ----
+function meArtGet(fl) { try { return localStorage.getItem('cb_mapart_' + fl); } catch (e) { return null; } }
+function meArtSrc(idx) { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (!s || !s.use) return null; return meArtGet(['f1', 'f2', 'f3', 'f4'][idx]); } catch (e) { return null; } }
+function meCanvas(cb) { const fd = ME_FLOORS.find(x => x[0] === ME.fl), im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); cb(c); }; im.src = meArtGet(ME.fl) || fd[2]; }
+const meK = c => c.width / MAPDATA[ME.fl].hex.W;
+function meArtPut(c) { const prev = meArtGet(ME.fl); ME.aundo.push([ME.fl, prev]); if (ME.aundo.length > 8) ME.aundo.shift();
+  try { localStorage.setItem('cb_mapart_' + ME.fl, c.toDataURL('image/jpeg', .86)); } catch (e) { alert('絵を保存できませんでした（容量）'); } meDraw(); }
+function meArtCut(a, b) { meCanvas(c => { const k = meK(c), x = Math.min(a[0], b[0]) * k, y = Math.min(a[1], b[1]) * k, w = Math.abs(b[0] - a[0]) * k, h = Math.abs(b[1] - a[1]) * k; if (w < 4 || h < 4) return;
+  const d = document.createElement('canvas'); d.width = w; d.height = h; d.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); ME.clip = d; ME.am = 'paste'; meDraw(); }); }
+function meArtPaste(x, y) { if (!ME.clip) return; meCanvas(c => { const k = meK(c); c.getContext('2d').drawImage(ME.clip, x * k - ME.clip.width / 2, y * k - ME.clip.height / 2); meArtPut(c); }); }
+function meArtInk(a, b) { meCanvas(c => { const k = meK(c), g = c.getContext('2d'); g.strokeStyle = '#14100b'; g.lineWidth = ME.inkw; g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0] * k, a[1] * k); g.lineTo(b[0] * k, b[1] * k); g.stroke(); meArtPut(c); }); }
+function meRot() { if (!ME.clip) return; const s = ME.clip, d = document.createElement('canvas'); d.width = s.height; d.height = s.width; const g = d.getContext('2d'); g.translate(d.width / 2, d.height / 2); g.rotate(Math.PI / 2); g.drawImage(s, -s.width / 2, -s.height / 2); ME.clip = d; meDraw(); }
