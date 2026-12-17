@@ -10,6 +10,8 @@ src = Image.open(src_p).convert('RGB'); W, H = src.size
 card = Image.open(card_p).convert('RGB')
 x0, y0, x1, y1 = 22, 100, 328, 508; w, h = x1 - x0, y1 - y0
 big = src.resize((h + 20, h + 20), Image.LANCZOS); off = (big.size[0] - w) // 2
+for a in sys.argv:
+  if a.startswith('--x='): off = int((big.size[0] - w) * float(a[4:]))  # 左右の位置（0＝左いっぱい、.5＝まん中、1＝右いっぱい）
 patch = big.crop((off, 10, off + w, 10 + h))
 mk = Image.new('L', (w, h), 0); ImageDraw.Draw(mk).rectangle((2, 5, w - 5, h - 5), fill=255); mk = mk.filter(ImageFilter.GaussianBlur(2))
 if '--washi' in sys.argv:  # 背景の白を和紙に：和紙の上に絵を「乗算」で重ねる（白は和紙になり、墨だけが乗る）
