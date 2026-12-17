@@ -220,7 +220,9 @@ const ENG = (() => {
     return T;
   }
   const terrAt = (st, fl, i) => (st.terr && fl === (st.tfl ?? 2) ? st.terr[i] : null) || null;
-  const soft = (st, fl, i) => ['deep', 'mud'].includes(terrAt(st, fl, i)); // 深い雪・ぬかるみ：走れない。踏み込むと1手遅れる
+  const isRoof = (st, fl, i) => st.kind === 'omiya' && fl === 1 && HXI[1][i] && HXI[1][i].name === '飯塚家の屋根'; // v261：屋根の瓦は足場が悪い（走れない・踏み込むと遅れ1）
+  const roofDeep = (st, fl, i) => isRoof(st, fl, i) && roofGate().every(g => dist(g, i) >= 3); // 物干しから3マス以上奥＝逃げ切り
+  const soft = (st, fl, i) => ['deep', 'mud'].includes(terrAt(st, fl, i)) || isRoof(st, fl, i); // 深い雪・ぬかるみ：走れない。踏み込むと1手遅れる
   const TVAL = { high: 2, cover: 1.5, back: .5, deep: -1.5, mud: -2, ice: -2, moat: -2 }; // AI が立ちたい場所
   const tval = (st, fl, i) => TVAL[terrAt(st, fl, i)] || 0;
   // 指揮：隊長から6マス以上離れた駒は、次の巡の動き出しが1遅れる。隊長がいなくなったら、味方が2マス以内にいない駒が遅れる
@@ -470,7 +472,7 @@ const ENG = (() => {
       case 'stairs': case 'stairs2': return null;
     }
     if (n.stance === '上段' && lowC(n.fl, n.i, u)) n.stance = '八相'; else if (n.stance === '八相' && !lowC(n.fl, n.i, u)) n.stance = '上段'; // v215：鴨居の下では上段は八相に
-    if (!c) return null; n.lagT = []; if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push(terrAt(st, n.fl, n.i) === 'mud' ? '泥' : '雪'); } if (door) { n.lag = (n.lag || 0) + door; for (let q = 0; q < door; q++) n.lagT.push('襖'); }
+    if (!c) return null; n.lagT = []; if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push(isRoof(st, n.fl, n.i) ? '屋根' : terrAt(st, n.fl, n.i) === 'mud' ? '泥' : '雪'); } if (door) { n.lag = (n.lag || 0) + door; for (let q = 0; q < door; q++) n.lagT.push('襖'); }
     if (onS && (a.c === 'about' || a.c === 'back')) { n.lag = (n.lag || 0) + 1; n.lagT.push('階段'); }
     faceFoe(st, u, n); return n;
   }
@@ -618,7 +620,7 @@ const ENG = (() => {
         else say(`${u.name}は階段を${u.fl ? '下りられない' : '上れない'}（ふさがっている）`, seg); break; }
     }
     if (MOVES.includes(a.c) && u.i !== i0 && clutterOf(u.fl) && clutterOf(u.fl).has(u.i)) { u.delay += 1; say(`${u.name}は${clutterOf(u.fl).get(u.i)}に${u.fl === 3 ? 'つまずいた' : '足を取られた'}`, seg); }
-    if (MOVES.includes(a.c) && u.i !== i0 && soft(st, u.fl, u.i)) { u.delay += 1; say(`${u.name}は${terrAt(st, u.fl, u.i) === 'mud' ? 'ぬかるみ' : '深い雪'}に足を取られた`, seg); }
+    if (MOVES.includes(a.c) && u.i !== i0 && soft(st, u.fl, u.i)) { u.delay += 1; say(`${u.name}は${isRoof(st, u.fl, u.i) ? '屋根の瓦' : terrAt(st, u.fl, u.i) === 'mud' ? 'ぬかるみ' : '深い雪'}に足を取られた`, seg); }
     if (onS && (a.c === 'about' || a.c === 'back')) { u.delay += 1; say(`${u.name}は階段の上で足をそろえた（1手遅れ）`, seg); }
   }
   const hasTr = (u, t) => !!(u && u.tr && u.tr.includes(t)); // いつも効く性質（槍・初太刀・怪力）
@@ -763,7 +765,7 @@ const ENG = (() => {
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
       if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
-    const esc = (ryoma.fl === 1 && HXI[1][ryoma.i].name === '飯塚家の屋根') || (ryoma.fl === 0 && HXI[0][ryoma.i].area === 'street');
+    const esc = roofDeep(st, ryoma.fl, ryoma.i) || (ryoma.fl === 0 && HXI[0][ryoma.i].area === 'street');
     if (esc) return st.over = { win: 'tosa', why: '龍馬が逃げ切った' };
     if (U.filter(u => u.side === 'mima').every(u => u.out || u.broken)) return st.over = { win: 'tosa', why: '見廻組が総崩れ' };
     if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡守り切った` };
@@ -856,8 +858,8 @@ const ENG = (() => {
           if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; return rel === 3 ? add({ c: 'about' }) : add({ c: rel < 3 ? 'tr' : 'tl' }); }
           if (path.length > 2 && path[2][0] === s.fl) { const n = canAdd(st, u, plan, { c: 'run' }) && stepSim(st, u, s, { c: 'run' }); if (n && n.i === path[2][1] && add({ c: 'run', s: sd })) return true; }
           return add({ c: 'fwd', s: sd }); };
-        if (u.id === 0) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i });
-          const path = bfs(st, sim, (fl, i) => (fl === 1 && HXI[1][i].name === '飯塚家の屋根') || (fl === 0 && HXI[0][i].area === 'street'));
+        if (u.id === 0 && known.length) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); // v261：足音を聞くか敵を見つけてから逃げる
+          const path = bfs(st, sim, (fl, i) => roofDeep(st, fl, i) || (fl === 0 && HXI[0][i].area === 'street'));
           if (path && path.length > 1) { if (step(path)) continue; } }
         if (u.id === 1 && s.armed && STAIR.top.length) { const post = STAIR.top[0], cell = STAIR.cells.find(c => dist(c, post) === 1);
           if (!(s.fl === 1 && s.i === post)) { const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === 1 && i === post);
