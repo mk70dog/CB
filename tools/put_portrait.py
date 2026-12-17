@@ -7,6 +7,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 src_p, card_p, face_p = sys.argv[1:4]
 fb = [float(x) for x in [a for a in sys.argv if not a.startswith('--')][4:8]] if len([a for a in sys.argv if not a.startswith('--')]) >= 8 else [.3, .12, .7, .52] # 顔のアイコンにする範囲（絵の幅・高さの割合）
 src = Image.open(src_p).convert('RGB'); W, H = src.size
+for a in sys.argv:
+  if a.startswith('--crop='):  # 絵の一部（正方形）だけ使う：--crop=左,上,一辺（絵の幅の割合）。人物が小さい絵を大きく入れる
+    cx0, cy0, cs = [float(v) for v in a[7:].split(',')]; src = src.crop((int(W * cx0), int(H * cy0), int(W * (cx0 + cs)), int(H * (cy0 + cs)))); W, H = src.size
 card = Image.open(card_p).convert('RGB')
 x0, y0, x1, y1 = 22, 100, 328, 508; w, h = x1 - x0, y1 - y0
 big = src.resize((h + 20, h + 20), Image.LANCZOS); off = (big.size[0] - w) // 2
