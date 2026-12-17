@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=245" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=246" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=245` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=245` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=246` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=246` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -326,8 +326,10 @@ function render() { try { syncMini(); } catch (e) {}
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { const id = +g.dataset.id;
     if (G.tapMode !== 'los') miniCard(id);
     if (G.phase !== 'plan' && G.phase !== 'setup') return;
-    if (G.tapMode === 'los') { tapHex(ev); return; } if (!myU(st.units[id])) return;
+    if (G.tapMode === 'los') { tapHex(ev); return; }
     if (id === G.sel) { tapHex(ev); return; }
+    if (G.phase === 'plan' && pickOrMove(id, g)) return;
+    if (!myU(st.units[id])) return;
     if (!st.units[id].out) { G.sel = id; render(); } }));
   // 階のタブ
   const cnt = f => st.units.filter(u => u.side === G.me && !u.out && u.fl === f).length;
@@ -961,6 +963,22 @@ function openHexMenu(i, x, y) {
     ${u && u.fl === fl ? `<div class="hdist">${u.short || u.name}から ${E.dist(u.i, i)} マス</div>` : ''}${plan ? '<button data-k="0">📏 ここまでの視線を見る</button>' : ''}`,
     x, y, () => { G.tapMode = 'los'; G.losFrom = G.sel; G.losTarget = i; render(); }, 300);
 }
+// v246：計画中に、選んでいる駒とは別の駒をタップしたら「選ぶ／ここへ動く」を選べる
+function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[id];
+  if (!s || s.out || !myU(s) || s.kago || v.out || v.fl !== G.floor) return false;
+  const mine = myU(v), items = [];
+  if (mine) items.push([`👆 ${v.short || v.name}を選ぶ`, () => { G.sel = id; render(); }]);
+  items.push([mine ? `🚶 ${s.short || s.name}をここへ動かす` : `🚶 ${s.short || s.name}をとなりまで動かす`, () => mine ? moveTo(v.fl, v.i) : moveNextTo(v)]);
+  const r = g.getBoundingClientRect();
+  popMenu(`<div class="uhead"><span>${v.short || v.name}${mine ? "" : "（敵）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 260);
+  return true; }
+// 敵のとなりのマスのうち、いちばん少ない札で行ける所へ
+function moveNextTo(v) { const u = G.st.units[G.sel], s0 = E.applyPlan(G.st, u, G.plans[G.sel]); if (!s0.ok) return;
+  let best = null; for (let d = 0; d < 6; d++) { const j = E.NB[v.i * 6 + d]; if (j < 0) continue; if (s0.fl === v.fl && s0.i === j) { best = { j, n: 0 }; break; }
+    if (G.st.units.some(w => w !== u && !w.out && w.fl === v.fl && w.i === j)) continue;
+    const c = routeCards(s0, v.fl, j); if (c && (!best || c.length < best.n)) best = { j, n: c.length }; }
+  if (!best) return flashMsg('そこへは行けません'); if (!best.n) return flashMsg('もう となりにいます');
+  moveTo(v.fl, best.j); }
 function closeUnitMenu() { const m = $('#umenu'); if (m) m.remove(); const h = $('#hexmark'); if (h) h.remove(); }
 function openUnitMenu(id, x, y) {
   closeUnitMenu(); const u = G.st.units[id], mine = myU(u), plan = G.phase === 'plan', card = cardOf(u), items = [];
@@ -1159,7 +1177,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=245`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=246`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
