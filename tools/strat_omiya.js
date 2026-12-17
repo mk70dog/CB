@@ -6,4 +6,4 @@ function run(strat,n=200){const w={tosa:0,mima:0},why={};let noise=0,stair=0;
    for(const e of r.ev){if(/足音を聞いた/.test(e.t)&&/土佐側/.test(e.t))noise++;if(/道をふさがれて/.test(e.t)&&/(佐々木|今井|桂|渡辺)/.test(e.t))stair++;}}
   w[st.over.win]=(w[st.over.win]||0)+1;why[st.over.why]=(why[st.over.why]||0)+1;}
  return {w,why,土佐が足音を聞いた:noise,見廻組が道をふさがれた:stair};}
-for(const [n,s] of [['v262（作戦なし）',{nodecoy:1,nokill:1,nothrustN:1}],['土佐：藤吉おとり',{nokill:1,nothrustN:1}],['＋見廻組：藤吉を突きで片付ける',{nothrustN:1}],['＋見廻組：受けを重ねる中岡にも突き（v263）',{}]])console.log(n,JSON.stringify(run(s)));
+for(const [n,s] of [['v263',{}],['1 中岡が構えを読む',{nread:1}],['2 気攻めしてから突く',{seme:1}],['3 見廻組は中岡の横へ',{flankN:1}],['5 中岡は間に合わなければその場で受ける',{nhold:1}],['5＋1',{nhold:1,nread:1}],['5＋1＋3',{nhold:1,nread:1,flankN:1}]])console.log(n,JSON.stringify(run(s)));
