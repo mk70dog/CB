@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=246" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=247" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=246` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=246` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=247` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=247` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -195,7 +195,7 @@ function counterSVG(u, view, opts = {}) {
   const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : COLOR[u.side];
   const lead = u.lead && G.st.command; // 隊長は内側の輪が朱色
   let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}"><g transform="rotate(${rot})">${u.kago ? `<rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/>` : ''}`;
-  if (!view.out) s += `<g transform="scale(${CS.toFixed(3)})"><path d="M15.2 -5 L21.5 0 L15.2 5 Z" fill="#f0c75e" stroke="#14100b" stroke-width="1"/></g>`;
+  if (!view.out) s += `<g transform="scale(${CS.toFixed(3)})"><path d="M15.2 -5 L21.5 0 L15.2 5 Z" fill="#f0c75e" stroke="#14100b" stroke-width="1"/><line x1="15.6" y1="0" x2="20.6" y2="0" stroke="#14100b" stroke-width=".8"/></g>`; // v247：矢印のまん中に細い線
   s += `</g><g transform="scale(${CS.toFixed(3)})"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/>`;
   s += `<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="${lead && !view.out ? '#e0402a' : '#efe2c2'}" stroke-width="${lead && !view.out ? 1.1 : .5}"/>`;
   if (opts.sel) s += `<circle class="selring" r="${(17 / CS).toFixed(2)}" fill="none" stroke="#14100b" stroke-width="${(3.6 / CS).toFixed(2)}" stroke-opacity=".55"/><circle r="${(17 / CS).toFixed(2)}" fill="none" stroke="#e3b341" stroke-width="${(2.2 / CS).toFixed(2)}"/>`;
@@ -1177,7 +1177,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=246`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=247`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
