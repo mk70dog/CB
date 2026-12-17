@@ -457,19 +457,25 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 .duelpick .f img{width:40px;height:40px;border-radius:50%;border:2px solid #e3b341;object-fit:cover;background:#faf9f4}.duelpick .pool .f img{border:1.5px solid #8a7440}.duelpick .pool .f.on{opacity:.3}
 .duelpick .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px 2px;margin-top:4px}.duelpick .dnote{font-size:13px;color:#a7adb6;margin:6px 0 2px}
 .duelpick .f small{font-size:10px;color:#a7adb6}
+
+/* v249：タイトルのメニュー（ポスターの左下に黒い札） */
+#title #tmenu{position:absolute;left:18px;bottom:90px;top:auto;right:auto;width:218px;height:auto;background:none;padding:0;display:flex;flex-direction:column;gap:10px;z-index:2}
+#title #tmenu .it{display:flex;align-items:center;gap:10px;background:rgba(14,11,9,.88);color:#efe6d2;border:0;border-radius:10px;padding:10px 14px;box-shadow:0 3px 10px #0005;text-align:left;white-space:normal;font:400 14px 'Yuji Syuku',serif;min-height:0}
+#title #tmenu .it i{width:11px;height:11px;background:#d9b14a;transform:rotate(45deg);flex:none}
+#title #tmenu .it b{display:block;font:400 26px/1.2 'Yuji Syuku',serif}
+#title #tmenu .it small{display:block;font-size:12px;line-height:1.4;opacity:.8;color:#efe6d2}
+#title #tmenu .it.off{opacity:.5;pointer-events:none}
+#title #tmenu .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+#title #tmenu .pills button{background:#fbf6ea;border:1.5px solid #14100b;color:#14100b;border-radius:22px;padding:6px 12px;font:400 14px 'Yuji Syuku',serif;min-height:0;height:auto}
+@media (orientation:portrait){#title #tmenu{position:static;width:420px;margin:24px 0 30px 40px}#title #tmenu .it b{font-size:30px}#title #tmenu .it small{font-size:14px}#title #tmenu .pills button{font-size:16px;padding:8px 16px}}
 </style></head><body>
 <div id="title">
   <div id="poster"><img src="title.jpg?v=110" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>
-  <div id="tmenu">
-    <div class="tsc">
-      <button class="scbtn" onclick="$('#pk-list').style.display='flex'"><b>シナリオ</b><small>近江屋・芹沢・決闘・桜田門・乱戦</small></button>
-      <button id="resume" style="display:none" onclick="resumeGame()"><b>▶ 続きから</b><small></small></button>
-    </div>
-    <div class="tut">
-      <button onclick="openNet()">2台で遊ぶ</button>
-      <button onclick="showBook()">カードと人物</button>
-      <button onclick="showSettings()">⚙ 設定</button>
-    </div>
+  <div id="tmenu"><!-- v249：ポスターはそのまま、左下にボタン -->
+    <button class="it" onclick="$('#pk-list').style.display='flex'"><i></i><span><b>シナリオ</b><small>近江屋・芹沢・決闘・桜田門</small></span></button>
+    <button class="it" onclick="openNet()"><i></i><span><b>二台で</b><small>2台の iPad で遊ぶ</small></span></button>
+    <button class="it off" id="resume" onclick="resumeGame()"><i></i><span><b>続きから</b><small>保存なし</small></span></button>
+    <div class="pills"><button onclick="showSettings()">⚙ 設定</button><button onclick="showBook()">カードと人物</button><button onclick="appUpdate()">⟳ アプリ更新</button></div>
   </div>
   <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-list').style.display='none'">✕</button><h3>シナリオ</h3>
     <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-yagi').style.display='flex'"><b>芹沢鴨暗殺</b><small>刺客 対 芹沢</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>盤と人物を選ぶ</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button></div>
