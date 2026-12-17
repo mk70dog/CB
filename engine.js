@@ -280,7 +280,8 @@ const ENG = (() => {
     matsubara: { name: '松原忠司', short: '松原', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs21' } }, // v237：関口流柔術、新選組四番組長「今弁慶」
     hattori: { name: '服部武雄', short: '服部', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'rs22' } }, // v237：二刀流、御陵衛士。油小路で奮戦
     ito: { name: '伊東甲子太郎', short: '伊東', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs23' } }, // v240：御陵衛士の盟主。指揮
-    todo: { name: '藤堂平助', short: '藤堂', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs24' } } // v240：魁先生
+    todo: { name: '藤堂平助', short: '藤堂', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs24' } }, // v240：魁先生
+    shinohara: { name: '篠原泰之進', short: '篠原', a: 6, d: 6, m: 9, rx: 2, o: { pic: 'rs25' } } // v241：柔術・槍、御陵衛士。油小路を生きのびた
   };
   // 決闘の盤。a・b は東と西の人を置く中心
   const DUEL_MAPS = {

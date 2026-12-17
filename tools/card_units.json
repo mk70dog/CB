@@ -770,5 +770,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs25": {
+  "name": "篠原泰之進",
+  "short": "篠原",
+  "side": "gr",
+  "atk": 6,
+  "def": 6,
+  "mor": 7,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
