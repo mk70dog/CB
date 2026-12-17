@@ -468,6 +468,16 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 #title #tmenu .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 #title #tmenu .pills button{background:#fbf6ea;border:1.5px solid #14100b;color:#14100b;border-radius:22px;padding:6px 12px;font:400 14px 'Yuji Syuku',serif;min-height:0;height:auto}
 @media (orientation:portrait){#title #tmenu{position:static;width:420px;margin:24px 0 30px 40px}#title #tmenu .it b{font-size:30px}#title #tmenu .it small{font-size:14px}#title #tmenu .pills button{font-size:16px;padding:8px 16px}}
+
+/* v253：判定の画面は右に寄せて8割に。二人が出していた札を小さく */
+#jpop{justify-content:flex-end;padding-right:70px;background:rgba(0,0,0,.18)}
+#jpop .jpw{zoom:.8;max-height:calc(96vh / .8)}
+#jpop .jph{position:relative;padding-right:76px;min-height:40px}
+#jpop .jph .jcard{position:absolute;right:0;top:0;height:96px;border-radius:5px;outline:2px solid #c9a24a;box-shadow:0 2px 6px #000a}
+#jpop .jcard.none{display:flex;align-items:center;justify-content:center;width:62px;height:88px;background:#3a3e48;color:#c8ccd2;font-size:14px;border-radius:5px}
+#jpop .ml .jcard{height:58px;float:right;margin-left:8px;border-radius:4px;outline:1.5px solid #c9a24a}
+#jpop .ml .jcard.none{width:40px;height:58px;font-size:11px}
+@media (orientation:portrait){#jpop{padding-right:10px}}
 </style></head><body>
 <div id="title">
   <div id="poster"><img src="title.jpg?v=110" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>
