@@ -275,7 +275,8 @@ const ENG = (() => {
     yoshimura: { name: '吉村貫一郎', short: '吉村', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs16' } }, // v232：北辰一刀流・神道流、新選組の撃剣師範
     tani: { name: '谷三十郎', short: '谷', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs17' } }, // v232：直心流・種田流槍術、新選組七番組長
     shimada: { name: '島田魁', short: '島田', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs18' } }, // v234：心形刀流、新選組二番組伍長。怪力の巨漢
-    oishi: { name: '大石鍬次郎', short: '大石', a: 7, d: 4, m: 8, rx: 2, o: { pic: 'rs19' } } // v234：「人斬り鍬次郎」、新選組の監察
+    oishi: { name: '大石鍬次郎', short: '大石', a: 7, d: 4, m: 8, rx: 2, o: { pic: 'rs19' } }, // v234：「人斬り鍬次郎」、新選組の監察
+    niimi: { name: '新見錦', short: '新見', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs20' } } // v236：神道無念流免許皆伝、壬生浪士組の局長の一人（芹沢派）
   };
   // 決闘の盤。a・b は東と西の人を置く中心
   const DUEL_MAPS = {
