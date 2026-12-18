@@ -199,7 +199,7 @@ const ENG = (() => {
 
   // ---- 駕籠の行き先（桜田門の方）。巡の終わりに、浪士がとなりにいなければ1歩進む ----
   // 行列は桜田門の橋の前（SHIFT 行ぶん北）。GOAL は橋のたもと
-  const SHIFT = 24, GOAL = 4 * COLS + 6;
+  const SHIFT = 0, GOAL = 23 * COLS + 10; // v325：新しい盤。行列は雪の広場から北へ、GOAL は橋の南のたもと
   function moveKago(st, say, frames) {
     const k = st.units.find(u => u.kago); if (st.goal == null || !k || k.out || k.i === st.goal) return;
     // かついで進めるのは、刀を持った護衛が2マス以内にいるときだけ
@@ -225,12 +225,12 @@ const ENG = (() => {
     const mark = (list, t) => { for (const i of list) if (!T[i]) T[i] = t; };
     const all = [...Array(N).keys()].filter(free);
     mark(all.filter(i => nbs(i).some(j => H2[j].name === '桜田濠')), 'moat');
-    mark([...grow(at(22, 7), 6), ...grow(at(19, 9), 3), ...grow(at(24, 14), 5)], 'deep');
-    mark([...grow(at(23, 10), 5), ...grow(at(31, 8), 3)], 'ice');
-    mark([...grow(at(20, 12), 4), ...grow(at(27, 6), 4), ...grow(at(29, 13), 3)], 'mud');
+    mark([...grow(at(25, 4), 5), ...grow(at(30, 15), 5), ...grow(at(26, 16), 3)], 'deep'); // v325：新しい盤の雪の広場
+    mark([...grow(at(25, 11), 3), ...grow(at(31, 6), 3)], 'ice');
+    mark([...grow(at(28, 14), 4), ...grow(at(29, 5), 4), ...grow(at(32, 10), 2)], 'mud');
     const cov = []; for (const o of XOBS.keys()) for (const j of nbs(o)) if (free(j)) cov.push(j); mark(cov, 'cover');
-    mark(all.filter(i => nbs(i).filter(j => /藩邸|辻番所|桜田門/.test(H2[j].name)).length >= 2), 'back');
-    mark([...grow(at(21, 10), 3), ...grow(at(25, 7), 2), ...grow(at(25, 13), 3), ...grow(at(30, 12), 2)], 'high');
+    mark(all.filter(i => H2[i].name === '雪の広場' && nbs(i).filter(j => /藩邸|石垣|番所/.test(H2[j].name)).length >= 2), 'back');
+    mark([...grow(at(24, 6), 2), ...grow(at(24, 14), 2), ...grow(at(30, 2), 3), ...grow(at(31, 17), 3)], 'high');
     return T;
   }
   const terrAt = (st, fl, i) => (st.terr && fl === (st.tfl ?? 2) ? st.terr[i] : null) || null;
@@ -329,15 +329,15 @@ const ENG = (() => {
       return Object.assign({ kind, map: c.map, cfg: c, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl, i: M.b } }, terr ? { terr, tfl: fl } : {});
     }
     if (kind === 'sakurada') { // 桜田門外の変：雪の朝、浪士が井伊大老の駕籠を襲う
-      const at = (rr, c) => rr * COLS + c; XOBS.clear(); Object.entries({"6": "柳", "166": "柳", "286": "柳", "506": "柳", "626": "柳", "726": "柳", "826": "柳", "294": "天水桶", "474": "天水桶", "634": "天水桶"}).forEach(([i, k]) => XOBS.set(+i, k));
+      const at = (rr, c) => rr * COLS + c; XOBS.clear(); Object.entries({}).forEach(([i, k]) => XOBS.set(+i, k));
       const F2 = (n, sd, i, dir, a, d, m, rx, o = {}) => Object.assign(P(n, sd, 2, i, dir, a, d, m, rx, o), { norun: true, allround: true });
       const U = [
-        F2('関鉄之介', 'tosa', at(17, 9), 1, 5, 4, 8, 2, { short: '関', lead: true, pic: 'sk00' }),
-        F2('森五六郎', 'tosa', at(18, 11), 1, 6, 4, 8, 2, { short: '森', pic: 'sk01' }),
-        F2('黒沢忠三郎', 'tosa', at(16, 7), 1, 5, 4, 7, 2, { short: '黒沢', pic: 'sk02' }),
-        F2('有村次左衛門', 'tosa', at(19, 13), 2, 6, 4, 8, 2, { short: '有村', pic: 'sk03' }),
-        F2('稲田重蔵', 'tosa', at(20, 6), 0, 5, 4, 7, 2, { short: '稲田', pic: 'sk04' }),
-        F2('広岡子之次郎', 'tosa', at(21, 14), 2, 5, 3, 7, 2, { short: '広岡', pic: 'sk05' }),
+        F2('関鉄之介', 'tosa', at(24, 3), 1, 5, 4, 8, 2, { short: '関', lead: true, pic: 'sk00' }),
+        F2('森五六郎', 'tosa', at(24, 17), 1, 6, 4, 8, 2, { short: '森', pic: 'sk01' }),
+        F2('黒沢忠三郎', 'tosa', at(25, 2), 1, 5, 4, 7, 2, { short: '黒沢', pic: 'sk02' }),
+        F2('有村次左衛門', 'tosa', at(25, 18), 2, 6, 4, 8, 2, { short: '有村', pic: 'sk03' }),
+        F2('稲田重蔵', 'tosa', at(26, 1), 0, 5, 4, 7, 2, { short: '稲田', pic: 'sk04' }),
+        F2('広岡子之次郎', 'tosa', at(26, 19), 2, 5, 3, 7, 2, { short: '広岡', pic: 'sk05' }),
         F2('井伊直弼', 'mima', at(28, 10), 4, 0, 4, 9, 3, { short: '井伊', kago: true, armed: false, stance: 'なし', pic: 'sk06' }),
         F2('河西忠左衛門', 'mima', at(27, 9), 4, 6, 5, 9, 2, { short: '河西', pic: 'sk07' }),
         F2('永田太郎兵衛', 'mima', at(27, 11), 4, 5, 5, 8, 2, { short: '永田', pic: 'sk08' }),
@@ -360,17 +360,14 @@ const ENG = (() => {
       const inR = (x0, x1, y0, y1) => i => cx(i) >= x0 && cx(i) <= x1 && cy(i) >= y0 && cy(i) <= y1, inC = (x, y, r) => i => Math.hypot(cx(i) - x, cy(i) - y) <= r;
       const near = (x, y) => i => { let b = -1, bd = 1e9; for (let j = 0; j < N; j++) if (HXI[2][j].walk) { const d = Math.hypot(cx(j) - x, cy(j) - y); if (d < bd) { bd = d; b = j; } } return i === b; };
       const pick = f => { const out = []; for (let i = 0; i < N; i++) if (HXI[2][i].walk && f(i)) out.push(i); return out; };
-      const stalls = [['banshou', inR(495, 560, 168, 262)], ['banshou', inR(236, 308, 200, 284)], ['banshou', inR(494, 560, 478, 575)],
-        ['oomatsu', inC(290, 435, 42)], ['oomatsu', inC(290, 734, 42)], ['oomatsu', inC(289, 1022, 42)], ['oomatsu', inC(309, 1207, 42)],
-        ['ume', inC(527, 387, 25)], ['matsu', near(525, 783)], ['take', near(529, 1041)]]
-        .map(([n, f]) => ({ n, tree: n !== 'banshou', cells: pick(f) }));
+      const stalls = []; // v325：新しい盤では番所・櫓・木は盤のデータ（通れないマス）にした
       for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : s.n === 'banshou' ? '番所' : '屋台'); delete terr[i]; }
       for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j]) terr[j] = 'cover'; } // v191：人の立ち位置でも物陰にする（前は人のいるマスを飛ばして、印が抜けていた）
       // 3対5（井伊を含む。盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
       const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && i !== GOAL && d >= a && d <= b) out.push(i); } return out; };
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, leaderMorale: true, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, leaderMorale: true, command: true, deploy: { tosa: zone(4, 13).filter(i => HXI[2][i].name === '雪の広場' && Math.floor(i / COLS) <= 27), mima: zone(1, 4).filter(i => HXI[2][i].name === '雪の広場') } }; // v325：浪士は広場の北側（橋の口の左右）に、護衛は駕籠のまわりに
     }
     if (kind === 'honma') { // v324：本間精一郎の暗殺（文久二年閏八月二十日 夜、木屋町・先斗町）。本間ひとりを刺客が待ち伏せる
       XOBS.clear(); const at = (rr, c) => rr * COLS + c, R0 = k => ROSTER[k];
