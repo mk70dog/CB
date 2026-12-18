@@ -233,7 +233,7 @@ function render() { try { syncMini(); } catch (e) {}
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 3 ? 'b4.jpg?v=186' : fl === 2 ? 'b3.jpg?v=188' : fl ? 'b2.jpg?v=291' : 'b1.jpg?v=291'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 3 ? 'b4.jpg?v=186' : fl === 2 ? 'b3.jpg?v=188' : fl ? 'b2.jpg?v=291' : 'b1.jpg?v=292'); // v268：編集した絵
   let s = '';
   s += `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>` + DOTS;
   s += partsSVG(st, fl);
