@@ -46,7 +46,7 @@ const ENG = (() => {
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
   const YCLUTTER = new Map([[287, '文机'], [306, '文机']]); // 八木邸：芹沢は文机につまずいた
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : null;
-  const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
+  const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : st.kind === 'honma' ? (sd === 'tosa' ? '本間' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段：階段のマスは二階の盤に置き、ふつうに歩いて上り下りする（v158）。v288：階段を2か所に（つながったマスの組ごとに1本）
   //   奥の階段：一階は北から入り、二階の南の口に出る（v289）。表の階段（坪庭の西）：一階は西から入り、二階は東へ出る（v291）。
   const STAIR = (() => { const all = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') all.push(i);
@@ -371,6 +371,21 @@ const ENG = (() => {
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
       const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && i !== GOAL && d >= a && d <= b) out.push(i); } return out; };
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, leaderMorale: true, command: true, deploy: { tosa: zone(8, 13), mima: zone(1, 4) } };
+    }
+    if (kind === 'honma') { // v324：本間精一郎の暗殺（文久二年閏八月二十日 夜、木屋町・先斗町）。本間ひとりを刺客が待ち伏せる
+      XOBS.clear(); const at = (rr, c) => rr * COLS + c, R0 = k => ROSTER[k];
+      const goal = at(36, 10), H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, Object.assign({ allround: true }, o));
+      const U = [
+        H('本間精一郎', 'tosa', at(2, 10), goal, 6, 5, 9, 2, { short: '本間', pic: null, drunk: 2 }),
+        H(R0('shinbei').name, 'mima', at(23, 7), at(23, 10), R0('shinbei').a, R0('shinbei').d, R0('shinbei').m, 1, Object.assign({ short: R0('shinbei').short }, R0('shinbei').o)),
+        H(R0('izo').name, 'mima', at(24, 14), at(24, 11), R0('izo').a, R0('izo').d, R0('izo').m, 1, Object.assign({ short: R0('izo').short, lead: 1 }, R0('izo').o)),
+        H('刺客 一', 'mima', at(10, 6), at(10, 9), 5, 4, 7, 2, { short: '刺客一', pic: null }),
+        H('刺客 二', 'mima', at(10, 5), at(10, 9), 5, 3, 7, 2, { short: '刺客二', pic: null }),
+        H('刺客 三', 'mima', at(31, 9), at(20, 10), 5, 4, 7, 2, { short: '刺客三', pic: null }),
+        H('刺客 四', 'mima', at(31, 11), at(20, 10), 5, 3, 7, 2, { short: '刺客四', pic: null })
+      ];
+      U.forEach((u, k) => { u.id = k; });
+      return { kind, obs: [], units: U, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: U[0].i } };
     }
     if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
       const r = 35, at = (rr, c) => rr * COLS + c;
@@ -787,6 +802,12 @@ const ENG = (() => {
       if (st.goal != null && ii.i === st.goal) return st.over = { win: 'mima', why: '駕籠が桜田門にたどり着いた' };
       if (ronin.every(u => u.out || u.broken)) return st.over = { win: 'mima', why: '浪士が全員倒れるか逃げ出した' };
       if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}巡、駕籠を守り切った（門の番兵が駆けつけた）` }; return null; }
+    if (st.kind === 'honma') { const h = U[0];
+      if (h.out) return st.over = { win: 'mima', why: '本間精一郎を討ち取った' };
+      if (h.broken) return st.over = { win: 'mima', why: '本間が崩れて、とどめを刺された' };
+      if (honmaExit(h.i)) return st.over = { win: 'tosa', why: HXI[h.fl][h.i].name === '四条通' ? '本間が四条通へ逃げ切った' : '本間が路地から逃げ切った' };
+      if (U.filter(u => u.side === 'mima' && (u.out || u.broken)).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
+      if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; return null; }
     if (st.kind === 'brawl') { const down = sd => U.filter(u => u.side === sd).every(u => u.out || u.broken);
       if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '両方とも崩れた' };
       if (down('tosa')) return st.over = { win: 'mima', why: '浪人が全員倒れるか逃げ出した' };
@@ -906,10 +927,38 @@ const ENG = (() => {
     }
     return plan;
   }
+  // v324：本間精一郎の場面。本間は四条通へ向かう（刺客をよけ、ふさがれたら斬り合う）。刺客は本間が近づくまで物陰で待つ
+  const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; return h.walk && (h.name === '四条通' || (h.name === '路地' && (c === 0 || c === COLS - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
+  function aiHonma(st, u, R) {
+    const h = st.units[0];
+    if (u.side === 'mima') { const seen = st.units.some(w => w.side === 'mima' && alive(w) && sees(w, h)) || st.last['mima' + h.id];
+      const near = seen && dist(u.i, h.i) <= (u.id <= 2 ? 6 : u.id <= 4 ? 5 : 3); // 刺客一・二は西の路地を、三・四は四条の口をふさいで待つ
+      if (!near && !st.units.some(w => w.side === 'mima' && (w.out || w.broken))) return [{ c: 'stance', s: '八相' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }];
+      return aiDuel(st, u, R); }
+    const plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
+    let g = 0;
+    while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
+      const s = applyPlan(st, u, plan), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
+      const foes = st.units.filter(v => v.side !== u.side && alive(v) && (sees(me, v) || dist(v.i, s.i) <= 2));
+      if (foes.length) u.__alert = true;
+      const adj = foes.filter(v => dist(v.i, s.i) === 1);
+      const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), goalFn = (fl, i) => fl === 4 && honmaExit(i) && (u.__alert || HXI[fl][i].name === '四条通');
+      const path = bfsAv(st, sim, goalFn, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, goalFn);
+      const nx = path && path.length > 1 ? path[1] : null;
+      if (adj.length && (!nx || adj.some(v => dist(v.i, nx[1]) <= 1)) ) { if (plan.length) break; return aiDuel(st, u, R); }
+      if (!nx) break;
+      const d = dirTo(s.i, nx[1]); const sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
+      if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
+      if (foes.length && path.length > 2 && add({ c: 'run', s: sd })) continue;
+      if (!add({ c: 'fwd', s: sd })) break;
+    }
+    return plan.length ? plan : aiDuel(st, u, R);
+  }
   function aiPlan(st, u, R) { useOpen(st);
     if (!alive(u)) return [];
     if (u.kago) return [1, 2, 3, 4, 5].map(() => ({ c: 'wait' }));
     if (st.kind === 'duel' || st.kind === 'brawl' || st.kind === 'sakurada') return aiDuel(st, u, R);
+    if (st.kind === 'honma') return aiHonma(st, u, R);
     const plan = []; const add = a => { const b = spSub(st, u, plan, a, R); if (b) { plan.push(b); return true; } if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
     const foes = st.units.filter(v => v.side !== u.side && alive(v));
     const known = foes.map(v => { if (sees(u, v) || st.units.some(w => w.side === u.side && sees(w, v))) return { v, fl: v.fl, i: v.i }; const l = st.last[u.side + v.id]; return l ? { v, fl: l.fl, i: l.i } : null; }).filter(Boolean);
