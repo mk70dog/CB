@@ -17,8 +17,8 @@ inb = lambda x, y, b: fx(b[0]) < x < fx(b[2]) and fy(b[1]) < y < fy(b[3])   # b 
 NW, TORI, NANDO, COL = 717, 528, 640, 1037
 OKU_S, NAKA_S, MISE_N, MISE_S = 1108, 1500, 1748, 1998
 DOMA = (1030, 385, IX1, NW); KURA = (503, 115, 838, 528)
-ST_S = (735, 1505, 1035, 1660); ST_N = (1180, 1220, 1345, 1520)     # 南（中廊下）の階段・北（東の板の間）の階段
-OBS = [((325, 1200, 445, 1355), 'かまど'), ((325, 1575, 410, 1655), '井戸'), ((975, 1640, 1032, 1735), '箪笥'), ((1262, 1765, 1345, 1995), '箪笥'), ((1235, 725, 1352, 880), '押入')]
+ST_S = (735, 1505, 1035, 1660); ST_N = (1180, 960, 1345, 1300)     # 南（中廊下）の階段・北（東の板の間）の階段
+OBS = [((325, 1200, 445, 1355), 'かまど'), ((325, 1575, 410, 1655), '井戸'), ((975, 1640, 1032, 1735), '箪笥'), ((1262, 1765, 1345, 1995), '箪笥')]   # v299：東の押入は消した
 H = M['f1']['H']
 for i in range(840):
   x, y = ctr(i)
@@ -48,14 +48,13 @@ hl(W, IY1, FAR_W, 385); hl(D, IY1, 385, 465); hl(W, IY1, 465, 680); hl(D, IY1, 6
 k0, k1, k2, k3 = KURA; vl(W, k0, k1, k3); vl(W, k2, k1, k3); hl(W, k3, k0, 600); hl(D, k3, 600, 730); hl(W, k3, 730, k2)
 hl(W, DOMA[1], DOMA[0], IX1); vl(W, DOMA[0], DOMA[1], 475); vl(D, DOMA[0], 475, 570); vl(W, DOMA[0], 570, NW)
 # 母屋の北
-hl(W, NW, IX0, NANDO); hl(SH, NW, NANDO, COL); hl(W, NW, COL, 1130); hl(D, NW, 1130, 1230); hl(W, NW, 1230, IX1)
+hl(W, NW, IX0, NANDO); hl(SH, NW, NANDO, COL); hl(W, NW, COL, 1085); hl(D, NW, 1085, 1180); hl(W, NW, 1180, IX1)
 # 通り庭の内側
 vl(W, TORI, NW, 1230); vl(SH, TORI, 1230, 1450); vl(W, TORI, 1450, 1595); vl(D, TORI, 1595, 1690); vl(W, TORI, 1690, 1790); vl(SH, TORI, 1790, MISE_S); vl(W, TORI, MISE_S, IY1)
 # 納戸・奥の間・中の間
 vl(W, NANDO, NW, OKU_S); hl(W, OKU_S, TORI, NANDO); hl(SH, OKU_S, NANDO, 935); hl(W, OKU_S, 935, COL)
 hl(W, NAKA_S, TORI, NANDO); hl(SH, NAKA_S, NANDO, 840); hl(W, NAKA_S, 840, COL)
 vl(W, COL, NW, 790); vl(SH, COL, 790, 1000); vl(W, COL, 1000, 1240); vl(SH, COL, 1240, 1450); vl(W, COL, 1450, MISE_N)
-hl(W, 880, 1235, IX1); vl(W, 1235, NW, 880)   # 東の押入
 # 店の間の北
 hl(W, MISE_N, TORI, 720); hl(D, MISE_N, 720, 790); hl(W, MISE_N, 790, COL); hl(D, MISE_N, COL, 1150); hl(W, MISE_N, 1150, IX1)
 # 店の間と店先の土間：帳場格子・店先の仕切り
@@ -69,7 +68,7 @@ for i in keep: H2[i] = ['stairs', '階段', None, None, 1]
 js = json.dumps(M, ensure_ascii=False, separators=(',', ':'))
 open(P, 'w').write('module.exports=' + js); open(R + 'mapdata.js', 'w').write('const MAPDATA=' + js + ';')
 # 盤の絵：元の盤（art/b1_v287.jpg）の上に、絵の建物（北の塀・表の格子ごと）を貼る
-K = 1146 / 764; base = Image.open(R + 'art/b1_v287.jpg').convert('RGB'); g = Image.open(R + 'art/omiya1f_gemini3.jpg').convert('RGB')
+K = 1146 / 764; base = Image.open(R + 'art/b1_v287.jpg').convert('RGB'); g = Image.open(R + 'art/omiya1f_gemini4.jpg').convert('RGB')
 cx0, cy0, cx1, cy1 = 299, 102, 1359, 2338   # v298：まわり（両隣の屋根・境内・通り）は Gemini のまわりの絵 art/omiya_surround_src.jpg（盤と同じ比率）。建物だけ上から貼る
 base = Image.open(R + 'art/omiya_surround_src.jpg').convert('RGB').resize((1146, 1997), Image.LANCZOS)
 part = g.crop((cx0, cy0, cx1, cy1)).resize((round((fx(cx1) - fx(cx0)) * K), round((fy(cy1) - fy(cy0)) * K)), Image.LANCZOS)
