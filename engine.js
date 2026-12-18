@@ -958,7 +958,8 @@ const ENG = (() => {
   // ---------- 強い AI：候補の計画を、相手の手をいくつか想定して試し、平均でいちばん得なものを選ぶ ----------
   const SDC = {}; function streetDist(fl, i) { if (!SDC[fl]) { const D = new Int16Array(N).fill(999), q = []; for (let j = 0; j < N; j++) if (HXI[fl][j] && HXI[fl][j].area === 'street') { D[j] = 0; q.push(j); }
       for (let h = 0; h < q.length; h++) { const a = q[h]; for (let d = 0; d < 6; d++) { const b = NB[a * 6 + d]; if (b >= 0 && D[b] === 999 && mvOK(fl, b, (d + 3) % 6)) { D[b] = D[a] + 1; q.push(b); } } } SDC[fl] = D; } return SDC[fl][i]; }
-  function sideScore(st, sd) { let v = 0;
+  const SW0 = { dl: 1.2, ki: .8, fr: 1.2, sd: 1.5, bk: 3, wd: 6 };
+  function sideScore(st, sd, sw) { const W = sw ? Object.assign({}, SW0, sw) : SW0; let v = 0;
     if (st.kind === 'sakurada') { const ii = st.units.find(u => u.kago), rs = st.units.filter(u => u.side === 'tosa' && alive(u)); // 浪士は駕籠に近づくほど得
       if (ii && !ii.out && rs.length) { const d = Math.min(...rs.map(u => dist(u.i, ii.i))); v += (sd === 'tosa' ? -1 : 1) * d * 2; }
       if (ii) v += (sd === 'tosa' ? 1 : -1) * ((ii.mor - ii.life) / 2 * 15 + (ii.out ? 60 : 0)); }
@@ -970,14 +971,14 @@ const ENG = (() => {
         for (const w of ms) if (dist(w.i, se.i) <= 3 && st.units.some(g => g.side === 'tosa' && g.id !== 0 && alive(g) && !g.broken && g.fl === se.fl && dist(g.i, w.i) < dist(se.i, w.i) && dist(g.i, se.i) <= 2)) v += sg * 6; } }
     if (st.over) v += st.over.win === sd ? 200 : st.over.win === 'draw' ? 0 : -200;
     for (const u of st.units) { const sg = u.side === sd ? 1 : -1; let x = 0;
-      x -= u.out ? 30 : 0; x -= (u.mor - u.life) / 2 * 6; x -= u.broken ? 10 : 0; x -= Math.min(u.delay || 0, 4) * 1.2; x += (u.ki || 0) * .8; x -= u.armed || u.fist ? 0 : 4;
+      x -= u.out ? 30 : 0; x -= (u.mor - u.life) / 2 * W.wd; x -= u.broken ? 10 : 0; x -= Math.min(u.delay || 0, 4) * W.dl; x += (u.ki || 0) * W.ki; x -= u.armed || u.fist ? 0 : 4;
       if (!u.out) { // 位置：相手を正面に置き、相手の正面には立たない
         for (const w of st.units) { if (w.side === u.side || w.out || w.fl !== u.fl) continue; const d = dist(u.i, w.i);
-          if (d <= 2) { if (frontArc(u, w)) x += 1.2; const z = zoneOf(w, u.i); if (z === '横') x += 1.5; if (z === '背後') x += 3; } } }
+          if (d <= 2) { if (frontArc(u, w)) x += W.fr; const z = zoneOf(w, u.i); if (z === '横') x += W.sd; if (z === '背後') x += W.bk; } } }
       if (!u.out && st.terr && st.units.some(w => w.side !== u.side && !w.out && dist(u.i, w.i) <= 4)) x += tval(st, u.fl, u.i) * .9;
       v += sg * x; }
     return v; }
-  function aiSmart(st, u, R, opt = {}) {
+  function aiSmart(st, u, R, opt = {}) { opt = Object.assign(st.kind === 'duel' ? { k: 16, rob: .3, mut: 2 } : {}, opt); // v277：決闘は、最悪の場合も3割考え、受け・特技の差し込みも試す
     if (!alive(u)) return aiPlan(st, u, R);
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
     for (let t = 0; t < N * 3 && cands.length < N; t++) { const p = aiPlan(st, u, R), key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
@@ -990,11 +991,25 @@ const ENG = (() => {
         if (st.kind === 'yagi' && w.side === 'tosa' && w.side !== u.side && k % 2) { st.__flee = w.id === 0; st.__guard = w.id !== 0; try { pl[w.id] = aiPlan(st, w, R); } finally { st.__flee = st.__guard = false; } }
         else pl[w.id] = aiPlan(st, w, R); }
       worlds.push({ pl, seed: Math.floor(R() * 1e9) }); }
-    let best = cands[0], bv = -1e9;
-    for (const c of cands) { let sum = 0;
+    // 相手が斬ってくる時を変えた世界（人はいちばん嫌な時に打ってくる）。となりか2マスの相手だけ
+    if (opt.adv) for (const w of st.units) { if (w.side === u.side || !alive(w) || !w.armed || w.broken || w.fl !== u.fl || dist(w.i, u.i) > 2 || fx[w.id]) continue;
+      const tech = Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(w.stance)), atk = dist(w.i, u.i) === 2 ? { c: 'lunge' } : tech ? { c: 'cut', t: tech } : { c: 'thrust' };
+      for (let k = 0; k < opt.adv; k++) { const base = worlds[k % worlds.length], lim = 5 - (w.delay || 0), m = [];
+        for (let j = 0; j < k && planTime(m) < lim - 2; j++) m.push({ c: 'wait' }); m.push(atk); while (planTime(m) < lim) m.push({ c: 'block' }); while (planTime(m) > lim) m.pop();
+        if (!m.length || !applyPlan(st, w, m).ok) continue; worlds.push({ pl: Object.assign({}, base.pl, { [w.id]: m }), seed: Math.floor(R() * 1e9) }); } }
+    let best = cands[0], bv = -1e9; const scored = [];
+    const evalPlan = c => { const vs = [];
       for (const W of worlds) { const sim = JSON.parse(JSON.stringify(st)); sim.seed = W.seed; const pl = Object.assign({}, W.pl, { [u.id]: c });
-        try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { sum -= 999; continue; } sum += sideScore(sim, u.side); }
-      if (sum > bv) { bv = sum; best = c; } }
+        try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { vs.push(-999); continue; } vs.push(sideScore(sim, u.side, opt.sw)); }
+      const mean = vs.reduce((a, b) => a + b, 0) / vs.length, lo = Math.min(...vs), sum = mean * (1 - (opt.rob || 0)) + lo * (opt.rob || 0);
+      scored.push([sum, c]); if (sum > bv) { bv = sum; best = c; } };
+    for (const c of cands) evalPlan(c);
+    if (opt.mut && u.armed && !u.broken && st.units.some(w => w.side !== u.side && alive(w) && w.fl === u.fl && dist(w.i, u.i) <= 3)) {
+      const lim = 5 - (u.delay || 0), top = scored.slice().sort((x, y) => y[0] - x[0]).slice(0, opt.mut).map(x => x[1]);
+      const ins = ['block', 'parry'].concat((u.sp || []).filter(x => CARDS[x] && (x === 'mikiri' || CARDS[x].k === 'atk')));
+      for (const c of top) for (let k = 0; k <= c.length && k < 5; k++) for (const g of ins) {
+        const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
+        const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     useOpen(st); return best; }
   return { ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
