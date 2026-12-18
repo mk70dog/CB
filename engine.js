@@ -978,7 +978,7 @@ const ENG = (() => {
       if (!u.out && st.terr && st.units.some(w => w.side !== u.side && !w.out && dist(u.i, w.i) <= 4)) x += tval(st, u.fl, u.i) * .9;
       v += sg * x; }
     return v; }
-  function aiSmart(st, u, R, opt = {}) { opt = Object.assign(st.kind === 'duel' ? { k: 16, rob: .3, mut: 2 } : {}, opt); // v277：決闘は、最悪の場合も3割考え、受け・特技の差し込みも試す
+  function aiSmart(st, u, R, opt = {}) { opt = Object.assign(st.kind === 'duel' ? { k: 48, n: 30, depth: 2, rob: .3, mut: 2 } : {}, opt); // v278：決闘は、2ターン先まで打ってみて、最悪の場合も3割考え、受け・特技の差し込みも試す
     if (!alive(u)) return aiPlan(st, u, R);
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
     for (let t = 0; t < N * 3 && cands.length < N; t++) { const p = aiPlan(st, u, R), key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
@@ -989,7 +989,7 @@ const ENG = (() => {
     // 相手の手：ふつうの AI に加え、八木邸では芹沢側の「逃げる・守る」手も半分の世界で想定する。味方で先に決まった手（opt.fixed）はそのまま使う
     const fx = opt.fixed || {}, worlds = []; for (let k = 0; k < K; k++) { const pl = {}; for (const w of st.units) { if (w === u) continue; if (fx[w.id]) { pl[w.id] = fx[w.id]; continue; }
         if (st.kind === 'yagi' && w.side === 'tosa' && w.side !== u.side && k % 2) { st.__flee = w.id === 0; st.__guard = w.id !== 0; try { pl[w.id] = aiPlan(st, w, R); } finally { st.__flee = st.__guard = false; } }
-        else pl[w.id] = aiPlan(st, w, R); }
+        else pl[w.id] = opt.lvl && w.side !== u.side && k < opt.lvl ? aiSmart(st, w, R, { k: 6, rob: 0, mut: 0, n: 10 }) : aiPlan(st, w, R); } // 相手も読んでくる世界
       worlds.push({ pl, seed: Math.floor(R() * 1e9) }); }
     // 相手が斬ってくる時を変えた世界（人はいちばん嫌な時に打ってくる）。となりか2マスの相手だけ
     if (opt.adv) for (const w of st.units) { if (w.side === u.side || !alive(w) || !w.armed || w.broken || w.fl !== u.fl || dist(w.i, u.i) > 2 || fx[w.id]) continue;
@@ -1000,7 +1000,9 @@ const ENG = (() => {
     let best = cands[0], bv = -1e9; const scored = [];
     const evalPlan = c => { const vs = [];
       for (const W of worlds) { const sim = JSON.parse(JSON.stringify(st)); sim.seed = W.seed; const pl = Object.assign({}, W.pl, { [u.id]: c });
-        try { resolveTurn(sim, pl, {}); checkOver(sim); } catch (e) { vs.push(-999); continue; } vs.push(sideScore(sim, u.side, opt.sw)); }
+        try { resolveTurn(sim, pl, {}); checkOver(sim);
+          for (let d = 1; d < (opt.depth || 1) && !sim.over; d++) { const R2 = rng(W.seed + d), p2 = {}; for (const w of sim.units) p2[w.id] = aiPlan(sim, w, R2); resolveTurn(sim, p2, {}); checkOver(sim); } // 次のターンも、ふつうの AI で打ってみる
+        } catch (e) { vs.push(-999); continue; } vs.push(sideScore(sim, u.side, opt.sw)); }
       const mean = vs.reduce((a, b) => a + b, 0) / vs.length, lo = Math.min(...vs), sum = mean * (1 - (opt.rob || 0)) + lo * (opt.rob || 0);
       scored.push([sum, c]); if (sum > bv) { bv = sum; best = c; } };
     for (const c of cands) evalPlan(c);
