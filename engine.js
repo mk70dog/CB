@@ -47,18 +47,33 @@ const ENG = (() => {
   const YCLUTTER = new Map([[287, '文机'], [306, '文机']]); // 八木邸：芹沢は文机につまずいた
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : null;
   const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
-  // 階段（北から南へ下る）：階段のマスには立てない。二階は北の端の入口、一階は南の端の入口で「階段」の札を使う
-  const STAIR = (() => { const cells = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') cells.push(i);
-    for (const i of cells) { HXI[0][i].walk = false; HXI[1][i].walk = true; } // 階段のマスは二階の盤に置く（ふつうに歩いて上り下りする。v158）
-    const n0 = cells.reduce((a, b) => (cy(a) < cy(b) ? a : b)), s0 = cells.reduce((a, b) => (cy(a) > cy(b) ? a : b));
-    const pick = (fl, from, up) => { let best = -1, bd = -1; for (let d = 0; d < 6; d++) { const j = NB[from * 6 + d]; if (j < 0 || cells.includes(j) || !HXI[fl][j].walk) continue; if (best < 0 || (up ? cy(j) < cy(NB[from * 6 + bd]) : cy(j) > cy(NB[from * 6 + bd])) || (cy(j) === cy(NB[from * 6 + bd]) && Math.abs(cx(j) - cx(from)) < Math.abs(cx(NB[from * 6 + bd]) - cx(from)))) { best = j; bd = d; } } return [best, bd]; };
-    const [top, dUp] = pick(1, n0, true), [foot, dDn] = pick(0, s0, false);
-    const feet = [foot]; for (let d = 0; d < 6; d++) { const j = NB[s0 * 6 + d]; if (j >= 0 && j !== foot && !cells.includes(j) && HXI[0][j].walk && cy(j) > cy(s0)) feet.push(j); } // v202：階段の下の口に接する一階のマスは、どれからでも上れる（U15 も）
-    const tops = [top]; for (const c of cells) if (cy(c) === cy(n0)) for (let d = 0; d < 6; d++) { const j = NB[c * 6 + d]; if (j >= 0 && !tops.includes(j) && !cells.includes(j) && HXI[1][j].walk && HXI[1][j].area === HXI[1][top].area && cy(j) < cy(n0)) tops.push(j); } // v205：二階の上の口も、階段の上の段に接するマスならどれでも（P14 も）
-    return { cells, foot: feet, top: tops, bot: s0, up: { [foot]: top }, dn: { [top]: foot }, dirUp: dUp, dirDn: dDn }; })();
-  // 二階の盤で、階段のマスと外がつながるのは上の口（top）だけ。下の口は一階の foot と portal でつながる
-  const stairEdgeOK = (fl, i, d, j) => { if (fl !== 1 || !STAIR.cells.length) return true; const a = STAIR.cells.includes(i), b = STAIR.cells.includes(j); return a === b || STAIR.top.includes(a ? j : i); };
-  const portal = (fl, i, j) => !STAIR.cells.length ? -1 : fl === 0 && STAIR.foot.includes(i) && j === STAIR.bot ? 1 : fl === 1 && i === STAIR.bot && STAIR.foot.includes(j) ? 0 : -1;
+  // 階段：階段のマスは二階の盤に置き、ふつうに歩いて上り下りする（v158）。v288：階段を2か所に（つながったマスの組ごとに1本）
+  //   奥の階段（北から南へ下る）：二階は北の端の上の口、一階は南の端の下の口。
+  //   表の階段（坪庭の西、v288 ダルマさんの盤）：一階は西から入り、二階は東へ出る（東から入って西へ下る）。
+  const STAIR = (() => { const all = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') all.push(i);
+    for (const i of all) { HXI[0][i].walk = false; HXI[1][i].walk = true; }
+    const groups = [], seen = new Set(); for (const i0 of all) { if (seen.has(i0)) continue; const g = [i0]; seen.add(i0);
+      for (let h = 0; h < g.length; h++) for (let d = 0; d < 6; d++) { const j = NB[g[h] * 6 + d]; if (j >= 0 && all.includes(j) && !seen.has(j)) { seen.add(j); g.push(j); } } groups.push(g); }
+    const flights = groups.map(cells => { const xs = cells.map(cx), ys = cells.map(cy), wide = Math.max(...xs) - Math.min(...xs) > Math.max(...ys) - Math.min(...ys);
+      // 下の口の向き（bx,by）と上の口の向き。縦長は南が下・北が上、横長（表の階段）は西が下・東が上
+      const [bx, by] = wide ? [-1, 0] : [0, 1], key = i => cx(i) * bx + cy(i) * by; // 大きいほど下の口の側
+      const bot = cells.reduce((a, c) => key(c) > key(a) ? c : a), topEnd = cells.reduce((a, c) => key(c) < key(a) ? c : a);
+      const kb = key(bot), kt = key(topEnd), feet = [], tops = [];
+      for (const c of cells) for (let d = 0; d < 6; d++) { const j = NB[c * 6 + d]; if (j < 0 || all.includes(j)) continue;
+        if (key(c) >= kb - HW * .6 && key(j) > key(c) + 1 && HXI[0][j].walk && c === bot && !feet.includes(j)) feet.push(j); // 一階：下の口のマスに、外側から接するマス
+        if (key(c) <= kt + HW * .6 && key(j) < key(c) - 1 && HXI[1][j].walk && HXI[1][j].area !== 'roof' && !tops.includes(j)) tops.push(j); } // 二階：上の端の段に、外側から接するマス
+      if (wide) { // 横長の階段：真横の口と同じ部屋のマスだけ（斜めでも、ちがう部屋＝六畳などからは入れない）
+        const flat = (L, fl, ref) => { const nm = new Set(L.filter(j => cells.some(c => Math.abs(cy(c) - cy(j)) < 1 && dist(c, j) === 1)).map(j => HXI[fl][j].name)); return L.filter(j => nm.has(HXI[fl][j].name)); };
+        feet.splice(0, feet.length, ...flat(feet, 0)); tops.splice(0, tops.length, ...flat(tops, 1)); }
+      const d0 = tops.length ? dirTo(topEnd, tops[0]) : 0, d1 = feet.length ? dirTo(bot, feet[0]) : 3;
+      return { cells, bot, foot: feet, top: tops, dirUp: (d0 + 3) % 6, dirDn: d1 }; });
+    flights.sort((a, b) => b.cells.reduce((t, c) => t + cx(c), 0) / b.cells.length - a.cells.reduce((t, c) => t + cx(c), 0) / a.cells.length); // 奥の階段（東）を先に（AI の持ち場は STAIR.foot[0]・top[0]）
+    const f0 = flights[0] || { cells: [], bot: -1, foot: [], top: [] };
+    return { flights, cells: all, foot: flights.flatMap(f => f.foot), top: flights.flatMap(f => f.top), bot: f0.bot, f0 }; })();
+  const flightOf = i => STAIR.flights.find(f => f.cells.includes(i));
+  // 二階の盤で、階段のマスと外がつながるのは、その階段の上の口（top）だけ。下の口は一階の foot と portal でつながる
+  const stairEdgeOK = (fl, i, d, j) => { if (fl !== 1 || !STAIR.cells.length) return true; const fa = flightOf(i), fb = flightOf(j); if (fa === fb) return true; if (fa && fb) return false; const f = fa || fb; return f.top.includes(fa ? j : i); };
+  const portal = (fl, i, j) => { if (!STAIR.cells.length) return -1; if (fl === 0) { const f = flightOf(j); return f && j === f.bot && f.foot.includes(i) ? 1 : -1; } const f = flightOf(i); return f && i === f.bot && f.foot.includes(j) ? 0 : -1; };
   const MOVE = F.map((_, fl) => { const m = new Uint8Array(N * 6), G = F[fl].G;
     for (let i = 0; i < N; i++) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0) continue;
       const A = [cx(i), cy(i)], B = [cx(j), cy(j)]; let ok = HXI[fl][j].walk && HXI[fl][i].walk && stairEdgeOK(fl, i, d, j);
