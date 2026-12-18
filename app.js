@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=275" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=276" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=275` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=275` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=276` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=276` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -1113,7 +1113,7 @@ function tipLines(a, u, off) {
     const t = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? ({ '上段': '面', '八相': '袈裟', '中段': '小手', '下段': '逆袈裟' })[u.stance] || '面' : a.t;
     L.push([a.c === 'lunge' ? '2マス先まで届く・<b>攻め＋1</b>' : a.c === 'thrust' ? '正面を突く・攻め−1。外すと遅れ1' : '正面の敵を斬る']);
     L.push([`技：${t}${a.c === 'lunge' ? `（${u.stance}）` : ''}→${PART_SHORT[t]}`], ['弱：' + stops(t), 1]);
-  } else if (E.STOPS[a.c]) L.push(['止める：' + E.STOPS[a.c].join('・')], [a.c === 'retreat' ? '決まると相手の気0・後ろへ1' : `決まると相手は遅れ1・気0${a.c === 'dodge' ? '・横へ1' : ''}`], ['同じ手の技だけ', 1]);
+  } else if (E.STOPS[a.c]) L.push(['止める：' + E.STOPS[a.c].join('・')], [a.c === 'retreat' ? '決まると相手の気0・後ろへ1' : `決まると相手は遅れ2・気0${a.c === 'dodge' ? '・横へ1' : ''}`], ['同じ手の技だけ', 1]);
   else if (a.c === 'oji') L.push(['中段・下段で待つ。正面の斬りを受けて、次に突き返す（<b>攻め＋2</b>）'], ['相手は遅れ2'], ['弱：気攻め。空振りは遅れ1', 1]);
   else if (a.c === 'stance') L.push(['技：' + Object.keys(E.TECH).filter(t => E.TECH[t].includes(a.s)).join('・')], [STANCE_TIP[a.s]]);
   else { L.push([c.d]); for (const [k, v] of cardRows(a, u)) L.push([k === '足音' ? '足音：' + v.replace(/（.*/, '') : v, k === '注意']); }
@@ -1219,7 +1219,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=275`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=276`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
