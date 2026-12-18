@@ -1,11 +1,12 @@
-# 一階の絵から屋根を外す（土蔵は真上から見た間取りに、裏門は塀と戸だけに）
+# 一階・二階の絵から裏門の屋根を外す（塀だけにする）。v296：土蔵は入らないので屋根の絵のまま（--kura を付けたときだけ間取りにする）
 # 使い方：python3 tools/omiya_noroof.py 元の絵 出力
 import sys, random
 from PIL import Image, ImageDraw, ImageFilter
 im = Image.open(sys.argv[1]).convert('RGB'); d = ImageDraw.Draw(im)
 # 裏門：屋根の代わりに、となりの塀を写して戸を描く
 im.paste(im.crop((1115, 55, 1265, 152)), (905, 55)); im.paste(im.crop((1115, 55, 1175, 152)), (1055, 55))
-# 土蔵：白い漆喰の厚い壁・中は板の間・南に戸
+if '--kura' not in sys.argv: im.save(sys.argv[2], quality=92); print('ok（土蔵はそのまま）'); sys.exit()
+# 土蔵（--kura のときだけ）：白い漆喰の厚い壁・中は板の間・南に戸
 x0, y0, x1, y1 = 503, 100, 838, 528
 d.rectangle((x0, y0, x1, y1), fill=(236, 232, 222)); d.rectangle((x0, y0, x1, y1), outline=(60, 45, 32), width=4)
 d.rectangle((x0 + 5, y1 - 40, x1 - 5, y1 - 5), fill=(70, 70, 75))   # 腰のなまこ壁（黒っぽく）

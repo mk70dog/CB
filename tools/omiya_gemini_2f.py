@@ -51,7 +51,7 @@ M['f2']['H'] = H; M['f2']['G'] = G; M['f2']['GO'] = [0] * len(G)
 js = json.dumps(M, ensure_ascii=False, separators=(',', ':'))
 open(P, 'w').write('module.exports=' + js); open(R + 'mapdata.js', 'w').write('const MAPDATA=' + js + ';')
 K = 1146 / 764; base = Image.open(R + 'art/b2_v287.jpg').convert('RGB'); g = Image.open(R + 'art/omiya2f_gemini.jpg').convert('RGB')
-cx0, cy0, cx1, cy1 = 290, 85, 1368, 2340
+cx0, cy0, cx1, cy1 = 0, 85, 1664, 2340   # v296：絵の左右の白い所まで貼って、両脇の隣の家の屋根を消す
 part = g.crop((cx0, cy0, cx1, cy1)).resize((round((fx(cx1) - fx(cx0)) * K), round((fy(cy1) - fy(cy0)) * K)), Image.LANCZOS)
-base.paste(part, (round(fx(cx0) * K), round(fy(cy0) * K))); base.save(R + 'b2.jpg', quality=90)
+from PIL import ImageDraw; ImageDraw.Draw(base).rectangle((0, round(fy(cy0) * K), base.width, round(fy(cy1) * K)), fill=g.getpixel((40, 1200))); base.paste(part, (round(fx(cx0) * K), round(fy(cy0) * K))); base.save(R + 'b2.jpg', quality=90)
 print('ok', len(G))
