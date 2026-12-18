@@ -417,7 +417,7 @@ const ENG = (() => {
     const frontFl = STAIR.flights.slice().sort((a, b) => cy(b.bot) - cy(a.bot))[0];
     let tI = TEST_NEAR_STAIRS ? stairsI : frontFl.foot[0];
     const U = [
-      P('坂本龍馬', 'tosa', 1, rI, 4, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬', sp: ['tanzutsu'] }), // v287：近江屋でも短筒（寺田屋で撃った S&W。近江屋の夜に持っていたかは確かめられていない）
+      P('坂本龍馬', 'tosa', 1, rI, 2 /* v307：床の間の刀が前に来る向き */, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬', sp: ['tanzutsu'] }), // v287：近江屋でも短筒（寺田屋で撃った S&W。近江屋の夜に持っていたかは確かめられていない）
       P('中岡慎太郎', 'tosa', 1, nI, 0, 4, 4, 8, 2, { armed: false, stance: 'なし', short: '中岡' }),
       P('山田藤吉', 'tosa', 0, tI, TEST_NEAR_STAIRS ? 1 : angVert(tI, mI[0]), 2, 3, 7, 3, { armed: false, stance: 'なし', short: '藤吉', fist: true }),
       P('佐々木只三郎', 'mima', 0, mI[0], mD(mI[0]), 6, 5, 9, 1, { lead: 1, short: '佐々木', kodachi: true, sp: ['kodachi'] }),
@@ -930,9 +930,10 @@ const ENG = (() => {
           if (path && path.length > 1) { if (step(path)) continue; } }
         if (u.id === 0 && known.length && !(st.__strat || {}).ryref && !(st.__strat || {}).ryflee) { // v303：龍馬は足音を聞くか敵を見たら、奥の階段から裏口（誓願寺の境内）へ逃げる。目の前に敵がいれば斬り合う
           const adj = known.find(k => k.fl === s.fl && dist(k.i, s.i) === 1 && cutOK(s.fl, s.i, k.i));
-          if (!adj) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), esc = (fl, i) => fl === 0 && /^誓願寺/.test(HXI[0][i].name);
+          { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), esc = (fl, i) => fl === 0 && /^誓願寺/.test(HXI[0][i].name);
             const path = bfsAv(st, sim, esc, new Set([...known.map(k => k.fl * N + k.i), ...st.units.filter(w => w !== u && alive(w) && dist(w.i, s.i) <= 3).map(w => w.fl * N + w.i)])) || bfs(st, sim, esc); /* 敵のいるマスはよけて通る */
-            if (path && path.length > 1 && step(path)) continue; } }
+            const nx = path && path.length > 1 ? path[1] : null, away = nx && (nx[0] !== s.fl || HXI[nx[0]][nx[1]].area === 'stairs' || known.filter(k => k.fl === s.fl && dist(k.i, s.i) === 1).every(k => dist(k.i, nx[1]) > 1)); /* v307：目の前に敵がいても、階段へ下りるか敵から離れる一歩なら逃げる */
+            if (nx && (!adj || away) && step(path)) continue; } }
         if (u.id === 1 && s.armed && s.fl === 1 && !st.units[0].out && st.units[0].fl === 1) { const ry = st.units[0]; // v303：中岡は龍馬のとなり（敵の来る側）に付いて受ける
           const f0 = known.filter(k => k.fl === 1).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0];
           const face = t => { if (Math.abs(relA(s.i, s.dir, t)) <= 30.5) return false; const want = dirTo(s.i, t); if (want < 0) return false; const rel = (want - s.dir + 6) % 6; return add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' }); };
