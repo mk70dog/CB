@@ -413,11 +413,13 @@ const ENG = (() => {
     } else for (let r = ROWS - 1; r >= 0 && mI.length < 4; r--) for (let c = 0; c < COLS && mI.length < 4; c++) { const i = r * COLS + c; const h = HXI[0][i]; if (h.name === '店先の土間' && h.walk && dist(i, stairsI) > 0) mI.push(i); }
     const mD = i => TEST_NEAR_STAIRS ? angVert(i, stairsI) : 4;
     // 藤吉は店の間で取り次ぐ（見廻組のいちばん近く）
-    let tI = stairsI; if (!TEST_NEAR_STAIRS) { let bd = 99; for (let i = 0; i < N; i++) { const h = HXI[0][i]; if (h.name !== '店の間' || !h.walk) continue; const d = Math.min(...mI.map(m => dist(i, m))); if (d < bd) { bd = d; tI = i; } } }
+    // v302：藤吉は手前（中廊下）の階段の上り口に立って、見廻組の来る方を向く
+    const frontFl = STAIR.flights.slice().sort((a, b) => cy(b.bot) - cy(a.bot))[0];
+    let tI = TEST_NEAR_STAIRS ? stairsI : frontFl.foot[0];
     const U = [
       P('坂本龍馬', 'tosa', 1, rI, 4, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬', sp: ['tanzutsu'] }), // v287：近江屋でも短筒（寺田屋で撃った S&W。近江屋の夜に持っていたかは確かめられていない）
       P('中岡慎太郎', 'tosa', 1, nI, 0, 4, 4, 8, 2, { armed: false, stance: 'なし', short: '中岡' }),
-      P('山田藤吉', 'tosa', 0, tI, 1, 2, 3, 7, 3, { armed: false, stance: 'なし', short: '藤吉', fist: true }),
+      P('山田藤吉', 'tosa', 0, tI, TEST_NEAR_STAIRS ? 1 : angVert(tI, mI[0]), 2, 3, 7, 3, { armed: false, stance: 'なし', short: '藤吉', fist: true }),
       P('佐々木只三郎', 'mima', 0, mI[0], mD(mI[0]), 6, 5, 9, 1, { lead: 1, short: '佐々木', kodachi: true, sp: ['kodachi'] }),
       P('今井信郎', 'mima', 0, mI[1], mD(mI[1]), 6, 4, 8, 1, { short: '今井', sp: ['katate'] }),
       P('桂早之助', 'mima', 0, mI[2], mD(mI[2]), 6, 4, 8, 1, { short: '桂', kodachi: true, sp: ['kodachi'] }),
