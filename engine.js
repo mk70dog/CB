@@ -199,15 +199,16 @@ const ENG = (() => {
 
   // ---- 駕籠の行き先（桜田門の方）。巡の終わりに、浪士がとなりにいなければ1歩進む ----
   // 行列は桜田門の橋の前（SHIFT 行ぶん北）。GOAL は橋のたもと
-  const SHIFT = 0, GOAL = 23 * COLS + 10; // v325：新しい盤。行列は雪の広場から北へ、GOAL は橋の南のたもと
-  function moveKago(st, say, frames) {
+  const SHIFT = 0, GOAL = 4 * COLS + 10, KAGO_STEPS = 3; // v326：行き先は北の桜田門。駕籠は1巡に3歩まで進む
+  function moveKago(st, say, frames) { for (let s = 0; s < KAGO_STEPS; s++) if (moveKago1(st, say, frames, s) === false) break; }
+  function moveKago1(st, say, frames, s) {
     const k = st.units.find(u => u.kago); if (st.goal == null || !k || k.out || k.i === st.goal) return;
     // かついで進めるのは、刀を持った護衛が2マス以内にいるときだけ
-    if (!st.units.some(w => w !== k && w.side === k.side && !w.out && !w.broken && w.armed && dist(w.i, k.i) <= 2)) { say('護衛が離れて、駕籠は進めない', 5, 'info'); return; }
-    if (st.units.some(w => w.side !== k.side && !w.out && !w.broken && dist(w.i, k.i) === 1)) { say('浪士に取りつかれて、駕籠は動けない', 5, 'info'); return; }
-    const path = kagoPath(st, k); if (!path) { say('道がふさがって、駕籠は動けない', 5, 'info'); return; }
+    if (!st.units.some(w => w !== k && w.side === k.side && !w.out && !w.broken && w.armed && dist(w.i, k.i) <= 2)) { if (!s) say('護衛が離れて、駕籠は進めない', 5, 'info'); return false; }
+    if (st.units.some(w => w.side !== k.side && !w.out && !w.broken && dist(w.i, k.i) === 1)) { if (!s) say('浪士に取りつかれて、駕籠は動けない', 5, 'info'); return false; }
+    const path = kagoPath(st, k); if (!path) { if (!s) say('道がふさがって、駕籠は動けない', 5, 'info'); return false; }
     k.dir = dirTo(k.i, path[1][1]); k.i = path[1][1]; st.ryomaHint = { fl: 2, i: k.i };
-    const left = kagoPath(st, k); say(left ? `駕籠が桜田門の方へ進んだ（あと${left.length - 1}歩）` : '駕籠が桜田門の橋に着いた', 5, 'info');
+    const left = kagoPath(st, k); say(left ? `駕籠が桜田門の方へ進んだ（あと${left.length - 1}歩）` : '駕籠が桜田門に入った', 5, 'info');
     const f = frames[frames.length - 1]; if (f) { f.units[k.id].i = k.i; f.units[k.id].dir = k.dir; } }
   function kagoPath(st, k) { if (k.i === st.goal) return null; const busy = new Set(st.units.filter(w => w !== k && !w.out).map(w => w.i)); const prev = new Map([[k.i, null]]), q = [k.i];
     while (q.length) { const i = q.shift(); if (i === st.goal) { const path = []; for (let x = i; x !== null; x = prev.get(x)) path.unshift([2, x]); return path; }
@@ -227,7 +228,7 @@ const ENG = (() => {
     mark(all.filter(i => nbs(i).some(j => H2[j].name === '桜田濠')), 'moat');
     mark([...grow(at(25, 4), 5), ...grow(at(30, 15), 5), ...grow(at(26, 16), 3)], 'deep'); // v325：新しい盤の雪の広場
     mark([...grow(at(25, 11), 3), ...grow(at(31, 6), 3)], 'ice');
-    mark([...grow(at(28, 14), 4), ...grow(at(29, 5), 4), ...grow(at(32, 10), 2)], 'mud');
+    // v326：ぬかるみはなくした（雪の盤で色が浮くため）
     const cov = []; for (const o of XOBS.keys()) for (const j of nbs(o)) if (free(j)) cov.push(j); mark(cov, 'cover');
     mark(all.filter(i => H2[i].name === '雪の広場' && nbs(i).filter(j => /藩邸|石垣|番所/.test(H2[j].name)).length >= 2), 'back');
     mark([...grow(at(24, 6), 2), ...grow(at(24, 14), 2), ...grow(at(30, 2), 3), ...grow(at(31, 17), 3)], 'high');
