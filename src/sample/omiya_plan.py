@@ -27,6 +27,20 @@ if os.environ.get('MONO'):
   G2 = [g for k, g in enumerate(M['f2']['G']) if not (g[0] in ('window', 'shoji') and max(g[2], g[4]) <= 263 and max(g[1], g[3]) > 460) and not (g[0] == 'wall' and g[1] == 463.5 and g[2] == 262.27 and g[4] == 355.86)]
   G2 += [['window', 463.5, 262.27, 463.5, 355.86], ['window', 463.5, 262.27, 571.5, 262.27], ['shoji', 463.5, 355.86, 571.5, 355.86]]
   M['f2']['G'] = G2
+# 土蔵を縦横1マス小さくして、1マス東へ（ダルマさん）：x 247.5〜391.5・y 168.8〜324.68 → x 283.5〜391.5・y 168.8〜293.5。戸は南の真ん中に1マス
+if os.environ.get('KURA'):
+  x0, x1, y0, y1 = 283.5, 391.5, 168.8, 293.5
+  inside = lambda i: x0 < ctr(i)[0] < x1 and y0 < ctr(i)[1] < y1
+  for i, h in enumerate(M['f1']['H']):
+    if h and h[1] == '土蔵' and not inside(i): M['f1']['H'][i] = ['garden', '裏庭', None, None, 1]
+    elif inside(i) and h and h[1] != '土蔵': M['f1']['H'][i] = ['wood', '土蔵', None, None, 1]
+  M['f1']['H'][6 * 20 + 10] = ['wood', '土蔵', '長持', 'low', 0]
+  for i, h in enumerate(M['f2']['H']):
+    if h and h[1] == '土蔵の屋根' and not inside(i): M['f2']['H'][i] = ['neighbor', '下（地面）', None, None, 0]
+    elif inside(i): M['f2']['H'][i] = ['roof', '土蔵の屋根', None, None, 1]
+  old = lambda g: 240 < min(g[1], g[3]) and max(g[1], g[3]) < 400 and 160 < min(g[2], g[4]) and max(g[2], g[4]) < 330
+  M['f1']['G'] = [g for g in M['f1']['G'] if not old(g)] + [['wall', x0, y0, x1, y0], ['wall', x0, y0, x0, y1], ['wall', x1, y0, x1, y1], ['wall', x0, y1, 319.5, y1], ['door', 319.5, y1, 355.5, y1], ['wall', 355.5, y1, x1, y1]]
+  M['f2']['G'] = [g for g in M['f2']['G'] if not old(g)] + [['window', x0, y0, x1, y0], ['window', x0, y0, x0, y1], ['window', x1, y0, x1, y1], ['window', x0, y1, x1, y1]]
 def plan(fk, fix, title):
   Hh = [list(h) if h else None for h in M[fk]['H']]
   for i, h in fix.items():
