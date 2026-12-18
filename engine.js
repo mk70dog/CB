@@ -262,11 +262,11 @@ const ENG = (() => {
     saito: { name: '斎藤一', short: '斎藤', a: 7, d: 4, m: 9, rx: 1, o: { pic: 'rs01', sp: ['nukiuchi'] } },
     kogoro: { name: '桂小五郎', short: '桂', a: 7, d: 5, m: 7, rx: 1, o: { pic: 'rs02' } },
     takechi: { name: '武市半平太', short: '武市', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs03' } },
-    izo: { name: '岡田以蔵', short: '以蔵', a: 7, d: 3, m: 8, rx: 1, o: { pic: 'rs04' } },
-    shinbei: { name: '田中新兵衛', short: '新兵衛', a: 6, d: 4, m: 10, rx: 1, o: { pic: 'rs05' } },
+    izo: { name: '岡田以蔵', short: '以蔵', a: 7, d: 3, m: 8, rx: 1, o: { pic: 'rs04', tr: ['hitokiri'] } },
+    shinbei: { name: '田中新兵衛', short: '新兵衛', a: 6, d: 4, m: 10, rx: 1, o: { pic: 'rs05', tr: ['hitokiri'] } },
     gensai: { name: '河上彦斎', short: '彦斎', a: 7, d: 3, m: 9, rx: 1, o: { pic: 'rs06', sp: ['nukiuchi'] } },
     hanjiro: { name: '中村半次郎', short: '半次郎', a: 7, d: 4, m: 10, rx: 1, o: { pic: 'rs07', tr: ['shodachi'] } },
-    otani: { name: '男谷精一郎', short: '男谷', a: 8, d: 6, m: 9, rx: 1, o: { pic: 'rs08' } },
+    otani: { name: '男谷精一郎', short: '男谷', a: 8, d: 6, m: 9, rx: 1, o: { pic: 'rs08', sp: ['mikiri'] } },
     sakakibara: { name: '榊原鍵吉', short: '榊原', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs09', sp: ['kabuto'], tr: ['kairiki'] } },
     tesshu: { name: '山岡鉄舟', short: '鉄舟', a: 7, d: 6, m: 10, rx: 2, o: { pic: 'rs10' } },
     iba: { name: '伊庭八郎', short: '伊庭', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs11' } },
@@ -276,13 +276,13 @@ const ENG = (() => {
     yakuro: { name: '斎藤弥九郎', short: '弥九郎', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'rs15' } }, // v232：神道無念流・練兵館を開く。「力の斎藤」
     yoshimura: { name: '吉村貫一郎', short: '吉村', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs16' } }, // v232：北辰一刀流・神道流、新選組の撃剣師範
     tani: { name: '谷三十郎', short: '谷', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs17' } }, // v232：直心流・種田流槍術、新選組七番組長
-    shimada: { name: '島田魁', short: '島田', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs18' } }, // v234：心形刀流、新選組二番組伍長。怪力の巨漢
-    oishi: { name: '大石鍬次郎', short: '大石', a: 7, d: 4, m: 8, rx: 2, o: { pic: 'rs19' } }, // v234：「人斬り鍬次郎」、新選組の監察
+    shimada: { name: '島田魁', short: '島田', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs18', tr: ['kairiki'] } }, // v234：心形刀流、新選組二番組伍長。怪力の巨漢
+    oishi: { name: '大石鍬次郎', short: '大石', a: 7, d: 4, m: 8, rx: 2, o: { pic: 'rs19', tr: ['hitokiri'] } }, // v234：「人斬り鍬次郎」、新選組の監察
     niimi: { name: '新見錦', short: '新見', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs20' } }, // v236：神道無念流免許皆伝、壬生浪士組の局長の一人（芹沢派）
     matsubara: { name: '松原忠司', short: '松原', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs21' } }, // v237：関口流柔術、新選組四番組長「今弁慶」
     hattori: { name: '服部武雄', short: '服部', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'rs22' } }, // v237：二刀流、御陵衛士。油小路で奮戦
     ito: { name: '伊東甲子太郎', short: '伊東', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs23' } }, // v240：御陵衛士の盟主。指揮
-    todo: { name: '藤堂平助', short: '藤堂', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs24' } }, // v240：魁先生
+    todo: { name: '藤堂平助', short: '藤堂', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs24', tr: ['shodachi'] } }, // v240：魁先生
     shinohara: { name: '篠原泰之進', short: '篠原', a: 6, d: 6, m: 9, rx: 2, o: { pic: 'rs25' } } // v241：柔術・槍、御陵衛士。油小路を生きのびた
   };
   // 決闘の盤。a・b は東と西の人を置く中心
@@ -482,7 +482,7 @@ const ENG = (() => {
   // v255→v256：萎縮。巡の終わりに、となりの敵の正面（左右60°）にいると、次の巡の動き出しが1手遅れる。正面どうしで向き合っていて、攻＋胆が相手より上なら、その相手には萎縮しない
   const STEPS = ['fwd', 'back', 'run', 'sider', 'sidel', 'stepr', 'stepl'];
   const nerve = u => u.atk + ((u.mods && u.mods.atk) || 0) + (u.life ?? 0);
-  function ishukuBy(st, u) { if (!alive(u) || u.kago) return null;
+  function ishukuBy(st, u) { if (!alive(u) || u.kago || (u.tr && u.tr.includes('hitokiri'))) return null; // v284：人斬りは萎縮しない
     for (const w of st.units) { if (w.side === u.side || !alive(w) || w.kago || w.fist || !w.armed || w.broken || w.fl !== u.fl || dist(w.i, u.i) !== 1 || !cutOK(u.fl, w.i, u.i) || !frontArc(w, u)) continue;
       if (frontArc(u, w) && nerve(u) > nerve(w)) continue; return w; }
     return null; }
@@ -577,7 +577,7 @@ const ENG = (() => {
     if (!st.over) moveKago(st, say, frames);
     st.turn++; checkOver(st);
     if (!st.over) for (const u of command(st)) say(`${u.name}は指揮が届かず、次の動き出しが遅れる`, 5, 'info');
-    for (const u of U) { const w = st.over ? null : ishukuBy(st, u); u.ishukuW = w ? w.id : null; if (w) { u.delay += 1; say(`${u.name}は${w.name}の剣気に萎縮した（次の巡の動き出しが遅れ1）`, 5, 'info'); } } // v256：萎縮は巡のはじめ、どの動作も1手遅れる
+    for (const u of U) { const w = st.over ? null : ishukuBy(st, u); u.ishukuW = w ? w.id : null; if (w) { u.delay += 1; say(`${u.name}は${w.name}の剣気に萎縮した（次の巡の動き出しが遅れ1）`, 5, 'info'); } else if (!st.over && u.tr && u.tr.includes('hitokiri')) { const w2 = ishukuBy(st, Object.assign({}, u, { tr: [] })); if (w2) say(`${u.name}は人斬り。${w2.name}の剣気にも萎縮しない`, 5, 'info'); } } // v256：萎縮は巡のはじめ、どの動作も1手遅れる
     st.log.push(...ev.map(e => Object.assign({ turn: st.turn - 1 }, e)));
     return { ev, frames };
   }
@@ -625,7 +625,7 @@ const ENG = (() => {
     if (MOVES.includes(a.c) && u.i !== i0 && soft(st, u.fl, u.i)) { u.delay += 1; say(`${u.name}は${isRoof(st, u.fl, u.i) ? '屋根の瓦' : terrAt(st, u.fl, u.i) === 'mud' ? 'ぬかるみ' : '深い雪'}に足を取られた`, seg); }
     if (onS && (a.c === 'about' || a.c === 'back')) { u.delay += 1; say(`${u.name}は階段の上で足をそろえた（1手遅れ）`, seg); }
   }
-  const hasTr = (u, t) => !!(u && u.tr && u.tr.includes(t)); // いつも効く性質（槍・初太刀・怪力）
+  const hasTr = (u, t) => !!(u && u.tr && u.tr.includes(t)); // いつも効く性質（槍・初太刀・怪力・人斬り）
   function frontArc(u, v) { return Math.abs(relA(u.i, u.dir, v.i)) <= 60.5; }
   function fromBehind(att, tgt) { return Math.abs(relA(tgt.i, tgt.dir, att.i)) > 90.5; }
   const zoneOf = (v, i) => { const r = Math.abs(relA(v.i, v.dir, i)); return r <= 30.5 ? '正面' : r <= 90.5 ? '横' : '背後'; };
