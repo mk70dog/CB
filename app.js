@@ -142,7 +142,7 @@ function openSVG(st, fl) {
   E.F[fl].G.forEach((g, gi) => { if (g[0] !== 'shoji') return; const L = Math.hypot(g[3] - g[1], g[4] - g[2]), n = Math.max(1, Math.round(L / 36)), ang = Math.atan2(g[4] - g[2], g[3] - g[1]) * 180 / Math.PI, k = doorKind(fl, g), [ox, oy] = off(gi, g), op = opened[gi] || new Set(), len = L / n;
     const at = t => [g[1] + (g[3] - g[1]) * t + ox, g[2] + (g[4] - g[2]) * t + oy];
     for (let j = 0; j < n; j++) { const [x, y] = at((j + .5) / n);
-      if (!op.has(j)) { if (!((st.kind === 'omiya' && fl <= 1) || fl === 3)) s += doorTile(x, y, ang, len + .6, `parts/${k}_p.png`); continue; } // v296：近江屋は閉まった襖・障子は盤の絵のまま（重ねて描かない）
+      if (!op.has(j)) { if (!((st.kind === 'omiya' && fl <= 1) || fl >= 3)) s += doorTile(x, y, ang, len + .6, `parts/${k}_p.png`); continue; } // v296：近江屋は閉まった襖・障子は盤の絵のまま（重ねて描かない）
       // 戸を外して、敷居の溝を見せる
       s += doorTile(x, y, ang, len + .6, `parts/${k}_t.png`, 14.4);
       s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"><rect x="${(-len / 2).toFixed(1)}" y="-4.2" width="${len.toFixed(1)}" height="2.4" fill="#2a1d12" opacity=".85"/><rect x="${(-len / 2).toFixed(1)}" y="1.8" width="${len.toFixed(1)}" height="2.4" fill="#2a1d12" opacity=".85"/></g>`;
@@ -233,9 +233,9 @@ function render() { try { syncMini(); } catch (e) {}
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   const view = id => frame ? frame.units[id] : st.units[id];
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 3 ? 'b4.jpg?v=316' : fl === 2 ? 'b3.jpg?v=321' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=323' : fl === 3 ? 'b4.jpg?v=316' : fl === 2 ? 'b3.jpg?v=321' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
   let s = '';
-  s += ((fl <= 1 && !OPEN(st.kind)) || fl === 3 ? `<path d="${GRID}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
+  s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 3 ? `<path d="${GRID}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += edgeSVG(st, fl);
