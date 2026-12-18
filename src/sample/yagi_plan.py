@@ -13,7 +13,13 @@ def rect(x0, y0, x1, y1, col, name='', fs=28):
   if name: d.multiline_text(P((x0 + x1) / 2, (y0 + y1) / 2), name, font=F(fs), fill=(25, 18, 10), anchor='mm', align='center')
 # 線の種類：W 壁・S 障子・F 襖・D 戸
 COL = {'W': (45, 30, 20), 'S': (70, 120, 210), 'F': (200, 120, 40), 'D': (220, 60, 40)}
-def hl(k, y, x0, x1): d.line([P(x0, y), P(x1, y)], fill=COL[k], width=11 if k == 'W' else 9)
+def hl(k, y, x0, x1):   # 横の戸・襖・障子は、ふちをマスの角（x＝4.5＋18の倍数）にそろえ、はみ出た所は壁にする
+  if k != 'W':
+    s0 = 4.5 + 18 * math.ceil((x0 - 4.5) / 18 - 1e-6); s1 = 4.5 + 18 * math.floor((x1 - 4.5) / 18 + 1e-6)
+    if s0 > x0: d.line([P(x0, y), P(s0, y)], fill=COL['W'], width=11)
+    if s1 < x1: d.line([P(s1, y), P(x1, y)], fill=COL['W'], width=11)
+    x0, x1 = s0, s1
+  d.line([P(x0, y), P(x1, y)], fill=COL[k], width=11 if k == 'W' else 9)
 def vl(k, x, y0, y1): d.line([P(x, y0), P(x, y1)], fill=COL[k], width=11 if k == 'W' else 9)
 # 縦の線（x）
 XW0, XA, XT, XU, XE, XF = 121.5, 229.5, 337.5, 373.5, 553.5, 661.5
@@ -62,8 +68,8 @@ d.rectangle((*P(0, 0), *P(XF, 1340)), outline=(50, 50, 55), width=10)
 # v 見本4：塀で北の庭と南の庭を分ける。西はふさぎ、東は木戸を1マス
 FEN = (95, 95, 100)
 
-d.line([P(XE, YK), P(XE + 36, YK)], fill=FEN, width=14); d.line([P(XE + 72, YK), P(XF, YK)], fill=FEN, width=14)
-d.line([P(XE + 36, YK), P(XE + 72, YK)], fill=COL['D'], width=9)   # 東：木戸（くぐり戸）
+d.line([P(XE, YK), P(XF, YK)], fill=FEN, width=14)
+d.line([P(580.5, YK), P(616.5, YK)], fill=COL['D'], width=9)   # 東：木戸（くぐり戸）。ふちはマスの角
 d.text(P(XE + 54, YK - 22), '木戸', font=F(24), fill=(150, 20, 20), anchor='mm'); 
 for r in range(42):
   for c in range(20):
