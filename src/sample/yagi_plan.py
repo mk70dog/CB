@@ -51,7 +51,7 @@ vl('W', XT, YN, mid(12)); vl('F', XT, mid(12), Y1) if False else None
 vl('F', XU, mid(12), Y1); vl('W', XU, YN, mid(12))               # 西の部屋と奥の間：襖（床の間の南）
 vl('W', XT, YN, Y1)                                             # 床の間・床脇の西
 hl('F', Y1, XA, XT); hl('W', Y1, XT, XU); hl('F', Y1, XU, XE)   # 奥の間と中の間・西と④：襖
-vl('W', XU, Y1, mid(17)); vl('F', XU, mid(17), Y2)              # ④と中の間：襖（階段の南）
+vl('W', XU, Y1, Y2)                                             # ④と中の間：壁
 vl('W', XT, Y1, mid(17))
 hl('F', Y2, XA, XE)                                             # 中の間・④と玄関の間：襖
 hl('S', Y3, XA, XE)                                             # 玄関の間と式台：障子
