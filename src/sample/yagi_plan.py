@@ -59,6 +59,12 @@ vl('W', XA, YG, YS)
 hl('W', YS, XW0, XA - 36); hl('D', YS, XA - 36, XA)              # 土間の南：脇玄関の戸
 hl('W', YS, XA, XU + 36); hl('D', YS, XU + 36, XE - 36); hl('W', YS, XE - 36, XE)  # 本玄関の戸
 d.rectangle((*P(0, 0), *P(XF, 1340)), outline=(50, 50, 55), width=10)
+# v 見本4：塀で北の庭と南の庭を分ける。西はふさぎ、東は木戸を1マス
+FEN = (95, 95, 100)
+d.line([P(0, YK), P(XW0, YK)], fill=FEN, width=14)                 # 西：土間の北の角から西の塀まで
+d.line([P(XE, YK), P(XE + 36, YK)], fill=FEN, width=14); d.line([P(XE + 72, YK), P(XF, YK)], fill=FEN, width=14)
+d.line([P(XE + 36, YK), P(XE + 72, YK)], fill=COL['D'], width=9)   # 東：木戸（くぐり戸）
+d.text(P(XE + 54, YK - 22), '木戸', font=F(24), fill=(150, 20, 20), anchor='mm'); d.text(P(XW0 / 2, YK - 22), '塀', font=F(24), fill=(60, 60, 60), anchor='mm')
 for r in range(42):
   for c in range(20):
     x = 22.5 + c * HW + (HW / 2 if r % 2 else 0); y = rowY(r)
