@@ -1,0 +1,86 @@
+# 近江屋の盤を Gemini に描き直してもらうための見本（平面図）。一階・二階を同じ大きさ・同じ位置で描く（ズレなし）
+# 使い方：python3 src/sample/omiya_plan.py 出力フォルダ
+#  マスの種類（mapdata の H）で色を塗り、壁・襖・戸・窓（G）を線で描く。部屋の色は「線で囲まれた所ごとに、いちばん多いマスの種類」
+import json, math, os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) + '/'
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp'
+M = json.loads(open(R + 'mapdata_node.js').read()[len('module.exports='):])
+K = 1.5; W, H = int(764 * K), int(1332 * K); HW = 36; S = HW / math.sqrt(3); OX, OY = 22.5, 28.5
+FB = '/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc'; f = lambda n: ImageFont.truetype(FB, n, index=0)
+def ctr(i): r, c = divmod(i, 20); return OX + c * HW + (HW / 2 if r % 2 else 0), OY + r * 1.5 * S
+COL = {'tatami': (196, 214, 140), 'wood': (214, 170, 110), 'doma': (222, 206, 172), 'garden': (150, 190, 130), 'stairs': (150, 90, 50), 'street': (232, 222, 200),
+       'roof': (150, 150, 155), 'neighbor': (245, 242, 235), 'toko': (120, 110, 100), 'engawa': (200, 160, 100), 'wall': (90, 90, 90)}
+LN = {'wall': ((25, 20, 15), 10), 'shoji': ((60, 60, 60), 4), 'door': ((180, 90, 20), 6), 'window': ((90, 90, 90), 4)}
+# v291 の見本：一階の坪庭の東（二階の廊下・縁の下）は中廊下（板の間）にして、二階とのズレをなくす
+FIX1 = {r * 20 + c: ['wood', '中廊下', None, None, 1] for r in (20, 21, 22) for c in range(10, 16)}
+STAIR_N = [(16, 14), (16, 15), (17, 14), (18, 14), (18, 15), (19, 14)]   # 北の階段：一階は北から入り、二階の南の口へ
+STAIR_S = [(20, 8), (20, 9), (20, 10), (21, 7), (21, 8), (21, 9)]        # 南の階段：一階は西から入り、二階の東の口へ
+def plan(fk, fix, title):
+  Hh = [list(h) if h else None for h in M[fk]['H']]
+  for i, h in fix.items():
+    if Hh[i] and Hh[i][0] != 'stairs': Hh[i] = h
+  for r, c in STAIR_N + STAIR_S: Hh[r * 20 + c] = ['stairs', '階段', None, None, 1]
+  lines = Image.new('L', (W, H), 0); dl = ImageDraw.Draw(lines)
+  for g in M[fk]['G']: dl.line([(g[1] * K, g[2] * K), (g[3] * K, g[4] * K)], fill=255, width=5)
+  lab, n = ndimage.label(np.array(lines) == 0)
+  vote = {}
+  for i, h in enumerate(Hh):
+    if not h: continue
+    x, y = ctr(i); L = lab[min(H - 1, int(y * K)), min(W - 1, int(x * K))]
+    if L: vote.setdefault(L, {}); key = h[0] if h[4] or h[0] in ('toko', 'roof') else 'wall'; vote[L][key] = vote[L].get(key, 0) + 1
+  img = np.zeros((H, W, 3), np.uint8) + 245
+  # 線で囲まれた所ごとに多数決。ただし囲いが大きい（外の空き地など）所はマスごとに塗る
+  hexcol = np.zeros((H, W, 3), np.uint8); hc = Image.new('RGB', (W, H), (245, 242, 235)); dh = ImageDraw.Draw(hc)
+  for i, h in enumerate(Hh):
+    if not h: continue
+    x, y = ctr(i); key = h[0] if h[4] or h[0] in ('toko', 'roof') else 'wall'
+    dh.polygon([((x + S * 1.03 * math.cos(math.radians(60 * k + 30))) * K, (y + S * 1.03 * math.sin(math.radians(60 * k + 30))) * K) for k in range(6)], fill=COL.get(key, (200, 200, 200)))
+  hexcol = np.array(hc)
+  sizes = ndimage.sum(np.ones_like(lab), lab, range(n + 1))
+  for L, v in vote.items():
+    if sizes[L] > 60000: continue
+    k = max(v, key=v.get); img[lab == L] = COL.get(k, (200, 200, 200))
+  big = np.isin(lab, [L for L in range(1, n + 1) if L not in vote or sizes[L] > 60000]) | (lab == 0)
+  img[big] = hexcol[big]
+  im = Image.fromarray(img); d = ImageDraw.Draw(im)
+  # 畳の目・板の目
+  for i, h in enumerate(Hh):
+    if not h: continue
+    x, y = ctr(i)
+  for g in M[fk]['G']:
+    c, w = LN.get(g[0], LN['wall']); d.line([(g[1] * K, g[2] * K), (g[3] * K, g[4] * K)], fill=c, width=w)
+  # 階段：段の線と上る向きの矢印
+  for cells, up in ((STAIR_N, (0, 1)), (STAIR_S, (1, 0))):
+    pts = [ctr(r * 20 + c) for r, c in cells]; x0, x1 = min(p[0] for p in pts) - S * .8, max(p[0] for p in pts) + S * .8; y0, y1 = min(p[1] for p in pts) - S * .9, max(p[1] for p in pts) + S * .9
+    d.rectangle((x0 * K, y0 * K, x1 * K, y1 * K), fill=COL['stairs'], outline=(25, 20, 15), width=6)
+    if up[1]: [d.line((x0 * K, (y0 + t) * K, x1 * K, (y0 + t) * K), fill=(70, 40, 20), width=3) for t in np.arange(8, y1 - y0, 9)]
+    else: [d.line(((x0 + t) * K, y0 * K, (x0 + t) * K, y1 * K), fill=(70, 40, 20), width=3) for t in np.arange(8, x1 - x0, 9)]
+  # 部屋の名前
+  names = {}
+  for i, h in enumerate(Hh):
+    if h and h[1] and h[0] not in ('neighbor', 'street', 'toko') and h[0] != 'stairs': names.setdefault(h[1], []).append(i)
+  for nm, ids in names.items():
+    if len(ids) < 3: continue
+    x = sum(ctr(i)[0] for i in ids) / len(ids) * K; y = sum(ctr(i)[1] for i in ids) / len(ids) * K
+    d.text((x, y), nm, font=f(30), fill=(25, 20, 15), anchor='mm', stroke_width=5, stroke_fill=(255, 252, 240))
+  for cells, nm in ((STAIR_N, '北の階段'), (STAIR_S, '南の階段')):
+    pts = [ctr(r * 20 + c) for r, c in cells]; x = sum(p[0] for p in pts) / len(pts) * K; y = sum(p[1] for p in pts) / len(pts) * K
+    d.text((x, y), nm, font=f(26), fill=(255, 250, 240), anchor='mm', stroke_width=5, stroke_fill=(60, 30, 10))
+  return im
+def arrow(d, x, y, ang, lab):
+  a = math.radians(ang); L = 46; tx, ty = x + L * math.cos(a), y + L * math.sin(a)
+  d.line((x, y, tx, ty), fill=(200, 20, 20), width=9); d.polygon([(tx + 18 * math.cos(a), ty + 18 * math.sin(a)), (tx + 16 * math.cos(a + 2.3), ty + 16 * math.sin(a + 2.3)), (tx + 16 * math.cos(a - 2.3), ty + 16 * math.sin(a - 2.3))], fill=(200, 20, 20))
+  d.text((x - 10 * math.cos(a), y - 10 * math.sin(a)), lab, font=f(24), fill=(200, 20, 20), anchor='mm', stroke_width=4, stroke_fill=(255, 255, 255))
+p1 = plan('f1', FIX1, '一階'); p2 = plan('f2', {}, '二階')
+d1, d2 = ImageDraw.Draw(p1), ImageDraw.Draw(p2)
+cx_, cy_ = ctr(15 * 20 + 14); arrow(d1, cx_ * K + 30, (cy_ - 30) * K, 90, '入口')   # 北の階段：一階は北から
+cx_, cy_ = ctr(21 * 20 + 6); arrow(d1, (cx_ - 20) * K, cy_ * K - 30, 0, '入口')        # 南の階段：一階は西から
+cx_, cy_ = ctr(20 * 20 + 15); arrow(d2, cx_ * K + 30, (cy_ + 40) * K, -90, '出口')     # 北の階段：二階は南へ
+cx_, cy_ = ctr(20 * 20 + 11); arrow(d2, (cx_ + 30) * K, cy_ * K - 10, 180, '出口')     # 南の階段：二階は東へ
+p1.save(OUT + '/omiya_plan_1F.png'); p2.save(OUT + '/omiya_plan_2F.png')
+both = Image.new('RGB', (W * 2 + 40, H + 90), (255, 255, 255)); dd = ImageDraw.Draw(both)
+both.paste(p1, (0, 90)); both.paste(p2, (W + 40, 90)); dd.text((W // 2, 45), '一階', font=f(54), fill=(0, 0, 0), anchor='mm'); dd.text((W + 40 + W // 2, 45), '二階', font=f(54), fill=(0, 0, 0), anchor='mm')
+both.save(OUT + '/omiya_plan_both.png'); print('ok')
