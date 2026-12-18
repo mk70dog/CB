@@ -23,7 +23,8 @@ GR, TAT, WOOD, DOMA, ROOF = (170, 195, 130), (205, 215, 150), (200, 160, 110), (
 rect(0, 0, XF, YK, GR, '北の庭', 40); rect(0, YS, XF, 1340, GR, '', 40); d.text(P(170, 1100), '南の庭', font=F(40), fill=(25, 18, 10), anchor='mm')
 rect(XE, YK, XF, YS, (220, 210, 180)); rect(0, YK, XW0, YS, (220, 210, 180))
 rect(XF, 0, 764, 1340, (210, 200, 170), '坊\n城\n通\nり', 30)
-d.ellipse((*P(300, 120), *P(470, 250)), fill=(140, 180, 200), outline=(60, 90, 110), width=4); d.text(P(385, 185), '池', font=F(30), fill=(20, 40, 60), anchor='mm')
+wx, wy = 22.5 + 4 * HW + HW / 2, rowY(7)   # 井戸（H5 のマス）。土間の勝手口の北
+d.ellipse((*P(wx - 15, wy - 15), *P(wx + 15, wy + 15)), fill=(120, 150, 170), outline=(60, 60, 65), width=6); d.text(P(wx, wy - 26), '井戸', font=F(24), fill=(20, 30, 40), anchor='mm')
 for x, y in [(40, 40), (180, 40), (520, 60), (60, 200), (560, 210)]: d.ellipse((*P(x, y), *P(x + 70, y + 60)), fill=(110, 150, 90), outline=(60, 90, 50), width=3)
 # 部屋
 rect(XA, YK, XE, YN, WOOD, '縁側', 24)
@@ -40,7 +41,7 @@ rect(509, mid(26), XF, mid(31), ROOF, '長屋門', 30); rect(509, mid(31), XF, m
 rect(33, 1000, 213, 1262, ROOF, '土蔵', 34)
 # 壁・戸・襖・障子（マスの縁に合わせる）
 h = 36  # 1マスの横の幅
-hl('W', YK, XW0, XA); hl('S', YK, XA, XE)                     # 北：土間の北は壁、縁側の北は障子（雨戸）
+hl('W', YK, XW0, XW0 + 36); hl('D', YK, XW0 + 36, XW0 + 72); hl('W', YK, XW0 + 72, XA); hl('S', YK, XA, XE)   # 土間の北に勝手口の戸                     # 北：土間の北は壁、縁側の北は障子（雨戸）
 hl('S', YN, XA, XT); hl('W', YN, XT, XU); hl('S', YN, XU, XE)   # 縁側と部屋
 vl('W', XW0, YK, YS); vl('W', XE, YK, YS)                       # 西・東の外壁
 vl('S', XE, mid(11), mid(14))                                   # 奥の間の東：障子
