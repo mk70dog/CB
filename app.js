@@ -142,7 +142,7 @@ function openSVG(st, fl) {
   E.F[fl].G.forEach((g, gi) => { if (g[0] !== 'shoji') return; const L = Math.hypot(g[3] - g[1], g[4] - g[2]), n = Math.max(1, Math.round(L / 36)), ang = Math.atan2(g[4] - g[2], g[3] - g[1]) * 180 / Math.PI, k = doorKind(fl, g), [ox, oy] = off(gi, g), op = opened[gi] || new Set(), len = L / n;
     const at = t => [g[1] + (g[3] - g[1]) * t + ox, g[2] + (g[4] - g[2]) * t + oy];
     for (let j = 0; j < n; j++) { const [x, y] = at((j + .5) / n);
-      if (!op.has(j)) { s += doorTile(x, y, ang, len + .6, `parts/${k}_p.png`); continue; }
+      if (!op.has(j)) { if (!(st.kind === 'omiya' && fl <= 1)) s += doorTile(x, y, ang, len + .6, `parts/${k}_p.png`); continue; } // v296：近江屋は閉まった襖・障子は盤の絵のまま（重ねて描かない）
       // 戸を外して、敷居の溝を見せる
       s += doorTile(x, y, ang, len + .6, `parts/${k}_t.png`, 14.4);
       s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"><rect x="${(-len / 2).toFixed(1)}" y="-4.2" width="${len.toFixed(1)}" height="2.4" fill="#2a1d12" opacity=".85"/><rect x="${(-len / 2).toFixed(1)}" y="1.8" width="${len.toFixed(1)}" height="2.4" fill="#2a1d12" opacity=".85"/></g>`;
@@ -613,7 +613,7 @@ function startPlay(res) {
 }
 let playTimer = null;
 function playStep() {
-  if (G.playIdx >= G.frames.length) return endPlay();
+  if (!G.frames) return; if (G.playIdx >= G.frames.length) return endPlay();
   const f = G.frames[G.playIdx++]; G.playFrame = f; const from = G.prevU; G.prevU = f.units; G.fxStatic = '';
   f.units.forEach((v, k) => { const o = from[k]; if (o && o.fl === v.fl && o.i !== v.i) G.trails.push({ id: k, fl: v.fl, a: o.i, b: v.i }); }); G.everSeen = G.everSeen || new Set(); f.vis.forEach(id => G.everSeen.add(id));
   G.flash = []; for (const e of f.ev) { if (['wound', 'heavy', 'out', 'guard', 'broken'].includes(e.kind)) { /* 目立たせる */ } }
