@@ -41,8 +41,8 @@ hl(WI, DECK[1], DECK[0], IX1); vl(WI, DECK[0], DECK[1], NW)   # 物干しの手�
 # 奥の八畳・床の間・押入
 vl(W, TOKO, NW, OKU_S); hl(W, 915, TORI, TOKO)
 hl(W, OKU_S, TORI, 732); hl(SH, OKU_S, 732, 934); hl(W, OKU_S, 934, COL)
-vl(W, COL, NW, 828); vl(SH, COL, 828, 1061); vl(W, COL, 1061, 1231); vl(SH, COL, 1231, 1422); vl(W, COL, 1422, ROKU_S)
-hl(W, ROKU_S, TORI, 637); hl(SH, ROKU_S, 637, 838); hl(W, ROKU_S, 838, COL)
+vl(W, COL, NW, 828); vl(SH, COL, 828, 984); vl(W, COL, 984, 1231);   # v307：Q13 の東は壁 vl(SH, COL, 1231, 1422); vl(W, COL, 1422, ROKU_S)
+hl(SH, ROKU_S, TORI, 750); hl(W, ROKU_S, 750, COL)   # v307：W9・W10 の南は障子、W11 から東は壁
 # 表の八畳と厨子二階
 hl(W, OMO_N, TORI, 732); hl(SH, OMO_N, 732, 907); hl(W, OMO_N, 907, 1050); hl(SH, OMO_N, 1050, 1241); hl(W, OMO_N, 1241, IX1)
 vl(W, TOKO, OMO_N, OMO_S)
