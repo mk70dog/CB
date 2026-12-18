@@ -2,7 +2,7 @@
 import math
 from PIL import Image, ImageOps
 TOP = 400
-for src, out in [('art/ikedaya1f_gemini_src.jpg', 'b7.jpg'), ('art/ikedaya2f_gemini_src.jpg', 'b8.jpg')]:
+for src, out in [('art/ikedaya1f_gemini2_src.jpg', 'b7.jpg'), ('art/ikedaya2f_gemini_src.jpg', 'b8.jpg')]:
   g = Image.open(src).convert('RGB'); g = g.resize((1146, round(g.height * 1146 / g.width)), Image.LANCZOS)
   b = Image.new('RGB', (1146, 1997)); b.paste(g, (0, TOP))
   b.paste(g.crop((0, 0, 1146, 30)).resize((1146, TOP)), (0, 0))   # 上：絵のいちばん上（暗い地面と屋根の端）を伸ばす
