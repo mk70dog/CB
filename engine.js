@@ -56,7 +56,7 @@ const ENG = (() => {
     const ymid = groups.length > 1 ? groups.map(g => g.reduce((t, c) => t + cy(c), 0) / g.length).sort((p, q) => p - q).reduce((p, q, k, A) => k ? (A[0] + A[A.length - 1]) / 2 : p, 0) : 1e9; // v292：2本のうち南の方が表の階段
     const flights = groups.map(cells => { const my = cells.reduce((t, c) => t + cy(c), 0) / cells.length;
       // 下の口の向き b・上の口の向き t（盤の上の向き）。表の階段（南の方）：一階は西から入り、二階は東へ出る（v291 で 16:33 の形に戻した）。奥の階段（東）：一階は北から入り、二階は南へ出る（v289・290 ダルマさん）
-      const [b, t] = my > ymid ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]], dot = (i, v) => cx(i) * v[0] + cy(i) * v[1];
+      const [b, t] = my > ymid ? [[-1, 0], [1, 0]] : [[0, 1], [0, -1]] /* v298：奥の階段は絵に合わせて、一階は南から入り二階は北へ出る */, dot = (i, v) => cx(i) * v[0] + cy(i) * v[1];
       const straight = (c, j, v) => { const ax = cx(j) - cx(c), ay = cy(j) - cy(c); return (ax * v[0] + ay * v[1]) / Math.hypot(ax, ay) > .95; };
       const bot = cells.reduce((p, c) => dot(c, b) > dot(p, b) ? c : p), bmin = Math.min(...cells.map(c => dot(c, b))); // 上の端＝下の口からいちばん遠い段
       const near = (fl, L, v, from) => { const nm = new Set(L.filter(j => from.some(c => dist(c, j) === 1 && straight(c, j, v))).map(j => HXI[fl][j].name)); return nm.size ? L.filter(j => nm.has(HXI[fl][j].name)) : L; };
