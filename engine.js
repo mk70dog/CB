@@ -401,7 +401,7 @@ const ENG = (() => {
     // 藤吉は店の間で取り次ぐ（見廻組のいちばん近く）
     let tI = stairsI; if (!TEST_NEAR_STAIRS) { let bd = 99; for (let i = 0; i < N; i++) { const h = HXI[0][i]; if (h.name !== '店の間' || !h.walk) continue; const d = Math.min(...mI.map(m => dist(i, m))); if (d < bd) { bd = d; tI = i; } } }
     const U = [
-      P('坂本龍馬', 'tosa', 1, rI, 4, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬' }),
+      P('坂本龍馬', 'tosa', 1, rI, 4, 5, 4, 8, 2, { armed: false, stance: 'なし', short: '龍馬', sp: ['tanzutsu'] }), // v287：近江屋でも短筒（寺田屋で撃った S&W。近江屋の夜に持っていたかは確かめられていない）
       P('中岡慎太郎', 'tosa', 1, nI, 0, 4, 4, 8, 2, { armed: false, stance: 'なし', short: '中岡' }),
       P('山田藤吉', 'tosa', 0, tI, 1, 2, 3, 7, 3, { armed: false, stance: 'なし', short: '藤吉', fist: true }),
       P('佐々木只三郎', 'mima', 0, mI[0], mD(mI[0]), 6, 5, 9, 1, { lead: 1, short: '佐々木', kodachi: true, sp: ['kodachi'] }),
@@ -848,9 +848,14 @@ const ENG = (() => {
           const side = nd === (s.dir + 2) % 6 ? 'stepr' : nd === (s.dir + 5) % 6 ? 'stepl' : null;
           if (sd && add({ c: 'fwd', s: sd })) continue; if (side && add({ c: side })) continue;
           if (!sd && !side) { const r1 = (nd - s.dir + 6) % 6, r2 = (nd + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (rel !== 3 && add({ c: rel < 3 ? 'tr' : 'tl' })) continue; } } }
+      if (d >= 3 && d <= 4 && (u.sp || []).includes('katate') && !['上段', '八相'].includes(s.stance) && canShift(s.stance, '上段') && R() < .6 && add({ c: 'stance', s: '上段' })) continue; // v287：片手打ちの構え（上段）を作っておく
       if (d >= 3) { k = pick({ fwd: 5, stance: full ? 0 : 2, seme: d === 3 && !full ? 1 : 0, stepr: full ? .7 : 0, stepl: full ? .7 : 0 }); // 前がふさがっていたら横へ回る
         if (k === 'fwd') { const j = NB[s.i * 6 + fdir(s.dir, lungeSide(st, u, s.fl, s.i, s.dir))]; if (j >= 0 && (occupied(st, s.fl, j, u) || (tval(st, s.fl, j) < 0 && R() < .7))) k = R() < .5 ? 'stepr' : 'stepl'; } }
-      else if (d === 2) { const diag = zoneOf(v, s.i) !== '正面'; k = pick({ lunge: diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, stepr: 1.5, stepl: 1.5 }); }
+      else if (d === 2) { const diag = zoneOf(v, s.i) !== '正面';
+        const spear = hasTr(u, 'yari') && Math.abs(relA(s.i, s.dir, v.i)) <= 31; // v287：槍は2マス先から突く（踏み込まずに届く）
+        const kat = (u.sp || []).includes('katate') && ['上段', '八相'].includes(s.stance) && canAdd(st, u, plan, { c: 'katate' }); // 片手打ち：2マス先へ速く伸ばす
+        k = pick({ lunge: spear ? 1 : diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, stepr: 1.5, stepl: 1.5, thrust: spear ? 7 : 0, katate: kat ? (agg ? 5 : 3) : 0 }); }
+      else if (d === 1 && hasTr(u, 'yari') && R() < .45) k = R() < .7 ? 'back' : 'thrust'; // 槍は近すぎると下がって間合いを取り直す
       else k = pick({ cut: 4, thrust: 2, oji: agg ? 3 : 2, block: 2, back: 1 });
       const a = k === 'stance' ? { c: 'stance', s: anyStance(s.stance) } : k === 'cut' ? { c: 'cut', t: Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)) } : k === 'fwd' ? { c: k, s: lungeSide(st, u, s.fl, s.i, s.dir) } : k === 'back' ? { c: k, s: R() < .5 ? 'l' : 'r' } : { c: k };
       if (!add(a)) { if (!add({ c: 'wait' })) break; }
@@ -872,6 +877,10 @@ const ENG = (() => {
         const near = known.filter(k => k.fl === s.fl).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0];
         if (near) { const away = angVert(near.i, s.i); if (s.dir !== away) { if (!add({ c: ((away - s.dir + 6) % 6) <= 3 ? 'tr' : 'tl' })) break; continue; } if (!add({ c: 'fwd', s: 'r' }) && !add({ c: 'fwd', s: 'l' })) { add({ c: 'wait' }); } continue; }
         add({ c: 'wait' }); continue; }
+      // v287：短筒を持つ者は、見えている正面の敵（5マス以内）を撃つ。となりは斬り合いもあるので少し控える
+      if ((u.sp || []).includes('tanzutsu') && !u.broken) { const me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
+        const tg = foes.filter(v => v.fl === s.fl && dist(v.i, s.i) <= 5 && frontArc(me, v) && sees(me, v)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0];
+        if (tg && R() < (dist(tg.i, s.i) === 1 ? .45 : .8) && add({ c: 'tanzutsu' })) continue; }
       // v260：近江屋の土佐。龍馬は走って脱出（物干しから屋根へ／表の通りへ）。中岡は二階の階段の上の口で受けを重ねて止める
       if (st.kind === 'omiya' && u.side === 'tosa' && !u.broken) {
         const step = path => { const [nf, ni] = path[1], d = dirTo(s.i, ni);
