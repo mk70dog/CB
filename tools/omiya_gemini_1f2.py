@@ -1,4 +1,4 @@
-# v294：Gemini が描いた近江屋一階の絵・2枚目（art/omiya1f_gemini2.jpg、1664×2496）を盤にする
+# v294：Gemini が描いた近江屋一階の絵（v295 から 3枚目＝屋根なし art/omiya1f_gemini3.jpg。tools/omiya_noroof.py で作る、1664×2496）を盤にする
 #  絵の建物の枠（西の壁 x305・東の壁 x1352・北の塀 y115・表の壁 y2140）を、盤の建物の枠（x 211.5〜571.5・y 137.62〜1010.57）に合わせて伸ばす
 #  部屋の境は絵から読んだ座標（絵の座標で書く）。二階は階段のマスだけ合わせる
 # 使い方：リポジトリ直下で python3 tools/omiya_gemini_1f2.py のあと python3 tools/door_align.py
@@ -16,7 +16,7 @@ inb = lambda x, y, b: fx(b[0]) < x < fx(b[2]) and fy(b[1]) < y < fy(b[3])   # b 
 # 絵の座標での境
 NW, TORI, NANDO, COL = 717, 528, 640, 1037
 OKU_S, NAKA_S, MISE_N, MISE_S = 1108, 1500, 1748, 1998
-DOMA = (1030, 385, IX1, NW); KURA = (500, 115, 840, 480)
+DOMA = (1030, 385, IX1, NW); KURA = (503, 115, 838, 528)
 ST_S = (735, 1505, 1035, 1660); ST_N = (1180, 1220, 1345, 1520)     # 南（中廊下）の階段・北（東の板の間）の階段
 OBS = [((325, 1200, 445, 1355), 'かまど'), ((325, 1575, 410, 1655), '井戸'), ((975, 1640, 1032, 1735), '箪笥'), ((1262, 1765, 1345, 1995), '箪笥'), ((1235, 725, 1352, 880), '押入')]
 H = M['f1']['H']
@@ -69,7 +69,7 @@ for i in keep: H2[i] = ['stairs', '階段', None, None, 1]
 js = json.dumps(M, ensure_ascii=False, separators=(',', ':'))
 open(P, 'w').write('module.exports=' + js); open(R + 'mapdata.js', 'w').write('const MAPDATA=' + js + ';')
 # 盤の絵：元の盤（art/b1_v287.jpg）の上に、絵の建物（北の塀・表の格子ごと）を貼る
-K = 1146 / 764; base = Image.open(R + 'art/b1_v287.jpg').convert('RGB'); g = Image.open(R + 'art/omiya1f_gemini2.jpg').convert('RGB')
+K = 1146 / 764; base = Image.open(R + 'art/b1_v287.jpg').convert('RGB'); g = Image.open(R + 'art/omiya1f_gemini3.jpg').convert('RGB')
 cx0, cy0, cx1, cy1 = 290, 85, 1368, 2340
 part = g.crop((cx0, cy0, cx1, cy1)).resize((round((fx(cx1) - fx(cx0)) * K), round((fy(cy1) - fy(cy0)) * K)), Image.LANCZOS)
 base.paste(part, (round(fx(cx0) * K), round(fy(cy0) * K))); base.save(R + 'b1.jpg', quality=90)
