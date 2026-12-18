@@ -704,7 +704,8 @@ const ENG = (() => {
       say(`${u.name}の${tech}が${v.name}に当たった「${card[0]}」${res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
       if (eff.self) { u.delay += eff.self; return; }
       v.delay += dl; if (res === 'はずれ') return;
-      v.life = Math.max(0, v.life - DMG[res]); D.life = v.life; if (res === 'かすり' && v.life > 0) return;
+      const over = res === '重傷' && crit && !guardC && diff0 > 5 ? 2 : 0; D.over = over; if (over) say(`会心。${v.name}の傷はさらに深い（胆−2）`, seg, 'heavy'); // v279：重傷で会心なら、重傷＋2
+      v.life = Math.max(0, v.life - DMG[res] - over); D.life = v.life; if (res === 'かすり' && v.life > 0) return;
       v.ki = 0; if (res !== 'かすり') v.wounds += res === '重傷' ? 2 : 1;
       if (eff.atk) v.mods.atk += eff.atk; if (eff.def) v.mods.def += eff.def; if (eff.norun) v.norun = true;
       if (eff.drop && v.armed) { v.armed = false; v.stance = 'なし'; st.items.push({ fl: v.fl, i: v.i, what: v.name + 'の刀' }); say(`${v.name}は刀を落とした`, seg, 'drop'); }
