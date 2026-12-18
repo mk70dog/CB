@@ -495,6 +495,12 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 #jpop .jpcols{position:relative}
 #jpop .jstamp{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-8deg);border:4px solid #7ad06a;color:#7ad06a;font-size:46px;padding:0 22px;border-radius:8px;background:rgba(13,14,17,.86);pointer-events:none;white-space:nowrap;animation:jst .35s var(--dl,0s) both,jfade .8s calc(var(--dl,0s) + 1.8s) forwards}
 #jpop .jstamp.hit{border-color:#e0402a;color:#e0402a}
+.jtr{display:flex;align-items:center;gap:6px;margin:4px auto 2px;padding:3px 10px 3px 4px;width:max-content;max-width:100%;box-sizing:border-box;background:linear-gradient(#3b2e12,#241b0a);border:1.5px solid #e2b54a;border-radius:16px;box-shadow:0 0 10px #e2b54a88;animation:jtrg 1.2s ease-in-out infinite alternate}
+.jtr i{font-style:normal;background:#e2b54a;color:#1a1208;border-radius:50%;width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center;font:400 13px 'Reggae One',serif}
+.jtr b{color:#ffd257;font-size:15px;white-space:nowrap}.jtr small{color:#e8d9b8;font-size:12px}
+@keyframes jtrg{to{box-shadow:0 0 18px #ffd257cc}}
+#jpop .jpm tr.trt td{background:#4a3810;color:#ffd257;font-weight:700}#jpop .jpm tr.trt td:first-child::before{content:'◆ ';color:#e2b54a}
+.jtnote{margin:6px 10px 0;padding:6px 10px;border-left:4px solid #e2b54a;background:#2a2110;color:#f3e3b8;font-size:14px}
 #jpop .jseal{position:absolute;left:50%;top:44%;width:140px;height:140px;transform:translate(-50%,-50%) rotate(-10deg);color:#f8ecd8;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:jst .35s var(--dl,0s) both,jfade .8s calc(var(--dl,0s) + 1.8s) forwards}
 #jpop .jseal::before{content:'';position:absolute;inset:0;z-index:-1;background:#b3241b;border-radius:10px;box-shadow:0 0 0 4px #b3241b,0 0 0 7px #f3e3c8,0 8px 20px #000;filter:url(#jrough)}#jpop .jseal{isolation:isolate}
 #jpop .jseal b{font:400 84px/1 var(--f)}#jpop .jseal small{font:400 24px var(--f);letter-spacing:1px;margin-top:2px}
