@@ -47,12 +47,12 @@ rect(509, mid(26), XF, mid(31), ROOF, '長屋門', 30); rect(509, mid(31), XF, m
 rect(121.5, 938, 301.5, 1200, ROOF, '土蔵', 34)   # 見本6：土蔵は元の場所（南西）から少し北東へ（西隣の屋根に接する）
 # 壁・戸・襖・障子（マスの縁に合わせる）
 h = 36  # 1マスの横の幅
-hl('W', YK, XW0, XW0 + 36); hl('D', YK, XW0 + 36, XW0 + 72); hl('W', YK, XW0 + 72, XA); hl('S', YK, XA, XE)   # 土間の北に勝手口の戸                     # 北：土間の北は壁、縁側の北は障子（雨戸）
+hl('W', YK, XW0, XW0 + 18); hl('D', YK, XW0 + 18, XW0 + 90); hl('W', YK, XW0 + 90, XA); hl('S', YK, XA, XE)   # 土間の北に勝手口の戸                     # 北：土間の北は壁、縁側の北は障子（雨戸）
 hl('S', YN, XA, XT); hl('W', YN, XT, XU); hl('S', YN, XU, XE)   # 縁側と部屋
 vl('W', XW0, YK, YS); vl('W', XE, YK, YS)                       # 西・東の外壁
 vl('S', XE, mid(11), mid(14))                                   # 奥の間の東：障子
 vl('S', XE, mid(16), mid(19))                                   # 中の間の東：障子
-vl('W', XA, YK, mid(12)); vl('D', XA, mid(12), mid(13)); vl('W', XA, mid(13), mid(17)); vl('D', XA, mid(17), mid(18)); vl('W', XA, mid(18), YG)  # 土間と部屋：戸は2か所
+vl('W', XA, YK, mid(12)); vl('D', XA, mid(12), mid(14)); vl('W', XA, mid(14), mid(17)); vl('D', XA, mid(17), mid(19)); vl('W', XA, mid(19), YG)  # 土間の戸は2行ぶん  # 土間と部屋：戸は2か所
 vl('W', XT, YN, mid(12)); vl('F', XT, mid(12), Y1) if False else None
 vl('F', XU, mid(12), Y1); vl('W', XU, YN, mid(12))               # 西の部屋と奥の間：襖（床の間の南）
 vl('W', XT, YN, Y1)                                             # 床の間・床脇の西
@@ -62,7 +62,7 @@ vl('W', XT, Y1, mid(17))
 hl('F', Y2, XA, XE)                                             # 中の間・④と玄関の間：襖
 hl('S', Y3, XA, XE)                                             # 玄関の間と式台：障子
 vl('W', XA, YG, YS)
-hl('W', YS, XW0, XA - 36); hl('D', YS, XA - 36, XA)              # 土間の南：脇玄関の戸
+hl('W', YS, XW0, XA - 90); hl('D', YS, XA - 90, XA - 18); hl('W', YS, XA - 18, XA)              # 土間の南：脇玄関の戸
 hl('W', YS, XA, XU + 36); hl('D', YS, XU + 36, XE - 36); hl('W', YS, XE - 36, XE)  # 本玄関の戸
 d.rectangle((*P(0, 0), *P(XF, 1340)), outline=(50, 50, 55), width=10)
 # v 見本4：塀で北の庭と南の庭を分ける。西はふさぎ、東は木戸を1マス
