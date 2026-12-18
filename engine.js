@@ -175,7 +175,7 @@ const ENG = (() => {
     tanzutsu: { n: '短筒', t: 1, sp: 1, k: 'atk', x: 1, uses: 2, d: '5マス以内の、見えている正面の相手を撃つ。2d6＋5 対 守り（受けでは止まらない）。外すと遅れ1。1ゲームに2発' },
     nukiuchi: { n: '抜き打ち', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '鞘から抜きざまに、となりの相手を斬る。構えに関係なく使え、攻め＋2。1ゲームに1回' },
     sandan: { n: '三段突き', t: 2, sp: 3, k: 'atk', x: 1, d: '中段から、続けて三度突く。受けで止められても、しのがれても次を突く（2本目は攻め−1、3本目は−2）。当たればそこで終わり。1巡に1回' },
-    katate: { n: '片手打ち', t: 1, sp: 2, k: 'atk', x: 1, d: '上段か八相から、片手で伸ばして2マス先まで届く（踏み込む）。速いが攻め−1。1巡に1回' },
+    katate: { n: '片手打ち', t: 1, sp: 2, k: 'atk', x: 1, d: '上段か八相から、片手で伸ばして2マス先の3マスに届く（ふつうの刀は真正面の1マスだけ）。速いが攻め−1。1巡に1回' },
     kodachi: { n: '小太刀', t: 2, sp: 2, k: 'atk', x: 1, d: '中段か下段から、となりの相手のふところへ入って斬る。「斬る」より速く、受け止めるでは止まらない。1巡に1回' },
     mikiri: { n: '見切り', t: 1, sp: 1, k: 'def', x: 1, d: '下段で待ち、正面から来たどの技も紙一重でかわす。かわされた相手は遅れ3。1巡に1回' },
     kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。受け止めるでは止まらない。1巡に1回' }
@@ -705,7 +705,7 @@ const ENG = (() => {
     // v283：効いた「いつも効く性質」を判定の画面に出す [側, 性質, 効き目, 修正の行, 一言]
     const trL = []; if (aM.some(x => x[0] === '初太刀')) trL.push(['a', '初太刀', '最初の一太刀 攻め＋2', '初太刀']);
     if (aM.some(x => x[0] === '槍が狭い所でつかえる')) trL.push(['a', '槍', '狭くてつかえる 攻め−1', '槍が狭い所でつかえる']);
-    if (yari && dist(u.i, v.i) === 2) trL.push(['a', '槍', '2マス先の相手に届いた', null, '槍：間に1マスあけた所から突いた']);
+    if (yari && dist(u.i, v.i) >= 2) trL.push(['a', '槍', `${dist(u.i, v.i)}マス先の相手に届いた`, null, `槍：間に${dist(u.i, v.i) - 1}マスあけた所から突いた`]);
     if (dM.some(x => x[0] === '二の太刀がない')) trL.push(['d', '初太刀', '二の太刀がない 守り−1', '二の太刀がない']);
     const rc = drawCard(R), cm = st.judge === 'card'; // 結果カード式：サイコロは振らず、めくったカードの勢いを差に足す
     const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff0 = cm ? am - dm + rc.v : ar + am - (dr + dm), crit = st.crit && one && !cm && a1 === 6 /* 小さいほど良い目で1＝会心（一段上げる） */, guardC = st.crit && one && !cm && d1 === 6 /* 守る側の1＝紙一重（一段下げる） */, t0 = diff0 <= 0 ? -1 : diff0 <= 2 ? 0 : diff0 <= 5 ? 1 : 2, t1 = Math.max(-1, Math.min(2, t0 + (crit ? 1 : 0) - (guardC ? 1 : 0))), diff = t1 === t0 ? diff0 : [0, 1, 3, 6][t1 + 1];
@@ -750,7 +750,7 @@ const ENG = (() => {
     const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff = cm ? am - dm + rc.v : ar + am - (dr + dm), tech = '短筒';
     return () => {
       if (!alive(v) || !alive(u)) return; say(`銃声が響いた（${u.name}の短筒、のこり${2 - u.spUsed.tanzutsu}発）`, seg, 'info');
-      const D = { type: 'atk', att: u.id, tgt: v.id, tech, card: '短筒', ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: cm ? 'card' : 'dice', rc: { n: rc.n, v: rc.v, loc: rc.loc } };
+      const D = { type: 'atk', att: u.id, tgt: v.id, tech, card: '短筒', ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: cm ? 'card' : 'dice', one, rc: { n: rc.n, v: rc.v, loc: rc.loc } };
       if (diff <= 0) { say(`${u.name}の短筒は${v.name}をそれた（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); u.delay += 1; return; }
       const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, cl = rc.loc[tier], pt = cl === '腕' ? '利き腕' : ['狙', '刀', '背', '鴨居'].includes(cl) ? '胴' : cl; // 弾は刀で受けられない
       const card = RESULTS.find(x => x[0] === pt) || RESULTS[2]; D.tier = tier; D.cell = cl;
@@ -818,7 +818,7 @@ const ENG = (() => {
       for (let d = 0; d < 6; d++) { const t = stepTo(fl, i, d); if (!t) continue; const k = key(t[0], t[1]); if (!prev.has(k)) { prev.set(k, key(fl, i)); q.push(t); } } }
     return null;
   }
-  let REACH2 = typeof process !== 'undefined' && process.env && process.env.REACH2 === '1'; // v305 試し：刀は真正面の2マス先まで、片手打ちは2マス先の3マス、槍は3マス先まで
+  let REACH2 = !(typeof process !== 'undefined' && process.env && process.env.REACH2 === '0'); // v306：刀は真正面の2マス先まで、片手打ちは2マス先の3マス、槍は2マス先の3マスと3マス先の2マス（REACH2=0 で前の決まり）
   function setReach2(on) { REACH2 = !!on; }
   // 届くか：間のマスに人がいない・襖や壁ごしでない道すじが、前の範囲の中にあること
   function reachPath(st, u, fl, i, j, n) { if (n === 1) return cutOK(fl, i, j);
@@ -826,7 +826,7 @@ const ENG = (() => {
   function reachOK(st, u, v, kind) { // kind：'sword'・'katate'・'yari'。u は向きと位置を持つもの
     const dd = dist(u.i, v.i), ra = Math.abs(relA(u.i, u.dir, v.i)); if (dd === 1) return cutOK(u.fl, u.i, v.i) && ra <= 30.5;
     if (!REACH2) return kind === 'yari' && dd === 2 && ra <= 31 && reachPath(st, u, u.fl, u.i, v.i, 2);
-    const ok = kind === 'yari' ? (dd === 2 && ra <= 1) || (dd === 3 && ra <= 11.5) : kind === 'katate' ? dd === 2 && ra <= 30.5 : dd === 2 && ra <= 1;
+    const ok = kind === 'yari' ? (dd === 2 && ra <= 30.5) || (dd === 3 && ra <= 11.5) : kind === 'katate' ? dd === 2 && ra <= 30.5 : dd === 2 && ra <= 1;
     return ok && reachPath(st, u, u.fl, u.i, v.i, dd); }
   const OMIYA_LOOK = (typeof process !== 'undefined' && process.env && process.env.OMIYA_LOOK) || 'gate'; // v303：見廻組の見張りの場所（gate＝裏口・foot＝奥の階段の上り口・bot＝奥の階段のいちばん下の段）
   function bfsAv(st, u, goalFn, avoid) { // v303：bfs と同じ。ただし avoid（fl*N+i の集まり）のマスは通らない

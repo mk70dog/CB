@@ -13,7 +13,7 @@ const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階�
 const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=276" alt="">`;
 // 人物カードの絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=287` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=287` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=306` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=306` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -1115,7 +1115,7 @@ function tipLines(a, u, off) {
   if (c.x) { L.push([c.d]); if (c.uses) L.push([`のこり ${c.uses - ((u.spUsed || {})[a.c] || 0)} 回`, 1]); if (off) L.push(['今は置けません', 1]); return L; }
   if (a.c === 'cut' || a.c === 'thrust' || a.c === 'lunge') {
     const t = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? ({ '上段': '面', '八相': '袈裟', '中段': '小手', '下段': '逆袈裟' })[u.stance] || '面' : a.t;
-    L.push([a.c === 'lunge' ? '2マス先まで届く・<b>攻め＋1</b>' : a.c === 'thrust' ? '正面を突く・攻め−1。外すと遅れ1' : '正面の敵を斬る']);
+    L.push([a.c === 'lunge' ? '2マス先まで届く・<b>攻め＋1</b>' : a.c === 'thrust' ? '正面を突く・攻め−1。外すと遅れ1' : '正面の敵を斬る（真正面の2マス先にも届く。中段・下段からは攻め−1）']);
     L.push([`技：${t}${a.c === 'lunge' ? `（${u.stance}）` : ''}→${PART_SHORT[t]}`], ['弱：' + stops(t), 1]);
   } else if (E.STOPS[a.c]) L.push(['止める：' + E.STOPS[a.c].join('・')], [a.c === 'retreat' ? '決まると相手の気0・後ろへ1' : `決まると相手は遅れ2・気0${a.c === 'dodge' ? '・横へ1' : ''}`], ['同じ手の技だけ', 1]);
   else if (a.c === 'oji') L.push(['中段・下段で待つ。正面の斬りを受けて、次に突き返す（<b>攻め＋2</b>）'], ['相手は遅れ2'], ['弱：気攻め。空振りは遅れ1', 1]);
