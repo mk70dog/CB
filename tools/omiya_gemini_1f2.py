@@ -48,7 +48,7 @@ hl(W, IY1, FAR_W, 385); hl(D, IY1, 385, 465); hl(W, IY1, 465, 680); hl(D, IY1, 6
 k0, k1, k2, k3 = KURA; vl(W, k0, k1, k3); vl(W, k2, k1, k3); hl(W, k3, k0, 600); hl(D, k3, 600, 730); hl(W, k3, 730, k2)
 hl(W, DOMA[1], DOMA[0], IX1); vl(W, DOMA[0], DOMA[1], 520); vl(D, DOMA[0], 520, 620); vl(W, DOMA[0], 620, NW)
 # 母屋の北
-hl(W, NW, IX0, NANDO); hl(SH, NW, NANDO, COL); hl(W, NW, COL, 1085); hl(D, NW, 1085, 1180); hl(W, NW, 1180, IX1)
+hl(W, NW, IX0, NANDO); hl(SH, NW, NANDO, COL); hl(W, NW, COL, 1105); hl(D, NW, 1105, 1222); hl(W, NW, 1222, IX1)   # v312：土間への戸は N14 の北（上の2辺）
 # 通り庭の内側
 vl(W, TORI, NW, 1230); vl(SH, TORI, 1230, 1450); vl(W, TORI, 1450, 1595); vl(D, TORI, 1595, 1690); vl(W, TORI, 1690, 1790); vl(SH, TORI, 1790, MISE_S); vl(W, TORI, MISE_S, IY1)
 # 納戸・奥の間・中の間
