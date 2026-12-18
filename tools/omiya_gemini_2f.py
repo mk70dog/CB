@@ -35,7 +35,7 @@ G = []
 def hl(k, y, x0, x1): G.append([k, round(fx(x0), 2), round(fy(y), 2), round(fx(x1), 2), round(fy(y), 2)])
 def vl(k, x, y0, y1): G.append([k, round(fx(x), 2), round(fy(y0), 2), round(fx(x), 2), round(fy(y1), 2)])
 # 外まわり（東の物干しの東は、隣の屋根へ開いたまま）
-hl(W, NW, TORI, TOKO); hl(WI, NW, TOKO, COL); hl(W, NW, COL, 1146); hl(D, NW, 1146, 1231); hl(W, NW, 1231, IX1)
+hl(W, NW, TORI, TOKO); hl(WI, NW, TOKO, COL); hl(W, NW, COL, 1110); hl(D, NW, 1110, 1225); hl(W, NW, 1225, IX1)   # v311：物干しへの戸は N14 の北
 vl(W, TORI, NW, IY1); vl(W, IX1, NW, IY1); hl(WI, IY1, TORI, IX1)
 hl(WI, DECK[1], DECK[0], IX1); vl(WI, DECK[0], DECK[1], NW)   # 物干しの手すり
 # 奥の八畳・床の間・押入
