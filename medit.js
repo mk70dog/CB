@@ -3,9 +3,9 @@
 const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
 (function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps) for (const k in s.maps) if (MAPDATA[k]) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
 
-const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap' };
+const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one' };
 const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null]];
-const ME_AREAS = [['tatami', '畳', '#e8efc0', 1], ['wood', '板の間', '#d9b98a', 1], ['doma', '土間', '#e8dcc0', 1], ['garden', '庭', '#b9d9a0', 1], ['stairs', '階段', '#c0855a', 1], ['neighbor', '入れない', '#888', 0]];
+const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0]];
 const ME_WALLS = [['wall', '壁', '#14100b'], ['shoji', '襖・障子', '#2f7fd0'], ['window', '窓', '#8a8f99'], ['door', '戸', '#a0522d'], ['erase', '消す', '#d0261a']];
 const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタップすると、そこに置きます（同じ所は置きかえ）。「消す」はさかい目の線を消します。<br>', draw: '<b>なぞる：</b>盤の上を指でなぞると、始めから終わりまで1本の線を引きます（「消す」のときは、なぞった線が横切る線をまるごと消します）。<br>', move: '<b>動かす：</b>線をつかんで引っぱると、線ごと動きます。指をはなした所に置きます。<br>' };
 const ME_COL = Object.fromEntries(ME_AREAS.map(a => [a[0], a[2]]));
@@ -24,7 +24,7 @@ function meDraw() {
   let s = `<svg id="mesvg" viewBox="0 0 ${hx.W} ${hx.H}"><image id="meimg" href="${meArtGet(ME.fl) || fd[2]}" width="${hx.W}" height="${hx.H}" preserveAspectRatio="none"/>`;
   if (other && ME.op > 0 && ME.tab !== 'art') s += `<image href="${meArtGet(other[0]) || other[2]}" width="${hx.W}" height="${hx.H}" opacity="${ME.op}" preserveAspectRatio="none"/>`;
   for (let i = 0; i < E.N && ME.tab !== 'art'; i++) { const h = f.H[i], x = E.cx(i), y = E.cy(i), tint = ME.tab === 'hex' && h ? ME_COL[h[0]] : null;
-    s += `<polygon points="${meHex(x, y, R)}" fill="${tint || 'none'}" fill-opacity="${tint ? .42 : 0}" stroke="#14100b" stroke-opacity=".35" stroke-width=".8"/>`;
+    s += `<polygon points="${meHex(x, y, R)}" fill="${tint || 'none'}" fill-opacity="${tint ? .8 : 0}" stroke="#14100b" stroke-opacity=".35" stroke-width=".8"/>`;
     if (ME.tab === 'hex' && h && !h[4]) s += `<path d="M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}" stroke="#a3201a" stroke-width="1.6"/>`; }
   if (ME.tab !== 'art') for (const g of f.G) { const w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
     s += `<line x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke="${w[2]}" stroke-width="${g[0] === 'wall' ? 4.5 : 3.5}" stroke-linecap="round" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''} opacity=".9"/>`; }
@@ -32,9 +32,11 @@ function meDraw() {
   const tabs = [['lay', '重ねて見る'], ['hex', 'マス'], ['wall', '壁・襖'], ['art', '絵のつぎはぎ']].map(([k, n]) => `<button class="${ME.tab === k ? 'on' : ''}" onclick="ME.tab='${k}';meDraw()">${n}</button>`).join('');
   let body = '';
   if (ME.tab === 'lay') body = other ? `<div class="mrow">${other[1]}の重ね<input type="range" min="0" max="100" value="${Math.round(ME.op * 100)}" oninput="ME.op=this.value/100;meDraw()">${Math.round(ME.op * 100)}%</div><div class="minfo">上下のずれ：${meMismatch()}</div>` : '<div class="minfo">この盤は1階だけです。</div>';
-  if (ME.tab === 'hex') body = `<div class="mpal">${ME_AREAS.map(a => `<button class="${ME.area === a[0] ? 'on' : ''}" style="background:${a[2]};color:${a[0] === 'neighbor' || a[0] === 'stairs' ? '#fff' : '#14100b'}" onclick="ME.area='${a[0]}';meDraw()">${a[1]}</button>`).join('')}</div>
+  if (ME.tab === 'hex') body = `<div class="mpal">${ME_AREAS.map(a => `<button class="${ME.area === a[0] ? 'on' : ''}" style="background:${a[2]};color:${a[0] === 'neighbor' || a[0] === 'stairs' || a[0] === 'garden' ? '#fff' : '#14100b'}" onclick="ME.area='${a[0]}';meDraw()">${a[1]}</button>`).join('')}</div>
     <div class="mrow">部屋の名前<input id="mename" value="${ME.name}" placeholder="なし＝今の名前のまま" oninput="ME.name=this.value"></div>
-    <div class="minfo">マスをタップするか、指でなぞると変わります。×は入れないマス。</div>`;
+    <div class="mpal mwm">${[['one', '1マスずつ'], ['fill', '囲いを塗る']].map(m => `<button class="${ME.hm === m[0] ? 'on' : ''}" onclick="ME.hm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
+    <div class="minfo">${ME.hm === 'fill' ? '<b>囲いを塗る：</b>線（壁・襖・窓・戸）で囲まれた中のマスを1つタップすると、囲いの中をまとめて塗ります。部屋の名前も、まとめて付きます。' : 'マスをタップするか、指でなぞると変わります。'}${ME.msg ? `<br><b style="color:#a3201a">${ME.msg}</b>` : ''}×は入れないマス。</div>`;
+  ME.msg = '';
   if (ME.tab === 'wall') body = `<div class="mpal">${ME_WALLS.map(w => `<button class="${ME.wall === w[0] ? 'on' : ''}" style="border-color:${w[2]}" onclick="ME.wall='${w[0]}';if(ME.wm==='move')ME.wm='tap';meDraw()"><i style="background:${w[2]}"></i>${w[1]}</button>`).join('')}</div>
     <div class="mpal mwm">${[['tap', 'さかい目'], ['draw', 'なぞる'], ['move', '✥ 動かす']].map(m => `<button class="${ME.wm === m[0] ? 'on' : ''}" onclick="ME.wm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
     <div class="minfo">${ME_WM[ME.wm] || ''}壁＝通れず見えない　襖・障子＝通れる（開けると1手遅れ）・見えない　窓＝通れず見える　戸＝通れる</div>`;
@@ -94,9 +96,12 @@ function meDraw() {
 function meDist(p, g) { const ax = g[1], ay = g[2], bx = g[3], by = g[4], L2 = (bx - ax) ** 2 + (by - ay) ** 2; let t = L2 ? ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay)); }
 let ME_LAST = -1;
 function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
+  if (ME.tab === 'hex' && ME.hm === 'fill') { if (!first) return; const i = E.hexAt(x, y); if (i < 0) return; const R = meRegion(f, i);
+    if (!R) { ME.msg = '囲いが閉じていません（すき間があります）。'; ME.undo.pop(); return; }
+    const a = ME_AREAS.find(z => z[0] === ME.area); let n = 0; for (const j of R) { const h = f.H[j] || []; if (h[0] === 'stairs' && a[0] !== 'stairs') continue; n++; f.H[j] = [a[0], ME.name.trim() || (h[0] === a[0] ? h[1] : a[1]), null, null, a[3]]; } ME.msg = `${n}マスを塗りました${n < R.length ? '（階段はそのまま）' : ''}。`; return; }
   if (ME.tab === 'hex') { const i = E.hexAt(x, y); if (i < 0 || (!first && i === ME_LAST)) return; ME_LAST = i; const a = ME_AREAS.find(z => z[0] === ME.area), h = f.H[i] || [];
     f.H[i] = [a[0], ME.name.trim() || (h[0] === a[0] ? h[1] : a[1]), null, null, a[3]];
-    const pg = $('#mesvg').querySelectorAll('polygon')[i]; if (pg) { pg.setAttribute('fill', a[2]); pg.setAttribute('fill-opacity', .42); } return; }
+    const pg = $('#mesvg').querySelectorAll('polygon')[i]; if (pg) { pg.setAttribute('fill', a[2]); pg.setAttribute('fill-opacity', .8); } return; }
   if (ME.tab === 'wall') { const i = E.hexAt(x, y); if (i < 0) return; let best = -1, bd = 1e9;
     for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (j < 0) continue; const dd = Math.hypot(E.cx(j) - x, E.cy(j) - y); if (dd < bd) { bd = dd; best = j; } }
     if (best < 0) return; const A = [E.cx(i), E.cy(i)], B = [E.cx(best), E.cy(best)];
@@ -111,6 +116,12 @@ function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
       G2.push([ME.wall, +(M[0] - n[0] * h).toFixed(2), +(M[1] - n[1] * h).toFixed(2), +(M[0] + n[0] * h).toFixed(2), +(M[1] + n[1] * h).toFixed(2)]); }
     f.G = G2; }
 }
+/* v275：線で囲まれた中のマス（中心どうしを結ぶ線が、どの線も横切らない所をたどる） */
+function meRegion(f, i0) { const seen = new Set([i0]), q = [i0];
+  while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (j < 0 || seen.has(j)) continue;
+      const a = [E.cx(i), E.cy(i)], b = [E.cx(j), E.cy(j)]; if (f.G.some(g => meX(a, b, [g[1], g[2]], [g[3], g[4]]))) continue;
+      seen.add(j); q.push(j); if (seen.size > 160) return null; } }
+  return [...seen]; }
 function meX(a, b, c, d) { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }
 function meIP(a, b, c, d) { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], den = r[0] * s[1] - r[1] * s[0], t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den; return [a[0] + t * r[0], a[1] + t * r[1]]; }
 function meMismatch() { const a = ME.st.maps.f1, b = ME.st.maps.f2; if (!a || !b) return '—'; let n = 0;
