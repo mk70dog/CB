@@ -235,7 +235,7 @@ function render() { try { syncMini(); } catch (e) {}
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
   const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 3 ? 'b4.jpg?v=186' : fl === 2 ? 'b3.jpg?v=188' : fl ? 'b2.jpg?v=301' : 'b1.jpg?v=299'); // v268：編集した絵
   let s = '';
-  s += (fl <= 1 && !OPEN(st.kind) ? `<path d="${GRID}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`) + DOTS; // v294：近江屋はマスの線を「ふつう」のグレーに
+  s += (fl <= 1 && !OPEN(st.kind) ? `<path d="${GRID}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += edgeSVG(st, fl);
