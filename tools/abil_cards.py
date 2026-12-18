@@ -43,46 +43,71 @@ def wrap(d, t, font, w):
   return out + [cur]
 def has_icon(im):  # 右下に特技の札の絵があるか
   a = np.asarray(im.crop((492, 690, 598, 830)).convert('L'), dtype=float); return a.std() > 40
+_b = open(R + 'tools/build_cards.py').read(); _g = {'__file__': R + 'tools/build_cards.py'}; exec(_b[:_b.index('def card(')], _g); PAPER = _g['PAPER']
+PLACE = json.load(open(R + 'tools/card_cnt_place.json'))
+KAN = '〇一二三四五六七八九十'
+def fix_leader(im, fid, ld):  # v286：指揮の印を駒と重ならない所（胆力の下）へ移す。前の印を消し、駒を描き直す
+  im.paste(PAPER.crop((424, 424, 504, 496)), (424, 424))
+  if fid in PLACE and os.path.exists(f'/tmp/cnt/{fid}.png'):
+    top, size = PLACE[fid]; x0 = 592 - size; e = (round(size * 46 / 38) - size) // 2 + 2
+    im.paste(PAPER.crop((x0 - 6, top - 6, 598, top + size + e)), (x0 - 6, top - 6))
+    big = round(size * 46 / 38); c = Image.open(f'/tmp/cnt/{fid}.png').convert('RGBA').resize((big, big), Image.LANCZOS)
+    im.paste(c, (x0 - (big - size) // 2, top - (big - size) // 2), c)
+  d = ImageDraw.Draw(im); C = (179, 38, 30)
+  d.rounded_rectangle((334, 390, 412, 446), 6, fill=(252, 244, 222), outline=C, width=3)
+  d.text((373, 395), '指揮', font=f(17), fill=C, anchor='ma'); d.text((373, 416), KAN[ld] if isinstance(ld, int) and 0 < ld <= 10 else '○', font=f(22), fill=C, anchor='ma')
 def build(fid):
-  p = DATA[fid]; name, ryu, wpn, note = p[0], p[9], p[11], p[12]; wpn = WPN.get(fid, wpn)
+  p = DATA[fid]; name, m, ld, ryu, wpn, note = p[0], p[5], p[7], p[9], p[11], p[12]; wpn = WPN.get(fid, wpn); life = max(m - 2, 1)
   ab = AB.get(fid, {'sp': {}, 'tr': {}}); items = []
   for kind in ('sp', 'tr'):
     for k, where in ab[kind].items():
       if k not in DESC: continue
       kd, n, t = DESC[k]
-      if fid in ('om00',) or (len(where) == 1 and where[0] == 'duel' and fid.startswith('om')): n += f'（{ONLY[where[0]]}だけ）'
+      if fid.startswith('om') and where == ['duel']: n += '（決闘だけ）'
       items.append((kd, n, t))
   src = R + f'pc/{fid}.jpg'; im = Image.open(src).convert('RGB'); icon = has_icon(im)
-  strip = im.crop((40, 516, 482, 552))
-  for y in range(553, 752, 36): im.paste(strip, (40, y))
-  if not icon:
-    s2 = im.crop((40, 516, 600, 552))
-    for y in range(553, 752, 36): im.paste(s2, (40, y))
-  d = ImageDraw.Draw(im)
-  y = 562; d.text((50, y), '流派', font=f(22), fill=RED); fs = 23
-  while fs > 15 and d.textlength(ryu, font=fy(fs)) > 230: fs -= 1
-  d.text((112, y + (23 - fs) / 2 - 1), ryu, font=fy(fs), fill=INK)
-  xw = max(350, 112 + int(d.textlength(ryu, font=fy(fs))) + 24); d.text((xw, y), '武器', font=f(22), fill=RED)
-  ws = 23
-  while ws > 14 and d.textlength(wpn, font=fy(ws)) > 586 - (xw + 62): ws -= 1
-  d.text((xw + 62, y + (23 - ws) / 2 - 1), wpn, font=fy(ws), fill=INK)
-  x0, y0, x1 = 44, 604, (480 if icon else 586)
-  if not items:  # 能力なし：特記を書く
-    if note:
-      d.text((50, 620), '特記', font=f(22), fill=RED); L = wrap(d, note, fy(21), x1 - 112 - 6)[:3]
-      for j, ln in enumerate(L): d.text((112, 619 + j * 30), ln, font=fy(21), fill=INK)
-    im.save(src, quality=90); return im, 0
-  for ts in (19, 18, 17, 16):  # 枠が「胆」の行（760）より上に収まる字の大きさ
-    rows = [(kd, n, wrap(d, t, fy(ts), x1 - x0 - 24)) for kd, n, t in items]
-    h = 10 + sum(30 + len(l) * (ts + 5) + 6 for _, _, l in rows)
-    if y0 + h <= 756: break
-  d.rounded_rectangle((x0, y0, x1, y0 + h), 8, fill=(252, 244, 222), outline=GOLD, width=3); y = y0 + 10
-  for kd, n, lines in rows:
-    col = RED if kd == '札' else GOLD
-    d.rounded_rectangle((x0 + 10, y + 2, x0 + 58, y + 28), 5, fill=col); d.text((x0 + 34, y + 3), kd, font=f(17), fill=(250, 240, 220), anchor='ma')
-    d.text((x0 + 68, y - 1), n, font=f(24), fill=INK); y += 30
-    for ln in lines: d.text((x0 + 14, y), ln, font=fy(ts), fill=INK); y += ts + 5
-    y += 6
+  if ld: fix_leader(im, fid, ld)
+  # 下の欄を和紙で塗り直す（右下の札の絵は残す）
+  im.paste(PAPER.crop((40, 553, 597, 684)), (40, 553)); xe = 484 if icon else 597; im.paste(PAPER.crop((40, 684, xe, 846)), (40, 684))
+  d = ImageDraw.Draw(im); x1 = 480 if icon else 586
+  # 中身の塊：流派・武器／能力の枠／特記／胆力。高さを測ってから、すき間を均等に
+  blocks = [('rw', 30)]
+  rows, ts = [], 20
+  if items:
+    for ts in (20, 19, 18, 17):
+      rows = [(kd, n, wrap(d, t, fy(ts), x1 - 44 - 24)) for kd, n, t in items]
+      hb = 12 + sum(32 + len(l) * (ts + 6) + 6 for _, _, l in rows)
+      if hb <= 150 or ts == 17: break
+    blocks.append(('box', hb))
+  nl = wrap(d, note, fy(22), (x1 if items else 586) - 112 - 4)[:2 if items else 3] if note else []
+  if nl and not (items and hb > 140): blocks.append(('note', len(nl) * 32))
+  blocks.append(('life', 40))
+  top, bot = 560, 836; free = bot - top - sum(h for _, h in blocks); gap = min(56, free / (len(blocks) + 1)); y = top + (free - gap * (len(blocks) - 1)) / 2
+  for kind, h in blocks:
+    if kind == 'rw':
+      d.text((50, y), '流派', font=f(23), fill=RED); fs = 24
+      while fs > 15 and d.textlength(ryu, font=fy(fs)) > 230: fs -= 1
+      d.text((114, y + (24 - fs) / 2), ryu, font=fy(fs), fill=INK)
+      xw = max(352, 114 + int(d.textlength(ryu, font=fy(fs))) + 24); d.text((xw, y), '武器', font=f(23), fill=RED); ws = 24
+      while ws > 14 and d.textlength(wpn, font=fy(ws)) > 588 - (xw + 64): ws -= 1
+      d.text((xw + 64, y + (24 - ws) / 2), wpn, font=fy(ws), fill=INK)
+    elif kind == 'box':
+      d.rounded_rectangle((44, y, x1, y + h), 8, fill=(252, 244, 222), outline=GOLD, width=3); yy = y + 10
+      for kd, n, lines in rows:
+        col = RED if kd == '札' else GOLD
+        d.rounded_rectangle((54, yy + 2, 104, yy + 30), 5, fill=col); d.text((79, yy + 4), kd, font=f(18), fill=(250, 240, 220), anchor='ma')
+        d.text((114, yy), n, font=f(25), fill=INK); yy += 32
+        for ln in lines: d.text((58, yy), ln, font=fy(ts), fill=INK); yy += ts + 6
+        yy += 6
+    elif kind == 'note':
+      d.text((50, y), '特記', font=f(23), fill=RED)
+      for k, ln in enumerate(nl): d.text((114, y + k * 32), ln, font=fy(22), fill=INK)
+    else:  # 胆力の欄：番号つきの枠を胆の数だけ
+      d.text((50, y + 6), '胆力', font=f(23), fill=RED); bw = min(40, (x1 - 120 - 6 * (life - 1)) // life)
+      for k in range(life):
+        bx = 122 + k * (bw + 6); d.rounded_rectangle((bx, y, bx + bw, y + 38), 5, outline=RED, width=2, fill=(252, 247, 236))
+        d.text((bx + bw / 2, y + 8), str(k + 1), font=f(19), fill=RED, anchor='ma')
+    y += h + gap
   im.save(src, quality=90); return im, len(items)
 if __name__ == '__main__':
   done = [build(fid) for fid in sorted(DATA) if os.path.exists(R + f'pc/{fid}.jpg')]
