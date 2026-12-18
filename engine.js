@@ -978,6 +978,33 @@ const ENG = (() => {
       if (!u.out && st.terr && st.units.some(w => w.side !== u.side && !w.out && dist(u.i, w.i) <= 4)) x += tval(st, u.fl, u.i) * .9;
       v += sg * x; }
     return v; }
+  // v279：同時に指すゲームなので、自分の手と相手の手の表（損得）を作り、読まれても損の少ない「手の混ぜ方」を求めて、その割合で選ぶ
+  function mutants(st, u, base, seen) { const out = [], lim = 5 - (u.delay || 0);
+    if (!u.armed || u.broken) return out; const ins = ['block', 'parry'].concat((u.sp || []).filter(x => CARDS[x] && (x === 'mikiri' || CARDS[x].k === 'atk')));
+    for (const c of base) for (let k = 0; k <= c.length && k < 5; k++) for (const g of ins) { const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
+      const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); out.push(m); } return out; }
+  function nashPick(st, u, R, opt, cands, seen) {
+    const foe = st.units.filter(w => w.side !== u.side && alive(w) && w.fl === u.fl).sort((a, b) => dist(a.i, u.i) - dist(b.i, u.i))[0]; if (!foe) return null;
+    const fseen = new Set(), fc = []; for (let t = 0; t < (opt.n || 14) * 3 && fc.length < (opt.n || 14); t++) { const p = aiPlan(st, foe, R), key = JSON.stringify(p); if (!fseen.has(key)) { fseen.add(key); fc.push(p); } }
+    if (dist(foe.i, u.i) <= 3) { const mm = mutants(st, foe, fc.slice(0, opt.mut || 2), fseen); fc.push(...mm.slice(0, opt.mx || 40)); }
+    const mine = cands.slice(); if (dist(foe.i, u.i) <= 3) mine.push(...mutants(st, u, cands.slice(0, opt.mut || 2), seen).slice(0, opt.mx || 40));
+    const others = {}; for (const w of st.units) if (w !== u && w !== foe) others[w.id] = (opt.fixed || {})[w.id] || aiPlan(st, w, R);
+    const S = opt.ns || 3, seeds = []; for (let k = 0; k < S; k++) seeds.push(Math.floor(R() * 1e9));
+    const M = mine.length, F = fc.length, A = []; // A[i][j]：自分 i・相手 j のときの自分の得点
+    for (let i = 0; i < M; i++) { A.push([]); for (let j = 0; j < F; j++) { let sum = 0;
+      for (const sd of seeds) { const sim = JSON.parse(JSON.stringify(st)); sim.seed = sd; const pl = Object.assign({}, others, { [u.id]: mine[i], [foe.id]: fc[j] });
+        try { resolveTurn(sim, pl, {}); checkOver(sim); for (let d = 1; d < (opt.depth || 1) && !sim.over; d++) { const R2 = rng(sd + d), p2 = {}; for (const w of sim.units) p2[w.id] = aiPlan(sim, w, R2); resolveTurn(sim, p2, {}); checkOver(sim); } sum += sideScore(sim, u.side, opt.sw); } catch (e) { sum -= 999; } }
+      A[i].push(sum / S); } }
+    // 後悔の少ない割合（regret matching）を両方で求める。最後の平均の割合が、読まれても損の少ない混ぜ方
+    const rp = new Float64Array(M), rq = new Float64Array(F), sp = new Float64Array(M), sq = new Float64Array(F), p = new Float64Array(M), q = new Float64Array(F);
+    const norm = (r, out) => { let t = 0; for (let k = 0; k < r.length; k++) t += Math.max(0, r[k]); for (let k = 0; k < r.length; k++) out[k] = t > 0 ? Math.max(0, r[k]) / t : 1 / r.length; };
+    for (let it = 0; it < (opt.it || 3000); it++) { norm(rp, p); norm(rq, q);
+      const ui = new Float64Array(M), uj = new Float64Array(F); let v = 0;
+      for (let i = 0; i < M; i++) for (let j = 0; j < F; j++) { const a = A[i][j]; ui[i] += a * q[j]; uj[j] -= a * p[i]; }
+      for (let i = 0; i < M; i++) v += p[i] * ui[i]; let w = 0; for (let j = 0; j < F; j++) w += q[j] * uj[j];
+      for (let i = 0; i < M; i++) { rp[i] = Math.max(0, rp[i] + ui[i] - v); sp[i] += p[i]; } for (let j = 0; j < F; j++) { rq[j] = Math.max(0, rq[j] + uj[j] - w); sq[j] += q[j]; } } // regret matching+
+    let t = 0; const tot = sp.reduce((a, b) => a + b, 0); for (let i = 0; i < M; i++) if (sp[i] / tot < .03) sp[i] = 0; // ごく小さい割合は捨てる
+    const tot2 = sp.reduce((a, b) => a + b, 0); let x = R() * tot2; for (let i = 0; i < M; i++) { x -= sp[i]; if (x <= 0) return mine[i]; } return mine[0]; }
   function aiSmart(st, u, R, opt = {}) { opt = Object.assign(st.kind === 'duel' ? { k: 48, n: 30, depth: 2, rob: .3, mut: 2 } : {}, opt); // v278：決闘は、2ターン先まで打ってみて、最悪の場合も3割考え、受け・特技の差し込みも試す
     if (!alive(u)) return aiPlan(st, u, R);
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
@@ -997,11 +1024,12 @@ const ENG = (() => {
       for (let k = 0; k < opt.adv; k++) { const base = worlds[k % worlds.length], lim = 5 - (w.delay || 0), m = [];
         for (let j = 0; j < k && planTime(m) < lim - 2; j++) m.push({ c: 'wait' }); m.push(atk); while (planTime(m) < lim) m.push({ c: 'block' }); while (planTime(m) > lim) m.pop();
         if (!m.length || !applyPlan(st, w, m).ok) continue; worlds.push({ pl: Object.assign({}, base.pl, { [w.id]: m }), seed: Math.floor(R() * 1e9) }); } }
+    if (opt.nash) { const r = nashPick(st, u, R, opt, cands, seen); if (r) { useOpen(st); return r; } }
     let best = cands[0], bv = -1e9; const scored = [];
     const evalPlan = c => { const vs = [];
       for (const W of worlds) { const sim = JSON.parse(JSON.stringify(st)); sim.seed = W.seed; const pl = Object.assign({}, W.pl, { [u.id]: c });
         try { resolveTurn(sim, pl, {}); checkOver(sim);
-          for (let d = 1; d < (opt.depth || 1) && !sim.over; d++) { const R2 = rng(W.seed + d), p2 = {}; for (const w of sim.units) p2[w.id] = aiPlan(sim, w, R2); resolveTurn(sim, p2, {}); checkOver(sim); } // 次のターンも、ふつうの AI で打ってみる
+          for (let d = 1; d < (opt.depth || 1) && !sim.over; d++) { const R2 = rng(W.seed + d), p2 = {}; for (const w of sim.units) p2[w.id] = opt.rp && alive(w) ? aiSmart(sim, w, R2, opt.rp) : aiPlan(sim, w, R2); resolveTurn(sim, p2, {}); checkOver(sim); } // 次のターンも、ふつうの AI で打ってみる
         } catch (e) { vs.push(-999); continue; } vs.push(sideScore(sim, u.side, opt.sw)); }
       const mean = vs.reduce((a, b) => a + b, 0) / vs.length, lo = Math.min(...vs), sum = mean * (1 - (opt.rob || 0)) + lo * (opt.rob || 0);
       scored.push([sum, c]); if (sum > bv) { bv = sum; best = c; } };
