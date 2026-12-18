@@ -6,7 +6,7 @@ async def main():
     for name,vp in [('land',{'width':1180,'height':820}),('port',{'width':820,'height':1180})]:
       pg=await b.new_page(viewport=vp,device_scale_factor=1)
       await pg.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(body='',content_type='text/css'))
-      errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
+      errs=[];pg.on('pageerror',lambda e:errs.append(str(e)+' @ '+(e.stack or '').split('\n')[1].strip() if (e.stack or '').count('\n') else str(e)));pg.on('console',lambda m:errs.append(m.text+' @ '+str(m.location.get('lineNumber'))) if m.type=='error' else None)
       await pg.goto('file://'+__import__('os').path.abspath('index.html')+'');await pg.wait_for_timeout(300)
       await pg.screenshot(path=f'/tmp/ui_title_{name}.png')
       await pg.click('#tmenu .it')
