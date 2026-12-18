@@ -819,6 +819,7 @@ const ENG = (() => {
       for (let d = 0; d < 6; d++) { const t = stepTo(fl, i, d); if (!t) continue; const k = key(t[0], t[1]); if (!prev.has(k)) { prev.set(k, key(fl, i)); q.push(t); } } }
     return null;
   }
+  const OMIYA_LOOK = (typeof process !== 'undefined' && process.env && process.env.OMIYA_LOOK) || 'gate'; // v303：見廻組の見張りの場所（gate＝裏口・foot＝奥の階段の上り口・bot＝奥の階段のいちばん下の段）
   function bfsAv(st, u, goalFn, avoid) { // v303：bfs と同じ。ただし avoid（fl*N+i の集まり）のマスは通らない
     const key = (fl, i) => fl * N + i; const prev = new Map(); const q = [[u.fl, u.i]]; prev.set(key(u.fl, u.i), null);
     while (q.length) { const [fl, i] = q.shift(); if (goalFn(fl, i) && !(fl === u.fl && i === u.i)) { let k = key(fl, i), path = [];
@@ -967,19 +968,18 @@ const ENG = (() => {
       }
       // 目標：見廻組は龍馬へ。土佐は刀を取って近くの敵へ、いなければ待ち構える
       let goal = null;
-      if (st.kind === 'omiya' && u.side === 'mima' && !goal) { // v303：見廻組のいちばん後ろのひとりは、一階の奥の階段の上り口で見張る（龍馬が裏口へ逃げるのをふさぐ）。v260 の物干しの見張りはやめた
+      if (st.kind === 'omiya' && u.side === 'mima' && !goal) { // v303：見廻組のいちばん後ろのひとりは、龍馬の逃げ道（奥の階段・裏口）で見張る。v260 の物干しの見張りはやめた
         const ms = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken).sort((x, y) => x.id - y.id), gk = ms.length >= 3 ? ms[ms.length - 1] : null;
-        const okF = STAIR.flights[0], ry = st.units[0], ryLook = true; // 裏口の見張りはいつも置く
-        let post = okF.foot[0], look = okF.bot; // v303：見張りの場所（下で裏口に決める）
-        { const gs = []; for (let i = 0; i < N; i++) { if (HXI[0][i].name !== '裏庭' || !HXI[0][i].walk) continue; for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && /^誓願寺/.test(HXI[0][j].name) && mvOK(0, i, d)) gs.push(i); } }
-                    if (gs.length && ryLook) { post = gs[Math.floor(gs.length / 2)]; look = okF.foot[0]; } }
-        const ryNear = alive(ry) && known.some(k => k.v.id === 0 && k.fl === s.fl && dist(k.i, s.i) <= 2);
-        if (gk === u && (post !== okF.foot[0] || ryLook)) {
-          if (s.fl === 0 && s.i === post) { const rk = known.find(k => k.v.id === 0 && k.fl === 0 && dist(k.i, s.i) <= 2), t = rk ? rk.i : look; /* 龍馬が来たら、持ち場から動かずに斬る */
-            if (rk && dist(rk.i, s.i) === 1 && cutOK(0, s.i, rk.i) && Math.abs(relA(s.i, s.dir, rk.i)) <= 30.5 && add({ c: 'cut', t: Object.keys(TECH).find(x => TECH[x].includes(s.stance)) || '面' })) continue;
+        const okF = STAIR.flights[0], mode = OMIYA_LOOK;
+        let pf = 0, post = okF.foot[0], look = okF.bot;
+        if (mode === 'bot') { pf = 1; post = okF.bot; look = okF.cells.find(c => c !== okF.bot && dist(c, okF.bot) === 1) || okF.bot; } // 奥の階段のいちばん下の段に立ってふさぐ
+        else if (mode === 'gate') { const gs = []; for (let i = 0; i < N; i++) { if (HXI[0][i].name !== '裏庭' || !HXI[0][i].walk) continue; for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && /^誓願寺/.test(HXI[0][j].name) && mvOK(0, i, d)) gs.push(i); } } if (gs.length) { post = gs[Math.floor(gs.length / 2)]; look = okF.foot[0]; } }
+        if (gk === u) {
+          if (s.fl === pf && s.i === post) { const rk = known.find(k => k.v.id === 0 && k.fl === pf && dist(k.i, s.i) <= 2), t = rk ? rk.i : look; /* 龍馬が来たら、持ち場から動かずに斬る */
+            if (rk && dist(rk.i, s.i) === 1 && cutOK(pf, s.i, rk.i) && Math.abs(relA(s.i, s.dir, rk.i)) <= 30.5 && add({ c: 'cut', t: Object.keys(TECH).find(x => TECH[x].includes(s.stance)) || '面' })) continue;
             if (Math.abs(relA(s.i, s.dir, t)) > 30.5) { const rel = (angVert(s.i, t) - s.dir + 6) % 6; if (add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) continue; }
             if (u.ki < kiCap(u) && add({ c: 'stance', s: s.stance === 'なし' ? '中段' : s.stance })) continue; if (add({ c: 'block' })) continue; add({ c: 'wait' }); continue; }
-          goal = [(fl, i) => fl === 0 && i === post && !occupied(st, fl, i, u), (fl, i) => fl === 0 && dist(i, post) <= 1 && !occupied(st, fl, i, u)]; } }
+          goal = [(fl, i) => fl === pf && i === post && !occupied(st, fl, i, u), (fl, i) => fl === pf && dist(i, post) <= 1 && !occupied(st, fl, i, u)]; } }
       if (!goal && st.kind === 'omiya' && u.side === 'mima' && (st.__strat || {}).flankN && s.fl === 1) { const n1 = st.units[1]; // 作戦会議：中岡が正面の相手と向き合っていれば、横から当たる
         const front = alive(n1) && n1.fl === 1 && st.units.some(w => w !== u && w.side === 'mima' && alive(w) && w.fl === 1 && dist(w.i, n1.i) === 1 && zoneOf(n1, w.i) === '正面');
         if (front && dist(s.i, n1.i) <= 4 && !(dist(s.i, n1.i) === 1 && zoneOf(n1, s.i) !== '正面')) goal = [(fl, i) => fl === 1 && dist(i, n1.i) === 1 && zoneOf(n1, i) !== '正面' && !occupied(st, fl, i, u)]; }
