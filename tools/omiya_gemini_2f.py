@@ -52,7 +52,7 @@ js = json.dumps(M, ensure_ascii=False, separators=(',', ':'))
 open(P, 'w').write('module.exports=' + js); open(R + 'mapdata.js', 'w').write('const MAPDATA=' + js + ';')
 K = 1146 / 764; base = Image.open(R + 'art/b2_v287.jpg').convert('RGB'); g = Image.open(R + 'art/omiya2f_night.jpg').convert('RGB')
 cx0, cy0, cx1, cy1 = 306, 108, 1352, 2330   # v298：まわり（両隣の屋根・境内・通り）は Gemini のまわりの絵 art/omiya_surround_src.jpg（盤と同じ比率）。建物だけ上から貼る
-base = Image.open(R + 'art/omiya_surround_night.jpg').convert('RGB').resize((1146, 1997), Image.LANCZOS)
+base = Image.open(R + 'art/omiya_surround_night_src.jpg').convert('RGB').resize((1146, 1997), Image.LANCZOS)
 part = g.crop((cx0, cy0, cx1, cy1)).resize((round((fx(cx1) - fx(cx0)) * K), round((fy(cy1) - fy(cy0)) * K)), Image.LANCZOS)
 base.paste(part, (round(fx(cx0) * K), round(fy(cy0) * K))); base.save(R + 'b2.jpg', quality=90)
 print('ok', len(G))
