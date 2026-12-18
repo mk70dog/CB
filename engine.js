@@ -48,14 +48,14 @@ const ENG = (() => {
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : null;
   const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段：階段のマスは二階の盤に置き、ふつうに歩いて上り下りする（v158）。v288：階段を2か所に（つながったマスの組ごとに1本）
-  //   奥の階段：一階は北から入り、二階の南の口に出る（v289）。表の階段（坪庭の西）：一階は南から入り、二階は東へ出る（v290）。
+  //   奥の階段：一階は北から入り、二階の南の口に出る（v289）。表の階段（坪庭の西）：一階は西から入り、二階は東へ出る（v291）。
   const STAIR = (() => { const all = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') all.push(i);
     for (const i of all) { HXI[0][i].walk = false; HXI[1][i].walk = true; }
     const groups = [], seen = new Set(); for (const i0 of all) { if (seen.has(i0)) continue; const g = [i0]; seen.add(i0);
       for (let h = 0; h < g.length; h++) for (let d = 0; d < 6; d++) { const j = NB[g[h] * 6 + d]; if (j >= 0 && all.includes(j) && !seen.has(j)) { seen.add(j); g.push(j); } } groups.push(g); }
     const flights = groups.map(cells => { const mx = cells.reduce((t, c) => t + cx(c), 0) / cells.length;
-      // 下の口の向き b・上の口の向き t（盤の上の向き）。表の階段（西）：一階は南から入り、二階は東へ出る。奥の階段（東）：一階は北から入り、二階は南へ出る（v289・290 ダルマさん）
-      const [b, t] = mx < 420 ? [[0, 1], [1, 0]] : [[0, -1], [0, 1]], dot = (i, v) => cx(i) * v[0] + cy(i) * v[1];
+      // 下の口の向き b・上の口の向き t（盤の上の向き）。表の階段（西）：一階は西から入り、二階は東へ出る（v291 で 16:33 の形に戻した）。奥の階段（東）：一階は北から入り、二階は南へ出る（v289・290 ダルマさん）
+      const [b, t] = mx < 420 ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]], dot = (i, v) => cx(i) * v[0] + cy(i) * v[1];
       const straight = (c, j, v) => { const ax = cx(j) - cx(c), ay = cy(j) - cy(c); return (ax * v[0] + ay * v[1]) / Math.hypot(ax, ay) > .95; };
       const bot = cells.reduce((p, c) => dot(c, b) > dot(p, b) ? c : p), bmin = Math.min(...cells.map(c => dot(c, b))); // 上の端＝下の口からいちばん遠い段
       const near = (fl, L, v, from) => { const nm = new Set(L.filter(j => from.some(c => dist(c, j) === 1 && straight(c, j, v))).map(j => HXI[fl][j].name)); return nm.size ? L.filter(j => nm.has(HXI[fl][j].name)) : L; };

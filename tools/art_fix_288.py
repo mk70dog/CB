@@ -19,12 +19,12 @@ def tile(src, box, size):
   for y in range(0, size[1], t.height):
     for x in range(0, size[0], t.width): out.paste(t, (x, y))
   return out
-STAIRS = [(20, 8), (20, 9), (21, 7), (21, 8), (22, 8), (22, 9)]
+STAIRS = [(20, 8), (20, 9), (20, 10), (21, 7), (21, 8), (21, 9)]  # v291：16:33 の形（横長）
 def stairs_art(im, src_box):
   xs = [center(*rc)[0] for rc in STAIRS]; ys = [center(*rc)[1] for rc in STAIRS]
   bx = (min(xs) - S, min(ys) - S, max(xs) + S, max(ys) + S)
   bx = (min(xs) - S * .75, min(ys) - S * .95, max(xs) + S * .8, max(ys) + S * .95)  # 階段のマスにかかる長方形（段の絵は長方形で描く）
-  art = im.crop([int(v * s) for v in src_box]).resize((int((bx[2] - bx[0]) * s), int((bx[3] - bx[1]) * s)))
+  art = im.crop([int(v * s) for v in src_box]).rotate(90, expand=True).resize((int((bx[2] - bx[0]) * s), int((bx[3] - bx[1]) * s)))
   im = im.copy(); im.paste(art, (int(bx[0] * s), int(bx[1] * s)))
   d = ImageDraw.Draw(im); d.rectangle([v * s for v in bx], outline=(28, 22, 16), width=7)
   return im
