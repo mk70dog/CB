@@ -56,7 +56,7 @@ vl(W, NANDO, NW, OKU_S); hl(W, OKU_S, TORI, NANDO); hl(SH, OKU_S, NANDO, 935); h
 hl(W, NAKA_S, TORI, NANDO); hl(SH, NAKA_S, NANDO, 840); hl(W, NAKA_S, 840, COL)
 vl(W, COL, NW, 790); vl(SH, COL, 790, 1000); vl(W, COL, 1000, 1240); vl(SH, COL, 1240, 1450); vl(W, COL, 1450, MISE_N)
 # 店の間の北
-hl(W, MISE_N, TORI, 720); hl(D, MISE_N, 720, 790); hl(W, MISE_N, 790, COL); hl(D, MISE_N, COL, 1150); hl(W, MISE_N, 1150, IX1)
+hl(W, MISE_N, TORI, 720); hl(D, MISE_N, 720, 790); hl(W, MISE_N, 790, COL); hl(D, MISE_N, COL, 1150); hl(SH, MISE_N, 1150, 1225); hl(W, MISE_N, 1225, IX1)   # v309：AB14 の北は障子
 # 店の間と店先の土間：帳場格子・店先の仕切り
 hl(WI, MISE_S, 925, 1140); vl(W, 925, MISE_S, IY1)
 M['f1']['H'] = H; M['f1']['G'] = G; M['f1']['GO'] = [0] * len(G)
