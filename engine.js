@@ -410,7 +410,14 @@ const ENG = (() => {
     if (TEST_NEAR_STAIRS) { // 試作テスト用：見廻組を階段の近くから始める
       const cand = []; for (let i = 0; i < N; i++) { const h = HXI[0][i], d = dist(i, stairsI); if (h.walk && h.name === '台所の板の間' && d >= 2 && d <= 4) cand.push([d, i]); }
       cand.sort((a, b) => a[0] - b[0] || a[1] - b[1]); mI = cand.slice(0, 4).map(x => x[1]);
-    } else for (let r = ROWS - 1; r >= 0 && mI.length < 4; r--) for (let c = 0; c < COLS && mI.length < 4; c++) { const i = r * COLS + c; const h = HXI[0][i]; if (h.name === '店先の土間' && h.walk && dist(i, stairsI) > 0) mI.push(i); }
+    } else { // v315：見廻組は表の土間のいちばん手前の列に、仕切りの西（入口の側）で横に並ぶ。渡辺はいちばん西（左）
+      let r0 = -1; for (let r = ROWS - 1; r >= 0 && r0 < 0; r--) for (let c = 0; c < COLS; c++) if (HXI[0][r * COLS + c].name === '店先の土間' && HXI[0][r * COLS + c].walk) { r0 = r; break; }
+      let i = r0 * COLS; while (HXI[0][i].name !== '店先の土間') i++;
+      const side = (a, b) => { const d = dirTo(a, b); return d >= 0 && mvOK(0, a, d) && HXI[0][b].walk && /^店/.test(HXI[0][b].name); };
+      while (i % COLS > 0 && side(i, i - 1)) i--;
+      const row = [i]; while (row.length < 4 && i % COLS < COLS - 1 && side(i, i + 1)) row.push(++i);
+      if (row.length === 4) mI = [row[1], row[2], row[3], row[0]];
+      else for (let r = ROWS - 1; r >= 0 && mI.length < 4; r--) for (let c = 0; c < COLS && mI.length < 4; c++) { const j = r * COLS + c; const h = HXI[0][j]; if (h.name === '店先の土間' && h.walk && dist(j, stairsI) > 0) mI.push(j); } }
     const mD = i => TEST_NEAR_STAIRS ? angVert(i, stairsI) : 4;
     // 藤吉は店の間で取り次ぐ（見廻組のいちばん近く）
     // v302：藤吉は手前（中廊下）の階段の上り口に立って、見廻組の来る方を向く
