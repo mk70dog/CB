@@ -495,6 +495,12 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 #jpop .jpcols{position:relative}
 #jpop .jstamp{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-8deg);border:4px solid #7ad06a;color:#7ad06a;font-size:46px;padding:0 22px;border-radius:8px;background:rgba(13,14,17,.86);pointer-events:none;white-space:nowrap;animation:jst .35s var(--dl,0s) both,jfade .8s calc(var(--dl,0s) + 1.8s) forwards}
 #jpop .jstamp.hit{border-color:#e0402a;color:#e0402a}
+#jpop .jseal{position:absolute;left:50%;top:44%;width:120px;height:120px;transform:translate(-50%,-50%) rotate(-10deg);color:#f8ecd8;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:jst .35s var(--dl,0s) both,jfade .8s calc(var(--dl,0s) + 1.8s) forwards}
+#jpop .jseal::before{content:'';position:absolute;inset:0;z-index:-1;background:#b3241b;border-radius:10px;box-shadow:0 0 0 4px #b3241b,0 0 0 7px #f3e3c8,0 8px 20px #000;filter:url(#jrough)}#jpop .jseal{isolation:isolate}
+#jpop .jseal b{font:400 88px/1 var(--f)}#jpop .jseal small{font:400 16px var(--f);letter-spacing:2px;margin-top:-2px}
+.dai{display:flex;align-items:center;gap:8px;margin:8px 0 6px;color:#e8d9b8;font-size:15px}.dai>span{min-width:74px}
+.dai button{flex:1;background:#1c1d22;color:#ddd;border:1.5px solid #555;border-radius:8px;min-height:46px;line-height:1.25}.dai button small{display:block;font-size:11px;color:#999}
+.dai button.on{background:#3a3020;color:#ffd257;border:2px solid #d8b04a}.dai button.on small{color:#ccc}
 @keyframes jst{0%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2.3)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
 @keyframes jfade{to{opacity:.28}}
 #jpop .ml .jcard{height:70px;float:right;margin-left:8px;border-radius:4px;outline:1.5px solid #c9a24a}
@@ -525,7 +531,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 .mbtns{display:flex;gap:8px;margin-top:8px}.mbtns button{flex:1;padding:10px 0!important}.mbtns .go{background:#a3201a!important;border-color:#a3201a!important}
 #memsg{font-size:13px;color:#f0c75e;margin-top:8px}
 @media (orientation:portrait){#medit{flex-direction:column}#mepn{width:auto;height:44%;border-left:0;border-top:3px solid #14100b}}
-</style></head><body>
+</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="jrough"><feTurbulence baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter></svg>
 <div id="title">
   <div id="poster"><img src="title.jpg?v=110" alt="真昼のチャンバラ"><span class="tver">試作 <span id="appv"></span></span></div>
   <div id="tmenu"><!-- v269：下の黒い帯にボタン -->

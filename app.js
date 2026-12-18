@@ -588,7 +588,7 @@ function commit() {
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
   const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa';
   { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）
-    for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, { fixed }) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } }
+    for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, Object.assign({ fixed }, st.kind === 'duel' && DUELC.ai === 'mix' ? { nash: 1, ns: 8, depth: 1, n: 20, mx: 25 } : {})) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } } // v280：決闘の「読ませない」AI は、手の混ぜ方を求める fixed[u.id] = G.plans[u.id]; } }
   const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
   const react = () => null; // v223：身構えはなくした
   revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react }); startPlay(res); });
@@ -799,7 +799,9 @@ function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name
   const res = !done ? '' : `<div class="jpr"><span>${at}</span> 対 <span>${dt}</span>　→　差 <b>${d.one ? d.diff0 : d.diff}</b>${step}　→　${d.diff > 0 ? `<em>${danOf(d.diff)}の段</em>` : '<em class="ok">はずれ（しのいだ）</em>'}</div><div class="jpn">${RES_NOTE}</div>${card}`;
   const fin = done && (d.diff <= 0 || cOk);
   return `<div class="jpa ${fin ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${col('a')}<div class="jpvs${janim('v' + k) < 1.8 ? ' drop" style="--dl:' + (0 - janim('v' + k)).toFixed(2) + 's' : ''}">対</div>${col('d')}${fin ? jstamp(k, hit) : ''}</div>${res}</div>`; }
-function jstamp(k, hit) { const el = janim('st' + k); return `<div class="jstamp ${hit ? 'hit' : ''}" style="--dl:${(-el).toFixed(2)}s">${hit ? '当たった' : 'しのいだ'}</div>`; }
+function jstamp(k, hit) { const el = janim('st' + k), d = (G.judge[k] || {}).d || {}; // v280：当たりは朱印「斬」（案A）
+  if (hit) return `<div class="jseal" style="--dl:${(-el).toFixed(2)}s"><b>斬</b><small>${d.over ? '重傷＋2' : d.diff > 0 ? danOf(d.diff) + 'の段' : ''}</small></div>`;
+  return `<div class="jstamp" style="--dl:${(-el).toFixed(2)}s">しのいだ</div>`; }
 // 胆の判定の枠：2d6 を振って「胆−不利＋隊長」以下なら耐える
 function morHTML(d, k, nx) { const U = G.st.units, u = U[d.who], ok = rolled(k, 'm'), turn = nx && nx.k === k && nx.s === 'm', mine = u.side === G.me;
   const dice = ok ? dieHTML(d.r[0]) + dieHTML(d.r[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank');
@@ -1215,7 +1217,7 @@ function showTora(tab) { if (tab) TORA = tab;
   el.innerHTML = `<div class="bbox"><div class="btabs">${TORA_TABS.map(([k, n]) => `<button class="${TORA === k ? 'on' : ''}" onclick="showTora('${k}')">${n}</button>`).join('')}<button class="bx" style="margin-left:auto" onclick="$('#book').remove()">✕</button></div><div class="bbody torab">${toraHTML(TORA)}</div></div>`; }
 
 // ---- 決闘の人選び（v213）：盤と、東・西に1〜5人ずつ。1台の決闘のシナリオカードと「2台で遊ぶ」で使う ----
-const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa' };
+const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa', ai: 'normal' };
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
@@ -1227,10 +1229,12 @@ function duelHTML() {
   const side = (sd, lbl) => { const [a, d] = sum(sd); return `<div class="dside ${DUELC.cur === sd ? 'on' : ''}" onclick="duelCur('${sd}')"><h4>${lbl}<small>${DUELC[sd].length}人　攻${a}・守${d}</small></h4><div class="dfc">${DUELC[sd].map(fc).join('')}</div></div>`; };
   return `<div class="dmaps">${Object.entries(E.DUEL_MAPS).map(([k, m]) => `<button class="${k === DUELC.map ? 'on' : ''}" onclick="duelMap('${k}')">${m.t}</button>`).join('')}</div>
     <div class="dsel">${side('tosa', '東')}${side('mima', '西')}</div>
+    <div class="dai"><span>相手の AI</span>${[['normal', 'ふつう', 'よく読んで、得な手を選ぶ'], ['mix', '読ませない', '手を混ぜて、くせを読ませない']].map(([k, t, s]) => `<button class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}<small>${s}</small></button>`).join('')}</div>
     <div class="dnote">金の枠の側を押してから、下の顔を押すと入る（1〜5人）。入った顔を押すと外れる。数字は攻・守・胆</div>
     <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m}</small></div>`).join('')}</div>`;
 }
 function duelDraw() { document.querySelectorAll('.duelpick').forEach(el => { el.innerHTML = duelHTML(); }); try { localStorage.setItem('cb_duel', JSON.stringify(DUELC)); } catch (e) {} if (typeof COOP !== 'undefined' && COOP.mode === 'coop' && COOP.kind === 'duel') coopDraw(); }
+function duelAI(k) { DUELC.ai = k; duelDraw(); }
 function duelCur(sd) { DUELC.cur = sd; duelDraw(); }
 function duelMap(m) { DUELC.map = m; duelDraw(); }
 function duelPick(k) { for (const sd of ['tosa', 'mima']) { const n = DUELC[sd].indexOf(k); if (n >= 0) { DUELC[sd].splice(n, 1); return duelDraw(); } }
