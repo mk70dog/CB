@@ -15,13 +15,26 @@ COL = {'tatami': (196, 214, 140), 'wood': (214, 170, 110), 'doma': (222, 206, 17
        'roof': (150, 150, 155), 'neighbor': (245, 242, 235), 'toko': (120, 110, 100), 'engawa': (200, 160, 100), 'wall': (90, 90, 90)}
 LN = {'wall': ((25, 20, 15), 10), 'shoji': ((60, 60, 60), 4), 'door': ((180, 90, 20), 6), 'window': ((90, 90, 90), 4)}
 # v291 の見本：一階の坪庭の東（二階の廊下・縁の下）は中廊下（板の間）にして、二階とのズレをなくす
-FIX1 = {r * 20 + c: ['wood', '中廊下', None, None, 1] for r in (20, 21, 22) for c in range(10, 16)}
+FIX1 = {r * 20 + c: ['wood', '中廊下', None, None, 1] for r in (20, 21, 22) for c in range(int(os.environ.get('LAND', 10)), 16)}  # LAND：中廊下の西の端（階段を東へ寄せたら、西の上がり口も板の間に）
 STAIR_N = [(16, 14), (16, 15), (17, 14), (18, 14), (18, 15), (19, 14)]   # 北の階段：一階は北から入り、二階の南の口へ
-STAIR_S = [(20, 8), (20, 9), (20, 10), (21, 7), (21, 8), (21, 9)]        # 南の階段：一階は西から入り、二階の東の口へ
+STAIR_S = json.loads(os.environ['STS']) if os.environ.get('STS') else [(20, 8), (20, 9), (20, 10), (21, 7), (21, 8), (21, 9)]  # 南の階段：一階は西から入り、二階の東の口へ
+# 物干しを一階の土間の上へ（v291 の見本 C 案のあと、ダルマさん）：二階の物干し（裏庭の上）を消し、土間の上の縁を物干しに。手すり（窓の線）も移す
+if os.environ.get('MONO'):
+  H2 = M['f2']['H']; H1 = M['f1']['H']
+  for i, h in enumerate(H2):
+    if h and h[1] == '物干し': H2[i] = ['neighbor', '下（地面）', None, None, 0]
+    if H1[i] and H1[i][1] == '土間' and h and h[1] == '縁': H2[i] = ['engawa', '物干し', None, None, 1]
+  G2 = [g for k, g in enumerate(M['f2']['G']) if not (g[0] in ('window', 'shoji') and max(g[2], g[4]) <= 263 and max(g[1], g[3]) > 460) and not (g[0] == 'wall' and g[1] == 463.5 and g[2] == 262.27 and g[4] == 355.86)]
+  G2 += [['window', 463.5, 262.27, 463.5, 355.86], ['window', 463.5, 262.27, 571.5, 262.27], ['shoji', 463.5, 355.86, 571.5, 355.86]]
+  M['f2']['G'] = G2
 def plan(fk, fix, title):
   Hh = [list(h) if h else None for h in M[fk]['H']]
   for i, h in fix.items():
     if Hh[i] and Hh[i][0] != 'stairs': Hh[i] = h
+  keep = {r * 20 + c for r, c in STAIR_N + STAIR_S}
+  for i, h in enumerate(Hh):  # 前の階段の場所は床に（一階は中廊下・二階は板の間）
+    if h and h[0] == 'stairs' and i not in keep: Hh[i] = ['wood', '中廊下' if fk == 'f1' else '板の間', None, None, 1]
+    if fk == 'f1' and h and h[0] == 'garden' and 20 <= i // 20 <= 22 and 7 <= i % 20 <= 9: Hh[i] = ['wood', '中廊下', None, None, 1]
   for r, c in STAIR_N + STAIR_S: Hh[r * 20 + c] = ['stairs', '階段', None, None, 1]
   lines = Image.new('L', (W, H), 0); dl = ImageDraw.Draw(lines)
   for g in M[fk]['G']: dl.line([(g[1] * K, g[2] * K), (g[3] * K, g[4] * K)], fill=255, width=5)
@@ -77,9 +90,9 @@ def arrow(d, x, y, ang, lab):
 p1 = plan('f1', FIX1, '一階'); p2 = plan('f2', {}, '二階')
 d1, d2 = ImageDraw.Draw(p1), ImageDraw.Draw(p2)
 cx_, cy_ = ctr(15 * 20 + 14); arrow(d1, cx_ * K + 30, (cy_ - 30) * K, 90, '入口')   # 北の階段：一階は北から
-cx_, cy_ = ctr(21 * 20 + 6); arrow(d1, (cx_ - 20) * K, cy_ * K - 30, 0, '入口')        # 南の階段：一階は西から
+w0 = min(STAIR_S, key=lambda rc: ctr(rc[0] * 20 + rc[1])[0] - rc[0] * .01); cx_, cy_ = ctr(w0[0] * 20 + w0[1]); arrow(d1, (cx_ - 60) * K, cy_ * K, 0, '入口')        # 南の階段：一階は西から
 cx_, cy_ = ctr(20 * 20 + 15); arrow(d2, cx_ * K + 30, (cy_ + 40) * K, -90, '出口')     # 北の階段：二階は南へ
-cx_, cy_ = ctr(20 * 20 + 11); arrow(d2, (cx_ + 30) * K, cy_ * K - 10, 180, '出口')     # 南の階段：二階は東へ
+e0 = max(STAIR_S, key=lambda rc: ctr(rc[0] * 20 + rc[1])[0]); cx_, cy_ = ctr(e0[0] * 20 + e0[1] + 1); arrow(d2, (cx_ + 30) * K, cy_ * K - 10, 180, '出口')     # 南の階段：二階は東へ
 p1.save(OUT + '/omiya_plan_1F.png'); p2.save(OUT + '/omiya_plan_2F.png')
 both = Image.new('RGB', (W * 2 + 40, H + 90), (255, 255, 255)); dd = ImageDraw.Draw(both)
 both.paste(p1, (0, 90)); both.paste(p2, (W + 40, 90)); dd.text((W // 2, 45), '一階', font=f(54), fill=(0, 0, 0), anchor='mm'); dd.text((W + 40 + W // 2, 45), '二階', font=f(54), fill=(0, 0, 0), anchor='mm')
