@@ -41,6 +41,15 @@ if os.environ.get('KURA'):
   old = lambda g: 240 < min(g[1], g[3]) and max(g[1], g[3]) < 400 and 160 < min(g[2], g[4]) and max(g[2], g[4]) < 330
   M['f1']['G'] = [g for g in M['f1']['G'] if not old(g)] + [['wall', x0, y0, x1, y0], ['wall', x0, y0, x0, y1], ['wall', x1, y0, x1, y1], ['wall', x0, y1, 319.5, y1], ['door', 319.5, y1, 355.5, y1], ['wall', 355.5, y1, x1, y1]]
   M['f2']['G'] = [g for g in M['f2']['G'] if not old(g)] + [['window', x0, y0, x1, y0], ['window', x0, y0, x0, y1], ['window', x1, y0, x1, y1], ['window', x0, y1, x1, y1]]
+  # 土蔵の裏の裏口（北の塀の戸）を1マス西へ：x 355.5〜391.5 → 319.5〜355.5
+  G1 = []
+  for g in M['f1']['G']:
+    if g[2] == g[4] == 137.62:
+      if g[0] == 'door': g = ['door', 319.5, 137.62, 355.5, 137.62]
+      elif g[3] == 355.5: g = ['wall', g[1], 137.62, 319.5, 137.62]
+      elif g[1] == 391.5: g = ['wall', 355.5, 137.62, g[3], 137.62]
+    G1.append(g)
+  M['f1']['G'] = G1
 def plan(fk, fix, title):
   Hh = [list(h) if h else None for h in M[fk]['H']]
   for i, h in fix.items():
