@@ -14,9 +14,9 @@ HW = 36; S = HW / math.sqrt(3)
 def ctr(i): r, c = divmod(i, 20); return 22.5 + c * HW + (HW / 2 if r % 2 else 0), 28.5 + r * 1.5 * S
 inb = lambda x, y, b: fx(b[0]) < x < fx(b[2]) and fy(b[1]) < y < fy(b[3])   # b は絵の座標 (x0, y0, x1, y1)
 # 絵の座標での境
-NW, TORI, NANDO, COL = 717, 528, 640, 1037
+NW, TORI, NANDO, COL = 765, 528, 640, 1037   # v310：母屋の北の壁は、絵の壁の帯の下の端（M 行と N 行の間）に合わせる
 OKU_S, NAKA_S, MISE_N, MISE_S = 1108, 1500, 1748, 1998
-DOMA = (1030, 385, IX1, NW); KURA = (503, 115, 838, 528)
+DOMA = (1030, 476, IX1, NW); KURA = (503, 115, 838, 528)   # v310：土間の北の壁は絵の壁の下の端（I 行と J 行の間）
 ST_S = (735, 1505, 1035, 1660); ST_N = (1180, 960, 1345, 1300)     # 南（中廊下）の階段・北（東の板の間）の階段
 OBS = [((325, 1200, 445, 1355), 'かまど'), ((325, 1575, 410, 1655), '井戸'), ((975, 1640, 1032, 1735), '箪笥'), ((1262, 1765, 1345, 1995), '箪笥')]   # v299：東の押入は消した
 H = M['f1']['H']
@@ -46,7 +46,7 @@ vl(W, IX0, IY0, IY1); vl(W, IX1, IY0, IY1)
 hl(W, IY1, FAR_W, 385); hl(D, IY1, 385, 465); hl(W, IY1, 465, 680); hl(D, IY1, 680, 930); hl(WI, IY1, 930, IX1); hl(W, IY1, IX1, FAR_E)
 # 土蔵（戸は南）・北東の土間（戸は西と南）
 k0, k1, k2, k3 = KURA; vl(W, k0, k1, k3); vl(W, k2, k1, k3); hl(W, k3, k0, 600); hl(D, k3, 600, 730); hl(W, k3, 730, k2)
-hl(W, DOMA[1], DOMA[0], IX1); vl(W, DOMA[0], DOMA[1], 475); vl(D, DOMA[0], 475, 570); vl(W, DOMA[0], 570, NW)
+hl(W, DOMA[1], DOMA[0], IX1); vl(W, DOMA[0], DOMA[1], 520); vl(D, DOMA[0], 520, 620); vl(W, DOMA[0], 620, NW)
 # 母屋の北
 hl(W, NW, IX0, NANDO); hl(SH, NW, NANDO, COL); hl(W, NW, COL, 1085); hl(D, NW, 1085, 1180); hl(W, NW, 1180, IX1)
 # 通り庭の内側

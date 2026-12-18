@@ -12,7 +12,7 @@ fy = lambda iy: LY0 + (iy - IY0) * (LY1 - LY0) / (IY1 - IY0)
 HW = 36; S = HW / math.sqrt(3)
 def ctr(i): r, c = divmod(i, 20); return 22.5 + c * HW + (HW / 2 if r % 2 else 0), 28.5 + r * 1.5 * S
 inb = lambda x, y, b: fx(b[0]) < x < fx(b[2]) and fy(b[1]) < y < fy(b[3])
-NW, TORI, TOKO, COL = 717, 528, 640, 1037
+NW, TORI, TOKO, COL = 765, 528, 640, 1037   # v310：一階と同じく、母屋の北の壁は M 行と N 行の間
 OKU_S, ROKU_S, OMO_N, OMO_S = 1128, 1505, 1745, 2021
 DECK = (1030, 385, IX1, NW); KURA = (503, 100, 838, 528)
 GROUND = ['neighbor', '下（地面）', None, None, 0]
