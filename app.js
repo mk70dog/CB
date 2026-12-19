@@ -1173,12 +1173,14 @@ function showCardTip(btn) {
   document.addEventListener('pointerdown', ev => { if (keep(ev.target)) stay(); else if (ev.pointerType !== 'mouse') closeCardTip(); }, true);
 }
 // カードの絵の「傷」の欄に、胆の残りを出す（v223：胆はライフ。減った分を朱で塗る）
+const MORY = {"om00":782,"om03":782,"om04":770,"om05":770,"om06":721,"om07":721,"rs00":782,"rs01":782,"rs04":776,"rs05":776,"rs06":782,"rs07":782,"rs08":776,"rs09":789,"rs18":776,"rs19":776,"rs24":782,"sk06":760,"yg04":776,"yg06":782}; // v403：札ごとの胆力の升の上端（tools/mor_rows.py で測る。ないものは 752）
 function woundRow(src) {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === src); if (!u) return '';
   const show = u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id), lost = show ? u.mor - u.life : 0; // 見えていない敵の傷は出さない
-  const y = 756; // v223：どのカードも同じ高さ
-  const box = k => { const on = k >= u.mor - lost; return `<rect x="${104 + k * 40}" y="${y}" width="34" height="33" rx="5" fill="${on ? '#b2251e' : 'none'}" stroke="#b2251e" stroke-width="2"/><text x="${121 + k * 40}" y="${y + 17.5}" text-anchor="middle" dominant-baseline="central" font-size="19" font-weight="700" font-family="'Yuji Syuku','Hiragino Mincho ProN',serif" fill="${on ? '#fff6e6' : '#b2251e'}">${k + 1}</text>`; };
-  return `<svg viewBox="0 0 630 880"><rect x="44" y="${y - 7}" width="${66 + u.mor * 40}" height="49" fill="#efe2c2"/><text x="72" y="${y + 17.5}" text-anchor="middle" dominant-baseline="central" font-size="22" font-family="'Reggae One',serif" fill="#a3201a">胆</text>${Array.from({ length: u.mor }, (_, k) => box(k)).join('')}</svg>`;
+  const key = (src.match(/([a-z]{2}\d{2})\.jpg/) || [])[1], y = MORY[key] || 752; // v403：札に描いてある升にぴったり重ねて、減った分だけ赤くぬる
+  const box = k => `<path d="M${126 + k * 46} ${y}h32l4 4v30l-4 4h-32l-4-4v-30z" fill="#b2251e"/><text x="${142 + k * 46}" y="${y + 20}" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" font-family="'Hiragino Mincho ProN','Yu Mincho',serif" fill="#fff6e6">${k + 1}</text>`;
+  const ks = Array.from({ length: u.mor }, (_, k) => k).filter(k => k >= u.mor - lost);
+  return ks.length ? `<svg viewBox="0 0 630 880">${ks.map(box).join('')}</svg>` : '';
 }
 // 2台で遊ぶとき：相手（協力なら相方）が行動を決定したかをバーに出す（v197）
 function oppBadge() { const who = G.coop ? '相方' : '相手', done = !!G.mateDone;
