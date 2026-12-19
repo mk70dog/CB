@@ -1101,10 +1101,15 @@ function cardRows(a, u) {
   const techs = Object.keys(E.TECH), rows = [], vs = () => { if (STANCE_TIP[u.stance]) rows.push(['構えの相性', STANCE_TIP[u.stance]]); };
   if (a.c === 'cut' || a.c === 'thrust' || a.c === 'lunge') {
     const t = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? ({ '上段': '面', '八相': '袈裟', '中段': '小手', '下段': '逆袈裟' })[u.stance] || '面' : a.t;
-    if (a.c === 'lunge') rows.push(['出る技', t]);
-    rows.push(['当たる所', PART_TIP[t]], ['止められる', Object.keys(E.STOPS).filter(k => E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).concat('返す').join('・')]); vs();
+    const stopBy = x => Object.keys(E.STOPS).filter(k => !E.CARDS[k].old && E.STOPS[k].includes(x)).map(k => E.CARDS[k].n).concat('返す').join('・'); // v344：使わなくなった札（下がる）は出さない
+    if (a.c === 'lunge') { // v344：踏み込むは構えで技が変わるので、構えごとに1行
+      rows.push(['届く所', '一歩出て斬るので、2マス先の左前・正面・右前と、となりの正面2マス'], ['攻め', '＋1（ただし中段で構える相手は守り＋1）']);
+      for (const [s, x] of [['上段', '面'], ['八相', '袈裟'], ['中段', '小手'], ['下段', '逆袈裟']]) rows.push([`${s}から`, `${x}が出る → ${PART_SHORT[x]}に当たりやすい。止められる：${stopBy(x)}`]);
+      rows.push(['注意', '「返す」で待つ相手に打つと返される。速さ4で、その場で斬るより遅い']); return rows; }
+    rows.push(['当たる所', PART_TIP[t]], ['止められる', stopBy(t)]);
+    const VS = { '上段': '中段の相手に＋1、下段の相手に−1', '八相': '中段の相手に＋1、下段の相手に−1', '中段': '下段の相手に＋1、上段・八相の相手に−1', '下段': '上段・八相の相手に＋1、中段の相手に−1' };
+    rows.push(['構えの相性', E.TECH[t].map(s => `${s}から打つと、${VS[s]}`).join('<br>')]);
     if (a.c === 'thrust') rows.push(['注意', '攻撃−1。外すと遅れ1']);
-    if (a.c === 'lunge') rows.push(['注意', '攻め＋1。「返す」で待つ相手には返される']);
   } else if (E.STOPS[a.c]) {
     rows.push(['止める技', E.STOPS[a.c].join('・')], ['止まらない', techs.filter(t => !E.STOPS[a.c].includes(t)).join('・')],
       ['決まると', a.c === 'retreat' ? '相手の気が0（遅れはなし）。後ろへ1マス' : `相手は遅れ1、気が0${a.c === 'dodge' ? '。横へ1マス' : ''}`], ['注意', '同じ手の技だけ。斬るは2手目に合わせる']);
@@ -1119,7 +1124,7 @@ function cardRows(a, u) {
 // 手札の詳細は要点だけ（長い説明は「札と剣客」の一覧）
 const PART_SHORT = { '短筒': '胴', '面': '頭', '袈裟': '肩', '逆袈裟': '胴', '胴': '胴', '小手': '利き腕', '突き': '胴' };
 function tipLines(a, u, off) {
-  const c = E.CARDS[a.c], L = [], stops = t => Object.keys(E.STOPS).filter(k => E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).concat('返す').join('・');
+  const c = E.CARDS[a.c], L = [], stops = t => Object.keys(E.STOPS).filter(k => !E.CARDS[k].old && E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).concat('返す').join('・');
   if (c.x) { L.push([c.d]); if (c.uses) L.push([`のこり ${c.uses - ((u.spUsed || {})[a.c] || 0)} 回`, 1]); if (off) L.push(['今は置けません', 1]); return L; }
   if (a.c === 'cut' || a.c === 'thrust' || a.c === 'lunge') {
     const t = a.c === 'thrust' ? '突き' : a.c === 'lunge' ? ({ '上段': '面', '八相': '袈裟', '中段': '小手', '下段': '逆袈裟' })[u.stance] || '面' : a.t;
