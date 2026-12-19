@@ -6,7 +6,7 @@ const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f
 const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one' };
 const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null]];
 const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0]];
-const ME_WALLS = [['wall', '壁', '#14100b'], ['shoji', '襖・障子', '#2f7fd0'], ['window', '窓', '#8a8f99'], ['door', '戸', '#a0522d'], ['erase', '消す', '#d0261a']];
+const ME_WALLS = [['wall', '壁', '#ffffff'], ['shoji', '襖・障子', '#3fa0ff'], ['window', '窓', '#b0b4bc'], ['door', '戸', '#ffa040'], ['erase', '消す', '#d0261a']]; // v409：壁は白＋黒ふち（暗い盤でも見える）
 const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタップすると、そこに置きます（同じ所は置きかえ）。「消す」はさかい目の線を消します。<br>', draw: '<b>なぞる：</b>盤の上を指でなぞると、始めから終わりまで1本の線を引きます（「消す」のときは、なぞった線が横切る線をまるごと消します）。<br>', move: '<b>動かす：</b>線をつかんで引っぱると、線ごと動きます。指をはなした所に置きます。<br>' };
 const ME_COL = Object.fromEntries(ME_AREAS.map(a => [a[0], a[2]]));
 function meLoad() { let s = null; try { s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); } catch (e) {}
@@ -27,7 +27,8 @@ function meDraw() {
     s += `<polygon points="${meHex(x, y, R)}" fill="${tint || 'none'}" fill-opacity="${tint ? .8 : 0}" stroke="#14100b" stroke-opacity=".35" stroke-width=".8"/>`;
     if (ME.tab === 'hex' && h && !h[4]) s += `<path d="M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}" stroke="#a3201a" stroke-width="1.6"/>`; }
   if (ME.tab !== 'art') for (const g of f.G) { const w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
-    s += `<line x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke="${w[2]}" stroke-width="${g[0] === 'wall' ? 4.5 : 3.5}" stroke-linecap="round" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''} opacity=".9"/>`; }
+    const lw = g[0] === 'wall' ? 4.5 : 3.5, L = `x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke-linecap="round"`;
+    s += `<line ${L} stroke="#000" stroke-width="${lw + 2.6}" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''}/><line ${L} stroke="${w[2]}" stroke-width="${lw}" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''}/>`; }
   s += '<rect id="mesel" fill="none" stroke="#f0c75e" stroke-width="2" stroke-dasharray="6 4" width="0" height="0"/><line id="mehl" stroke="#f0c75e" stroke-width="12" stroke-linecap="round" opacity="0"/><line id="meink" stroke="#14100b" stroke-width="4" stroke-linecap="round" opacity="0"/></svg>';
   const tabs = [['lay', '重ねて見る'], ['hex', 'マス'], ['wall', '壁・襖'], ['art', '絵のつぎはぎ']].map(([k, n]) => `<button class="${ME.tab === k ? 'on' : ''}" onclick="ME.tab='${k}';meDraw()">${n}</button>`).join('');
   let body = '';
@@ -37,7 +38,7 @@ function meDraw() {
     <div class="mpal mwm">${[['one', '1マスずつ'], ['fill', '囲いを塗る']].map(m => `<button class="${ME.hm === m[0] ? 'on' : ''}" onclick="ME.hm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
     <div class="minfo">${ME.hm === 'fill' ? '<b>囲いを塗る：</b>線（壁・襖・窓・戸）で囲まれた中のマスを1つタップすると、囲いの中をまとめて塗ります。部屋の名前も、まとめて付きます。' : 'マスをタップするか、指でなぞると変わります。'}${ME.msg ? `<br><b style="color:#a3201a">${ME.msg}</b>` : ''}×は入れないマス。</div>`;
   ME.msg = '';
-  if (ME.tab === 'wall') body = `<div class="mpal">${ME_WALLS.map(w => `<button class="${ME.wall === w[0] ? 'on' : ''}" style="border-color:${w[2]}" onclick="ME.wall='${w[0]}';if(ME.wm==='move')ME.wm='tap';meDraw()"><i style="background:${w[2]}"></i>${w[1]}</button>`).join('')}</div>
+  if (ME.tab === 'wall') body = `<div class="mpal">${ME_WALLS.map(w => `<button class="${ME.wall === w[0] ? 'on' : ''}" style="border-color:${w[2]}" onclick="ME.wall='${w[0]}';if(ME.wm==='move')ME.wm='tap';meDraw()"><i style="background:${w[2]};box-shadow:0 0 0 1.5px #000"></i>${w[1]}</button>`).join('')}</div>
     <div class="mpal mwm">${[['tap', 'さかい目'], ['draw', 'なぞる'], ['move', '✥ 動かす']].map(m => `<button class="${ME.wm === m[0] ? 'on' : ''}" onclick="ME.wm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
     <div class="minfo">${ME_WM[ME.wm] || ''}壁＝通れず見えない　襖・障子＝通れる（開けると1手遅れ）・見えない　窓＝通れず見える　戸＝通れる</div>`;
   if (ME.tab === 'art') body = `<div class="mpal">${[['cut', '切り取る'], ['paste', 'はる'], ['ink', '墨の線']].map(m => `<button class="${ME.am === m[0] ? 'on' : ''}" onclick="ME.am='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
