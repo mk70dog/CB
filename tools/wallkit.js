@@ -16,3 +16,8 @@ function Hz(G, base, k, x0, x1, opens = []) { const Y = rb(k); let x = cn(x0, -1
   for (const [t, a, b] of o) { const A = cn(a), B = cn(b); if (A > x) G.push([base, x, Y, A + 1, Y]); G.push([t, A, Y, B, Y]); x = B - 1; }
   if (X1 > x) G.push([base, x, Y, X1, Y]); }
 module.exports = { S, rb, ROW, vx, cn, V, Hz };
+// 絵の座標（y）で渡す版：いちばん近い行の境に寄せる
+const kb = y => Math.round((y - OY) / (1.5 * S) - .5);
+const Vy = (G, base, x, y0, y1, opens = []) => V(G, base, x, kb(y0), kb(y1), opens.map(([t, a, b]) => [t, kb(a), kb(b)]));
+const Hy = (G, base, y, x0, x1, opens = []) => Hz(G, base, kb(y), x0, x1, opens);
+Object.assign(module.exports, { kb, Vy, Hy });
