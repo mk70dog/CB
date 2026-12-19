@@ -38,6 +38,6 @@ if '--washi' in sys.argv:  # v362：絵の場所は和紙から作り直した�
   dr.rounded_rectangle((6, 6, CW - 7, CH - 7), 12, outline=BRN, width=5)
   dr.rounded_rectangle((22, 22, CW - 23, CH - 23), 4, outline=RED, width=3); dr.rectangle((30, 30, CW - 31, CH - 31), outline=RED, width=1)
 card.save(card_p, quality=88)
-import importlib.util as _iu; _sp = _iu.spec_from_file_location('fa', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'face_auto.py')); _fa = _iu.module_from_spec(_sp); _sp.loader.exec_module(_fa)
-_fa.face(src_p, face_p)  # v381：顔のアイコンは自動で頭をまん中に（範囲の数字は使わない）
+import importlib.util as _iu; _sp = _iu.spec_from_file_location('ff', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'face_fit.py')); _fa = _iu.module_from_spec(_sp); _sp.loader.exec_module(_fa)
+_fa.fit(src_p, face_p)  # v402：顔のアイコンは頭（髷〜あご）がまるごと円のまん中に入るように
 print('ok', card_p, face_p)

@@ -1,0 +1,41 @@
+# v402：顔のアイコンを、頭（髷の上〜あご）がまるごと円に入るように切り出す。
+#   python3 tools/face_fit.py 絵.jpg pt/xx.jpg [ズーム(既定1)] [左右のずれ(頭の幅の割合)] [上下のずれ]
+#   画像を入れ替えたら必ずこれで顔のアイコンを作り直す（円の中に頭がまるごと、まん中に入る）
+import sys
+import numpy as np
+from PIL import Image
+def box(src, out, cx, cy, S):  # 手で決める（槍が頭の上にある絵など）：顔のまん中と大きさ（元の絵の画素）
+  im = Image.open(src).convert('RGB'); W, H = im.size; S = min(S, W, H)
+  left = int(min(max(0, cx - S / 2), W - S)); top = int(min(max(0, cy - S / 2), H - S))
+  im.crop((left, top, left + int(S), top + int(S))).resize((150, 150), Image.LANCZOS).save(out, quality=90)
+# 手で決めた絵（tools/face_fit.py の下の MANUAL にある絵の名前なら、その箱を使う）
+MANUAL = {'tani': (905, 570, 820), 'oishi': (835, 480, 800), 'harada': (876, 740, 760)}
+def fit(src, out, zoom=1.0, dx=0.0, dy=0.0, dbg=False):
+  for k, b in MANUAL.items():
+    if src.split('/')[-1].startswith(k + '_'): return box(src, out, *b)
+  im = Image.open(src).convert('RGB'); W, H = im.size
+  g = np.asarray(im.convert('L').resize((W // 4, H // 4)), float); h, w = g.shape
+  ink = g < 205; m = int(w * .06)
+  rows = ink[:, m:w - m].sum(1)
+  y0 = next(y for y in range(int(h * .02), h) if rows[y:y + 4].min() >= w * .03)   # 頭の上端
+  L = np.full(h, np.nan); R = np.full(h, np.nan)
+  for y in range(y0, h):
+    xs = np.where(ink[y, m:w - m])[0]
+    if len(xs) > 3: L[y], R[y] = np.percentile(xs, 3) + m, np.percentile(xs, 97) + m
+  wd = R - L
+  # 頭の幅（上端から下へ 10〜35% のあいだの中央値）
+  hw = np.nanmedian(wd[y0 + int(h * .06):y0 + int(h * .2)])
+  # 肩：幅が頭の 1.6 倍を超えはじめる行
+  ys = [y for y in range(y0 + int(h * .12), h) if wd[y] > hw * 1.6 and wd[min(h - 1, y + 3)] > hw * 1.6]
+  ysh = ys[0] if ys else y0 + int(hw * 1.5)
+  chin = y0 + (ysh - y0) * .92
+  fy = slice(y0 + int((chin - y0) * .3), int(chin))
+  cx = np.nanmedian(((L + R) / 2)[fy])
+  S = max(chin - y0, hw) * 1.22 * zoom
+  cy = (y0 + chin) / 2 + (chin - y0) * .02
+  cx += dx * hw; cy += dy * (chin - y0)
+  k = 4; S *= k; cx *= k; cy *= k
+  S = min(S, W, H); left = int(min(max(0, cx - S / 2), W - S)); top = int(min(max(0, cy - S / 2), H - S))
+  im.crop((left, top, left + int(S), top + int(S))).resize((150, 150), Image.LANCZOS).save(out, quality=90)
+if __name__ == '__main__':
+  a = sys.argv; fit(a[1], a[2], *(float(x) for x in a[3:6]))
