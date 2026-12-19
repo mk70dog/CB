@@ -232,7 +232,10 @@ function render() { try { syncMini(); } catch (e) {}
   const st = G.st, fl = G.floor, z = G.zoom;
   const vis = E.visibleTo(st, G.me);
   const frame = G.playFrame; // 解決の再生中はその時点の状態
-  const view = id => frame ? frame.units[id] : st.units[id];
+  // v408：判定の最中（さいころ・結果札がまだ）は、斬られた人の傷・倒れ・崩れを盤に出さない（振る前に結果が分かってしまうため）
+  const pendT = frame && G.judge && G.jPrev && nextDie() ? new Set(G.judge.filter(e => e.d && e.d.type === 'atk').map(e => e.d.tgt)) : null;
+  const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
+    const o = Object.assign({}, v); for (const k of ['out', 'broken', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
   const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=328' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=330' : fl === 3 ? 'b4.jpg?v=316' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
   let s = '';
@@ -608,7 +611,7 @@ let SPDI = (() => { try { const r = localStorage.getItem('cb_speed'), v = r == n
 const SPD = () => SPDS[SPDI][1];
 function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
 function revealThen(plans, go) {
-  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out })); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
+  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, broken: u.broken, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def })); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
   G.revealing = true; setTimeout(() => { G.revealing = false; go(); }, 1100 * SPD());
@@ -623,7 +626,7 @@ function startPlay(res) {
 let playTimer = null;
 function playStep() {
   if (!G.frames) return; if (G.playIdx >= G.frames.length) return endPlay();
-  const f = G.frames[G.playIdx++]; G.playFrame = f; const from = G.prevU; G.prevU = f.units; G.fxStatic = '';
+  const f = G.frames[G.playIdx++]; G.playFrame = f; const from = G.prevU; G.jPrev = from; G.prevU = f.units; G.fxStatic = '';
   f.units.forEach((v, k) => { const o = from[k]; if (o && o.fl === v.fl && o.i !== v.i) G.trails.push({ id: k, fl: v.fl, a: o.i, b: v.i }); }); G.everSeen = G.everSeen || new Set(); f.vis.forEach(id => G.everSeen.add(id));
   G.flash = []; for (const e of f.ev) { if (['wound', 'heavy', 'out', 'guard', 'broken'].includes(e.kind)) { /* 目立たせる */ } }
   // その場面で攻撃があった人の位置を光らせる
