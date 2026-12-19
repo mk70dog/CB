@@ -7,7 +7,7 @@ const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall'
 const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null]];
 const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0]];
 const ME_WALLS = [['wall', '壁', '#ffffff'], ['shoji', '襖・障子', '#3fa0ff'], ['window', '窓', '#b0b4bc'], ['door', '戸', '#ffa040'], ['erase', '消す', '#d0261a']]; // v409：壁は白＋黒ふち（暗い盤でも見える）
-const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタップすると、そこに置きます（同じ所は置きかえ）。「消す」はさかい目の線を消します。<br>', draw: '<b>なぞる：</b>盤の上を指でなぞると、始めから終わりまで1本の線を引きます（「消す」のときは、なぞった線が横切る線をまるごと消します）。<br>', move: '<b>動かす：</b>線をつかんで引っぱると、線ごと動きます。指をはなした所に置きます。<br>' };
+const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタップすると、そこに置きます（同じ所は置きかえ）。「消す」はさかい目の線を消します。<br>', draw: '<b>なぞる：</b>盤の上を指でなぞると、始めから終わりまで1本の線を引きます（「消す」のときは、なぞった線が横切る線をまるごと消します）。<br>', move: '<b>動かす：</b>線のまん中をつかんで引っぱると、線ごと動きます。線の端の○をつかむと、線の向きのまま伸ばす・縮めることができます。指をはなした所に置きます。<br>' };
 const ME_COL = Object.fromEntries(ME_AREAS.map(a => [a[0], a[2]]));
 function meLoad() { let s = null; try { s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); } catch (e) {}
   if (!s || !s.maps) s = { use: false, maps: {} };
@@ -29,6 +29,7 @@ function meDraw() {
   if (ME.tab !== 'art') for (const g of f.G) { const w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
     const lw = g[0] === 'wall' ? 4.5 : 3.5, L = `x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke-linecap="round"`;
     s += `<line ${L} stroke="#000" stroke-width="${lw + 2.6}" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''}/><line ${L} stroke="${w[2]}" stroke-width="${lw}" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''}/>`; }
+  if (ME.tab === 'wall' && ME.wm === 'move') for (const g of f.G) for (const [x, y] of [[g[1], g[2]], [g[3], g[4]]]) s += `<circle cx="${x}" cy="${y}" r="4.2" fill="#f0c75e" stroke="#000" stroke-width="1.4"/>`; // v410：伸び縮みのつまみ
   s += '<rect id="mesel" fill="none" stroke="#f0c75e" stroke-width="2" stroke-dasharray="6 4" width="0" height="0"/><line id="mehl" stroke="#f0c75e" stroke-width="12" stroke-linecap="round" opacity="0"/><line id="meink" stroke="#14100b" stroke-width="4" stroke-linecap="round" opacity="0"/></svg>';
   const tabs = [['lay', '重ねて見る'], ['hex', 'マス'], ['wall', '壁・襖'], ['art', '絵のつぎはぎ']].map(([k, n]) => `<button class="${ME.tab === k ? 'on' : ''}" onclick="ME.tab='${k}';meDraw()">${n}</button>`).join('');
   let body = '';
@@ -70,6 +71,7 @@ function meDraw() {
       if (ME.wm === 'draw') { const w = ME_WALLS.find(x => x[0] === ME.wall); l.setAttribute('stroke', w[2]); l.setAttribute('stroke-width', ME.wall === 'wall' ? 4.5 : 3.5); if (ME.wall === 'window') l.setAttribute('stroke-dasharray', '5 4'); return; }
       const G = ME.st.maps[ME.fl].G; let bi = -1, bd = 14; G.forEach((g, k) => { const d = meDist(p0, g); if (d < bd) { bd = d; bi = k; } });
       if (bi < 0) { down = false; p0 = null; return; } ME.mv = bi; const g = G[bi], w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
+      { const d1 = Math.hypot(p0[0] - g[1], p0[1] - g[2]), d2 = Math.hypot(p0[0] - g[3], p0[1] - g[4]), L = Math.hypot(g[3] - g[1], g[4] - g[2]), r = Math.min(12, L / 3); ME.mvEnd = d1 < r && d1 <= d2 ? 1 : d2 < r ? 2 : 0; } // v410：端の近く＝伸び縮み
       l.setAttribute('stroke', w[2]); l.setAttribute('stroke-width', 4.5); l.setAttribute('stroke-dasharray', '8 5');
       l.setAttribute('x1', g[1]); l.setAttribute('y1', g[2]); l.setAttribute('x2', g[3]); l.setAttribute('y2', g[4]); l.setAttribute('opacity', 1);
       const hl = $('#mehl'); hl.setAttribute('x1', g[1]); hl.setAttribute('y1', g[2]); hl.setAttribute('x2', g[3]); hl.setAttribute('y2', g[4]); hl.setAttribute('opacity', .55); return; }
@@ -78,7 +80,8 @@ function meDraw() {
   sv.addEventListener('pointermove', ev => { if (!down) return; if (ME.tab === 'hex') meAct(...pt(ev), false);
     if (ME.tab === 'wall' && p0) { const p = pt(ev), l = $('#meink');
       if (ME.wm === 'draw') { l.setAttribute('x1', p0[0]); l.setAttribute('y1', p0[1]); l.setAttribute('x2', p[0]); l.setAttribute('y2', p[1]); l.setAttribute('opacity', 1); }
-      if (ME.wm === 'move') { const g = ME.st.maps[ME.fl].G[ME.mv], dx = p[0] - p0[0], dy = p[1] - p0[1]; l.setAttribute('x1', g[1] + dx); l.setAttribute('y1', g[2] + dy); l.setAttribute('x2', g[3] + dx); l.setAttribute('y2', g[4] + dy); } }
+      if (ME.wm === 'move' && ME.mvEnd) { const n = meStretch(ME.st.maps[ME.fl].G[ME.mv], ME.mvEnd, p); l.setAttribute('x1', n[1]); l.setAttribute('y1', n[2]); l.setAttribute('x2', n[3]); l.setAttribute('y2', n[4]); }
+      else if (ME.wm === 'move') { const g = ME.st.maps[ME.fl].G[ME.mv], dx = p[0] - p0[0], dy = p[1] - p0[1]; l.setAttribute('x1', g[1] + dx); l.setAttribute('y1', g[2] + dy); l.setAttribute('x2', g[3] + dx); l.setAttribute('y2', g[4] + dy); } }
     if (ME.tab === 'art' && p0) { const p = pt(ev);
       if (ME.am === 'cut') { const r = $('#mesel'); r.setAttribute('x', Math.min(p0[0], p[0])); r.setAttribute('y', Math.min(p0[1], p[1])); r.setAttribute('width', Math.abs(p[0] - p0[0])); r.setAttribute('height', Math.abs(p[1] - p0[1])); }
       if (ME.am === 'ink') { const l = $('#meink'); l.setAttribute('x1', p0[0]); l.setAttribute('y1', p0[1]); l.setAttribute('x2', p[0]); l.setAttribute('y2', p[1]); l.setAttribute('stroke-width', ME.inkw / 1.5); l.setAttribute('opacity', 1); } } });
@@ -88,12 +91,15 @@ function meDraw() {
       if (ME.wm === 'draw') { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 6) { meDraw(); return; } mePush();
         if (ME.wall === 'erase') f.G = f.G.filter(g => !meX(q, p, [g[1], g[2]], [g[3], g[4]]));
         else f.G.push([ME.wall, T(q[0]), T(q[1]), T(p[0]), T(p[1])]); }
-      if (ME.wm === 'move') { const dx = p[0] - q[0], dy = p[1] - q[1]; if (Math.hypot(dx, dy) >= 2) { mePush(); const g = f.G[ME.mv]; f.G[ME.mv] = [g[0], T(g[1] + dx), T(g[2] + dy), T(g[3] + dx), T(g[4] + dy)]; } }
+      if (ME.wm === 'move' && ME.mvEnd) { if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= 2) { mePush(); const n = meStretch(f.G[ME.mv], ME.mvEnd, p); f.G[ME.mv] = [n[0], T(n[1]), T(n[2]), T(n[3]), T(n[4])]; } ME.mvEnd = 0; }
+      else if (ME.wm === 'move') { const dx = p[0] - q[0], dy = p[1] - q[1]; if (Math.hypot(dx, dy) >= 2) { mePush(); const g = f.G[ME.mv]; f.G[ME.mv] = [g[0], T(g[1] + dx), T(g[2] + dy), T(g[3] + dx), T(g[4] + dy)]; } }
       meSave(); meDraw(); return; }
     if (ME.tab === 'wall' && ME.tp) { const t = ME.tp; ME.tp = null; if (Math.hypot(ev.clientX - t[0], ev.clientY - t[1]) > 10) return; mePush(); meAct(t[2], t[3], true); }
     meSave(); meDraw(); });
   sv.addEventListener('pointercancel', () => { down = false; ME.tp = null; });
 }
+function meStretch(g, end, p) { const [fx, fy, mx, my] = end === 1 ? [g[3], g[4], g[1], g[2]] : [g[1], g[2], g[3], g[4]], L = Math.hypot(mx - fx, my - fy) || 1, ux = (mx - fx) / L, uy = (my - fy) / L;
+  const t = Math.max(4, (p[0] - fx) * ux + (p[1] - fy) * uy), nx = fx + ux * t, ny = fy + uy * t; return end === 1 ? [g[0], nx, ny, g[3], g[4]] : [g[0], g[1], g[2], nx, ny]; }
 function meDist(p, g) { const ax = g[1], ay = g[2], bx = g[3], by = g[4], L2 = (bx - ax) ** 2 + (by - ay) ** 2; let t = L2 ? ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay)); }
 let ME_LAST = -1;
 function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
