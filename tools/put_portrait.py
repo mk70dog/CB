@@ -19,7 +19,7 @@ patch = big.crop((off, 10, off + w, 10 + h))
 mk = Image.new('L', (w, h), 0); ImageDraw.Draw(mk).rectangle((2, 5, w - 5, h - 5), fill=255); mk = mk.filter(ImageFilter.GaussianBlur(2))
 if '--washi' in sys.argv:  # 背景の白を和紙に：和紙の上に絵を「乗算」で重ねる（白は和紙になり、墨だけが乗る）
   bsrc = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_cards.py')).read(); g = {'__file__': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_cards.py')}
-  exec(bsrc[:bsrc.index('def card(')], g); paper = g['PAPER'].crop((x0, y0, x1, y1)).convert('RGB')
+  exec(bsrc[:bsrc.index('def card(')], g); PAPER0 = g['PAPER'].convert('RGB'); paper = PAPER0.crop((x0, y0, x1, y1))
   lv = patch.convert('L').point(lambda v: 255 if v > 236 else v)  # ほぼ白は真っ白に
   patch = ImageChops.multiply(paper, Image.merge('RGB', [Image.eval(c, lambda v: 255 if v > 236 else v) for c in patch.split()]))
   mk = Image.new('L', (w, h), 255); md = ImageDraw.Draw(mk)  # ふちを和紙へなだらかに：左は枠の線を残す、右と下はぼかす
@@ -30,7 +30,12 @@ if '--washi' in sys.argv:  # 背景の白を和紙に：和紙の上に絵を「
     v = int(255 * (k / FADE) ** (1.6 if GAP else 1)); md.line((0, h - 1 - GAP - k, w, h - 1 - GAP - k), fill=v)
   if GAP: md.rectangle((0, h - GAP, w, h), fill=0)
   md.rectangle((0, 0, 12, h), fill=0); mk = mk.filter(ImageFilter.GaussianBlur(3))
-  card.paste(paper, (x0, y0))  # v361：古い絵を和紙で消してから重ねる
-card.paste(patch, (x0, y0), mk); card.save(card_p, quality=88)
+  card.paste(PAPER0.crop((11, y0, x1, y1)), (11, y0))  # v362：絵の場所（外の枠の内側から）を、まっさらな和紙から作り直す
+card.paste(patch, (x0, y0), mk)
+if '--washi' in sys.argv:  # v362：絵の場所は和紙から作り直したので、そこを通る枠の線も作り直す（build_cards.py の card() と同じ線）
+  RED = (163, 32, 26); BRN = (107, 74, 44); dr = ImageDraw.Draw(card); CW, CH = card.size
+  dr.rounded_rectangle((6, 6, CW - 7, CH - 7), 12, outline=BRN, width=5)
+  dr.rounded_rectangle((22, 22, CW - 23, CH - 23), 4, outline=RED, width=3); dr.rectangle((30, 30, CW - 31, CH - 31), outline=RED, width=1)
+card.save(card_p, quality=88)
 src.crop((int(W * fb[0]), int(H * fb[1]), int(W * fb[2]), int(H * fb[3]))).resize((150, 150), Image.LANCZOS).save(face_p, quality=88)
 print('ok', card_p, face_p)
