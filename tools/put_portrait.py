@@ -23,9 +23,14 @@ if '--washi' in sys.argv:  # 背景の白を和紙に：和紙の上に絵を「
   lv = patch.convert('L').point(lambda v: 255 if v > 236 else v)  # ほぼ白は真っ白に
   patch = ImageChops.multiply(paper, Image.merge('RGB', [Image.eval(c, lambda v: 255 if v > 236 else v) for c in patch.split()]))
   mk = Image.new('L', (w, h), 255); md = ImageDraw.Draw(mk)  # ふちを和紙へなだらかに：左は枠の線を残す、右と下はぼかす
+  FADE = next((int(a[7:]) for a in sys.argv if a.startswith('--fade=')), 110); GAP = 6 if FADE > 40 else 0  # v361：下は長く、ゆっくり和紙に消す（--fade=40 で前の形）
   for k in range(40):
-    v = int(255 * k / 40); md.line((w - 1 - k, 0, w - 1 - k, h), fill=v); md.line((0, h - 1 - k, w, h - 1 - k), fill=v)
+    v = int(255 * k / 40); md.line((w - 1 - k, 0, w - 1 - k, h), fill=v)
+  for k in range(FADE):
+    v = int(255 * (k / FADE) ** (1.6 if GAP else 1)); md.line((0, h - 1 - GAP - k, w, h - 1 - GAP - k), fill=v)
+  if GAP: md.rectangle((0, h - GAP, w, h), fill=0)
   md.rectangle((0, 0, 12, h), fill=0); mk = mk.filter(ImageFilter.GaussianBlur(3))
+  card.paste(paper, (x0, y0))  # v361：古い絵を和紙で消してから重ねる
 card.paste(patch, (x0, y0), mk); card.save(card_p, quality=88)
 src.crop((int(W * fb[0]), int(H * fb[1]), int(W * fb[2]), int(H * fb[3]))).resize((150, 150), Image.LANCZOS).save(face_p, quality=88)
 print('ok', card_p, face_p)
