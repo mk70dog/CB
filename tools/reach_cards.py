@@ -1,0 +1,24 @@
+# v337：攻めの実行札に、届く範囲の小さなマスの図を左上（時の下）に入れた絵を作る → cards/r_*.jpg
+# 赤＝そのまま届く、橙＝届くが攻め−1（中段・下段から2マス先＝切っ先）。上が正面、▲が自分
+import math, sys
+from PIL import Image, ImageDraw
+def hexpts(cx, cy, r): return [(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in range(-90, 270, 60)]
+def diagram(hit, r=9):
+  W, H = int(r * 7.2), int(r * 6.6); im = Image.new('RGBA', (W * 4, H * 4), (0, 0, 0, 0)); d = ImageDraw.Draw(im); R = r * 4; hw = R * math.sqrt(3)
+  cx0, cy0 = W * 2, H * 4 - R * 1.25; pos = lambda q, s: (cx0 + q * hw + s * hw / 2, cy0 - s * R * 1.5)
+  cells = {(q, s): 'n' for (q, s) in [(-1, 0), (1, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (-2, 2), (-1, 2), (0, 2), (1, 2)]}; cells[(0, 0)] = 'me'; cells.update(hit)
+  for (q, s), t in cells.items():
+    x, y = pos(q, s); d.polygon(hexpts(x, y, R * .93), fill={'me': (70, 60, 50, 255), 'a': (200, 40, 30, 235), 'b': (235, 150, 40, 235), 'n': (255, 255, 255, 0)}[t], outline=(60, 45, 35, 255), width=5)
+  x, y = pos(0, 0); d.polygon([(x, y - R * .55), (x - R * .35, y + R * .25), (x + R * .35, y + R * .25)], fill=(255, 230, 170, 255))
+  return im.resize((W, H), Image.LANCZOS)
+ADJ = {(-1, 1): 'a', (0, 1): 'a'}
+SWORD_UP = {**ADJ, (-1, 2): 'a'}     # 上段・八相から：真正面の2マス先も −1 なし
+SWORD_LOW = {**ADJ, (-1, 2): 'b'}    # 中段・下段から：真正面の2マス先は −1
+WIDE = {**ADJ, (-2, 2): 'a', (-1, 2): 'a', (0, 2): 'a'}  # 踏み込む・片手打ち：2マス先の3マス
+JOBS = {'k03': SWORD_UP, 'k04': SWORD_UP, 'k05': SWORD_LOW, 'k06': SWORD_LOW, 'k07': SWORD_LOW, 'k08': SWORD_LOW, 'k27': WIDE,
+        's_katate': WIDE, 's_sandan': SWORD_LOW, 's_kabuto': SWORD_UP, 's_kodachi': SWORD_LOW, 's_nukiuchi': SWORD_LOW}
+for n, hit in JOBS.items():
+  c = Image.open(f'cards/{n}.jpg').convert('RGBA').resize((240, 348)); g = diagram(hit); x, y = 18, 96
+  c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (250, 246, 236, 230)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
+  c.convert('RGB').save(f'cards/r_{n}.jpg', quality=92)
+print(len(JOBS))
