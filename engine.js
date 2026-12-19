@@ -598,6 +598,10 @@ const ENG = (() => {
           const j = moveTarget(st, u, a), mate = j >= 0 && st.units.find(w => w !== u && alive(w) && w.side === u.side && posOf(w) === j);
           if (mate && !a.carried) { a.carried = true; a.prog = CARDS[a.c].t - 1; u.queue.unshift(a); say(`${u.name}は${mate.name}に道をふさがれて、ひと息待った`, seg); continue; }
           const p0 = u.fl * N + u.i; u.opened = false; doAction(st, u, a, seg, say, R); if (NOISE[a.c] && (u.fl * N + u.i !== p0 || a.c === 'take')) noisy.push([u, Math.max(NOISE[a.c] * (u.drunk > 0 ? 2 : 1), u.opened ? 4 : 0, isStairs(u.fl, u.i) || isStairs(Math.floor(p0 / N), p0 % N) ? 2 : 0)]); }
+        // v346：2マス離れて向き合った二人が同じときに踏み込んだら、どちらも動かずにその場で相打ち（位置は二人とも元のまま）
+        for (const [u, a] of atks) a.mutual = null;
+        for (const [u, a] of atks) for (const [w, b] of atks) if (u !== w && a.c === 'lunge' && b.c === 'lunge' && u.side !== w.side && u.fl === w.fl && dist(u.i, w.i) === 2 && frontArc(u, w) && frontArc(w, u)) { a.mutual = w.id; b.mutual = u.id; }
+        for (const [u, a] of atks) if (a.mutual != null && u.id < a.mutual) say(`${u.name}と${st.units[a.mutual].name}が同時に踏み込んだ。どちらも出られず、その場で打ち合う`, seg, 'info');
         const pending = atks.map(([u, a]) => attack(st, u, a, seg, say, R)).filter(Boolean);
         pending.forEach(f => f());
       }
@@ -682,14 +686,14 @@ const ENG = (() => {
     if (a.c === 'tanzutsu') return shoot(st, u, seg, say, R);
     if (a.counter != null) ex = Object.assign({}, ex, { counter: true, only: st.units[a.counter] }); // 後の先の突き返し
     if (!u.armed || u.broken || u.fist) return null;
-    if (a.c === 'lunge' || (a.c === 'katate' && !REACH2)) { // 正面に相手がいなければ一歩踏み込む（v305 試し：片手打ちは踏み込まずに2マス先の3マスへ届く）
+    if ((a.c === 'lunge' && a.mutual == null) || (a.c === 'katate' && !REACH2)) { // 正面に相手がいなければ一歩踏み込む（v305 試し：片手打ちは踏み込まずに2マス先の3マスへ届く）
       const adj = st.units.some(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v));
       a.held = adj ? { fl: u.fl, i: u.i, d: fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)) } : null; // 正面に相手がいて踏み込めなかった。倒せば、そのまま踏み込む
       if (!adj) { const d = fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)), j = NB[u.i * 6 + d]; if (j >= 0 && mvOK(u.fl, u.i, d) && !occupied(st, u.fl, j, u) && pursuit(st, u, j, seg, say, R)) { if (openShoji(st, u.fl, u.i, j)) { u.opened = true; u.delay += 1; say(`${u.name}は襖を開けた（1手遅れ）`, seg, 'info'); } u.i = j; if (soft(st, u.fl, j) || (u.fl === 1 && CLUTTER.has(j))) u.delay += 1; } } }
     const tech = a.c === 'thrust' || a.c === 'sandan' ? '突き' : a.c === 'kabuto' ? '面' : ['lunge', 'katate', 'kodachi', 'nukiuchi'].includes(a.c) ? bestTech(u) : a.t, nth = ex.nth || 1;
     // 槍（いつも効く性質）：突きは2マス先にも届く。まん中のマスが空いていて、襖・壁ごしでないこと
     const yari = hasTr(u, 'yari') && (a.c === 'thrust' || a.c === 'sandan'), rkind = yari ? 'yari' : a.c === 'katate' && REACH2 ? 'katate' : 'sword';
-    const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && reachOK(st, u, v, rkind) && frontArc(u, v) && (!ex.only || v === ex.only));
+    const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && (reachOK(st, u, v, rkind) || a.mutual === v.id) && frontArc(u, v) && (!ex.only || v === ex.only) && (a.mutual == null || a.mutual === v.id));
     if (!cand.length) { if (nth === 1) say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
     cand.sort((x, y) => (x.life - y.life) || (x.id - y.id)); let v = cand[0]; // 胆の少ない敵（とどめ）を先に
     // 身代わり：井伊を狙った攻めは、となりの護衛（刀を持ち、崩れていない）が受ける
