@@ -166,7 +166,7 @@ const ENG = (() => {
     stairs: { old: 1, n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2手の間は守り−2・気0' },
     stairs2: { old: 1, n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
-    fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '敵に近いほうの左前か右前へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
+    fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '敵に近いほうの左前か右前へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。5手目には置けない。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
     lunge: { old: 1, n: '踏み込む（旧）', t: 2, sp: 4, k: 'atk', d: '一歩踏み込んで斬る（2マス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
     oji: { old: 1, n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。中段か下段で構えて待つ（中段では上段・八相の打ち下ろしは返せない。下段の返しは攻め＋1）。この手と次の手の間に正面から斬られたら、受けて、次の手に突き返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
     sider: { old: 1, n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1マス回り込む（向きは変わらない）' },
@@ -541,6 +541,7 @@ const ENG = (() => {
     const s = applyPlan(st, u, plan); if (!s.ok) return false;
     if (a.c === 'misue') { const t = st.units[a.v]; if (!u.armed || u.broken || !t || !alive(t) || t.side === u.side || t.fl !== s.fl || !sees(Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), t)) return false; }
     if (planTime(plan) + (s.lag || 0) + cT(plan.concat([a]), plan.length) > 5 - (u.delay || 0)) return false;
+    if (a.c === 'fumi' && planTime(plan) + (s.lag || 0) + 2 > 5 - (u.delay || 0)) return false; // v407：踏み込むは、あとに攻め（時1）を置ける所だけ（5手目には置けない）
     if (u.drunk > 0 && MOVES.includes(a.c) && plan.filter(x => MOVES.includes(x.c)).length >= 2) return false; // 酔って足がもつれる：1巡に2歩まで
     return !!stepSim(st, u, s, a);
   }

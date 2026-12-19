@@ -1118,7 +1118,7 @@ function cardRows(a, u) {
       ['決まると', a.c === 'retreat' ? '相手の気が0（遅れはなし）。後ろへ1マス' : `相手は遅れ1、気が0${a.c === 'dodge' ? '。横へ1マス' : ''}`], ['注意', '同じ手の技だけ。斬るは2手目に合わせる']);
   } else if (a.c === 'oji') rows.push(['止める技', '正面からの斬りすべて'], ['構え', '中段か下段'], ['決まると', '相手は遅れ2。次の手に突き返す（攻め＋2）'], ['注意', '（気攻めはなくした）崩される。空振りは遅れ1']);
   else if (a.c === 'stance') rows.push(['使える技', techs.filter(t => E.TECH[t].includes(a.s)).join('・')], ['構えの相性', STANCE_TIP[a.s]]);
-  if (a.c === 'fumi') rows.push(['動き', '敵に近いほうの左前か右前へ1歩（斬らない）'], ['組み合わせ', 'すぐあとに攻めの札を置くと、その攻めは時1・攻め＋1（合わせて時2）'], ['注意', '中段で構える相手は守り＋1。出せる技は構えで決まるので、相手に受けを読まれやすい']); // v357
+  if (a.c === 'fumi') rows.push(['動き', '敵に近いほうの左前か右前へ1歩（斬らない）'], ['置ける所', 'あとに攻めを置ける手まで（5手目には置けない）'], ['組み合わせ', 'すぐあとに攻めの札を置くと、その攻めは時1・攻め＋1（合わせて時2）'], ['注意', '中段で構える相手は守り＋1。出せる技は構えで決まるので、相手に受けを読まれやすい']); // v357
   const NZ = { fumi: 'やや大きい', fwd: '小さい', stairs2: '小さい', take: '小さい', back: 'やや大きい', run: '大きい', stairs: '大きい' }[a.c];
   if (NZ) rows.push(['足音', NZ + (a.c === 'take' ? '' : '（聞かれると居場所が知られる）')]);
   if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);
@@ -1138,7 +1138,7 @@ function tipLines(a, u, off) {
   else if (a.c === 'oji') L.push(['中段・下段で待つ。正面の斬りを受けて、次に突き返す（<b>攻め＋2</b>）'], ['相手は遅れ2'], ['弱：空振りは遅れ1', 1]);
   else if (a.c === 'stance') L.push(['技：' + Object.keys(E.TECH).filter(t => E.TECH[t].includes(a.s)).join('・')], [STANCE_TIP[a.s]]);
   else { L.push([c.d]); for (const [k, v] of cardRows(a, u)) L.push([k === '足音' ? '足音：' + v.replace(/（.*/, '') : v, k === '注意']); }
-  if (off) L.push(['今は置けません', 1]);
+  if (off) L.push([a.c === 'fumi' ? '今は置けません（あとに攻めを置く時間がない。5手目には置けない）' : '今は置けません', 1]);
   return L;
 }
 function placeFloat(el, x, y) { el.style.left = Math.max(10, Math.min(innerWidth - el.offsetWidth - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - el.offsetHeight - 10, y)) + 'px'; }
