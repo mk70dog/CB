@@ -104,8 +104,9 @@ function outline(list) { const seen = {};
 const DOTS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<circle cx="${E.cx(i).toFixed(1)}" cy="${E.cy(i).toFixed(1)}" r="1.3"/>`; return `<g fill="#fff" fill-opacity=".85">${d}</g>`; })();
 const IDS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`; return `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#0b0806" fill-opacity=".6" pointer-events="none">${d}</g>`; })();
 const GRID = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += hexPath(i); return d; })();
-function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.max(0.5, Math.min(2.5, w / W * 1.35)); G.scrollTo = true; }
+function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = Math.max(zMin(), Math.min(2.5, w / W * 1.35)); G.scrollTo = true; }
 // 引き出しが開いているときは、その左の見える所の真ん中へ
+const zMin = () => Math.max(0.2, (visW() - 2) / W); // v329：いちばん小さくしたとき、盤の横幅が見える所にちょうど入る
 const visW = () => { const bw = $('#boardwrap'), p = $('#panel'); return G.panelOpen && p ? Math.max(200, bw.clientWidth - p.offsetWidth) : bw.clientWidth; };
 function togglePanel() { G.panelOpen = !G.panelOpen; render(); }
 function scrollToHex(i) { const bw = $('#boardwrap'); bw.scrollLeft = E.cx(i) * G.zoom - visW() / 2; bw.scrollTop = E.cy(i) * G.zoom - bw.clientHeight / 2; }
@@ -376,7 +377,7 @@ function cycleTheme() { THEME = (THEME + 1) % THEMES.length; try { localStorage.
 let TIPOPEN = false; try { TIPOPEN = localStorage.getItem('cb_tip') === '1'; } catch (e) {}
 function toggleTip() { TIPOPEN = !TIPOPEN; try { localStorage.setItem('cb_tip', TIPOPEN ? '1' : '0'); } catch (e) {} render(); }
 const tipHTML = (title, body) => `<div class="hint tip" onclick="toggleTip()"><b>${TIPOPEN ? '▼' : '▶'} ${title}</b>${TIPOPEN ? `<div>${body}</div>` : ''}</div>`;
-function zoomBy(k) { G.zoom = Math.max(0.4, Math.min(3, G.zoom * k)); render(); }
+function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(); }
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
@@ -952,7 +953,7 @@ function animSeg(from, f) {
 // 盤の拡大縮小：2本指のピンチ（指の間の場所が動かないように）。パソコンは ctrl＋ホイール
 function zoomAt(z, bx, by, x, y) { // 盤の座標 (bx,by) を画面の (x,y) に置いたまま倍率を z にする
   const bw = $('#boardwrap'), svg = $('#board'), r = bw.getBoundingClientRect(); if (!svg) return;
-  G.zoom = Math.max(0.4, Math.min(3, z)); svg.setAttribute('width', W * G.zoom); svg.setAttribute('height', H * G.zoom);
+  G.zoom = Math.max(zMin(), Math.min(3, z)); svg.setAttribute('width', W * G.zoom); svg.setAttribute('height', H * G.zoom);
   bw.scrollLeft = bx * G.zoom - (x - r.left); bw.scrollTop = by * G.zoom - (y - r.top);
 }
 const boardPt = (x, y) => { const svg = $('#boardwrap>svg'); if (svg && svg.getScreenCTM()) { const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; } const bw = $('#boardwrap'), r = bw.getBoundingClientRect(); return [(bw.scrollLeft + x - r.left) / G.zoom, (bw.scrollTop + y - r.top) / G.zoom]; };
