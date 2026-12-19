@@ -158,8 +158,8 @@ const ENG = (() => {
     misue: { n: '見据える', t: 1, sp: 4, k: 'stance', d: '見えている相手を1人選んで見据える。気＋1（上限3）。気はその相手を打つときだけ攻めに足す。相手が見えなくなる・ほかの相手を打つ・走る・振り返ると気は0' }, // v332：気をためるのは「見据える」だけ
     cut: { n: '斬る', t: 2, sp: 3, k: 'atk', d: '前の相手を斬る。技は構えで決まる' },
     thrust: { n: '突き', t: 1, sp: 2, k: 'atk', d: '速いが攻撃−1。外すと遅れ1（中段・下段）' },
-    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '正面から来た斬り・突きを止める（v347：払う・かわすをまとめた）。突きを止めても相手に遅れはない。小太刀・兜割りは止まらない' },
-    parry: { old: 1, n: '払う', t: 1, sp: 1, k: 'def', d: '正面から来た小手・突きを止める' },
+    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '上の受け。正面から来た面・袈裟・胴を止める' }, // v348：受けは上下2枚。相手の構えを読んで選ぶ
+    parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '下の受け。正面から来た逆袈裟・小手・突きを止める' },
     dodge: { old: 1, n: 'かわす', t: 1, sp: 2, k: 'def', d: '正面から来た面・突き・胴を止め、横へ1マス' },
     retreat: { old: 1, n: '下がる', t: 1, sp: 2, k: 'def', d: '正面から来た面・小手・突きを止め、後ろへ1マス' },
     take: { n: '刀を取る', t: 2, sp: 4, k: 'etc', d: 'となりにある刀を取る（中段になる）' },
@@ -167,7 +167,7 @@ const ENG = (() => {
     stairs2: { old: 1, n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
     lunge: { n: '踏み込む', t: 2, sp: 4, k: 'atk', d: '一歩踏み込んで斬る（2マス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
-    oji: { n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。中段か下段で構えて待つ（中段では上段・八相の打ち下ろしは返せない。下段の返しは攻め＋1）。この手と次の手の間に正面から斬られたら、受けて、次の手に突き返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
+    oji: { old: 1, n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。中段か下段で構えて待つ（中段では上段・八相の打ち下ろしは返せない。下段の返しは攻め＋1）。この手と次の手の間に正面から斬られたら、受けて、次の手に突き返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
     sider: { old: 1, n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1マス回り込む（向きは変わらない）' },
     sidel: { old: 1, n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1マス回り込む（向きは変わらない）' },
     stepr: { n: '右横に移動', t: 1, sp: 4, k: 'move', d: '向きは変えずに、右の真横へ1マス動く' },
@@ -178,12 +178,12 @@ const ENG = (() => {
     nukiuchi: { n: '抜き打ち', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '鞘から抜きざまに、となりの相手を斬る。構えに関係なく使え、攻め＋2。1ゲームに1回' },
     sandan: { n: '三段突き', t: 2, sp: 3, k: 'atk', x: 1, d: '中段から、続けて三度突く。受けで止められても、しのがれても次を突く（2本目は攻め−1、3本目は−2）。当たればそこで終わり。1巡に1回' },
     katate: { n: '片手打ち', t: 1, sp: 2, k: 'atk', x: 1, d: '上段か八相から、片手で伸ばして2マス先の3マスに届く（ふつうの刀は真正面の1マスだけ）。速いが攻め−1。1巡に1回' },
-    kodachi: { n: '小太刀', t: 2, sp: 2, k: 'atk', x: 1, d: '中段か下段から、となりの相手のふところへ入って斬る。「斬る」より速く、受け止めるでは止まらない。1巡に1回' },
+    kodachi: { n: '小太刀', t: 2, sp: 2, k: 'atk', x: 1, d: '中段か下段から、となりの相手のふところへ入って斬る（中段は小手、下段は逆袈裟）。「斬る」より速い。1巡に1回' },
     mikiri: { n: '見切り', t: 1, sp: 1, k: 'def', x: 1, d: '下段で待ち、正面から来たどの技も紙一重でかわす。かわされた相手は遅れ3。1巡に1回' },
-    kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。受け止めるでは止まらない。1巡に1回' }
+    kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。1巡に1回' }
   };
   const TECH = { '面': ['上段'], '袈裟': ['上段', '八相'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['中段', '八相'], '突き': ['中段', '下段'] }; // v215：八相（鴨居の下の上段）は袈裟と小手
-  const STOPS = { block: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'], parry: ['小手', '突き'], dodge: ['面', '突き', '胴'], retreat: ['面', '小手', '突き'], mikiri: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'] };
+  const STOPS = { block: ['面', '袈裟', '胴'], parry: ['逆袈裟', '小手', '突き'], dodge: ['面', '突き', '胴'], retreat: ['面', '小手', '突き'], mikiri: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'] };
   const PENALTY = { block: 2, parry: 2, dodge: 2, retreat: 0, mikiri: 3 }; // v276：受けで止めたら、斬った側は遅れ2（見切りは3）
   const TECH_PART = { '短筒': '胴', '面': '頭', '袈裟': '肩', '逆袈裟': '脚', '胴': '胴', '小手': '利き腕', '突き': '胴' };
   const beats = { '上段': '中段', '八相': '中段', '中段': '下段', '下段': '上段' }, beatsV = (a, b) => beats[a] === b || (a === '下段' && b === '八相'); // 下段は上段にも八相にも強い
@@ -709,10 +709,10 @@ const ENG = (() => {
         v.queue.unshift({ c: 'thrust', prog: 0, counter: u.id }); }; // 受けて（この手）、突き（時間1）で返す
     }
     // 受けで止まるか
-    const pierce = (a.c === 'kodachi' && v.guard === 'block') || (a.c === 'kabuto' && v.guard === 'block') || (a.c === 'sandan' && nth > 1);
+    const pierce = a.c === 'sandan' && nth > 1; // v348：小太刀・兜割りも、読みが合えば止まる
     if (v.guard && !u.hidden && !pierce && zone === '正面' && STOPS[v.guard].includes(tech)) { // v258：受けが効くのは正面（左右30°）から来た斬りだけ
       return () => { if (!alive(u) || !alive(v)) return; if (a.c === 'sandan') { say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${nth}本目の突きを止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: 0 }); u.ki = 0; const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); return; }
-        const pen = v.guard === 'block' && tech === '突き' ? 0 : PENALTY[v.guard]; u.delay += pen; u.ki = 0; // v347：受け止めるで突きを止めても、突いた側に遅れはない
+        const pen = PENALTY[v.guard]; u.delay += pen; u.ki = 0;
         const gtr = []; if (hasTr(u, 'shodachi') && !u.firstCut) gtr.push(['a', '初太刀', '止められた 二の太刀がない（守り−1）']); if (hasTr(u, 'kairiki') && v.guard === 'block') gtr.push(['a', '怪力', '受けた側も遅れ1']);
         if (hasTr(u, 'shodachi') && !u.firstCut) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀は止められた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); } u.firstCut = true;
         if (hasTr(u, 'kairiki') && v.guard === 'block') { v.delay += 1; say(`${u.name}の怪力。受け止めた${v.name}も手がしびれた（遅れ1）`, seg, 'info'); }
@@ -967,7 +967,9 @@ const ENG = (() => {
   }
   function aiPlan(st, u, R) { return misueAI(st, u, aiPlan0(st, u, R)); }
   function misueAI(st, u, plan) { if (!plan.length) return plan; let stc = u.stance; const out = [];
-    for (const a of plan) { if (a.c === 'parry' || a.c === 'dodge') { out.push({ c: 'block' }); continue; }
+    const foeSt = () => { const s = applyPlan(st, u, out), f = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; return f ? f.stance : '中段'; };
+    const readG = () => { const fs = foeSt(), k = (u.id * 7 + st.turn * 3 + out.length) % 6; return fs === '上段' ? 'block' : fs === '下段' ? 'parry' : fs === '八相' ? (k < 3 ? 'block' : 'parry') : (k < 2 ? 'block' : 'parry'); }; // v348：相手の構えで受けを選ぶ（中段・八相は読み）
+    for (const a of plan) { if (['block', 'parry', 'dodge', 'oji'].includes(a.c)) { out.push({ c: readG() }); continue; }
       if (a.c === 'seme') { const s = applyPlan(st, u, out), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), t = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl && sees(me, v)).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; out.push(t ? { c: 'misue', v: t.id } : { c: 'wait' }); continue; }
       if (a.c === 'stance' && a.s === stc) { const s = applyPlan(st, u, out), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
         const t = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl && sees(me, v)).sort((p, q) => (p.id === u.mis ? -1 : 0) - (q.id === u.mis ? -1 : 0) || dist(s.i, p.i) - dist(s.i, q.i))[0];
