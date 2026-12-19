@@ -213,11 +213,11 @@ const lagsOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1)
 // 各カードで遅れる理由（雪・泥・襖）
 const lagTOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lagT || []);
 // 駒の下の札：1巡5手を1字ずつ（遅れは「遅」、2手以上かかる行動の続きは「…」）
-const PLAN_CH = { fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', dodge: '避', retreat: '下', take: '取', stairs: '階', stairs2: '階', wait: '待', lunge: '踏', oji: '返', seme: '気', sider: '回', sidel: '回', stepr: '横', stepl: '横' };
+const PLAN_CH = { fumi: '踏', fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', dodge: '避', retreat: '下', take: '取', stairs: '階', stairs2: '階', wait: '待', lunge: '踏', oji: '返', seme: '気', sider: '回', sidel: '回', stepr: '横', stepl: '横' };
 function planTag(u, plan, sel) {
   const cells = Array(u.delay || 0).fill('遅');
   const lags = lagsOf(u, plan);
-  plan.forEach((a, j) => { for (let q = 0; q < E.CARDS[a.c].t; q++) cells.push(q ? '…' : PLAN_CH[a.c]); for (let q = (lags[j - 1] || 0); q < lags[j]; q++) cells.push('遅'); });
+  plan.forEach((a, j) => { for (let q = 0; q < E.cT(plan, j); q++) cells.push(q ? '…' : PLAN_CH[a.c]); for (let q = (lags[j - 1] || 0); q < lags[j]; q++) cells.push('遅'); });
   const x = E.cx(u.i) - 25, y = E.cy(u.i) + 19, c = sel ? '#ffd257' : '#efe2c2';
   return `<g class="plantag" pointer-events="none"><rect x="${x - 1}" y="${y - 1}" width="52" height="12" rx="2" fill="#14100b"/>` + [0, 1, 2, 3, 4].map(n => { const t = cells[n];
     return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
@@ -384,11 +384,11 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
 const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri']); // v337：届く範囲の図入りの札
-function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=337' : 'cards/s_' + a.c + '.jpg?v=153'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
+function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=337' : 'cards/s_' + a.c + '.jpg?v=153'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=149';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=341';
   if (['thrust', 'lunge', 'block', 'parry', 'dodge', 'oji'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=348';
-  return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=' + (n === 33 ? 333 : [13, 31, 32].includes(n) ? 342 : 149); }
+  return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=' + (n === 33 ? 333 : n === 34 ? 350 : [13, 31, 32].includes(n) ? 342 : 149); }
 // 味方の計画どうしが、同じ手に同じマスになる所（最初の1つずつ）
 function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.me && !u.out), P = us.map(u => E.segPath(st, u, G.plans[u.id] || [])), out = [];
   for (let a = 0; a < us.length; a++) for (let b = a + 1; b < us.length; b++) for (let k = 0; k < 5; k++) { const p = P[a][k], q = P[b][k];
@@ -426,7 +426,7 @@ function renderPanel() {
   let tl = '<div class="tl">'; let used = 0;
   for (let k = 0; k < u.delay && k < 5; k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
   const lags = lagsOf(u, plan), lagT = lagTOf(u, plan);
-  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < c.t; q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; used += c.t; for (let q = (lags[j - 1] || 0); q < lags[j] && used < 5; q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
+  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; used += c.t; for (let q = (lags[j - 1] || 0); q < lags[j] && used < 5; q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
   for (let k = used; k < 5; k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
@@ -434,7 +434,7 @@ function renderPanel() {
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take']], ['特技', u.sp || []],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
-    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
+    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', 'fumi', 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
   const left = 5 - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
@@ -485,8 +485,8 @@ function lanesHTML() {
   const rows = st.units.filter(u => u.side === G.me ? true : (f && f.vis.has(u.id)) || (G.everSeen && G.everSeen.has(u.id)));
   return '<div class="lanes">' + rows.map(u => { let t = G.delay0[u.id] || 0, cells = '';
     for (let k = 0; k < t && k < 5; k++) cells += `<div class="lc dl">遅</div>`;
-    for (const [j, a] of (G.lastPlans[u.id] || []).entries()) { const c = E.CARDS[a.c]; if (t >= 5) break; const end = t + c.t; const open = end <= seg, now = end === seg;
-      for (let q = 0; q < c.t && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">雪</div>`; t++; } }
+    for (const [j, a] of (G.lastPlans[u.id] || []).entries()) { const c = E.CARDS[a.c], ct = E.cT(G.lastPlans[u.id], j); if (t >= 5) break; const end = t + ct; const open = end <= seg, now = end === seg;
+      for (let q = 0; q < ct && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">雪</div>`; t++; } }
     for (let k = t; k < 5; k++) cells += `<div class="lc em"></div>`;
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
 }
@@ -885,7 +885,7 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 { const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（実行札・剣客札の確認） ----------
-const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'fumi', 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
 let BOOK = { tab: 'card', pick: null };
 const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
 const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
