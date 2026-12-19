@@ -386,7 +386,7 @@ const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 }
 const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri']); // v337：届く範囲の図入りの札
 function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=337' : 'cards/s_' + a.c + '.jpg?v=153'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=149';
-  if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=337';
+  if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=341';
   if (['thrust', 'lunge', 'block', 'parry', 'dodge', 'oji'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=340';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=' + (n === 33 ? 333 : 149); }
 // 味方の計画どうしが、同じ手に同じマスになる所（最初の1つずつ）
@@ -898,9 +898,9 @@ function drawBook() {
     if (BOOK.pick) { const [c, x] = BOOK.pick, a = bookA(c, x), d = E.CARDS[c];
       const name = c === 'stance' ? x + 'に構える' : c === 'cut' ? x + '（斬る）' : bookName(c, x, d);
       const more = c === 'stance' ? `出せる技：${Object.keys(E.TECH).filter(t => E.TECH[t].includes(x)).join('・')}` : c === 'cut' ? `構え：${E.TECH[x].join('・')}` : E.STOPS[c] ? `止める技：${E.STOPS[c].join('・')}` : '';
-      h = `<div class="bdet"><span class="bimg"><img src="${cardImg(a)}">${sideBadge(a)}</span><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}手（約${(d.t * .4).toFixed(1)}秒）</b>　<b>速さ ${d.sp}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<table class="brows">${cardRows(a, (G && G.st && G.st.units[G.sel]) || { stance: '中段' }).map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table><p class="bnote">時間＝何手かかるか。速＝同じ手で終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
+      h = `<div class="bdet"><span class="bimg"><img src="${cardImg(a)}">${sideBadge(a)}</span><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}手（約${(d.t * .4).toFixed(1)}秒）</b>　<b>速さ ${E.spOf(a)}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<table class="brows">${cardRows(a, (G && G.st && G.st.units[G.sel]) || { stance: '中段' }).map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table><p class="bnote">時間＝何手かかるか。速＝同じ手で終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
     else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = bookA(c, x), d = E.CARDS[c];
-      return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${d.sp}</small></button>`; }).join('')}</div>`).join('');
+      return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${E.spOf(a)}</small></button>`; }).join('')}</div>`).join('');
   } else {
     const xo = [...E.XOBS];
     const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['sakurada', 'tosa'], ['sakurada', 'mima'], ['yagi', 'tosa'], ['yagi', 'mima']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);

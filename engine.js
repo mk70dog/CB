@@ -143,6 +143,7 @@ const ENG = (() => {
     const dist = []; for (let a = 2; a <= 12; a++) for (let b = 2; b <= 12; b++) { const w = (6 - Math.abs(a - 7)) * (6 - Math.abs(b - 7)); for (let k = 0; k < w; k++) dist.push(a - b); } dist.sort((x, y) => x - y);
     const vs = sh(Array.from({ length: 36 }, (_, k) => dist[Math.floor((k + .5) / 36 * dist.length)]));
     return Array.from({ length: 36 }, (_, k) => ({ n: k + 1, v: vs[k], loc: [cols[0][k], cols[1][k], cols[2][k]] })); })();
+  const spOf = a => a.c === 'cut' && a.t === '小手' ? 2 : CARDS[a.c].sp; // v341：小手は速2（ほかの斬りは速3）
   const drawCard = R => DECK[Math.floor(R() * DECK.length)];
 
   // ---- カード ----
@@ -581,7 +582,7 @@ const ENG = (() => {
         if (a.prog >= CARDS[a.c].t) { u.queue.shift(); done.push([u, a]); } }
       // 速さの順。同じ速さの斬りは同時（相打ちあり）
       // 行き先に、この手のうちにあとから動く味方がいるなら、その味方と同じ順番まで待つ（横移動の先の味方が前へ出るときなど）
-      const esp = new Map(done.map(([u, a]) => [u, CARDS[a.c].sp]));
+      const esp = new Map(done.map(([u, a]) => [u, spOf(a)]));
       for (let rep = 0; rep < 3; rep++) for (const [u, a] of done) { if (CARDS[a.c].k !== 'move') continue; const j = moveTarget(st, u, a); if (j < 0) continue;
         const m = done.find(([w, b]) => w !== u && w.side === u.side && posOf(w) === j && CARDS[b.c].k === 'move'); if (m && esp.get(m[0]) > esp.get(u)) esp.set(u, esp.get(m[0])); }
       done.sort((x, y) => esp.get(x[0]) - esp.get(y[0]) || (R() - 0.5));
@@ -1185,6 +1186,6 @@ const ENG = (() => {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     useOpen(st); return best; }
-  return { setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
