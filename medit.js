@@ -1,10 +1,10 @@
 // v267：盤の編集（マス・壁・襖障子）。編集した盤はこの端末に保存。「この盤で遊ぶ」を入れると、読みこみのときに盤のデータを差しかえる
 // 読みこみ時（engine.js より前）：差しかえ
-const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
+const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
 (function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps) for (const k in s.maps) if (MAPDATA[k]) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
 
 const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one' };
-const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null]];
+const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg', null]];
 const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0]];
 const ME_WALLS = [['wall', '壁', '#14100b'], ['shoji', '襖・障子', '#2f7fd0'], ['window', '窓', '#8a8f99'], ['door', '戸', '#a0522d'], ['erase', '消す', '#d0261a']];
 const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタップすると、そこに置きます（同じ所は置きかえ）。「消す」はさかい目の線を消します。<br>', draw: '<b>なぞる：</b>盤の上を指でなぞると、始めから終わりまで1本の線を引きます（「消す」のときは、なぞった線が横切る線をまるごと消します）。<br>', move: '<b>動かす：</b>線をつかんで引っぱると、線ごと動きます。指をはなした所に置きます。<br>' };
@@ -139,7 +139,7 @@ async function meSend() { const m = $('#memsg'); if (!lgTok()) { m.textContent =
 
 // ---- 絵のつぎはぎ：盤の絵を切り取って、ほかの所にはる・墨の線を引く。絵は端末に保存（cb_mapart_f1 など） ----
 function meArtGet(fl) { try { return localStorage.getItem('cb_mapart_' + fl); } catch (e) { return null; } }
-function meArtSrc(idx) { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (!s || !s.use) return null; return meArtGet(['f1', 'f2', 'f3', 'f4', 'f5', 'f6'][idx]); } catch (e) { return null; } }
+function meArtSrc(idx) { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (!s || !s.use) return null; return meArtGet(['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'][idx]); } catch (e) { return null; } }
 function meCanvas(cb) { const fd = ME_FLOORS.find(x => x[0] === ME.fl), im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); cb(c); }; im.src = meArtGet(ME.fl) || fd[2]; }
 const meK = c => c.width / MAPDATA[ME.fl].hex.W;
 function meArtPut(c) { const prev = meArtGet(ME.fl); ME.aundo.push([ME.fl, prev]); if (ME.aundo.length > 8) ME.aundo.shift();
