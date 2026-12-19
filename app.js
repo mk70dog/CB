@@ -426,7 +426,7 @@ function renderPanel() {
   let tl = '<div class="tl">'; let used = 0;
   for (let k = 0; k < u.delay && k < 5; k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
   const lags = lagsOf(u, plan), lagT = lagTOf(u, plan);
-  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; used += c.t; for (let q = (lags[j - 1] || 0); q < lags[j] && used < 5; q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
+  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0); q < lags[j] && used < 5; q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
   for (let k = used; k < 5; k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
@@ -486,7 +486,7 @@ function lanesHTML() {
   return '<div class="lanes">' + rows.map(u => { let t = G.delay0[u.id] || 0, cells = '';
     for (let k = 0; k < t && k < 5; k++) cells += `<div class="lc dl">遅</div>`;
     for (const [j, a] of (G.lastPlans[u.id] || []).entries()) { const c = E.CARDS[a.c], ct = E.cT(G.lastPlans[u.id], j); if (t >= 5) break; const end = t + ct; const open = end <= seg, now = end === seg;
-      for (let q = 0; q < ct && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">雪</div>`; t++; } }
+      for (let q = 0; q < ct && t + q < 5; q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}${!q && ct < c.t ? '<i class="tq">時1</i>' : ''}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">雪</div>`; t++; } }
     for (let k = t; k < 5; k++) cells += `<div class="lc em"></div>`;
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
 }
