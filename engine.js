@@ -135,7 +135,7 @@ const ENG = (() => {
   // ---- 乱数（同じ種なら同じ結果） ----
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const d6 = R => 1 + Math.floor(R() * 6);
-  // ---- 結果カードの山（36枚）。勢い（2d6−2d6 の散らばり）と、段ごとの当たる所 [かすり, 軽傷, 重傷] ----
+  // ---- 結果札の山（36枚）。勢い（2d6−2d6 の散らばり）と、段ごとの当たる所 [かすり, 軽傷, 重傷] ----
   // 狙＝技の所（面→頭・袈裟→肩・小手→利き腕・胴/逆袈裟/突き→胴）、背＝後ろからだけ（ほかは胴）、鴨居＝屋内の上段だけ（ほかは狙）
   const DECK = (() => { const R = rng(1867), sh = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
     const CNT = [{ 狙: 14, 刀: 5, 胴: 4, 脚: 4, 腕: 3, 肩: 3, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 18, 刀: 3, 胴: 5, 脚: 3, 腕: 2, 肩: 2, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 22, 刀: 2, 胴: 5, 脚: 2, 腕: 1, 肩: 2, 背: 1, 鴨居: 1 }];
@@ -186,7 +186,7 @@ const ENG = (() => {
   const PENALTY = { block: 2, parry: 2, dodge: 2, retreat: 0, mikiri: 3 }; // v276：受けで止めたら、斬った側は遅れ2（見切りは3）
   const TECH_PART = { '短筒': '胴', '面': '頭', '袈裟': '肩', '逆袈裟': '脚', '胴': '胴', '小手': '利き腕', '突き': '胴' };
   const beats = { '上段': '中段', '八相': '中段', '中段': '下段', '下段': '上段' }, beatsV = (a, b) => beats[a] === b || (a === '下段' && b === '八相'); // 下段は上段にも八相にも強い
-  // 結果カード [部位, 重み, [かすり], [軽傷], [重傷]]  各欄 = [結果, 遅れ, ひと言, 効果]
+  // 結果札 [部位, 重み, [かすり], [軽傷], [重傷]]  各欄 = [結果, 遅れ, ひと言, 効果]
   const RESULTS = [
     ['頭', 3, ['かすり', 1, '髷が飛ぶ'], ['軽傷', 2, '額を割られ血が目に入る', { atk: -1 }], ['重傷', 3, '眉間を深く斬られる']],
     ['利き腕', 4, ['かすり', 1, '袖が裂ける'], ['軽傷', 2, '小手を斬られる', { atk: -1 }], ['重傷', 3, '刀を落とす', { drop: 1 }]],
@@ -264,7 +264,7 @@ const ENG = (() => {
 
   // ---- シナリオ：近江屋 ----
   function findHex(fl, pred) { for (let i = 0; i < N; i++) if (pred(HXI[fl][i], i)) return i; return -1; }
-  // 決闘の人物（v213）。a 攻・d 守・m 胆・rx 反応。剣客カード（pc/rsNN）の数字
+  // 決闘の人物（v213）。a 攻・d 守・m 胆・rx 反応。剣客札（pc/rsNN）の数字
   const ROSTER = {
     ryoma: { name: '坂本龍馬', short: '龍馬', a: 5, d: 4, m: 8, rx: 2, o: { sp: ['tanzutsu'] } },
     sasaki: { name: '佐々木只三郎', short: '佐々木', a: 6, d: 5, m: 9, rx: 1, o: { kodachi: true, sp: ['kodachi'] } },
@@ -554,7 +554,7 @@ const ENG = (() => {
     if (l && !(v.fl === l.fl && v.i === l.i) && st.units.some(u => u.side === side && alive(u) && canSee(u, l.fl, l.i))) l.gone = true; } }
 
   // ---- 解決 ----
-  // 動く札の行き先（最初の一歩）。動かない札は -1
+  // 動く実行札の行き先（最初の一歩）。動かない札は -1
   // 行き先（階もふくめて fl*N+i。v202：階段を上る一歩も見る。前は同じ階のとなりしか見ず、階段の上の味方が先に動くのを待てなかった）
   function moveTarget(st, u, a) { const at = d => { const t = stepTo(u.fl, u.i, d); return t ? t[0] * N + t[1] : -1; };
     if (a.c === 'fwd') return at(fdir(u.dir, a.s)); if (a.c === 'back') return at(bdir(u.dir, a.s));
@@ -737,7 +737,7 @@ const ENG = (() => {
     if (aM.some(x => x[0] === '槍が狭い所でつかえる')) trL.push(['a', '槍', '狭くてつかえる 攻め−1', '槍が狭い所でつかえる']);
     if (yari && dist(u.i, v.i) >= 2) trL.push(['a', '槍', `${dist(u.i, v.i)}マス先の相手に届いた`, null, `槍：間に${dist(u.i, v.i) - 1}マスあけた所から突いた`]);
     if (dM.some(x => x[0] === '二の太刀がない')) trL.push(['d', '初太刀', '二の太刀がない 守り−1', '二の太刀がない']);
-    const rc = drawCard(R), cm = st.judge === 'card'; // 結果カード式：サイコロは振らず、めくったカードの勢いを差に足す
+    const rc = drawCard(R), cm = st.judge === 'card'; // 結果札式：サイコロは振らず、めくったカードの勢いを差に足す
     const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff0 = cm ? am - dm + rc.v : ar + am - (dr + dm), crit = st.crit && one && !cm && a1 === 6 /* 小さいほど良い目で1＝会心（一段上げる） */, guardC = st.crit && one && !cm && d1 === 6 /* 守る側の1＝紙一重（一段下げる） */, t0 = diff0 <= 0 ? -1 : diff0 <= 2 ? 0 : diff0 <= 5 ? 1 : 2, t1 = Math.max(-1, Math.min(2, t0 + (crit ? 1 : 0) - (guardC ? 1 : 0))), diff = t1 === t0 ? diff0 : [0, 1, 3, 6][t1 + 1];
     const kiUsed = u.mis === v.id ? u.ki : 0; u.ki = 0; if (u.mis !== v.id) u.mis = null; // v332：ほかの相手を打つと見据えは消える
     return () => {
@@ -746,8 +746,8 @@ const ENG = (() => {
       const D = { type: 'atk', att: u.id, tgt: v.id, far: dist(u.i, v.i), tech, card: CARDS[a.c].x ? CARDS[a.c].n : null, ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: cm ? 'card' : 'dice', one, crit: !!crit, guardC: !!guardC, diff0, rc: { n: rc.n, v: rc.v, loc: rc.loc }, tr: trL };
       if (diff <= 0 && first) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀はかわされた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); }
       if (diff <= 0) { say(`${u.name}の${a.c === 'sandan' ? `${nth}本目の` : ''}${tech}を${v.name}がしのいだ（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); if (a.c === 'thrust') u.delay += 1; if (a.c === 'sandan' && nth < 3) { const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); } return; }
-      // 結果カード
-      // 結果カードの、その段の欄で当たる所を決める
+      // 結果札
+      // 結果札の、その段の欄で当たる所を決める
       const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, cell = rc.loc[tier], aim = TECH_PART[tech] || '胴';
       const part = cell === '狙' ? aim : cell === '腕' ? '利き腕' : cell === '背' ? (behind ? '背' : '胴') : cell === '鴨居' ? (!u.kodachi && u.stance === '上段' && !outdoor(u.fl, u.i) ? '鴨居' : aim) : cell;
       const card = RESULTS.find(x => x[0] === part) || RESULTS[2]; D.tier = tier; D.cell = cell;

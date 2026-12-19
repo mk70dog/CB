@@ -57,7 +57,7 @@ const NET = (() => {
     coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
     await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop ? coop.kind : d.kind, cfg: (coop ? coop.cfg : d.cfg) || null, mine: coop && coop.g, judge: d.judge || 'dice' };
   }
-  // 判定（サイコロ／結果カードだけ）は部屋を作った人の設定にそろえる（部屋のデータの judge）
+  // 判定（サイコロ／結果札だけ）は部屋を作った人の設定にそろえる（部屋のデータの judge）
   // 2台の版をくらべる（ちがうと結果がずれる）。v201
   async function verCheck() { try { await fbReq('PUT', `/g/${room}/ver/${slot}`, APPV); const v = await fbReq('GET', `/g/${room}/ver`) || {}, o = Object.entries(v).find(([k]) => k !== slot); if (o && +o[1] !== APPV) { G.netWarn = `相手は v${o[1]}、こちらは v${APPV} です。2台とも「更新」で同じ版にしてください`; sysLog('エラー', G.netWarn); render(); } else if (G.netWarn && G.netWarn.startsWith('相手は v')) { G.netWarn = ''; render(); } } catch (e) {} }
   // 解いたあとの盤のようすを2台でくらべる（ずれたらすぐ分かるように）。v201
@@ -86,7 +86,7 @@ const NET = (() => {
   async function check() {
     if (busy || !room) return; busy = true;
     try {
-      if (G.phase === 'play' && G.playT != null && !coop) { const o = slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); } } // v210：相手が振ったサイコロ・めくった結果カード
+      if (G.phase === 'play' && G.playT != null && !coop) { const o = slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); } } // v210：相手が振ったサイコロ・めくった結果札
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`);
       // 決定を送れていなかったら送り直す（v201）
       if (G.phase === 'wait' && myPayload && !(cur && cur.commit && cur.commit[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送り直した`); return; }
@@ -168,7 +168,7 @@ async function netCreateCoop() {
 }
 async function netJoin() {
   if (!netKeyFromInput()) return;
-  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine, r.judge, r.cfg); if (r.judge === 'card') sysLog('通信', '判定は結果カードだけ（部屋を作った人の設定）'); }
+  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine, r.judge, r.cfg); if (r.judge === 'card') sysLog('通信', '判定は結果札だけ（部屋を作った人の設定）'); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'join ' + e.message); }
 }
 // ---- 「🔥 同期の方法」（aslsk アプリと同じ作り）----
