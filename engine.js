@@ -158,8 +158,8 @@ const ENG = (() => {
     misue: { n: '見据える', t: 1, sp: 4, k: 'stance', d: '見えている相手を1人選んで見据える。気＋1（上限3）。気はその相手を打つときだけ攻めに足す。相手が見えなくなる・ほかの相手を打つ・走る・振り返ると気は0' }, // v332：気をためるのは「見据える」だけ
     cut: { n: '斬る', t: 2, sp: 3, k: 'atk', d: '前の相手を斬る。技は構えで決まる' },
     thrust: { n: '突き', t: 1, sp: 2, k: 'atk', d: '速いが攻撃−1。外すと遅れ1（中段・下段）' },
-    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '上の受け。正面から来た面・袈裟・胴を止める。続けて出すと、2枚目からは守り＋1（止まらなかった打ち込みに）' }, // v348：受けは上下2枚。相手の構えを読んで選ぶ
-    parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '下の受け。正面から来た逆袈裟・小手・突きを止める。続けて出すと、2枚目からは守り＋1（止まらなかった打ち込みに）' },
+    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '上の受け。正面から来た面・袈裟・胴を止める' }, // v348：受けは上下2枚。相手の構えを読んで選ぶ
+    parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '下の受け。正面から来た逆袈裟・小手・突きを止める' },
     dodge: { old: 1, n: 'かわす', t: 1, sp: 2, k: 'def', d: '正面から来た面・突き・胴を止め、横へ1マス' },
     retreat: { old: 1, n: '下がる', t: 1, sp: 2, k: 'def', d: '正面から来た面・小手・突きを止め、後ろへ1マス' },
     take: { n: '刀を取る', t: 2, sp: 4, k: 'etc', d: 'となりにある刀を取る（中段になる）' },
@@ -582,7 +582,7 @@ const ENG = (() => {
       for (const u of U) { if (!alive(u)) continue; faceFoe(st, u, u); u.guard = null; if (u.rush > 0) u.rush--; if (u.oji > 0 && --u.oji === 0) { u.delay += 1; say(`${u.name}の「返す」は空振り（遅れ1）`, seg, 'info'); } if (u.seme > 0) u.seme--;
         if (u.delay > 0) { u.delay--; continue; }
         const a = u.queue[0]; if (!a) continue; if (!a.prog && CARDS[a.c].uses) { u.spUsed = Object.assign({}, u.spUsed); u.spUsed[a.c] = (u.spUsed[a.c] || 0) + 1; } a.prog++; now[u.id] = { c: a.c, s: a.s, t: a.t, more: a.prog < (a.tt || CARDS[a.c].t) };
-        if (a.prog >= (a.tt || CARDS[a.c].t)) { u.queue.shift(); done.push([u, a]); if (a.c === 'block' || a.c === 'parry') u.guardN = u.prevC === a.c ? 2 : 1; u.prevC = a.c; } /* v349：同じ受けを続けると守り＋1 */ }
+        if (a.prog >= (a.tt || CARDS[a.c].t)) { u.queue.shift(); done.push([u, a]); } }
       // 速さの順。同じ速さの斬りは同時（相打ちあり）
       // 行き先に、この手のうちにあとから動く味方がいるなら、その味方と同じ順番まで待つ（横移動の先の味方が前へ出るときなど）
       const esp = new Map(done.map(([u, a]) => [u, spOf(a)]));
@@ -731,7 +731,6 @@ const ENG = (() => {
     if (beatsV(u.stance, v.stance)) aM.push([`構え（${u.stance}は${v.stance}に強い）`, 1]); else if (beatsV(v.stance, u.stance)) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
     // v215：構えの持ち味。上段は面が重いが胴・小手に隙、中段は踏み込みを剣先で止める、下段は返しが鋭い
     P0(aM, '上段からの面', 1, u.stance === '上段' && tech === '面' && a.c !== 'kabuto'); P0(dM, '上段の隙（胴）', -1, v.stance === '上段' && tech === '胴');
-    P0(dM, '受けを続けて固めた', 1, (v.guard === 'block' || v.guard === 'parry') && v.guardN >= 2);
     P0(dM, '中段の剣先（踏み込みを止める）', 1, v.stance === '中段' && (a.c === 'lunge' || !!a.fumiAtk)); P0(aM, '下段からの返し', 1, !!ex.counter && u.stance === '下段');
     P0(dM, '傷', v.mods.def); P0(dM, '酒に酔っている', -1, v.drunk > 0); P0(dM, '駕籠の中', 4, !!v.kago); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     // いつも効く性質
@@ -975,7 +974,6 @@ const ENG = (() => {
     const foeSt = () => { const s = applyPlan(st, u, out), f = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; return f ? f.stance : '中段'; };
     const readG = () => { const fs = foeSt(), k = (u.id * 7 + st.turn * 3) % 6; return fs === '上段' ? 'block' : fs === '下段' ? 'parry' : fs === '八相' ? (k < 3 ? 'block' : 'parry') : (k < 2 ? 'block' : 'parry'); }; // v348：相手の構えで受けを選ぶ（中段・八相は読み）
     for (const a of plan) { if (['block', 'parry', 'dodge', 'oji'].includes(a.c)) { out.push({ c: readG() }); continue; }
-      if (a.c === 'wait' && out.length && ['block', 'parry'].includes(out[out.length - 1].c) && u.armed) { out.push({ c: out[out.length - 1].c }); continue; } // v349：受けのあとの「待つ」は、同じ受けを続ける（守り＋1）
       if (a.c === 'lunge') { const s = applyPlan(st, u, out), t = Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)), atk = t ? { c: 'cut', t } : { c: 'thrust' };
         const adj = st.units.some(v => alive(v) && v.side !== u.side && v.fl === s.fl && dist(s.i, v.i) === 1 && frontArc(Object.assign({}, u, s), v));
         if (!adj && stepSim(st, u, Object.assign({}, s), { c: 'fumi' })) out.push({ c: 'fumi' }, atk); else out.push(atk); continue; } // v350：踏み込む（移動）＋攻め
