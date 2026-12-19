@@ -386,7 +386,7 @@ const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 }
 function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return 'cards/s_' + a.c + '.jpg?v=153'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=149';
   if (a.c === 'cut') return 'cards/k0' + TECHIMG[a.t] + '.jpg?v=149';
-  return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=' + (n === 33 ? 332 : 149); }
+  return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=' + (n === 33 ? 333 : 149); }
 // 味方の計画どうしが、同じ手に同じマスになる所（最初の1つずつ）
 function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.me && !u.out), P = us.map(u => E.segPath(st, u, G.plans[u.id] || [])), out = [];
   for (let a = 0; a < us.length; a++) for (let b = a + 1; b < us.length; b++) for (let k = 0; k < 5; k++) { const p = P[a][k], q = P[b][k];
