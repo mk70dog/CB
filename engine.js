@@ -158,15 +158,15 @@ const ENG = (() => {
     misue: { n: '見据える', t: 1, sp: 4, k: 'stance', d: '見えている相手を1人選んで見据える。気＋1（上限3）。気はその相手を打つときだけ攻めに足す。相手が見えなくなる・ほかの相手を打つ・走る・振り返ると気は0' }, // v332：気をためるのは「見据える」だけ
     cut: { n: '斬る', t: 2, sp: 3, k: 'atk', d: '前の相手を斬る。技は構えで決まる' },
     thrust: { n: '突き', t: 1, sp: 2, k: 'atk', d: '速いが攻撃−1。外すと遅れ1（中段・下段）' },
-    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '上の受け。正面から来た面・袈裟・胴を止める' }, // v348：受けは上下2枚。相手の構えを読んで選ぶ
-    parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '下の受け。正面から来た逆袈裟・小手・突きを止める' },
+    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '上の受け。正面から来た面・袈裟・胴を止める。続けて出すと、2枚目からは守り＋1（止まらなかった打ち込みに）' }, // v348：受けは上下2枚。相手の構えを読んで選ぶ
+    parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '下の受け。正面から来た逆袈裟・小手・突きを止める。続けて出すと、2枚目からは守り＋1（止まらなかった打ち込みに）' },
     dodge: { old: 1, n: 'かわす', t: 1, sp: 2, k: 'def', d: '正面から来た面・突き・胴を止め、横へ1マス' },
     retreat: { old: 1, n: '下がる', t: 1, sp: 2, k: 'def', d: '正面から来た面・小手・突きを止め、後ろへ1マス' },
     take: { n: '刀を取る', t: 2, sp: 4, k: 'etc', d: 'となりにある刀を取る（中段になる）' },
     stairs: { old: 1, n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2手の間は守り−2・気0' },
     stairs2: { old: 1, n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
-    lunge: { n: '踏み込む', t: 2, sp: 4, k: 'atk', d: '一歩踏み込んで斬る（2マス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
+    lunge: { old: 1, n: '踏み込む', t: 2, sp: 4, k: 'atk', d: '一歩踏み込んで斬る（2マス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
     oji: { old: 1, n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。中段か下段で構えて待つ（中段では上段・八相の打ち下ろしは返せない。下段の返しは攻め＋1）。この手と次の手の間に正面から斬られたら、受けて、次の手に突き返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
     sider: { old: 1, n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1マス回り込む（向きは変わらない）' },
     sidel: { old: 1, n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1マス回り込む（向きは変わらない）' },
@@ -579,7 +579,7 @@ const ENG = (() => {
       for (const u of U) { if (!alive(u)) continue; faceFoe(st, u, u); u.guard = null; if (u.rush > 0) u.rush--; if (u.oji > 0 && --u.oji === 0) { u.delay += 1; say(`${u.name}の「返す」は空振り（遅れ1）`, seg, 'info'); } if (u.seme > 0) u.seme--;
         if (u.delay > 0) { u.delay--; continue; }
         const a = u.queue[0]; if (!a) continue; if (!a.prog && CARDS[a.c].uses) { u.spUsed = Object.assign({}, u.spUsed); u.spUsed[a.c] = (u.spUsed[a.c] || 0) + 1; } a.prog++; now[u.id] = { c: a.c, s: a.s, t: a.t, more: a.prog < CARDS[a.c].t };
-        if (a.prog >= CARDS[a.c].t) { u.queue.shift(); done.push([u, a]); } }
+        if (a.prog >= CARDS[a.c].t) { u.queue.shift(); done.push([u, a]); if (a.c === 'block' || a.c === 'parry') u.guardN = u.prevC === a.c ? 2 : 1; u.prevC = a.c; } /* v349：同じ受けを続けると守り＋1 */ }
       // 速さの順。同じ速さの斬りは同時（相打ちあり）
       // 行き先に、この手のうちにあとから動く味方がいるなら、その味方と同じ順番まで待つ（横移動の先の味方が前へ出るときなど）
       const esp = new Map(done.map(([u, a]) => [u, spOf(a)]));
@@ -727,6 +727,7 @@ const ENG = (() => {
     if (beatsV(u.stance, v.stance)) aM.push([`構え（${u.stance}は${v.stance}に強い）`, 1]); else if (beatsV(v.stance, u.stance)) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
     // v215：構えの持ち味。上段は面が重いが胴・小手に隙、中段は踏み込みを剣先で止める、下段は返しが鋭い
     P0(aM, '上段からの面', 1, u.stance === '上段' && tech === '面' && a.c !== 'kabuto'); P0(dM, '上段の隙（胴）', -1, v.stance === '上段' && tech === '胴');
+    P0(dM, '受けを続けて固めた', 1, (v.guard === 'block' || v.guard === 'parry') && v.guardN >= 2);
     P0(dM, '中段の剣先（踏み込みを止める）', 1, v.stance === '中段' && a.c === 'lunge'); P0(aM, '下段からの返し', 1, !!ex.counter && u.stance === '下段');
     P0(dM, '傷', v.mods.def); P0(dM, '酒に酔っている', -1, v.drunk > 0); P0(dM, '駕籠の中', 4, !!v.kago); P0(dM, '崩れている', -2, v.broken); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     // いつも効く性質
@@ -968,8 +969,10 @@ const ENG = (() => {
   function aiPlan(st, u, R) { return misueAI(st, u, aiPlan0(st, u, R)); }
   function misueAI(st, u, plan) { if (!plan.length) return plan; let stc = u.stance; const out = [];
     const foeSt = () => { const s = applyPlan(st, u, out), f = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; return f ? f.stance : '中段'; };
-    const readG = () => { const fs = foeSt(), k = (u.id * 7 + st.turn * 3 + out.length) % 6; return fs === '上段' ? 'block' : fs === '下段' ? 'parry' : fs === '八相' ? (k < 3 ? 'block' : 'parry') : (k < 2 ? 'block' : 'parry'); }; // v348：相手の構えで受けを選ぶ（中段・八相は読み）
+    const readG = () => { const fs = foeSt(), k = (u.id * 7 + st.turn * 3) % 6; return fs === '上段' ? 'block' : fs === '下段' ? 'parry' : fs === '八相' ? (k < 3 ? 'block' : 'parry') : (k < 2 ? 'block' : 'parry'); }; // v348：相手の構えで受けを選ぶ（中段・八相は読み）
     for (const a of plan) { if (['block', 'parry', 'dodge', 'oji'].includes(a.c)) { out.push({ c: readG() }); continue; }
+      if (a.c === 'wait' && out.length && ['block', 'parry'].includes(out[out.length - 1].c) && u.armed) { out.push({ c: out[out.length - 1].c }); continue; } // v349：受けのあとの「待つ」は、同じ受けを続ける（守り＋1）
+      if (a.c === 'lunge') { const s = applyPlan(st, u, out), t = Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)); out.push(t ? { c: 'cut', t } : { c: 'thrust' }); continue; } // v349：踏み込むはなくした
       if (a.c === 'seme') { const s = applyPlan(st, u, out), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), t = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl && sees(me, v)).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; out.push(t ? { c: 'misue', v: t.id } : { c: 'wait' }); continue; }
       if (a.c === 'stance' && a.s === stc) { const s = applyPlan(st, u, out), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
         const t = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl && sees(me, v)).sort((p, q) => (p.id === u.mis ? -1 : 0) - (q.id === u.mis ? -1 : 0) || dist(s.i, p.i) - dist(s.i, q.i))[0];

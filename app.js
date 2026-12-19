@@ -432,7 +432,7 @@ function renderPanel() {
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['lunge', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take']], ['特技', u.sp || []],
+  const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take']], ['特技', u.sp || []],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
     ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
   const left = 5 - u.delay - E.planTime(plan) - (s0.lag || 0);
@@ -885,7 +885,7 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 { const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（実行札・剣客札の確認） ----------
-const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
 let BOOK = { tab: 'card', pick: null };
 const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
 const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
@@ -916,7 +916,7 @@ function drawBook() {
 // ---------- 解決の見せ方（案3：足あと＋案A：刀の軌跡） ----------
 function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
 // 再生中の札は斬り合いの行動だけ（移動・向き・構え・待つは出さない。人数が多いと盤が札で埋まるため）
-const FIGHT_CARDS = ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'lunge', 'take'];
+const FIGHT_CARDS = ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'take'];
 function cardNow(id) { const a = G.playFrame && G.playFrame.units[id].now; return a && FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (a.more ? '…' : '') : null; }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
