@@ -1,7 +1,7 @@
 // 斬合 v0.1 ゲームエンジン（画面とは独立。同じ種と同じ計画なら、どの端末でも同じ結果になる）
 'use strict';
 const ENG = (() => {
-  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7]; // v328：f7＝木屋町 // v323：f5＝先斗町、f6＝河原町（高瀬川）
+  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8]; // v328：f7＝木屋町、v331：f8＝五条大橋 // v323：f5＝先斗町、f6＝河原町（高瀬川）
   const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = HX.cols, ROWS = HX.rows;
   const N = COLS * ROWS;
   const cx = i => OX + (i % COLS) * HW + ((Math.floor(i / COLS) & 1) ? HW / 2 : 0);
@@ -303,6 +303,7 @@ const ENG = (() => {
   // 決闘の盤。a・b は東と西の人を置く中心
   const DUEL_MAPS = {
     kawara: { t: '河原町（高瀬川）', fl: 5, a: 10 * COLS + 9, b: 25 * COLS + 9 }, // v323：高瀬川の盤に（前は近江屋の前の通り）
+    gojo: { t: '五条大橋（雪の夜）', fl: 7, a: 20 * COLS + 3, b: 20 * COLS + 17 },
     kiyamachi: { t: '木屋町（雪の夜）', fl: 6, a: 10 * COLS + 7, b: 25 * COLS + 7 },
     ponto: { t: '先斗町', fl: 4, a: 10 * COLS + 7, b: 25 * COLS + 7 },
     sakura: { t: '外桜田の通り', fl: 2, a: 15 * COLS + 10, b: 25 * COLS + 10 },
@@ -880,7 +881,7 @@ const ENG = (() => {
     let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
       const s = applyPlan(st, u, plan), d = dist(s.i, v.i), want = angVert(s.i, v.i);
-      if ((st.map === 'yagi' || st.map === 'ponto' || st.map === 'kiyamachi') && d >= 3 && !u.broken) { // v330：家のある町の盤も道すじどおりに // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
+      if ((st.map === 'yagi' || st.map === 'ponto' || st.map === 'kiyamachi' || st.map === 'gojo') && d >= 3 && !u.broken) { // v330：家のある町の盤も道すじどおりに // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
         const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === v.fl && dist(i, v.i) <= 1 && !occupied(st, fl, i, u));
         if (path && path.length > 2) { const nd = dirTo(s.i, path[1][1]), sd = nd === s.dir ? 'l' : nd === (s.dir + 1) % 6 ? 'r' : null;
           if (sd) { if (path.length > 5 && !u.norun && add({ c: 'run', s: sd })) continue; if (add({ c: 'fwd', s: sd })) continue; }
