@@ -304,7 +304,7 @@ const ENG = (() => {
   const DUEL_MAPS = {
     kawara: { t: '河原町（高瀬川）', fl: 5, a: 10 * COLS + 9, b: 25 * COLS + 9 }, // v323：高瀬川の盤に（前は近江屋の前の通り）
     kiyamachi: { t: '木屋町（雪の夜）', fl: 6, a: 10 * COLS + 7, b: 25 * COLS + 7 },
-    ponto: { t: '先斗町', fl: 4, a: 10 * COLS + 10, b: 25 * COLS + 10 },
+    ponto: { t: '先斗町', fl: 4, a: 10 * COLS + 7, b: 25 * COLS + 7 },
     sakura: { t: '外桜田の通り', fl: 2, a: 15 * COLS + 10, b: 25 * COLS + 10 },
     yagi: { t: '八木邸', fl: 3, a: 290, b: 509 }
   };
@@ -373,15 +373,16 @@ const ENG = (() => {
     }
     if (kind === 'honma') { // v324：本間精一郎の暗殺（文久二年閏八月二十日 夜、木屋町・先斗町）。本間ひとりを刺客が待ち伏せる
       XOBS.clear(); const at = (rr, c) => rr * COLS + c, R0 = k => ROSTER[k];
-      const goal = at(36, 10), H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, Object.assign({ allround: true }, o));
+      const goal = at(40, 7), // v330：新しい先斗町の盤に合わせて置き直し
+        H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, Object.assign({ allround: true }, o));
       const U = [
-        H('本間精一郎', 'tosa', at(2, 10), goal, 6, 5, 9, 2, { short: '本間', pic: null, drunk: 2 }),
-        H(R0('shinbei').name, 'mima', at(23, 7), at(23, 10), R0('shinbei').a, R0('shinbei').d, R0('shinbei').m, 1, Object.assign({ short: R0('shinbei').short }, R0('shinbei').o)),
-        H(R0('izo').name, 'mima', at(24, 14), at(24, 11), R0('izo').a, R0('izo').d, R0('izo').m, 1, Object.assign({ short: R0('izo').short, lead: 1 }, R0('izo').o)),
-        H('刺客 一', 'mima', at(10, 6), at(10, 9), 5, 4, 7, 2, { short: '刺客一', pic: null }),
-        H('刺客 二', 'mima', at(10, 5), at(10, 9), 5, 3, 7, 2, { short: '刺客二', pic: null }),
-        H('刺客 三', 'mima', at(31, 9), at(20, 10), 5, 4, 7, 2, { short: '刺客三', pic: null }),
-        H('刺客 四', 'mima', at(31, 11), at(20, 10), 5, 3, 7, 2, { short: '刺客四', pic: null })
+        H('本間精一郎', 'tosa', at(1, 7), goal, 6, 5, 9, 2, { short: '本間', pic: null, drunk: 2 }),
+        H(R0('shinbei').name, 'mima', at(26, 4), at(26, 7), R0('shinbei').a, R0('shinbei').d, R0('shinbei').m, 1, Object.assign({ short: R0('shinbei').short }, R0('shinbei').o)),
+        H(R0('izo').name, 'mima', at(31, 10), at(31, 7), R0('izo').a, R0('izo').d, R0('izo').m, 1, Object.assign({ short: R0('izo').short, lead: 1 }, R0('izo').o)),
+        H('刺客 一', 'mima', at(14, 3), at(14, 7), 5, 4, 7, 2, { short: '刺客一', pic: null }),
+        H('刺客 二', 'mima', at(15, 3), at(15, 7), 5, 3, 7, 2, { short: '刺客二', pic: null }),
+        H('刺客 三', 'mima', at(36, 7), at(20, 7), 5, 4, 7, 2, { short: '刺客三', pic: null }),
+        H('刺客 四', 'mima', at(37, 7), at(20, 7), 5, 3, 7, 2, { short: '刺客四', pic: null })
       ];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [], units: U, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: U[0].i } };
@@ -879,7 +880,7 @@ const ENG = (() => {
     let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
       const s = applyPlan(st, u, plan), d = dist(s.i, v.i), want = angVert(s.i, v.i);
-      if (st.map === 'yagi' && d >= 3 && !u.broken) { // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
+      if ((st.map === 'yagi' || st.map === 'ponto' || st.map === 'kiyamachi') && d >= 3 && !u.broken) { // v330：家のある町の盤も道すじどおりに // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
         const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === v.fl && dist(i, v.i) <= 1 && !occupied(st, fl, i, u));
         if (path && path.length > 2) { const nd = dirTo(s.i, path[1][1]), sd = nd === s.dir ? 'l' : nd === (s.dir + 1) % 6 ? 'r' : null;
           if (sd) { if (path.length > 5 && !u.norun && add({ c: 'run', s: sd })) continue; if (add({ c: 'fwd', s: sd })) continue; }
