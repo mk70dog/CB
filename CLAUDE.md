@@ -27,7 +27,8 @@
 4. version.json の v と log.js の `APPV` をそろえて上げる。
 5. 剣客札の絵を入れ替えたら、顔のアイコン（pt/）も必ず作り直して、円の中に頭（髷〜あご）がまるごと、まん中に入っているか見る：`python3 tools/put_portrait.py 絵 pc/xx.jpg pt/xx.jpg 0 0 1 1 --washi`（中で tools/face_fit.py を使う）。ずれたら face_fit.py の MANUAL に箱を足す。
 6. 盤の壁・戸を点検するとき：`mkdir -p /tmp/mc && node tools/map_dump.js > /tmp/mc/dump.json && python3 tools/map_check.py 0,1,...`（/tmp/mc に盤の絵へ赤＝通れない辺・緑＝戸・黄＝襖障子を重ねた絵が出る。拡大は map_check.zoom）。壁は tools/wallkit.js の V・Hz で引く（線がマスの境に乗る）。盤ごとの作り直しは kiyamachi_map2.js・ponto_map3.js・gojo_map.js・jinja_map.js・kawara_fix.js（town_maps.js は古い先斗町に戻すので流さない）。
-7. 絵のファイルを足したり消したりしたら `python3 tools/sw_list.py`（sw.js の ALL＝iPad に保存しておく絵の一覧を作り直す）。
+7. マスの大きさは 90cm（ダルマさんの決定）。盤の座標で 1マス＝横幅36 なので、絵は 1m＝約40（畳1枚≒72×36＝縦2マス×横1マス）で描く。Gemini に盤の絵を頼むときは、この縮尺を必ず書く。いまの絵の縮尺（畳で測った・v411）：近江屋 約96cm、八木邸 約1.03m、先斗町 約1.09m、木屋町 約1.2m（どれも90cmより小さく描かれている）。
+8. 絵のファイルを足したり消したりしたら `python3 tools/sw_list.py`（sw.js の ALL＝iPad に保存しておく絵の一覧を作り直す）。
 
 ## 版ができたら毎回すること
 - main にコミットして push（`git -c push.negotiate=true push origin HEAD:main`）。push の前に `git fetch origin main` して、ほかのチャットが先に上げていないか確かめる。
