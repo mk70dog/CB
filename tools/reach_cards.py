@@ -22,3 +22,20 @@ for n, hit in JOBS.items():
   c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (250, 246, 236, 230)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
   c.convert('RGB').save(f'cards/r_{n}.jpg', quality=92)
 print(len(JOBS))
+# v338：受けの実行札には、止める技の小さな札（面・袈・逆・胴・小・突、止めるものを青）を同じ場所に入れる
+from PIL import ImageFont
+FT = ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc', 11)
+TCH = ['面', '袈', '逆', '胴', '小', '突']
+def chips(stop):
+  im = Image.new('RGBA', (64, 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+  for k, t in enumerate(TCH):
+    x = (k % 3) * 21 + 1; y = (k // 3) * 20 + 1; on = t in stop
+    d.rounded_rectangle([x, y, x + 19, y + 18], 3, fill=(40, 90, 150, 240) if on else (255, 255, 255, 0), outline=(60, 45, 35, 255) if on else (170, 160, 150, 255), width=1)
+    d.text((x + 4, y + 1), t, font=FT, fill=(255, 255, 255) if on else (170, 160, 150))
+  return im
+GUARD = {'k09': '面袈逆胴', 'k10': '小突', 'k11': '面突胴', 'k28': '面袈逆胴小突', 's_mikiri': '面袈逆胴小突'}
+for n, stop in GUARD.items():
+  c = Image.open(f'cards/{n}.jpg').convert('RGBA').resize((240, 348)); g = chips(stop); x, y = 18, 96
+  c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (250, 246, 236, 230)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
+  c.convert('RGB').save(f'cards/r_{n}.jpg', quality=92)
+print('guard', len(GUARD))
