@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 src_p, card_p, face_p = sys.argv[1:4]
 fb = [float(x) for x in [a for a in sys.argv if not a.startswith('--')][4:8]] if len([a for a in sys.argv if not a.startswith('--')]) >= 8 else [.3, .12, .7, .52] # 顔のアイコンにする範囲（絵の幅・高さの割合）
 src = Image.open(src_p).convert('RGB'); W, H = src.size
+import numpy as _np; _a = _np.asarray(src).astype(float); _bg = _np.percentile(_a.reshape(-1, 3), 97, axis=0); src = Image.fromarray(_np.clip(_a * 255 / _bg, 0, 255).astype('uint8'))  # v387：紙が黄ばんだ絵も、地を白にそろえる
 for a in sys.argv:
   if a.startswith('--crop='):  # 絵の一部（正方形）だけ使う：--crop=左,上,一辺（絵の幅の割合）。人物が小さい絵を大きく入れる
     cx0, cy0, cs = [float(v) for v in a[7:].split(',')]; src = src.crop((int(W * cx0), int(H * cy0), int(W * (cx0 + cs)), int(H * (cy0 + cs)))); W, H = src.size
