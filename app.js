@@ -387,7 +387,7 @@ const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 
 function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=337' : 'cards/s_' + a.c + '.jpg?v=153'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=149';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=341';
-  if (['thrust', 'lunge', 'block', 'parry', 'dodge', 'oji'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=340';
+  if (['thrust', 'lunge', 'block', 'parry', 'dodge', 'oji'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=347';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=' + (n === 33 ? 333 : [13, 31, 32].includes(n) ? 342 : 149); }
 // 味方の計画どうしが、同じ手に同じマスになる所（最初の1つずつ）
 function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.me && !u.out), P = us.map(u => E.segPath(st, u, G.plans[u.id] || [])), out = [];
@@ -432,13 +432,13 @@ function renderPanel() {
   h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['lunge', 'cut', 'thrust', 'seme']], ['受け', ['oji', 'block', 'parry', 'dodge']], ['その他', ['take']], ['特技', u.sp || []],
+  const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['lunge', 'cut', 'thrust']], ['受け', ['oji', 'block']], ['その他', ['take']], ['特技', u.sp || []],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
     ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
   const left = 5 - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
-  else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2マスで「踏み込む」、打ってきそうなら「返す」、待っていそうなら「気攻め」。駒は角（マスの頂点）を向き、正面は角の両わきの2マス。「右へ回る・左へ回る」で相手の横に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。'];
+  else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2マスで「踏み込む」、打ってきそうなら「返す」か「受け止める」。駒は角（マスの頂点）を向き、正面は角の両わきの2マス。「右へ回る・左へ回る」で相手の横に回ると攻め＋1で「返す」も効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から踏み込むと不意打ち（受けも返しも効かない）。'];
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは、黄色の「二階へ」の上り口から階段を「前へ」で上ります。二階のマスをタップすると、道すじの実行札が並びます。';
   { // 計画の道すじ：敵のいるマスへは進めない。味方とは同じマスで同じときに重なると、ひと息待つ
     const sim = E.applyPlan(st, u, plan), foe = sim.path.slice(1).map(([f, i]) => st.units.find(v => v.side !== u.side && !v.out && v.fl === f && v.i === i)).find(Boolean);
@@ -885,7 +885,7 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
 { const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（実行札・剣客札の確認） ----------
-const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'parry', 'dodge', 'oji']], ['そのほか', ['seme', 'take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', [['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust', 'lunge']], ['受け', ['block', 'oji']], ['そのほか', ['take', 'wait']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
 let BOOK = { tab: 'card', pick: null };
 const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
 const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
@@ -916,7 +916,7 @@ function drawBook() {
 // ---------- 解決の見せ方（案3：足あと＋案A：刀の軌跡） ----------
 function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
 // 再生中の札は斬り合いの行動だけ（移動・向き・構え・待つは出さない。人数が多いと盤が札で埋まるため）
-const FIGHT_CARDS = ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'dodge', 'oji', 'lunge', 'seme', 'take'];
+const FIGHT_CARDS = ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto', 'cut', 'thrust', 'block', 'oji', 'lunge', 'take'];
 function cardNow(id) { const a = G.playFrame && G.playFrame.units[id].now; return a && FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (a.more ? '…' : '') : null; }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
@@ -1113,7 +1113,7 @@ function cardRows(a, u) {
   } else if (E.STOPS[a.c]) {
     rows.push(['止める技', E.STOPS[a.c].join('・')], ['止まらない', techs.filter(t => !E.STOPS[a.c].includes(t)).join('・')],
       ['決まると', a.c === 'retreat' ? '相手の気が0（遅れはなし）。後ろへ1マス' : `相手は遅れ1、気が0${a.c === 'dodge' ? '。横へ1マス' : ''}`], ['注意', '同じ手の技だけ。斬るは2手目に合わせる']);
-  } else if (a.c === 'oji') rows.push(['止める技', '正面からの斬りすべて'], ['構え', '中段か下段'], ['決まると', '相手は遅れ2。次の手に突き返す（攻め＋2）'], ['注意', '気攻めに崩される。空振りは遅れ1']);
+  } else if (a.c === 'oji') rows.push(['止める技', '正面からの斬りすべて'], ['構え', '中段か下段'], ['決まると', '相手は遅れ2。次の手に突き返す（攻め＋2）'], ['注意', '（気攻めはなくした）崩される。空振りは遅れ1']);
   else if (a.c === 'stance') rows.push(['使える技', techs.filter(t => E.TECH[t].includes(a.s)).join('・')], ['構えの相性', STANCE_TIP[a.s]]);
   const NZ = { fwd: '小さい', stairs2: '小さい', take: '小さい', back: 'やや大きい', run: '大きい', stairs: '大きい' }[a.c];
   if (NZ) rows.push(['足音', NZ + (a.c === 'take' ? '' : '（聞かれると居場所が知られる）')]);
@@ -1131,7 +1131,7 @@ function tipLines(a, u, off) {
     L.push([a.c === 'lunge' ? '2マス先まで届く・<b>攻め＋1</b>' : a.c === 'thrust' ? '正面を突く・攻め−1。外すと遅れ1' : '正面の敵を斬る（真正面の2マス先にも届く。中段・下段からは攻め−1）']);
     L.push([`技：${t}${a.c === 'lunge' ? `（${u.stance}）` : ''}→${PART_SHORT[t]}`], ['弱：' + stops(t), 1]);
   } else if (E.STOPS[a.c]) L.push(['止める：' + E.STOPS[a.c].join('・')], [a.c === 'retreat' ? '決まると相手の気0・後ろへ1' : `決まると相手は遅れ2・気0${a.c === 'dodge' ? '・横へ1' : ''}`], ['同じ手の技だけ', 1]);
-  else if (a.c === 'oji') L.push(['中段・下段で待つ。正面の斬りを受けて、次に突き返す（<b>攻め＋2</b>）'], ['相手は遅れ2'], ['弱：気攻め。空振りは遅れ1', 1]);
+  else if (a.c === 'oji') L.push(['中段・下段で待つ。正面の斬りを受けて、次に突き返す（<b>攻め＋2</b>）'], ['相手は遅れ2'], ['弱：空振りは遅れ1', 1]);
   else if (a.c === 'stance') L.push(['技：' + Object.keys(E.TECH).filter(t => E.TECH[t].includes(a.s)).join('・')], [STANCE_TIP[a.s]]);
   else { L.push([c.d]); for (const [k, v] of cardRows(a, u)) L.push([k === '足音' ? '足音：' + v.replace(/（.*/, '') : v, k === '注意']); }
   if (off) L.push(['今は置けません', 1]);
@@ -1200,16 +1200,16 @@ function toraHTML(t) {
     + `<p class="tn">さいころは1つ。出目は小さいほど良い。攻める側の1は会心（段を1つ上げる。重傷なら致命傷で胆−8）、守る側の1は紙一重（段を1つ下げる）。両方1なら打ち消し。段が決まったら結果札を引いて、当たった所を決める（技に合った所が出やすい）。「刀」は段を1つ下げ、「鴨居」は屋内の上段で外れになる。</p>`
     + tb(['差', '当たる', '軽傷以上', '一太刀で倒す'], [[-2, '22%', '8%', '3%'], [0, '42%', '22%', '8%'], [2, '69%', '42%', '17%'], [4, '86%', '69%', '31%'], [6, '94%', '83%', '58%']].map(r => [r[0] > 0 ? '＋' + r[0] : r[0], r[1], r[2], r[3]]))
     + `<p class="tn">差は（攻＋攻めの修正）−（守＋守りの修正）。サイコロを振る前の見込み。</p>`;
-  if (t === 'mods') return `<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（構えるたびに＋1）', '＋気'], ['後ろから', sg(2)], ['横から', sg(1)], ['挟み撃ち（反対側に味方）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない・崩れ', sg(2)], ['構えの相性（勝ち／負け）', '＋1／−1'], ['踏み込む', sg(1)], ['気攻め中の相手へ踏み込む', sg(2)], ['返し（後の先）', sg(2)], ['突き', sg(-1)], ['酒に酔っている', sg(-1)], ['雪の山の上から', sg(2)], ['凍った足場', sg(-2)]])
+  if (t === 'mods') return `<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（見据えるたびに＋1、その相手だけ）', '＋気'], ['後ろから', sg(2)], ['横から', sg(1)], ['挟み撃ち（反対側に味方）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない・崩れ', sg(2)], ['構えの相性（勝ち／負け）', '＋1／−1'], ['踏み込む', sg(1)], ['気攻め中の相手へ踏み込む', sg(2)], ['返し（後の先）', sg(2)], ['突き', sg(-1)], ['酒に酔っている', sg(-1)], ['雪の山の上から', sg(2)], ['凍った足場', sg(-2)]])
     + `</div><div><h5>守りに足す</h5>` + tb(['こと', '値'], [['物陰・雪の山', sg(2)], ['駕籠の中', sg(4)], ['階段の上', sg(-2)], ['刀を持っていない', sg(-2)], ['ぬかるみ・凍った足場', sg(-2)], ['酒に酔っている', sg(-1)], ['傷（結果札）', '−1〜−2']])
     + `<h5>特技の実行札</h5>` + tb(['札', '値'], [['抜き打ち・兜割り', sg(2)], ['片手打ち', sg(-1)], ['三段突き 2本目／3本目', '−1／−2'], ['短筒', '攻撃力の代わりに5、4マス以上は−1']]) + `</div></div>`;
   if (t === 'tech') return tb(['構え', '出せる技', '強い相手', '弱い相手'], [['上段', '面・袈裟', '中段 ＋1', '下段 −1'], ['八相', '袈裟・小手', '中段 ＋1', '下段 −1'], ['中段', '胴・小手・突き', '下段 ＋1', '上段・八相 −1'], ['下段', '逆袈裟・突き', '上段・八相 ＋1', '中段 −1']])
-    + `<p class="tn">上段は大技で攻める：面は攻め＋1、気攻めは動いている相手も押す。そのかわり胴を受けると守り−1。<br>八相は鴨居の下・天井の低い所の上段（上段を選ぶと八相になる）。面は打てないが隙もない。<br>中段は剣先で制する：相手の「踏み込む」に守り＋1。ただし中段の「返す」は、上段・八相の打ち下ろしには効かない。<br>下段は待って返す：「返す」の突き返しが攻め＋1（合わせて＋3）。逆袈裟は脚をねらう。<br>上段（八相）と下段は直接変えられない（中段を通る）。</p>`
+    + `<p class="tn">上段は大技で攻める：面は攻め＋1。そのかわり胴を受けると守り−1。<br>八相は鴨居の下・天井の低い所の上段（上段を選ぶと八相になる）。面は打てないが隙もない。<br>中段は剣先で制する：相手の「踏み込む」に守り＋1。ただし中段の「返す」は、上段・八相の打ち下ろしには効かない。<br>下段は待って返す：「返す」の突き返しが攻め＋1（合わせて＋3）。逆袈裟は脚をねらう。<br>上段（八相）と下段は直接変えられない（中段を通る）。</p>`
     + tb(['技', '当たりやすい所'], Object.keys(E.TECH).map(k => [k, PART_TIP[k] || '']));
-  if (t === 'guard') { const T = Object.keys(E.TECH), G2 = ['block', 'parry', 'dodge', 'mikiri'];
+  if (t === 'guard') { const T = Object.keys(E.TECH), G2 = ['block', 'mikiri'];
     return tb(['受けの実行札', ...T, '止められた側'], G2.map(g => [E.CARDS[g].n + (g === 'mikiri' ? '（特技）' : ''), ...T.map(x => E.STOPS[g].includes(x) ? '<b class="p">止める</b>' : '<span class="m">−</span>'), g === 'retreat' ? '遅れ0・気0' : g === 'mikiri' ? '遅れ2・気0' : '遅れ1・気0']))
       + `<p class="tn">受けは同じ手に来た技だけを止める（斬るは2手目に合わせる）。受けが効くのは正面（左右30°）から来た斬りだけ。横・後ろからは受けられず、勝負になる。小太刀・兜割りは「受け止める」では止まらない。</p>`
-      + tb(['返す（後の先）', '中身'], [['構え', '中段か下段（上段からは返せない）'], ['止める', '正面からの斬りすべて'], ['決まると', '相手は遅れ2・気0。次の手に突き返す（攻め＋2）'], ['弱み', '気攻めで崩される。空振りは遅れ1']]); }
+      + tb(['返す（後の先）', '中身'], [['構え', '中段か下段（上段からは返せない）'], ['止める', '正面からの斬りすべて'], ['決まると', '相手は遅れ2・気0。次の手に突き返す（攻め＋2）'], ['弱み', '空振りは遅れ1']]); }
   if (t === 'rcard') { const R = E.RESULTS, D = E.DECK, T = ['かすり', '軽傷', '重傷'], ORD = ['狙', '胴', '脚', '腕', '肩', '頭', '背', '鴨居', '刀'];
     const cnt = j => { const c = {}; D.forEach(x => c[x.loc[j]] = (c[x.loc[j]] || 0) + 1); return c; }, C = [0, 1, 2].map(cnt);
     const vc = {}; D.forEach(x => vc[x.v] = (vc[x.v] || 0) + 1); const vk = Object.keys(vc).map(Number).sort((a, b) => a - b);

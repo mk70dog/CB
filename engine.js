@@ -158,9 +158,9 @@ const ENG = (() => {
     misue: { n: '見据える', t: 1, sp: 4, k: 'stance', d: '見えている相手を1人選んで見据える。気＋1（上限3）。気はその相手を打つときだけ攻めに足す。相手が見えなくなる・ほかの相手を打つ・走る・振り返ると気は0' }, // v332：気をためるのは「見据える」だけ
     cut: { n: '斬る', t: 2, sp: 3, k: 'atk', d: '前の相手を斬る。技は構えで決まる' },
     thrust: { n: '突き', t: 1, sp: 2, k: 'atk', d: '速いが攻撃−1。外すと遅れ1（中段・下段）' },
-    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '正面から来た面・袈裟・逆袈裟・胴を止める' },
-    parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '正面から来た小手・突きを止める' },
-    dodge: { n: 'かわす', t: 1, sp: 2, k: 'def', d: '正面から来た面・突き・胴を止め、横へ1マス' },
+    block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '正面から来た斬り・突きを止める（v347：払う・かわすをまとめた）。突きを止めても相手に遅れはない。小太刀・兜割りは止まらない' },
+    parry: { old: 1, n: '払う', t: 1, sp: 1, k: 'def', d: '正面から来た小手・突きを止める' },
+    dodge: { old: 1, n: 'かわす', t: 1, sp: 2, k: 'def', d: '正面から来た面・突き・胴を止め、横へ1マス' },
     retreat: { old: 1, n: '下がる', t: 1, sp: 2, k: 'def', d: '正面から来た面・小手・突きを止め、後ろへ1マス' },
     take: { n: '刀を取る', t: 2, sp: 4, k: 'etc', d: 'となりにある刀を取る（中段になる）' },
     stairs: { old: 1, n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2手の間は守り−2・気0' },
@@ -172,7 +172,7 @@ const ENG = (() => {
     sidel: { old: 1, n: '左へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、左へ1マス回り込む（向きは変わらない）' },
     stepr: { n: '右横に移動', t: 1, sp: 4, k: 'move', d: '向きは変えずに、右の真横へ1マス動く' },
     stepl: { n: '左横に移動', t: 1, sp: 4, k: 'move', d: '向きは変えずに、左の真横へ1マス動く' },
-    seme: { n: '気攻め', t: 1, sp: 2, k: 'etc', d: '2マス以内の正面の相手を気で押す。待つ・構える相手は気−1、「返す」で待つ相手は崩す（遅れ2・気0）。自分の気＋1。ただしこの手と次の手は、踏み込みに弱い（相手の攻め＋2）' },
+    seme: { old: 1, n: '気攻め', t: 1, sp: 2, k: 'etc', d: '2マス以内の正面の相手を気で押す。待つ・構える相手は気−1、「返す」で待つ相手は崩す（遅れ2・気0）。自分の気＋1。ただしこの手と次の手は、踏み込みに弱い（相手の攻め＋2）' },
     // 特技（その人だけの札）。uses：1ゲームの回数（なければ1巡に1回）
     tanzutsu: { n: '短筒', t: 1, sp: 1, k: 'atk', x: 1, uses: 2, d: '5マス以内の、見えている正面の相手を撃つ。攻撃力の代わりに5で、相手の守りと比べる（判定は斬り合いと同じ。4マス以上は−1、物陰は守り＋2）。受けでは止まらない。外すと遅れ1。1ゲームに2発' },
     nukiuchi: { n: '抜き打ち', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '鞘から抜きざまに、となりの相手を斬る。構えに関係なく使え、攻め＋2。1ゲームに1回' },
@@ -183,7 +183,7 @@ const ENG = (() => {
     kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。受け止めるでは止まらない。1巡に1回' }
   };
   const TECH = { '面': ['上段'], '袈裟': ['上段', '八相'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['中段', '八相'], '突き': ['中段', '下段'] }; // v215：八相（鴨居の下の上段）は袈裟と小手
-  const STOPS = { block: ['面', '袈裟', '逆袈裟', '胴'], parry: ['小手', '突き'], dodge: ['面', '突き', '胴'], retreat: ['面', '小手', '突き'], mikiri: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'] };
+  const STOPS = { block: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'], parry: ['小手', '突き'], dodge: ['面', '突き', '胴'], retreat: ['面', '小手', '突き'], mikiri: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'] };
   const PENALTY = { block: 2, parry: 2, dodge: 2, retreat: 0, mikiri: 3 }; // v276：受けで止めたら、斬った側は遅れ2（見切りは3）
   const TECH_PART = { '短筒': '胴', '面': '頭', '袈裟': '肩', '逆袈裟': '脚', '胴': '胴', '小手': '利き腕', '突き': '胴' };
   const beats = { '上段': '中段', '八相': '中段', '中段': '下段', '下段': '上段' }, beatsV = (a, b) => beats[a] === b || (a === '下段' && b === '八相'); // 下段は上段にも八相にも強い
@@ -712,11 +712,11 @@ const ENG = (() => {
     const pierce = (a.c === 'kodachi' && v.guard === 'block') || (a.c === 'kabuto' && v.guard === 'block') || (a.c === 'sandan' && nth > 1);
     if (v.guard && !u.hidden && !pierce && zone === '正面' && STOPS[v.guard].includes(tech)) { // v258：受けが効くのは正面（左右30°）から来た斬りだけ
       return () => { if (!alive(u) || !alive(v)) return; if (a.c === 'sandan') { say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${nth}本目の突きを止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: 0 }); u.ki = 0; const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); return; }
-        u.delay += PENALTY[v.guard]; u.ki = 0;
+        const pen = v.guard === 'block' && tech === '突き' ? 0 : PENALTY[v.guard]; u.delay += pen; u.ki = 0; // v347：受け止めるで突きを止めても、突いた側に遅れはない
         const gtr = []; if (hasTr(u, 'shodachi') && !u.firstCut) gtr.push(['a', '初太刀', '止められた 二の太刀がない（守り−1）']); if (hasTr(u, 'kairiki') && v.guard === 'block') gtr.push(['a', '怪力', '受けた側も遅れ1']);
         if (hasTr(u, 'shodachi') && !u.firstCut) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀は止められた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); } u.firstCut = true;
         if (hasTr(u, 'kairiki') && v.guard === 'block') { v.delay += 1; say(`${u.name}の怪力。受け止めた${v.name}も手がしびれた（遅れ1）`, seg, 'info'); }
-        say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${tech}を止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: PENALTY[v.guard], tr: gtr });
+        say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${tech}を止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen, tr: gtr });
         if (v.guard === 'retreat') for (const d of [(v.dir + 3) % 6, (v.dir + 4) % 6]) { const j = NB[v.i * 6 + d]; if (j >= 0 && mvOK(v.fl, v.i, d) && !occupied(st, v.fl, j, v)) { v.i = j; break; } }
         if (v.guard === 'dodge') for (const dd of [2, 5, 3, 4]) { const d = (v.dir + dd) % 6, j = NB[v.i * 6 + d]; if (j >= 0 && mvOK(v.fl, v.i, d) && !occupied(st, v.fl, j, v)) { v.i = j; break; } } };
     }
@@ -966,8 +966,10 @@ const ENG = (() => {
     return plan.length ? plan : aiDuel(st, u, R);
   }
   function aiPlan(st, u, R) { return misueAI(st, u, aiPlan0(st, u, R)); }
-  function misueAI(st, u, plan) { if (!u.armed || !plan.length) return plan; let stc = u.stance; const out = [];
-    for (const a of plan) { if (a.c === 'stance' && a.s === stc) { const s = applyPlan(st, u, out), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
+  function misueAI(st, u, plan) { if (!plan.length) return plan; let stc = u.stance; const out = [];
+    for (const a of plan) { if (a.c === 'parry' || a.c === 'dodge') { out.push({ c: 'block' }); continue; }
+      if (a.c === 'seme') { const s = applyPlan(st, u, out), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), t = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl && sees(me, v)).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; out.push(t ? { c: 'misue', v: t.id } : { c: 'wait' }); continue; }
+      if (a.c === 'stance' && a.s === stc) { const s = applyPlan(st, u, out), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
         const t = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl && sees(me, v)).sort((p, q) => (p.id === u.mis ? -1 : 0) - (q.id === u.mis ? -1 : 0) || dist(s.i, p.i) - dist(s.i, q.i))[0];
         if (t) { out.push({ c: 'misue', v: t.id }); continue; } }
       if (a.c === 'stance') stc = a.s; out.push(a); }
@@ -1129,7 +1131,7 @@ const ENG = (() => {
     return v; }
   // v279：同時に指すゲームなので、自分の手と相手の手の表（損得）を作り、読まれても損の少ない「手の混ぜ方」を求めて、その割合で選ぶ
   function mutants(st, u, base, seen) { const out = [], lim = 5 - (u.delay || 0);
-    if (!u.armed || u.broken) return out; const ins = ['block', 'parry'].concat((u.sp || []).filter(x => CARDS[x] && (x === 'mikiri' || CARDS[x].k === 'atk')));
+    if (!u.armed || u.broken) return out; const ins = ['block'].concat((u.sp || []).filter(x => CARDS[x] && (x === 'mikiri' || CARDS[x].k === 'atk')));
     for (const c of base) for (let k = 0; k <= c.length && k < 5; k++) for (const g of ins) { const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
       const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); out.push(m); } return out; }
   function nashPick(st, u, R, opt, cands, seen) {
@@ -1185,7 +1187,7 @@ const ENG = (() => {
     for (const c of cands) evalPlan(c);
     if (opt.mut && u.armed && !u.broken && st.units.some(w => w.side !== u.side && alive(w) && w.fl === u.fl && dist(w.i, u.i) <= 3)) {
       const lim = 5 - (u.delay || 0), top = scored.slice().sort((x, y) => y[0] - x[0]).slice(0, opt.mut).map(x => x[1]);
-      const ins = ['block', 'parry'].concat((u.sp || []).filter(x => CARDS[x] && (x === 'mikiri' || CARDS[x].k === 'atk')));
+      const ins = ['block'].concat((u.sp || []).filter(x => CARDS[x] && (x === 'mikiri' || CARDS[x].k === 'atk')));
       for (const c of top) for (let k = 0; k <= c.length && k < 5; k++) for (const g of ins) {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
