@@ -1,4 +1,5 @@
 // v331：決闘の盤 f8＝雪の五条大橋（art/gojo_gemini_src.jpg → b13.jpg）。node tools/gojo_map.js
+// v404：橋の幅を絵の板の幅（3マス）に合わせる（南の欄干の上の行は河原・川）
 // 西から：町家の屋根・西の川端の道・石垣（はしごの所だけ下りられる）・雪の河原・鴨川・雪の河原・石垣・東の川端の道・屋根。まん中を東西に五条大橋
 const fs = require('fs'), M = require('../mapdata_node.js');
 const HX = M.f1.hex, C = HX.cols, R = HX.rows, N = C * R;
@@ -12,12 +13,12 @@ const A = [
   box('street', '川端の道', 165, -99, 285, 9999), box('street', '川端の道', 1160, -99, 1270, 9999),
   box('garden', '河原', 285, -99, 480, 9999), box('garden', '河原', 950, -99, 1160, 9999),
   box('neighbor', '鴨川', 480, -99, 950, 9999, 0, 0),
-  box('street', '五条大橋', -99, 1160, 9999, 1390)
+  box('street', '五条大橋', -99, 1160, 9999, 1350)
 ];
 const H = [];
 for (let i = 0; i < N; i++) { let a = null; for (const r of A) if (cx(i) >= r[2] && cx(i) < r[4] && cy(i) >= r[3] && cy(i) < r[5]) a = r;
   H.push([a[0], a[1], a[6] ? null : a[1], a[7] ? 'tall' : null, a[6]]); }
-const G = [], BT = sy(1160), BB = sy(1390);
+const G = [], BT = sy(1160), BB = sy(1350);
 const wallV = (x, gaps) => { const X = sx(x); let y = -10; for (const [g0, g1] of [...gaps.map(([a, b]) => [sy(a), sy(b)]), [BT, BB]].sort((p, q) => p[0] - q[0]).concat([[1340, 1340]])) { if (g0 > y) G.push(['wall', X, y, X, g0]); y = g1; } };
 wallV(285, [[490, 630], [1800, 1930]]); wallV(1160, [[510, 670], [1720, 1870]]);
 G.push(['wall', sx(285), BT, sx(1160), BT], ['wall', sx(285), BB, sx(1160), BB]); // 橋の欄干（橋から河原へは下りられない）

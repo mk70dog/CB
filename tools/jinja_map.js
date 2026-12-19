@@ -12,12 +12,14 @@ const A = [
   box('street', '石段', 590, 700, 860, 900), box('street', '石畳', 600, 900, 860, 9999),
   box('neighbor', '小さな祠', 160, 860, 420, 1260, 0, 1),
   dot('狛犬', 510, 840), dot('狛犬', 950, 840), dot('倒れた灯籠', 995, 1015, 45),
-  ...[[520, 1350], [930, 1350], [515, 1880], [930, 1880], [510, 2370], [935, 2370]].map(([x, y]) => dot('石灯籠', x, y)),
-  dot('鳥居の柱', 565, 1650, 30), dot('鳥居の柱', 880, 1650, 30)
+  ...[[520, 1350], [930, 1350], [515, 1880], [930, 1880], [510, 2300], [935, 2300]].map(([x, y]) => dot('石灯籠', x, y)),
+  dot('鳥居の柱', 524, 1650, 30), dot('鳥居の柱', 880, 1650, 30)
 ];
 const H = [];
 for (let i = 0; i < N; i++) { let a = null; for (const r of A) if (cx(i) >= r[2] && cx(i) < r[4] && cy(i) >= r[3] && cy(i) < r[5]) a = r;
   H.push([a[0], a[1], a[6] ? null : a[1], a[7] ? 'tall' : null, a[6]]); }
-M.f9 = { hex: HX, A: [], G: [], H };
+// v404：拝殿の前の石垣（低い：通れないが見通せる）。まん中の石段だけ上り下りできる。左の鳥居の柱と下の石灯籠を絵の位置に
+const W = require('./wallkit.js'), G = []; W.Hz(G, 'window', 11, 161, 324); W.Hz(G, 'window', 11, 450, 591);
+M.f9 = { hex: HX, A: [], G, H };
 const js = JSON.stringify(M);
 fs.writeFileSync(__dirname + '/../mapdata_node.js', 'module.exports=' + js); fs.writeFileSync(__dirname + '/../mapdata.js', 'const MAPDATA=' + js + ';');
