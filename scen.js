@@ -42,7 +42,7 @@
       const box = document.querySelector('#pk-duel>div'); box.className = 'scard';
       box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-duel').style.display='none'">✕</button><div class="sbody"><h3 style="margin:4px 0 6px;font:400 26px 'Reggae One',serif;color:#f0c75e">決闘　盤と人物を選ぶ</h3>
         <p>好きな盤で、名だたる剣客どうしを戦わせる。東と西に1人から5人まで。片方が全員倒れたら勝負あり（10巡で引き分け）。</p><div class="duelpick"></div></div>
-        <div class="sfoot"><div class="sides"><button style="background:${BLUE}" onclick="duelStartSolo('tosa')">東で遊ぶ<small>西はAI</small></button><button style="background:${RED}" onclick="duelStartSolo('mima')">西で遊ぶ<small>東はAI</small></button></div>
+        <div class="sfoot"><div class="sides"><button style="background:${BLUE}" onclick="duelStartSolo('tosa')">東で遊ぶ<small>西は${DUELC.ai === 'claude' ? ' Claude' : 'AI'}</small></button><button style="background:${RED}" onclick="duelStartSolo('mima')">西で遊ぶ<small>東は${DUELC.ai === 'claude' ? ' Claude' : 'AI'}</small></button></div>
         <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div>`;
       duelDraw(); continue; }
     const sc = E.scenario(x.k), box = document.querySelector('#pk-' + x.k + '>div');

@@ -430,6 +430,7 @@ function renderPanel() {
     const top = G.judge && G.judge.length ? `<div class="jh2">⚔ ${G.playFrame.seg}手目の判定は画面の中央</div>` : '';
     P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / 5</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
+  if (G.phase === 'vswait') { P.innerHTML = VS.html() + logHTML(); VS.tick(); return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p><button class="big" onclick="NET.check()">⟳ もう一度確かめる</button>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
@@ -611,6 +612,7 @@ function commit() {
   closeUnitMenu(); G.losWho = null; G.losFrom = null;
   if (G.net) return NET.send();
   const st = G.st;
+  if (st.kind === 'duel' && G.vs) return VS.send(); // v449：Claude との対戦
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
   const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa';
   { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）
@@ -1278,17 +1280,17 @@ function duelHTML() {
   const side = (sd, lbl) => { const [a, d] = sum(sd); return `<div class="dside ${DUELC.cur === sd ? 'on' : ''}" onclick="duelCur('${sd}')"><h4>${lbl}<small>${DUELC[sd].length}人　攻${a}・守${d}</small></h4><div class="dfc">${DUELC[sd].map(fc).join('')}</div></div>`; };
   return `<div class="dmaps">${Object.entries(E.DUEL_MAPS).map(([k, m]) => `<button class="${k === DUELC.map ? 'on' : ''}" onclick="duelMap('${k}')">${m.t}</button>`).join('')}</div>
     <div class="dsel">${side('tosa', '東')}${side('mima', '西')}</div>
-    <div class="dai"><span>相手の AI</span>${[['normal', 'ふつう', 'よく読んで、得な手を選ぶ'], ['mix', '読ませない', '手を混ぜて、くせを読ませない']].map(([k, t, s]) => `<button class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}<small>${s}</small></button>`).join('')}</div>
+    <div class="dai"><span>相手の AI</span>${[['normal', 'ふつう', 'よく読んで、得な手を選ぶ'], ['mix', '読ませない', '手を混ぜて、くせを読ませない'], ['claude', 'Claude', 'チャットで Claude が指す']].map(([k, t, s]) => `<button class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}<small>${s}</small></button>`).join('')}</div>
     <div class="dnote">金の枠の側を押してから、下の顔を押すと入る（1〜5人）。入った顔を押すと外れる。数字は攻・守・胆</div>
     <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m}</small></div>`).join('')}</div>`;
 }
 function duelDraw() { document.querySelectorAll('.duelpick').forEach(el => { el.innerHTML = duelHTML(); }); try { localStorage.setItem('cb_duel', JSON.stringify(DUELC)); } catch (e) {} if (typeof COOP !== 'undefined' && COOP.mode === 'coop' && COOP.kind === 'duel') coopDraw(); }
-function duelAI(k) { DUELC.ai = k; duelDraw(); }
+function duelAI(k) { DUELC.ai = k; duelDraw(); document.querySelectorAll('.sfoot .sides button small').forEach((el, n) => { if (/は/.test(el.textContent)) el.textContent = el.textContent.slice(0, 2) + (k === 'claude' ? ' Claude' : 'AI'); }); }
 function duelCur(sd) { DUELC.cur = sd; duelDraw(); }
 function duelMap(m) { DUELC.map = m; duelDraw(); }
 function duelPick(k) { for (const sd of ['tosa', 'mima']) { const n = DUELC[sd].indexOf(k); if (n >= 0) { DUELC[sd].splice(n, 1); return duelDraw(); } }
   const L = DUELC[DUELC.cur]; if (L.length >= 5) return; L.push(k); duelDraw(); }
-function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人以上ずつ入れてください'); newGame(sd, undefined, 'duel', duelCfg()); }
+function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人以上ずつ入れてください'); newGame(sd, undefined, 'duel', duelCfg()); G.vs = null; if (DUELC.ai === 'claude') VS.start(duelCfg()); }
 
 // v332：見据える。計画のその時点で見えている敵（いま見据えている相手を先に、近い順）
 function misueFoes(u, plan) { const st = G.st, s = E.applyPlan(st, u, plan), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });

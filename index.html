@@ -507,6 +507,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 #jpop .jseal b{font:400 84px/1 var(--f)}#jpop .jseal small{font:400 24px var(--f);letter-spacing:1px;margin-top:2px}
 .dai{display:flex;align-items:center;gap:8px;margin:8px 0 6px;color:#e8d9b8;font-size:15px}.dai>span{min-width:74px}
 .dai button{flex:1;background:#1c1d22;color:#ddd;border:1.5px solid #555;border-radius:8px;min-height:46px;line-height:1.25}.dai button small{display:block;font-size:11px;color:#999}
+.vsw .vsm{color:#ffd257;font-size:15px;margin:8px 4px}.vsw .vst{color:#ccc;font-size:13px;margin:4px}
 .dai button.on{background:#3a3020;color:#ffd257;border:2px solid #d8b04a}.dai button.on small{color:#ccc}
 @keyframes jst{0%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2.3)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
 @keyframes jfade{to{opacity:.28}}
@@ -630,7 +631,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 <p><b>足音</b>：見えていない相手が動くと、近くにいれば足音で分かる（すり足1・後ろへ2・階段2・走る4マス。階をまたぐと1短い）。聞こえた場所に足あとの印が出る（誰の足音かは分からない）。雨の夜は半分しか届かず、酔った人の足音は2倍、襖を開ける音は4マス。</p>
 <button class="big" onclick="$('#help').style.display='none'">閉じる</button></div></div>
 <script>/* アプリ更新：?v=番号 で開くと、プログラムも新しく読み直す（古いものがキャッシュに残らないように） */
-(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','medit.js','engine.js','bio.js','app.js','net.js','log.js','scen.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
+(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','medit.js','engine.js','bio.js','app.js','net.js','log.js','vs.js','scen.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
 <script>netKeyInit();$("#appv").textContent="v"+APPV;appCheck();</script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(r){ if (r.active) r.active.postMessage('fill'); }).catch(function(){});</script>
 </body></html>

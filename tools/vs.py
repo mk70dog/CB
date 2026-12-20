@@ -1,0 +1,27 @@
+# Claude との対戦（v449）。ダルマさんが「手番」と言ったら：
+#   python3 tools/vs.py                 いちばん新しい対局の、まだ答えていない巡の盤を書き出す
+#   python3 tools/vs.py put '<札JSON>' ['ひとこと']   札を確かめて logs 枝の vs/<対局>/tNN_c.json に置く（アプリが取りに来る）
+import subprocess, sys, os, json, re
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def sh(c, b=False): return subprocess.run(c, shell=True, capture_output=True, text=not b, cwd=R).stdout
+sh('git fetch -q --depth=1 origin logs:refs/remotes/origin/logs 2>/dev/null || git fetch -q --depth=1 origin logs')
+files = [f for f in sh('git ls-tree -r --name-only origin/logs logs/vs/').split() if f.endswith('.json')]
+if not files: sys.exit('対局がまだありません')
+gid = sorted({f.split('/')[2] for f in files})[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
+ss = [f for f in mine if f.endswith('_s.json')]; last = ss[-1]; t = re.search(r't(\d+)_s', last).group(1)
+cfile = last.replace('_s.json', '_c.json'); os.makedirs('/tmp/vs', exist_ok=True); loc = f'/tmp/vs/{gid}_t{t}_s.json'
+open(loc, 'w').write(sh(f'git show origin/logs:{last}'))
+if len(sys.argv) > 1 and sys.argv[1] == 'put':
+    plans = json.loads(sys.argv[2]); say = sys.argv[3] if len(sys.argv) > 3 else ''
+    r = subprocess.run(['node', R + '/tools/vs_show.js', loc, json.dumps(plans)], capture_output=True, text=True); print(r.stdout, r.stderr)
+    if r.returncode: sys.exit('札がルールに合わないので、置きませんでした')
+    if cfile in files: sys.exit('この巡の札はもう置いてあります')
+    body = json.dumps({'gid': gid, 'turn': int(t), 'plans': plans, 'say': say}, ensure_ascii=False); open('/tmp/vs/c.json', 'w').write(body)
+    blob = sh('git hash-object -w /tmp/vs/c.json').strip(); env = 'GIT_INDEX_FILE=/tmp/vs/idx'
+    sh(f'{env} git read-tree origin/logs && {env} git update-index --add --cacheinfo 100644,{blob},{cfile}')
+    tree = sh(f'{env} git write-tree').strip(); cm = sh(f'git commit-tree {tree} -p origin/logs -m "Claude の札 {gid} {t}巡目"').strip()
+    out = subprocess.run(f'git -c push.negotiate=true push origin {cm}:refs/heads/logs', shell=True, capture_output=True, text=True, cwd=R)
+    print(out.stdout[-300:], out.stderr[-300:]); print('置きました' if out.returncode == 0 else '置けませんでした')
+else:
+    print(f'{last}' + ('（この巡はもう答えた）' if cfile in files else ''))
+    print(sh(f'node tools/vs_show.js {loc}'))

@@ -1,0 +1,44 @@
+// v449：ダルマさんと Claude の対戦（決闘）。札の受け渡しは GitHub の logs 枝（log.js の lgPut・lgH・LGR を使う）
+//  決定 → 盤のようす（さいころの種・ダルマさんの札は入れない）を logs/vs/<対局>/tNN_s.json に置く → チャットで「手番」
+//  → Claude が tools/vs.py で読み、札を tNN_c.json に置く → アプリが取りに来て、両方の札を同時に開いて解決
+const VS = {
+  on: () => G && G.st && G.st.kind === 'duel' && G.vs,
+  path: (t, x) => `vs/${G.vs.gid}/t${String(t).padStart(2, '0')}_${x}.json`,
+  b64: s => btoa(unescape(encodeURIComponent(s))),
+  un64: s => decodeURIComponent(escape(atob(s.replace(/\s/g, '')))),
+  async hash(s) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } },
+  start(cfg) { const d = new Date(), p = n => String(n).padStart(2, '0');
+    G.vs = { gid: `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`, cfg, side: G.me === 'tosa' ? 'mima' : 'tosa' }; },
+  // 決定を押したとき（commit から）
+  async send() { const st = G.st, t = st.turn, mine = {}; st.units.forEach(u => { if (u.side === G.me) mine[u.id] = G.plans[u.id]; });
+    const salt = Math.random().toString(36).slice(2), h = await VS.hash(JSON.stringify(mine) + salt);
+    G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; render();
+    const s = JSON.parse(JSON.stringify(st)); delete s.seed; // さいころの種は送らない
+    const body = { gid: G.vs.gid, turn: t, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
+    if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
+    try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = '送りました。チャットで「手番」と送ってください。'; }
+    catch (e) { G.vs.msg = /422|sha/.test(e.message) ? 'この巡はもう送ってあります。チャットで「手番」と送ってください。' : '⚠ 送れませんでした：' + e.message; }
+    sysLog && sysLog('操作', `Claude との対戦：${t}巡目を送った ${G.vs.gid}`); G.vs.n = 0; render(); VS.poll(); },
+  timer: null,
+  // 読みに行く回数を少なく（前に ASL で1時間100回ほどで止まったことがある）：アプリに戻ってきた時に1回＋開いたままなら1分に1回、10分でやめる
+  poll() { clearTimeout(VS.timer); if (G.phase !== 'vswait') return; const el = Date.now() - G.vs.t0; if (el < 10 * 60000) VS.timer = setTimeout(() => { if (!document.hidden) VS.check(); VS.poll(); }, 60000); },
+  async check() { if (G.phase !== 'vswait') return; const t = G.vs.turn;
+    G.vs.n = (G.vs.n || 0) + 1; try { const r = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}/contents/logs/${VS.path(t, 'c')}?ref=${LGR.br}&t=${Date.now()}`, { headers: lgH(), cache: 'no-store' });
+      const lim = r.headers.get('x-ratelimit-limit'), rem = r.headers.get('x-ratelimit-remaining'); if (lim) G.vs.rate = `${rem} / ${lim}`;
+      if (r.status === 404) { G.vs.msg = G.vs.msg && !/^⚠/.test(G.vs.msg) ? 'まだ Claude の札はありません。チャットで「手番」と送ってください。' : G.vs.msg; render(); return; } if (!r.ok) { G.vs.msg = `⚠ 読めませんでした（${r.status}）`; render(); return; }
+      const j = JSON.parse(VS.un64((await r.json()).content)); VS.got(j); } catch (e) { G.vs.msg = '⚠ ' + e.message; render(); } },
+  tick() { const el = document.getElementById('vsel'); if (el) el.textContent = Math.round((Date.now() - G.vs.t0) / 1000) + '秒'; },
+  got(j) { if (G.phase !== 'vswait') return; clearTimeout(VS.timer); const st = G.st, plans = {}, bad = [];
+    for (const u of st.units) { if (u.side === G.me) { plans[u.id] = (G.vs.mine[u.id] || []).slice(); continue; }
+      let p = (j.plans || {})[u.id] || []; const ok = p.every((a, k) => E.canAdd(st, u, p.slice(0, k), a)) && E.applyPlan(st, u, p).ok;
+      if (!ok) { bad.push(u.short || u.name); p = E.aiPlan(st, u, AIR); } plans[u.id] = p; }
+    if (j.say) G.vs.say = j.say; G.vs.msg = bad.length ? `⚠ ${bad.join('・')}の札がルールに合わないので、AI の手にした` : '';
+    sysLog && sysLog('操作', `Claude の札を受け取った ${st.turn}巡目` + (bad.length ? '（合わない札あり）' : ''));
+    G.phase = 'plan'; revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react: () => null }); startPlay(res); }); },
+  giveUp() { if (!confirm('この巡は Claude を待たずに、AI に札を決めさせますか？')) return; clearTimeout(VS.timer); VS.got({ plans: {} , ai: true }); },
+  html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 Claude の手番を待っています（${v.turn}巡目）</div>
+    <p class="vsm">${v.msg || ''}</p><p class="vst">待ち時間 <b id="vsel">0秒</b>　アプリに戻った時と、1分ごとに見に行きます（10分で止まる）</p><p class="vst">この巡で見に行った回数 ${v.n || 0}${v.rate ? '　GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p>
+    <button class="big" onclick="VS.check()">⟳ いま確かめる</button><button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button></div>`; },
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof G !== 'undefined' && G && G.phase === 'vswait') VS.check(); }); // チャットからアプリに戻った時に1回見る
+setInterval(() => { if (typeof G !== 'undefined' && G && G.phase === 'vswait') VS.tick(); }, 1000);
