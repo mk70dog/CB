@@ -96,7 +96,7 @@ function terrainSVG(st, fl, labels) {
 // ---------- 盤 ----------
 const BW = fl => E.F[fl || 0].hex.W, BH = fl => E.F[fl || 0].hex.H; // v412：盤の広さは階ごと（木屋町は 1.5 倍）
 // 階段のマス（二階の盤にある）は、一階の盤にも出す
-const onFl = (f, i, fl) => f === fl || (fl === 0 && f === 1 && E.isStairs(1, i));
+const onFl = (f, i, fl) => f === fl || (E.upOf(fl) === f && E.isStairs(f, i)); // v477：寺田屋の階段も
 function hexPath(i, k1 = 1) { let d = '', r = E.S * k1; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; d += (k ? 'L' : 'M') + (E.cx(i) + r * Math.cos(a)).toFixed(1) + ' ' + (E.cy(i) + r * Math.sin(a)).toFixed(1); } return d + 'Z'; }
 // マスの集まりの外周だけ（となりと共有する辺は消す）
 function outline(list) { const seen = {};
@@ -241,7 +241,7 @@ function render() { try { syncMini(); } catch (e) {}
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'broken', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=472' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 12 ? 'b10.jpg?v=477' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=472' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
   let s = '';
   s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
@@ -281,7 +281,7 @@ function render() { try { syncMini(); } catch (e) {}
     s += `<text x="${x}" y="${y + r * .95}" text-anchor="middle" font-size="7" font-weight="900" fill="#2a1d10">${o.k}</text>`; }
   s += '</g>'; }
   // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
-  if (fl !== 2 && st.kind === 'omiya') { const ST = E.STAIR, ents = fl ? ST.top : ST.foot, lab = fl ? '一階へ' : '二階へ', ar = fl ? '↓' : '↑';
+  if (E.pairOf(fl)) { const ST = E.pairOf(fl), up = fl === ST.hi, ents = up ? ST.top : ST.foot, lab = up ? '一階へ' : '二階へ', ar = up ? '↓' : '↑'; /* v477：階段のある盤ならどこでも */
     { for (const i of ST.cells) s += `<path d="${hexPath(i)}" fill="#e3b341" fill-opacity=".14" stroke="#e3b341" stroke-width="1.6" stroke-dasharray="4 3"/>`;
       for (const ent of ents) { const x = E.cx(ent), y = E.cy(ent), nx = ST.cells.reduce((a, b) => (Math.hypot(E.cx(b) - x, E.cy(b) - y) < Math.hypot(E.cx(a) - x, E.cy(a) - y) ? b : a));
         const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI;
@@ -343,7 +343,7 @@ function render() { try { syncMini(); } catch (e) {}
   const svg = $('#board');
   const tapHex = ev => { if (G.misPick) { G.misPick = false; G.msg = ''; } const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
-    if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else moveTo(fl === 0 && E.isStairs(1, best) ? 1 : fl, best); };
+    if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else moveTo(E.upOf(fl) >= 0 && E.isStairs(E.upOf(fl), best) ? E.upOf(fl) : fl, best); };
   svg.onclick = ev => { if ((G.phase !== 'plan' && G.phase !== 'setup') || ev.target.closest('.unit')) return; tapHex(ev); };
   // 駒をタップ：ほかの味方なら、その人に切り替える。選んでいる人自身なら、そのマスへの移動として扱う
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { const id = +g.dataset.id;
@@ -362,7 +362,7 @@ function render() { try { syncMini(); } catch (e) {}
     $('#floors').innerHTML = bar(G.panelOpen ? 'close' : 'open', G.panelOpen ? '閉じる' : (G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'), 'togglePanel()', 'tbplan')
       + (G.net && G.phase === 'plan' ? oppBadge() : '')
       + bar('home', '最初へ', 'goTitle()')
-      + (st.kind !== 'omiya' ? [] : [0, 1]).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
+      + (E.pairOf(fl) ? [E.pairOf(fl).lo, E.pairOf(fl).hi] : []).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f === E.pairOf(fl).hi ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
       + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)') + bar('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : '')
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
@@ -580,7 +580,7 @@ function pushCards(u, plan, cards) { let added = 0, climbed = false;
 function afterStairs(u, plan, r) {
   const s1 = E.applyPlan(G.st, u, plan);
   if (r.climbed && E.isStairs(s1.fl, s1.i)) flashMsg('階段を上っています（守り−2）');
-  else if (r.climbed) { G.floor = s1.fl; flashMsg(`${s1.fl ? '二階へ上がります' : '一階へ下ります'}。盤を${s1.fl ? '二階' : '一階'}に切り替えました`); }
+  else if (r.climbed) { G.floor = s1.fl; const hi = E.pairOf(s1.fl) && E.pairOf(s1.fl).hi === s1.fl; flashMsg(`${hi ? '二階へ上がります' : '一階へ下ります'}。盤を${hi ? '二階' : '一階'}に切り替えました`); }
   else if (r.rest) flashMsg(`この巡はここまで。続きはあと${Math.ceil(r.restT / 5)}巡ほど`);
 }
 function moveTo(fl, goal) {
@@ -824,7 +824,7 @@ function jpopSync() { let el = document.getElementById('jpop'); const on = G.pha
   if (!el) { el = document.createElement('div'); el.id = 'jpop'; document.body.appendChild(el); }
   { const e0 = G.judge.find(e => e.d && (e.d.type === 'atk' || e.d.att != null || e.d.tgt != null)), key = G.playIdx + ':' + G.judge.indexOf(e0); /* v446：判定のとき、斬り合う2人が判定の窓の外（左）に見えるように盤を動かす */
     if (e0 && G.jScr !== key) { G.jScr = key; setTimeout(() => { try { const f = G.playFrame, ids = [e0.d.att, e0.d.tgt, e0.d.who].filter(x => x != null), us = ids.map(id => f.units[id]).filter(Boolean); if (!us.length) return;
-      if (us[0].fl !== G.floor && !(G.floor === 0 && us[0].fl === 1 && E.isStairs(1, us[0].i))) { G.floor = us[0].fl; render(); }
+      if (us[0].fl !== G.floor && !(E.upOf(G.floor) === us[0].fl && E.isStairs(us[0].fl, us[0].i))) { G.floor = us[0].fl; render(); }
       const sv = $('#boardwrap svg#board'), bw = $('#boardwrap'), w = document.querySelector('#jpop .jpw'); if (!sv || !w) return;
       const cx = us.reduce((a, u) => a + E.cx(u.i), 0) / us.length, cy = us.reduce((a, u) => a + E.cy(u.i), 0) / us.length, q = new DOMPoint(cx, cy).matrixTransform(sv.getScreenCTM()), B = bw.getBoundingClientRect(), W = w.getBoundingClientRect();
       const room = W.left - B.left, tx = room > 160 ? B.left + room / 2 : B.left + B.width / 2, ty = room > 160 ? B.top + B.height / 2 : (W.bottom < B.bottom - 120 ? (W.bottom + B.bottom) / 2 : B.top + 90);

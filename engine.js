@@ -1,7 +1,7 @@
 // 斬合 v0.1 ゲームエンジン（画面とは独立。同じ種と同じ計画なら、どの端末でも同じ結果になる）
 'use strict';
 const ENG = (() => {
-  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9, MAPDATA.f10, MAPDATA.f11, MAPDATA.f12]; // v470：f10＝角屋、v477：f11＝寺田屋一階、f12＝油小路 // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
+  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9, MAPDATA.f10, MAPDATA.f11, MAPDATA.f12, MAPDATA.f13]; // v470：f10＝角屋、v477：f11＝寺田屋一階、f12＝油小路 // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
   const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = MAPDATA.grid ? MAPDATA.grid.cols : HX.cols, ROWS = MAPDATA.grid ? MAPDATA.grid.rows : HX.rows; // v412：マス目は盤ぜんぶで同じ 31×64。盤ごとの広さは F[fl].hex.cols・rows（外は「盤の外」）
   const o20 = i => Math.floor(i / 20) * COLS + i % 20; // v412：むかしの 20列の番号を新しい番号に
   // v430：盤ごとの広さ k（1マス80cm にするため絵を k 倍にした）。むかしの 20列の盤の行・列 → いまの盤のマス（k 倍した所のマス）
@@ -60,30 +60,34 @@ const ENG = (() => {
   const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : st.kind === 'honma' ? (sd === 'tosa' ? '本間' : '刺客') : st.kind === 'sumiya' ? (sd === 'tosa' ? '志士' : '新選組') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段：階段のマスは二階の盤に置き、ふつうに歩いて上り下りする（v158）。v288：階段を2か所に（つながったマスの組ごとに1本）
   //   奥の階段：一階は北から入り、二階の南の口に出る（v289）。表の階段（坪庭の西）：一階は西から入り、二階は東へ出る（v291）。
-  const STAIR = (() => { const all = []; for (let i = 0; i < N; i++) if (HXI[0][i].area === 'stairs' && HXI[1][i].area === 'stairs') all.push(i);
-    for (const i of all) { HXI[0][i].walk = false; HXI[1][i].walk = true; }
+  const mkStair = (LO, HI, btFn) => { if (!F[LO] || !F[HI]) return { lo: LO, hi: HI, flights: [], cells: [], foot: [], top: [], bot: -1, f0: { cells: [], bot: -1, foot: [], top: [] } }; const all = []; for (let i = 0; i < N; i++) if (HXI[LO][i].area === 'stairs' && HXI[HI][i].area === 'stairs') all.push(i); /* v477：階段は階の組ごと（近江屋 0・1、寺田屋 10・12） */
+    for (const i of all) { HXI[LO][i].walk = false; HXI[HI][i].walk = true; }
     const groups = [], seen = new Set(); for (const i0 of all) { if (seen.has(i0)) continue; const g = [i0]; seen.add(i0);
       for (let h = 0; h < g.length; h++) for (let d = 0; d < 6; d++) { const j = NB[g[h] * 6 + d]; if (j >= 0 && all.includes(j) && !seen.has(j)) { seen.add(j); g.push(j); } } groups.push(g); }
     const ymid = groups.length > 1 ? groups.map(g => g.reduce((t, c) => t + cy(c), 0) / g.length).sort((p, q) => p - q).reduce((p, q, k, A) => k ? (A[0] + A[A.length - 1]) / 2 : p, 0) : 1e9; // v292：2本のうち南の方が表の階段
     const flights = groups.map(cells => { const my = cells.reduce((t, c) => t + cy(c), 0) / cells.length;
       // 下の口の向き b・上の口の向き t（盤の上の向き）。表の階段（南の方）：一階は西から入り、二階は東へ出る（v291 で 16:33 の形に戻した）。奥の階段（東）：一階は北から入り、二階は南へ出る（v289・290 ダルマさん）
-      const [b, t] = my > ymid ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]] /* v299：奥の階段は北へ移し、一階は北から入り二階は南へ出る */, dot = (i, v) => cx(i) * v[0] + cy(i) * v[1];
+      const [b, t] = btFn(my, ymid), dot = (i, v) => cx(i) * v[0] + cy(i) * v[1];
       const straight = (c, j, v) => { const ax = cx(j) - cx(c), ay = cy(j) - cy(c); return (ax * v[0] + ay * v[1]) / Math.hypot(ax, ay) > .95; };
       const bot = cells.reduce((p, c) => dot(c, b) > dot(p, b) ? c : p), bmin = Math.min(...cells.map(c => dot(c, b))); // 上の端＝下の口からいちばん遠い段
       const near = (fl, L, v, from) => { const nm = new Set(L.filter(j => from.some(c => dist(c, j) === 1 && straight(c, j, v))).map(j => HXI[fl][j].name)); return nm.size ? L.filter(j => nm.has(HXI[fl][j].name)) : L; };
       let feet = [], tops = []; const tc = cells.filter(c => dot(c, b) <= bmin + HW * .6);
-      for (let d = 0; d < 6; d++) { const j = NB[bot * 6 + d]; if (j >= 0 && !all.includes(j) && HXI[0][j].walk && dot(j, b) > dot(bot, b) + 1) feet.push(j); } // 一階：下の口に外側から接するマス
-      for (const c of tc) for (let d = 0; d < 6; d++) { const j = NB[c * 6 + d]; if (j >= 0 && !all.includes(j) && !tops.includes(j) && HXI[1][j].walk && HXI[1][j].area !== 'roof' && dot(j, t) > dot(c, t) + 1) tops.push(j); } // 二階：上の端の段に外側から接するマス
-      feet = near(0, feet, b, [bot]); tops = near(1, tops, t, tc); // 口の真正面のマスと同じ部屋のマスだけ（ちがう部屋からは入れない）
+      for (let d = 0; d < 6; d++) { const j = NB[bot * 6 + d]; if (j >= 0 && !all.includes(j) && HXI[LO][j].walk && dot(j, b) > dot(bot, b) + 1) feet.push(j); } // 一階：下の口に外側から接するマス
+      for (const c of tc) for (let d = 0; d < 6; d++) { const j = NB[c * 6 + d]; if (j >= 0 && !all.includes(j) && !tops.includes(j) && HXI[HI][j].walk && HXI[HI][j].area !== 'roof' && dot(j, t) > dot(c, t) + 1) tops.push(j); } // 二階：上の端の段に外側から接するマス
+      feet = near(LO, feet, b, [bot]); tops = near(HI, tops, t, tc); // 口の真正面のマスと同じ部屋のマスだけ（ちがう部屋からは入れない）
       const d0 = tops.length ? dirTo(tc.find(c => dist(c, tops[0]) === 1), tops[0]) : 0, d1 = feet.length ? dirTo(bot, feet[0]) : 3;
       return { cells, bot, tc, foot: feet, top: tops, dirUp: (d0 + 3) % 6, dirDn: d1 }; });
     flights.sort((a, b) => b.cells.reduce((t, c) => t + cx(c), 0) / b.cells.length - a.cells.reduce((t, c) => t + cx(c), 0) / a.cells.length); // 奥の階段（東）を先に（AI の持ち場は STAIR.foot[0]・top[0]）
     const f0 = flights[0] || { cells: [], bot: -1, foot: [], top: [] };
-    return { flights, cells: all, foot: flights.flatMap(f => f.foot), top: flights.flatMap(f => f.top), bot: f0.bot, f0 }; })();
+    return { lo: LO, hi: HI, flights, cells: all, foot: flights.flatMap(f => f.foot), top: flights.flatMap(f => f.top), bot: f0.bot, f0 }; };
+  const STAIR = mkStair(0, 1, (my, ymid) => my > ymid ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]] /* v299：奥の階段は北へ移し、一階は北から入り二階は南へ出る */);
+  const STAIRS = [STAIR, mkStair(10, 12, (my, ymid) => my < ymid ? [[0, 1], [0, -1]] : [[0, -1], [0, 1]] /* v477：寺田屋。北の階段は南から上がって北へ出る、南の階段は北から上がって南へ出る */)];
+  const pairOf = fl => STAIRS.find(S => S.cells.length && (S.lo === fl || S.hi === fl)), upOf = fl => { const S = STAIRS.find(S => S.cells.length && S.lo === fl); return S ? S.hi : -1; };
+  const flightIn = (S, i) => S.flights.find(f => f.cells.includes(i));
   const flightOf = i => STAIR.flights.find(f => f.cells.includes(i));
   // 二階の盤で、階段のマスと外がつながるのは、その階段の上の口（top）だけ。下の口は一階の foot と portal でつながる
-  const stairEdgeOK = (fl, i, d, j) => { if (fl !== 1 || !STAIR.cells.length) return true; const fa = flightOf(i), fb = flightOf(j); if (fa === fb) return true; if (fa && fb) return false; const f = fa || fb, out = fa ? j : i, cell = fa ? i : j; return f.top.includes(out) && f.tc.includes(cell); }; // 上の口は、上の端の段からだけ
-  const portal = (fl, i, j) => { if (!STAIR.cells.length) return -1; if (fl === 0) { const f = flightOf(j); return f && j === f.bot && f.foot.includes(i) ? 1 : -1; } const f = flightOf(i); return f && i === f.bot && f.foot.includes(j) ? 0 : -1; };
+  const stairEdgeOK = (fl, i, d, j) => { const S = STAIRS.find(S => S.hi === fl); if (!S || !S.cells.length) return true; const fa = flightIn(S, i), fb = flightIn(S, j); if (fa === fb) return true; if (fa && fb) return false; const f = fa || fb, out = fa ? j : i, cell = fa ? i : j; return f.top.includes(out) && f.tc.includes(cell); }; // 上の口は、上の端の段からだけ
+  const portal = (fl, i, j) => { const S = pairOf(fl); if (!S) return -1; if (fl === S.lo) { const f = flightIn(S, j); return f && j === f.bot && f.foot.includes(i) ? S.hi : -1; } const f = flightIn(S, i); return f && i === f.bot && f.foot.includes(j) ? S.lo : -1; };
   const MOVE = F.map((_, fl) => { const m = new Uint8Array(N * 6), G = F[fl].G;
     for (let i = 0; i < N; i++) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0) continue;
       const A = [cx(i), cy(i)], B = [cx(j), cy(j)]; let ok = HXI[fl][j].walk && HXI[fl][i].walk && stairEdgeOK(fl, i, d, j);
@@ -148,7 +152,7 @@ const ENG = (() => {
     const L = Math.hypot(ex, ey), nx = -ey / L * 6, ny = ex / L * 6; const a = hexAt(px + nx, py + ny), b = hexAt(px - nx, py - ny);
     return a >= 0 && b >= 0 && a !== b && dist(a, b) === 1 && OPEN.has(okey(fl, a, b)); }
   const stairDest = () => null; // 階段の札は v158 で廃止
-  const isStairs = (fl, i) => fl === 1 && STAIR.cells.includes(i); // 階段の上にいる（守り−2、振り返る・後ろへは時間＋1）
+  const isStairs = (fl, i) => STAIRS.some(S => S.hi === fl && S.cells.includes(i)); // 階段の上にいる（守り−2、振り返る・後ろへは時間＋1）
   const outdoor = (fl, i) => ['street', 'garden', 'roof', 'engawa'].includes(HXI[fl][i].area);
 
   // ---- 乱数（同じ種なら同じ結果） ----
@@ -334,7 +338,7 @@ const ENG = (() => {
     ponto: Object.assign({ t: '先斗町', fl: 4 }, duo(4, 10, 7, 25, 7)),
     sakura: Object.assign({ t: '外桜田の通り', fl: 2 }, duo(2, 15, 10, 25, 10)),
     yagi: { t: '八木邸', fl: 3, a: ro(3, 290), b: ro(3, 509) },
-    teradaya: { t: '伏見 寺田屋（一階）', fl: 10, a: xyI(187, 625), b: xyI(487, 562) }, // v477
+    teradaya: { t: '伏見 寺田屋', fl: 10, flb: 12, a: xyI(187, 625), b: xyI(487, 750) }, // v477：西は一階の土間、東は二階の表の間から
     abura: { t: '油小路（七条の辻）', fl: 11, a: xyI(578, 400), b: xyI(578, 1450) }, // v477
     sumiya: { t: '島原 角屋', fl: 9, a: xyI(560, 1170), b: xyI(960, 1000) } // v477
   };
@@ -343,7 +347,7 @@ const ENG = (() => {
     const near = (x, y) => { let b = -1, bd = 1e9; for (let j = 0; j < N; j++) if (HXI[fl][j].walk && inFl(fl, j)) { const d = Math.hypot(cx(j) - x, cy(j) - y); if (d < bd) { bd = d; b = j; } } return b; };
     for (let t = 0; t < .5; t += .01) { const a = near(ax + (bx - ax) * t, ay + (by - ay) * t), b = near(bx + (ax - bx) * t, by + (ay - by) * t); if (a >= 0 && b >= 0 && dist(a, b) <= n && bfsOK(fl, a, b)) { m.a = a; m.b = b; return; } } };
   const bfsOK = (fl, a, b) => { if (a === b) return true; const seen = new Set([a]), q = [a]; while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || seen.has(j) || !mvOK(fl, i, d)) continue; if (j === b) return true; seen.add(j); q.push(j); } } return false; };
-  for (const k in DUEL_MAPS) pullIn(DUEL_MAPS[k]);
+  for (const k in DUEL_MAPS) if (DUEL_MAPS[k].flb == null) pullIn(DUEL_MAPS[k]);
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
   function scenario(kind = 'omiya', cfg) { const s = scenario0(kind, cfg); if (s.dice == null) s.dice = 1; if (s.crit == null) s.crit = true; return s; } // v266：ふつうはさいころ1つ・出目は小さいほど良い・1は会心／紙一重
   function scenario0(kind = 'omiya', cfg) {
@@ -356,11 +360,11 @@ const ENG = (() => {
       else if (M.fl >= 4) { XOBS.clear(); }
       else { XOBS.clear(); [[34, 9, '大八車'], [34, 10, '大八車'], [36, 8, '天水桶'], [36, 12, '天水桶'], [33, 6, '柳'], [37, 15, '柳'], [33, 13, '天水桶']].forEach(([rr, cc, k]) => XOBS.set(rr * COLS + cc, k)); }
       const fl = M.fl, used = new Set(), U = [];
-      const spots = (a, n) => { const out = []; const cand = []; for (let i = 0; i < N; i++) if (HXI[fl][i].walk && !XOBS.has(i) && !used.has(i) && (!M.area || M.area(HXI[fl][i]))) cand.push(i);
+      const spots = (a, n, fl) => { const out = []; const cand = []; for (let i = 0; i < N; i++) if (HXI[fl][i].walk && !XOBS.has(i) && !used.has(fl * N + i) && !(STAIRS.some(S => S.hi === fl && S.cells.includes(i))) && (!M.area || M.area(HXI[fl][i]))) cand.push(i);
         cand.sort((x, y) => dist(x, a) - dist(y, a) || Math.abs(cy(x) - cy(a)) - Math.abs(cy(y) - cy(a)) || x - y);
-        for (const i of cand) { if (out.length >= n) break; if (!bfsOK(fl, a, i)) continue; out.push(i); used.add(i); } return out; };
-      for (const [sd, a, foe] of [['tosa', M.a, M.b], ['mima', M.b, M.a]]) { const keys = (c[sd] || []).filter(k => ROSTER[k]).slice(0, 5), at = spots(a, keys.length);
-        keys.forEach((k, n) => { const R0 = ROSTER[k]; U.push(P(R0.name, sd, fl, at[n], angDir(at[n], foe), R0.a, R0.d, R0.m, R0.rx, Object.assign({ short: R0.short, allround: true, key: k }, R0.o || {}))); }); }
+        for (const i of cand) { if (out.length >= n) break; if (!bfsOK(fl, a, i)) continue; out.push(i); used.add(fl * N + i); } return out; };
+      for (const [sd, a, foe, f2] of [['tosa', M.a, M.b, fl], ['mima', M.b, M.a, M.flb != null ? M.flb : fl]]) { const keys = (c[sd] || []).filter(k => ROSTER[k]).slice(0, 5), at = spots(a, keys.length, f2);
+        keys.forEach((k, n) => { const R0 = ROSTER[k]; U.push(P(R0.name, sd, f2, at[n], angDir(at[n], foe), R0.a, R0.d, R0.m, R0.rx, Object.assign({ short: R0.short, allround: true, key: k }, R0.o || {}))); }); }
       U.forEach((u, k) => { u.id = k; if (u.kodachi === undefined && (u.sp || []).includes('kodachi')) u.kodachi = true; });
       if (terr) for (const u of U) delete terr[u.i];
       return Object.assign({ kind, map: c.map, cfg: c, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl, i: M.b } }, terr ? { terr, tfl: fl } : {});
@@ -1287,6 +1291,6 @@ const ENG = (() => {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     useOpen(st); return best; }
-  return { openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
