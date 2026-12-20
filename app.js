@@ -1098,7 +1098,7 @@ function openUnitMenu(id, x, y) {
 // 駒をタップすると出る小さな剣客札。指で引いて動かせる（場所は端末に覚える）。短くタップすると大きく表示
 let MINI = null;
 function closeMini() { if (MINI) MINI.el.remove(); MINI = null; }
-function placeMini(el, x, y) { const W0 = 236, H0 = 330; el.style.left = Math.max(10, Math.min(innerWidth - W0 - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - H0 - 10, y)) + 'px'; }
+function placeMini(el, x, y) { const W0 = 290, H0 = Math.max(120, el.offsetHeight || 140); el.style.left = Math.max(10, Math.min(innerWidth - W0 - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - H0 - 10, y)) + 'px'; }
 function miniCard(id) {
   const u = G.st.units[id], src = u && cardOf(u); if (!src) return closeMini();
   if (!MINI) { const el = document.createElement('div'); el.id = 'mcard'; document.body.appendChild(el); MINI = { el };
@@ -1113,8 +1113,17 @@ function miniCard(id) {
     const b = $('#boardwrap').getBoundingClientRect(); placeMini(el, ...(pos || [b.left + 12, b.bottom - 272])); }
   MINI.src = src; MINI.st = G.st; fillMini();
 }
+// v457：剣客札の窓は、顔＋数値＋能力の横長（案A）。押すと今までどおり札の全体
+const SPD_TIP = { tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: 'どの構えからでも斬れて攻め＋2。1ゲーム1回', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
+const TR_TIP = { yari: ['槍', '突きが2マス先まで届く。狭い所では攻め−1'], shodachi: ['初太刀', '最初の一太刀は攻め＋2'], kairiki: ['怪力', '受け止めで止められても、相手に遅れ1'], hitokiri: ['人斬り', '萎縮しない'] };
 function fillMini() {
-  MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="pcwrap"><img src="${MINI.src}" alt="剣客札" draggable="false">${woundRow(MINI.src)}</div><button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
+  const u = G && G.st && G.st.units.find(x => cardOf(x) === MINI.src); if (!u) return;
+  const show = u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id), life = show ? u.life : u.mor, key = (MINI.src.match(/([a-z]{2}\d{2})\.jpg/) || [])[1];
+  const ab = (u.sp || []).filter(k => E.CARDS[k]).map(k => `<div class="mab"><u class="k">札</u><em>${E.CARDS[k].n}</em>　${SPD_TIP[k] || ''}</div>`).join('') + (u.tr || []).filter(k => TR_TIP[k]).map(k => `<div class="mab"><u class="t">性質</u><em>${TR_TIP[k][0]}</em>　${TR_TIP[k][1]}</div>`).join('');
+  MINI.el.className = 'cmp';
+  MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="mfc"><img src="pt/${key}.jpg?v=402" alt="" draggable="false">${u.short || ''}</div><div class="mnm">${u.name}</div>
+    <div class="mst"><b>攻${u.atk + u.mods.atk}</b><b>守${u.def + u.mods.def}</b><b>胆${life}/${u.mor}</b><i>${u.out ? '倒れた' : u.armed ? u.stance : '刀なし'}</i></div>${ab}
+    <div class="mlf">${Array.from({ length: u.mor }, (_, k) => `<span class="${k >= life ? 'x' : ''}">${k + 1}</span>`).join('')}</div><button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
 }
 // カーソルを駒に合わせると剣客札が出て、外すと消える（指は今まで通りタップ）
 { let off = 0; const stay = () => { clearTimeout(off); off = 0; };
