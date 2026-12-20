@@ -1280,7 +1280,7 @@ function duelHTML() {
   const side = (sd, lbl) => { const [a, d] = sum(sd); return `<div class="dside ${DUELC.cur === sd ? 'on' : ''}" onclick="duelCur('${sd}')"><h4>${lbl}<small>${DUELC[sd].length}人　攻${a}・守${d}</small></h4><div class="dfc">${DUELC[sd].map(fc).join('')}</div></div>`; };
   return `<div class="dmaps">${Object.entries(E.DUEL_MAPS).map(([k, m]) => `<button class="${k === DUELC.map ? 'on' : ''}" onclick="duelMap('${k}')">${m.t}</button>`).join('')}</div>
     <div class="dsel">${side('tosa', '東')}${side('mima', '西')}</div>
-    <div class="dai"><span>相手の AI</span>${[['normal', 'ふつう', 'よく読んで、得な手を選ぶ'], ['mix', '読ませない', '手を混ぜて、くせを読ませない'], ['claude', 'Claude', 'チャットで Claude が指す']].map(([k, t, s]) => `<button class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}<small>${s}</small></button>`).join('')}</div>
+    <div class="dai"><span>相手の AI</span>${[['normal', 'ふつう'], ['mix', '読ませない'], ['claude', 'Claude']].map(([k, t]) => `<button class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'よく読んで、得な手を選ぶ', mix: '手を混ぜて、くせを読ませない', claude: 'チャットで Claude が指す' })[DUELC.ai || 'normal']}</small></div>
     <div class="dnote">金の枠の側を押してから、下の顔を押すと入る（1〜5人）。入った顔を押すと外れる。数字は攻・守・胆</div>
     <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m}</small></div>`).join('')}</div>`;
 }
