@@ -2,6 +2,8 @@
 #   python3 tools/vs.py                 いちばん新しい対局の、まだ答えていない巡の盤を書き出す
 #   python3 tools/vs.py put '<札JSON>' ['ひとこと']   札を確かめて logs 枝の vs/<対局>/tNN_c.json に置く（アプリが取りに来る）
 #   python3 tools/vs.py try '<案1>' ['<案2>' ...]    札を出す前に、相手のいろいろな手とぶつけて試す（tools/vs_try.js。v482）
+#   python3 tools/vs.py try auto                     プログラムが案を作って試し、上位5つを出す（v483）
+#   python3 tools/vs.py draw ['<札の案>']            盤を絵にする（/tmp/vs/board.png。見える所・相手から見える所・案で動いたあと）
 import subprocess, sys, os, json, re
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def sh(c, b=False): return subprocess.run(c, shell=True, capture_output=True, text=not b, cwd=R).stdout
@@ -12,7 +14,9 @@ gid = sorted({f.split('/')[2] for f in files})[-1]; mine = sorted(f for f in fil
 ss = [f for f in mine if f.endswith('_s.json')]; last = ss[-1]; t = re.search(r't(\d+)_s', last).group(1)
 cfile = last.replace('_s.json', '_c.json'); os.makedirs('/tmp/vs', exist_ok=True); loc = f'/tmp/vs/{gid}_t{t}_s.json'
 open(loc, 'w').write(sh(f'git show origin/logs:{last}'))
-if len(sys.argv) > 1 and sys.argv[1] == 'try':
+if len(sys.argv) > 1 and sys.argv[1] == 'draw':
+    print(sh(f"python3 tools/vs_draw.py {loc} '{sys.argv[2] if len(sys.argv) > 2 else ''}' /tmp/vs/board.png"))
+elif len(sys.argv) > 1 and sys.argv[1] == 'try':
     # v482：ダルマさんの手の帳面（いままでの対局で出した札）を作って、試すときに混ぜる
     os.makedirs('/tmp/vs/all', exist_ok=True)
     for f in files:
