@@ -1,6 +1,7 @@
 # Claude との対戦（v449）。ダルマさんが「手番」と言ったら：
 #   python3 tools/vs.py                 いちばん新しい対局の、まだ答えていない巡の盤を書き出す
 #   python3 tools/vs.py put '<札JSON>' ['ひとこと']   札を確かめて logs 枝の vs/<対局>/tNN_c.json に置く（アプリが取りに来る）
+#   python3 tools/vs.py try '<案1>' ['<案2>' ...]    札を出す前に、相手のいろいろな手とぶつけて試す（tools/vs_try.js。v482）
 import subprocess, sys, os, json, re
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def sh(c, b=False): return subprocess.run(c, shell=True, capture_output=True, text=not b, cwd=R).stdout
@@ -11,7 +12,9 @@ gid = sorted({f.split('/')[2] for f in files})[-1]; mine = sorted(f for f in fil
 ss = [f for f in mine if f.endswith('_s.json')]; last = ss[-1]; t = re.search(r't(\d+)_s', last).group(1)
 cfile = last.replace('_s.json', '_c.json'); os.makedirs('/tmp/vs', exist_ok=True); loc = f'/tmp/vs/{gid}_t{t}_s.json'
 open(loc, 'w').write(sh(f'git show origin/logs:{last}'))
-if len(sys.argv) > 1 and sys.argv[1] == 'put':
+if len(sys.argv) > 1 and sys.argv[1] == 'try':
+    r = subprocess.run(['node', R + '/tools/vs_try.js', loc] + sys.argv[2:], capture_output=True, text=True); print(r.stdout, r.stderr[-800:])
+elif len(sys.argv) > 1 and sys.argv[1] == 'put':
     plans = json.loads(sys.argv[2]); say = sys.argv[3] if len(sys.argv) > 3 else ''
     r = subprocess.run(['node', R + '/tools/vs_show.js', loc, json.dumps(plans)], capture_output=True, text=True); print(r.stdout, r.stderr)
     if r.returncode: sys.exit('札がルールに合わないので、置きませんでした')

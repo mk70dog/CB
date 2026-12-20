@@ -1,0 +1,46 @@
+// v482：Claude との対戦で、札を出す前に試す道具。自分の札の案を、相手のいろいろな手（AI の手をたくさん）とぶつけて1巡まわし、
+//   どの手で傷を負うか・横や背後を取られるか・相手に傷を負わせられるかを数える。案は何通りでも並べて比べられる。
+//   node tools/vs_try.js <tNN_s.json> '<案1>' ['<案2>' ...]      案は {"駒id":[札...]}。tools/vs.py が /tmp/vs/ に書き出した盤を使う
+//   python3 tools/vs.py try '<案1>' ['<案2>' ...]                ↑と同じ（いちばん新しい巡の盤で）
+// 相手の見えない駒は、最後に見た・聞いた所にいるものとして混ぜる（分からなければ入れない）。さいころは毎回ちがう種で振る。
+global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'); const fs = require('fs');
+const [, , file, ...cands] = process.argv; const B = JSON.parse(fs.readFileSync(file, 'utf8')), me = B.claude;
+const base = () => { const st = B.st.kind === 'duel' ? E.scenario('duel', B.cfg) : E.scenario(B.st.kind); Object.assign(st, JSON.parse(JSON.stringify(B.st))); if (st.obs) E.setObs(st.obs);
+  for (const u of st.units) if (u.hidden && !u.out) { const l = (st.last || {})[me + u.id]; if (l && l.fl >= 0 && l.i >= 0 && !st.units.some(w => w !== u && !w.out && w.fl === l.fl && w.i === l.i)) { u.fl = l.fl; u.i = l.i; u.hidden = false; u.guess = true; } else u.out = true; }
+  return st; };
+const S0 = base(), mine = S0.units.filter(u => u.side === me && !u.out), foes = S0.units.filter(u => u.side !== me && !u.out);
+// 相手の手：AI の手を種を変えて集める（同じ手は1つに）。ひと通りの「待つだけ」も入れる
+const NF = 36, foePlans = [];
+for (let k = 0; k < 160 && foePlans.length < NF; k++) { const st = base(), R = E.rng(1000 + k * 37), p = {};
+  for (const u of st.units) if (u.side !== me && !u.out) { try { p[u.id] = E.aiPlan(st, u, R); } catch (e) { p[u.id] = []; } }
+  const key = JSON.stringify(p); if (!foePlans.some(x => x.key === key)) foePlans.push({ key, p }); }
+{ const p = {}; for (const u of foes) p[u.id] = [{ c: 'wait' }]; foePlans.push({ key: 'wait', p }); }
+// 人のくせ：AI が選ばない手も混ぜる（前・横・回りこみ・向き・斬り・突きをでたらめに並べたもの 16 通り）
+const RND = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'tl' }, { c: 'tr' }, { c: 'fumi', s: 'l' }, { c: 'fumi', s: 'r' }, { c: 'thrust' }, { c: 'block' }, { c: 'parry' }, ...Object.keys(E.TECH).filter(t => t !== '突き').map(t => ({ c: 'cut', t }))];
+for (let k = 0; k < 16; k++) { const st = base(), R = E.rng(5000 + k * 13), p = {};
+  for (const u of st.units) if (u.side !== me && !u.out) { const pl = []; for (let g = 0; g < 12 && E.planTime(pl) < 5 - (u.delay || 0); g++) { const a = RND[Math.floor(R() * RND.length)]; if (E.canAdd(st, u, pl, a)) pl.push(a); } p[u.id] = pl; }
+  foePlans.push({ key: 'r' + k, p }); }
+const nm = id => (S0.units[id] || {}).short || id;
+function run(myP) { const res = { n: 0, hurt: 0, dmg: 0, out: 0, side: 0, back: 0, hit: 0, given: 0, kill: 0, worst: null, wv: -1e9, bad: [] };
+  for (const { p } of foePlans) for (let d = 0; d < 3; d++) { const st = base(); st.seed = 7 + d * 101 + res.n; const plans = Object.assign({}, p, myP);
+    const lb = {}; st.units.forEach(u => { lb[u.id] = u.life; });
+    let r; try { r = E.resolveTurn(st, plans, { react: (s, u, v) => E.aiReact(s, u, v) }); } catch (e) { res.bad.push(String(e.message)); continue; }
+    res.n++; let mineLoss = 0, foeLoss = 0, sideHit = 0, backHit = 0;
+    for (const u of st.units) { const loss = (lb[u.id] || 0) - (u.life || 0); if (u.side === me) { mineLoss += Math.max(0, loss); if (u.out && lb[u.id] > 0) res.out++; } else { foeLoss += Math.max(0, loss); if (u.out && lb[u.id] > 0) res.kill++; } }
+    for (const e of r.ev) { const D = e.d; if (!D || D.type !== 'atk') continue; const t = st.units[D.tgt]; if (!t || t.side !== me) continue; const am = (D.aM || []).map(x => x[0] || x);
+      if (am.some(s => /横から/.test(s))) sideHit++; if (am.some(s => /背後から/.test(s))) backHit++; }
+    if (mineLoss) res.hurt++; res.dmg += mineLoss; res.given += foeLoss; if (foeLoss) res.hit++; if (sideHit) res.side++; if (backHit) res.back++;
+    const v = mineLoss * 2 - foeLoss + (sideHit + backHit) * 2; if (v > res.wv) { res.wv = v; res.worst = { p, loss: mineLoss, foeLoss, ev: r.ev.filter(e => e.d && (e.d.type === 'atk' || e.d.type === 'guard')).map(e => `${e.seg}手目 ${e.t}`).slice(0, 6) }; } }
+  return res; }
+const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '-';
+console.log(`== ${B.gid} ${S0.turn}巡目　Claude＝${me}　相手の手 ${foePlans.length}通り×さいころ3回で試す` + (S0.units.some(u => u.guess) ? '（見えない相手は最後に見た所にいるとして）' : ''));
+cands.forEach((c, k) => { let P; try { P = JSON.parse(c); } catch (e) { console.log(`案${k + 1}：JSON が読めない`); return; }
+  for (const u of mine) { const p = P[u.id] || P[String(u.id)] || []; const bad = p.findIndex((a, j) => !E.canAdd(S0, u, p.slice(0, j), a)); if (bad >= 0) { console.log(`案${k + 1}：${u.short}の${bad + 1}枚目 ${JSON.stringify(p[bad])} が出せない`); return; } }
+  const myP = {}; for (const u of mine) myP[u.id] = P[u.id] || P[String(u.id)] || [];
+  const r = run(myP), n = r.n;
+  console.log(`\n案${k + 1}：${mine.map(u => `${u.short}=${myP[u.id].map(a => E.CARDS[a.c].n + (a.s ? '・' + a.s : '') + (a.t ? '・' + a.t : '')).join('→')}`).join('　')}`);
+  console.log(`  自分が傷を負う ${pct(r.hurt, n)}（平均 胆−${(r.dmg / n).toFixed(1)}）　倒れる ${pct(r.out, n)}　横から斬られる ${pct(r.side, n)}　背後から ${pct(r.back, n)}`);
+  console.log(`  相手に傷を負わせる ${pct(r.hit, n)}（平均 胆−${(r.given / n).toFixed(1)}）　倒す ${pct(r.kill, n)}　→ 点（大きいほど良い）${((r.given - r.dmg * 1.5 - (r.side + r.back) * 1) / n).toFixed(2)}`);
+  if (r.worst) { console.log(`  いちばん悪い相手の手：${Object.entries(r.worst.p).map(([id, p]) => nm(+id) + '=' + p.map(a => E.CARDS[a.c] ? E.CARDS[a.c].n + (a.s ? '・' + a.s : '') + (a.t ? '・' + a.t : '') : a.c).join('→')).join('　')}（自分 胆−${r.worst.loss}・相手 胆−${r.worst.foeLoss}）`); r.worst.ev.forEach(s => console.log('    ' + s)); }
+  if (r.bad.length) console.log('  （試せなかった回：' + r.bad.length + '）');
+});
