@@ -5,8 +5,8 @@ const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f
 
 const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one', hexv: true }; // v425：「囲いを塗る」はなくした（いつも1マスずつ） // v419：壁などはマスで見るのがふつう
 // v419：前に編集していた階・タブ・道具・大きさ・見ていた所を覚えておいて、次に開いたときにそこから
-const ME_UIK = ['fl', 'tab', 'op', 'area', 'wall', 'wm', 'hexv', 'zm', 'am', 'inkw'];
-try { const u = JSON.parse(localStorage.getItem('cb_meui') || 'null'); if (u) for (const k of ME_UIK) if (u[k] !== undefined) ME[k] = u[k]; if (u && u.sc) ME.sc = u.sc; } catch (e) {}
+const ME_UIK = ['fl', 'tab', 'op', 'area', 'wall', 'wm', 'zm', 'am', 'inkw'];
+try { const u = JSON.parse(localStorage.getItem('cb_meui') || 'null'); if (u) for (const k of ME_UIK) if (u[k] !== undefined) ME[k] = u[k]; if (u && u.sc) ME.sc = u.sc; ME.hexv = true; if (ME.wm === 'move') ME.wm = 'tap'; } catch (e) {} // v428：直線の表示はなくした（いつもマスで見る）
 function meUISave() { try { const bd = $('#mebd'), u = {}; for (const k of ME_UIK) u[k] = ME[k]; if (bd) u.sc = [bd.scrollLeft, bd.scrollTop]; localStorage.setItem('cb_meui', JSON.stringify(u)); } catch (e) {} }
 const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg?v=426', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null]];
 const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0]];
@@ -41,14 +41,14 @@ function meDraw() {
   const tabs = [['lay', '重ねて見る'], ['hex', 'マス'], ['wall', '壁・襖'], ['art', '絵のつぎはぎ']].map(([k, n]) => `<button class="${ME.tab === k ? 'on' : ''}" onclick="ME.tab='${k}';meDraw()">${n}</button>`).join('');
   let body = '';
   if (ME.tab === 'lay') body = other ? `<div class="mrow">${other[1]}の重ね<input type="range" min="0" max="100" value="${Math.round(ME.op * 100)}" oninput="ME.op=this.value/100;meDraw()">${Math.round(ME.op * 100)}%</div><div class="minfo">上下のずれ：${meMismatch()}</div>` : '<div class="minfo">この盤は1階だけです。</div>';
-  if (ME.tab === 'lay') body += `<div class="mpal mwm"><button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>`; // v421
+
   if (ME.tab === 'hex') body = `<div class="mpal">${ME_AREAS.map(a => `<button class="${ME.area === a[0] ? 'on' : ''}" style="background:${a[2]};color:${a[0] === 'neighbor' || a[0] === 'stairs' || a[0] === 'garden' ? '#fff' : '#14100b'}" onclick="ME.area='${a[0]}';meDraw()">${a[1]}</button>`).join('')}</div>
     <div class="mrow">部屋の名前<input id="mename" value="${ME.name}" placeholder="なし＝今の名前のまま" oninput="ME.name=this.value"></div>
-    <div class="mpal mwm"><button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>
+
     <div class="minfo">${false ? '<b>囲いを塗る：</b>線（壁・襖・窓・戸）で囲まれた中のマスを1つタップすると、囲いの中をまとめて塗ります。部屋の名前も、まとめて付きます。' : 'マスをタップするか、指でなぞると変わります。同じ種類のマスをもう一度タップすると消えます（なぞると続けて消せます）。'}${ME.msg ? `<br><b style="color:#a3201a">${ME.msg}</b>` : ''}×は入れないマス。</div>`;
   ME.msg = '';
   if (ME.tab === 'wall') body = `<div class="mpal">${ME_WALLS.map(w => `<button class="${ME.wall === w[0] ? 'on' : ''}" style="border-color:${w[2]}" onclick="ME.wall='${w[0]}';if(ME.wm==='move')ME.wm='tap';meDraw()"><i style="background:${w[2]};box-shadow:0 0 0 1.5px #000"></i>${w[1]}</button>`).join('')}</div>
-    <div class="mpal mwm">${[['tap', 'さかい目'], ['draw', 'なぞる'], ['move', '✥ 動かす']].map(m => `<button class="${ME.wm === m[0] ? 'on' : ''}" onclick="ME.wm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}<button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>
+    <div class="mpal mwm">${[['tap', 'さかい目'], ['draw', 'なぞる']].map(m => `<button class="${ME.wm === m[0] ? 'on' : ''}" onclick="ME.wm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
     <div class="minfo">${ME_WM[ME.wm] || ''}壁＝通れず見えない　襖・障子＝通れる（開けると1手遅れ）・見えない　窓＝通れず見える　戸＝通れる</div>`;
   if (ME.tab === 'art') body = `<div class="mpal">${[['cut', '切り取る'], ['paste', 'はる'], ['ink', '墨の線']].map(m => `<button class="${ME.am === m[0] ? 'on' : ''}" onclick="ME.am='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
     <div class="mrow">切り取った絵 ${ME.clip ? `<img src="${ME.clip.toDataURL('image/png')}" style="max-width:90px;max-height:90px;border:2px solid #c9a24a">` : '（まだない）'}<button onclick="meRot()" ${ME.clip ? '' : 'disabled'}>⟳ 90°</button></div>
