@@ -261,7 +261,7 @@ function render() { try { syncMini(); } catch (e) {}
     const eyes = segE ? [segE] : G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
     const foe = eyes[0] && eyes[0].side !== G.me; // 敵の視界：その人に見えない所だけを暗くする
     let d = '', d2 = ''; const vis = [], fm = G.losMode || segE ? 'dark' : (G.fogMode || 'none'); // 灰色は「視界」ボタンのときだけ（v156）
-    for (let i = 0; i < (G.phase === 'setup' && st.deploy ? 0 : E.N); i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else { vis.push(i); if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); } }
+    for (let i = 0; i < (G.phase === 'setup' && st.deploy ? 0 : E.N); i++) { if (!(foe || segE ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); /* v459：手の番号の視界は、その手のときに見えない所をみな同じ濃さに（いまの位置から見える所が薄く明るく見えていた） */ else { vis.push(i); if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); } }
     const op = fm === 'light' ? .25 : .62;
     if (fm === 'dark' || fm === 'light') { s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity="${op}" stroke-opacity="${op}"/>`;
       if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity="${op / 2}" stroke-opacity="${op / 2}"/>`; }
