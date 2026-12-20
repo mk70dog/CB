@@ -12,7 +12,7 @@ const VS = {
   // 決定を押したとき（commit から）
   async send() { const st = G.st, t = st.turn, mine = {}; st.units.forEach(u => { if (u.side === G.me) mine[u.id] = G.plans[u.id]; });
     const salt = Math.random().toString(36).slice(2), h = await VS.hash(JSON.stringify(mine) + salt);
-    G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; render();
+    G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; render(); try { saveGame(); } catch (e) {}
     const s = JSON.parse(JSON.stringify(st)); delete s.seed; // さいころの種は送らない
     const body = { gid: G.vs.gid, turn: t, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
     if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
