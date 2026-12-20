@@ -1,3 +1,4 @@
+var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catch (e) { return 'ai'; } })(); // v481
 // シナリオカード（シナリオを選ぶ窓の中身）。能力の数字はルール（E.scenario）から読む
 (function () {
   const BLUE = '#2f5f73', RED = '#a3201a';
@@ -59,7 +60,14 @@
     box.className = 'scard';
     box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn}</b></div><div class="smap" style="background:url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
       <p>${x.story}</p>${x.sides.map(table).join('')}<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}</ul></div>
-      <div class="sfoot"><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="newGame('${side}'${arg})">${name}<small>この側で遊ぶ</small></button>`).join('')}</div>
+      <div class="sfoot"><div class="duelai">${scAIHTML()}</div><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="scStart('${side}','${x.k}')">${name}<small class="scai-s">${SCAI === 'claude' ? '相手は Claude' : 'この側で遊ぶ'}</small></button>`).join('')}</div>
       <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;
   }
 })();
+
+// v481：シナリオを1人で遊ぶときも、相手を Claude にできる（決闘と同じしくみ。vs.js）
+function scAIHTML() { return `<div class="dai"><span>相手</span>${[['ai', 'AI（ふつう）'], ['claude', '🤖 Claude']].map(([k, t]) => `<button class="${SCAI === k ? 'on' : ''}" onclick="scAI('${k}')">${t}</button>`).join('')}<small class="daih">${SCAI === 'claude' ? '相手の札を Claude が考える。決定のたびにチャットで「手番」と送る' : 'アプリの AI が相手'}</small></div>`; }
+function scAI(k) { SCAI = k; try { localStorage.setItem('cb_scai', k); } catch (e) {}
+  document.querySelectorAll('.scard .sfoot .duelai').forEach(el => { if (!el.closest('#pk-duel')) el.innerHTML = scAIHTML(); });
+  document.querySelectorAll('.scard .scai-s').forEach(el => { el.textContent = k === 'claude' ? '相手は Claude' : 'この側で遊ぶ'; }); }
+function scStart(side, kind) { if (kind === 'omiya') newGame(side); else newGame(side, undefined, kind); G.vs = null; if (SCAI === 'claude') { VS.start({ kind }); if (typeof render === 'function') render(); } }
