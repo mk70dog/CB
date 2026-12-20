@@ -7,6 +7,6 @@ for (let fl = 0; fl < E.F.length; fl++) {
   for (let i = 0; i < E.N; i++) for (let d = 0; d < 3; d++) { const j = E.NB[i * 6 + d]; if (j < 0 || !H[i].walk || !H[j].walk) continue;
     const ok = !!E.stepTo(fl, i, d), cut = E.cutOK(fl, i, j);
     if (!ok) wall.push([i, j]); else if (E.SHO[fl][i * 6 + d]) sho.push([i, j]); else if (!cut) door.push([i, j]); }
-  out.push({ fl, walk, wall, door, sho, area, G });
+  out.push({ fl, walk, wall, door, sho, area, G, W: E.F[fl].hex.W });
 }
 console.log(JSON.stringify({ cols: E.COLS, cx: Array.from({ length: E.N }, (_, i) => E.cx(i)), cy: Array.from({ length: E.N }, (_, i) => E.cy(i)), floors: out }));

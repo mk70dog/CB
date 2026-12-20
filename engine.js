@@ -4,6 +4,15 @@ const ENG = (() => {
   const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9]; // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
   const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = MAPDATA.grid ? MAPDATA.grid.cols : HX.cols, ROWS = MAPDATA.grid ? MAPDATA.grid.rows : HX.rows; // v412：マス目は盤ぜんぶで同じ 31×64。盤ごとの広さは F[fl].hex.cols・rows（外は「盤の外」）
   const o20 = i => Math.floor(i / 20) * COLS + i % 20; // v412：むかしの 20列の番号を新しい番号に
+  // v430：盤ごとの広さ k（1マス80cm にするため絵を k 倍にした）。むかしの 20列の盤の行・列 → いまの盤のマス（k 倍した所のマス）
+  const KF = fl => (F[fl] && F[fl].hex.k) || 1;
+  const rc = (fl, r, c) => { const k = KF(fl); return hexAt(k * (OX + c * HW + (r & 1 ? HW / 2 : 0)), k * (OY + r * 1.5 * S)); };
+  const ro = (fl, i) => rc(fl, Math.floor(i / 20), i % 20); // むかしの 20列の番号 → いまの盤
+  // 決闘の始めの2か所：盤が k 倍になっても、ふたりの間はむかしと同じマス数にする（まん中に寄せる。歩けるマスを選ぶ）
+  const duo = (fl, r1, c1, r2, c2) => { const k = KF(fl), P = (r, c) => [k * (OX + c * HW + (r & 1 ? HW / 2 : 0)), k * (OY + r * 1.5 * S)], A = P(r1, c1), B = P(r2, c2), m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    const at = q => { const x = m[0] + (q[0] - m[0]) / k, y = m[1] + (q[1] - m[1]) / k; let b = hexAt(x, y); if (!HXI[fl][b].walk) { let bd = 1e9; for (let j = 0; j < N; j++) if (HXI[fl][j].walk) { const d = Math.hypot(cx(j) - x, cy(j) - y); if (d < bd) { bd = d; b = j; } } } return b; };
+    return { a: at(A), b: at(B) }; };
+  const kn = (fl, n) => Math.max(1, Math.round(n * KF(fl) * KF(fl))); // 広さ（マスの数）を k² 倍
   const inFl = (fl, i) => { const h = F[fl].hex; return i % COLS < h.cols && Math.floor(i / COLS) < h.rows; };
   const N = COLS * ROWS;
   const cx = i => OX + (i % COLS) * HW + ((Math.floor(i / COLS) & 1) ? HW / 2 : 0);
@@ -40,13 +49,13 @@ const ENG = (() => {
   }
   const HXI = F.map(f => f.H.map(h => ({ area: h[0], name: h[1], obs: h[2], tall: h[3] === 'tall', walk: !!h[4] })));
   // 近江屋の二階の小物（B：少し効く）。屏風は見通しをさえぎり、火鉢と鍋は通れない。座布団と膳は踏むと1手遅れる。ほかは飾り
-  const PROPS = [{ n: 'byobu', i: o20(331), t: '屏風', cm: 150 }, { n: 'hibachi', i: o20(309), t: '火鉢', cm: 64 }, { n: 'nabe', i: o20(310), t: '軍鶏鍋', cm: 58 }, // v295：二階を作り直し。小物は奥の八畳
-    { n: 'zen', i: o20(290), t: '膳', cm: 48, slow: true }, { n: 'zabuton', i: o20(270), t: '座布団', cm: 56, rot: 12, slow: true }, { n: 'zabuton', i: o20(329), t: '座布団', cm: 56, rot: -8, slow: true },
-    { n: 'andon', i: o20(271), t: '行灯', cm: 44 }, { n: 'fuzukue', i: o20(391), t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: o20(288), t: '刀掛け', cm: 100, rot: 90, sword: true }];
+  const PROPS = [{ n: 'byobu', i: ro(1, 331), t: '屏風', cm: 150 }, { n: 'hibachi', i: ro(1, 309), t: '火鉢', cm: 64 }, { n: 'nabe', i: ro(1, 310), t: '軍鶏鍋', cm: 58 }, // v295：二階を作り直し。小物は奥の八畳
+    { n: 'zen', i: ro(1, 290), t: '膳', cm: 48, slow: true }, { n: 'zabuton', i: ro(1, 270), t: '座布団', cm: 56, rot: 12, slow: true }, { n: 'zabuton', i: ro(1, 329), t: '座布団', cm: 56, rot: -8, slow: true },
+    { n: 'andon', i: ro(1, 271), t: '行灯', cm: 44 }, { n: 'fuzukue', i: ro(1, 391), t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: ro(1, 288), t: '刀掛け', cm: 100, rot: 90, sword: true }];
   // 通れない小物（屏風は見通しもさえぎる）
   for (const o of PROPS) if (['byobu', 'hibachi', 'nabe', 'andon'].includes(o.n)) Object.assign(HXI[1][o.i], { walk: false, obs: o.t, tall: o.n === 'byobu' });
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
-  const YCLUTTER = new Map([[o20(287), '文机'], [o20(306), '文机']]); // 八木邸：芹沢は文机につまずいた
+  const YCLUTTER = new Map([[ro(3, 287), '文机'], [ro(3, 306), '文机']]); // 八木邸：芹沢は文机につまずいた
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : null;
   const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : st.kind === 'honma' ? (sd === 'tosa' ? '本間' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段：階段のマスは二階の盤に置き、ふつうに歩いて上り下りする（v158）。v288：階段を2か所に（つながったマスの組ごとに1本）
@@ -204,12 +213,12 @@ const ENG = (() => {
 
   // ---- 駕籠の行き先（桜田門の方）。巡の終わりに、浪士がとなりにいなければ1歩進む ----
   // 行列は桜田門の橋の前（SHIFT 行ぶん北）。GOAL は橋のたもと
-  const SHIFT = 0, GOAL = 4 * COLS + 10, KAGO_STEPS = 3; // v326：行き先は北の桜田門。駕籠は1巡に3歩まで進む
+  const SHIFT = 0, GOAL = rc(2, 4, 10), KAGO_STEPS = Math.round(3 * KF(2)); // v430：盤が k 倍なので駕籠の歩みも k 倍。v326：行き先は北の桜田門。駕籠は1巡に3歩まで進む
   function moveKago(st, say, frames) { for (let s = 0; s < KAGO_STEPS; s++) if (moveKago1(st, say, frames, s) === false) break; }
   function moveKago1(st, say, frames, s) {
     const k = st.units.find(u => u.kago); if (st.goal == null || !k || k.out || k.i === st.goal) return;
     // かついで進めるのは、刀を持った護衛が2マス以内にいるときだけ
-    if (!st.units.some(w => w !== k && w.side === k.side && !w.out && !w.broken && w.armed && dist(w.i, k.i) <= 2)) { if (!s) say('護衛が離れて、駕籠は進めない', 5, 'info'); return false; }
+    if (!st.units.some(w => w !== k && w.side === k.side && !w.out && !w.broken && w.armed && dist(w.i, k.i) <= Math.round(2 * KF(2)))) { if (!s) say('護衛が離れて、駕籠は進めない', 5, 'info'); return false; }
     if (st.units.some(w => w.side !== k.side && !w.out && !w.broken && dist(w.i, k.i) === 1)) { if (!s) say('浪士に取りつかれて、駕籠は動けない', 5, 'info'); return false; }
     const path = kagoPath(st, k); if (!path) { if (!s) say('道がふさがって、駕籠は動けない', 5, 'info'); return false; }
     k.dir = dirTo(k.i, path[1][1]); k.i = path[1][1]; st.ryomaHint = { fl: 2, i: k.i };
@@ -224,10 +233,10 @@ const ENG = (() => {
   // moat=濠端（傷を受けると落ちる） deep=深い雪（踏み込むと1手遅れる） ice=凍った地面（攻め・守り−1）
   // mud=ぬかるみ（守り−1） cover=物陰（守り＋1） back=壁ぎわ（背後を取られない） high=雪の山（攻め・守り＋1）
   function sakuradaTerr(units) {
-    const T = {}, H2 = HXI[2], used = new Set(units.map(u => u.i)), at = (r, c) => r * COLS + c;
+    const T = {}, H2 = HXI[2], used = new Set(units.map(u => u.i)), at = (r, c) => rc(2, r, c);
     const nbs = i => [0, 1, 2, 3, 4, 5].map(d => NB[i * 6 + d]).filter(j => j >= 0);
     const free = i => i >= 0 && H2[i].walk && !XOBS.has(i) && !used.has(i);
-    const grow = (seed, n) => { const out = [], q = [seed]; while (q.length && out.length < n) { const i = q.shift(); if (out.includes(i) || !free(i)) continue; out.push(i); q.push(...nbs(i)); } return out; };
+    const grow = (seed, n) => { n = kn(2, n); const out = [], q = [seed]; while (q.length && out.length < n) { const i = q.shift(); if (out.includes(i) || !free(i)) continue; out.push(i); q.push(...nbs(i)); } return out; };
     const mark = (list, t) => { for (const i of list) if (!T[i]) T[i] = t; };
     const all = [...Array(N).keys()].filter(free);
     mark(all.filter(i => nbs(i).some(j => H2[j].name === '桜田濠')), 'moat');
@@ -307,13 +316,13 @@ const ENG = (() => {
   };
   // 決闘の盤。a・b は東と西の人を置く中心
   const DUEL_MAPS = {
-    kawara: { t: '河原町（高瀬川）', fl: 5, a: 10 * COLS + 9, b: 25 * COLS + 9 }, // v323：高瀬川の盤に（前は近江屋の前の通り）
-    jinja: { t: '竹やぶの荒れ神社', fl: 8, a: 13 * COLS + 10, b: 37 * COLS + 10 },
-    gojo: { t: '五条大橋（雪の夜）', fl: 7, a: 20 * COLS + 3, b: 20 * COLS + 17 },
+    kawara: Object.assign({ t: '河原町（高瀬川）', fl: 5 }, duo(5, 10, 9, 25, 9)), // v323：高瀬川の盤に（前は近江屋の前の通り）
+    jinja: Object.assign({ t: '竹やぶの荒れ神社', fl: 8 }, duo(8, 13, 10, 37, 10)),
+    gojo: Object.assign({ t: '五条大橋（雪の夜）', fl: 7 }, duo(7, 20, 3, 20, 17)),
     kiyamachi: { t: '木屋町（雪の夜）', fl: 6, a: 15 * COLS + 10, b: 38 * COLS + 12 }, // v412：1マス80cm の盤（31×64）。前と同じ通りの場所
-    ponto: { t: '先斗町', fl: 4, a: 10 * COLS + 7, b: 25 * COLS + 7 },
-    sakura: { t: '外桜田の通り', fl: 2, a: 15 * COLS + 10, b: 25 * COLS + 10 },
-    yagi: { t: '八木邸', fl: 3, a: o20(290), b: o20(509) }
+    ponto: Object.assign({ t: '先斗町', fl: 4 }, duo(4, 10, 7, 25, 7)),
+    sakura: Object.assign({ t: '外桜田の通り', fl: 2 }, duo(2, 15, 10, 25, 10)),
+    yagi: { t: '八木邸', fl: 3, a: ro(3, 290), b: ro(3, 509) }
   };
   const bfsOK = (fl, a, b) => { if (a === b) return true; const seen = new Set([a]), q = [a]; while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || seen.has(j) || !mvOK(fl, i, d)) continue; if (j === b) return true; seen.add(j); q.push(j); } } return false; };
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
@@ -338,7 +347,7 @@ const ENG = (() => {
       return Object.assign({ kind, map: c.map, cfg: c, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl, i: M.b } }, terr ? { terr, tfl: fl } : {});
     }
     if (kind === 'sakurada') { // 桜田門外の変：雪の朝、浪士が井伊大老の駕籠を襲う
-      const at = (rr, c) => rr * COLS + c; XOBS.clear(); Object.entries({}).forEach(([i, k]) => XOBS.set(+i, k));
+      const at = (rr, c) => rc(2, rr, c); XOBS.clear(); Object.entries({}).forEach(([i, k]) => XOBS.set(+i, k));
       const F2 = (n, sd, i, dir, a, d, m, rx, o = {}) => Object.assign(P(n, sd, 2, i, dir, a, d, m, rx, o), { norun: true, allround: true });
       const U = [
         F2('関鉄之介', 'tosa', at(24, 3), 1, 5, 4, 8, 2, { short: '関', lead: true, pic: 'sk00' }),
@@ -376,10 +385,10 @@ const ENG = (() => {
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
       const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && i !== GOAL && d >= a && d <= b) out.push(i); } return out; };
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, leaderMorale: true, command: true, deploy: { tosa: zone(4, 13).filter(i => HXI[2][i].name === '雪の広場' && Math.floor(i / COLS) <= 27), mima: zone(1, 4).filter(i => HXI[2][i].name === '雪の広場') } }; // v325：浪士は広場の北側（橋の口の左右）に、護衛は駕籠のまわりに
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, leaderMorale: true, command: true, deploy: { tosa: zone(Math.round(4 * KF(2)), Math.round(13 * KF(2))).filter(i => HXI[2][i].name === '雪の広場' && cy(i) <= KF(2) * (OY + 27 * 1.5 * S)), mima: zone(1, Math.round(4 * KF(2))).filter(i => HXI[2][i].name === '雪の広場') } }; // v325：浪士は広場の北側（橋の口の左右）に、護衛は駕籠のまわりに
     }
     if (kind === 'honma') { // v324：本間精一郎の暗殺（文久二年閏八月二十日 夜、木屋町・先斗町）。本間ひとりを刺客が待ち伏せる
-      XOBS.clear(); const at = (rr, c) => rr * COLS + c, R0 = k => ROSTER[k];
+      XOBS.clear(); const at = (rr, c) => rc(4, rr, c), R0 = k => ROSTER[k];
       const goal = at(40, 7), // v330：新しい先斗町の盤に合わせて置き直し
         H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, Object.assign({ allround: true }, o));
       const U = [
@@ -392,10 +401,10 @@ const ENG = (() => {
         H('刺客 四', 'mima', at(37, 7), at(20, 7), 5, 3, 7, 2, { short: '刺客四', pic: null })
       ];
       U.forEach((u, k) => { u.id = k; });
-      return { kind, obs: [], units: U, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: U[0].i } };
+      return { kind, obs: [], units: U, items: [], turn: 1, maxTurn: Math.round(8 * KF(4)), seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: U[0].i } }; /* v430：盤が k 倍なので巡も k 倍 */
     }
     if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
-      const r = 35, at = (rr, c) => rr * COLS + c;
+      const r = 35, at = (rr, c) => rc(0, rr, c);
       XOBS.clear(); [[34, 9, '大八車'], [34, 10, '大八車'], [36, 8, '天水桶'], [36, 12, '天水桶'], [33, 6, '柳'], [37, 15, '柳'], [33, 13, '天水桶']].forEach(([rr, c, k]) => XOBS.set(at(rr, c), k));
       const U = [
         P('浪人 黒木弥十郎', 'tosa', 0, at(34, 3), 0, 5, 4, 7, 2, { short: '黒木', allround: true, pic: null }),
@@ -410,16 +419,16 @@ const ENG = (() => {
     if (kind === 'yagi') { // 芹沢鴨暗殺：雨の夜、八木邸の奥の間。寝込みを刺客が襲う（1マス＝半畳）
       XOBS.clear();
       const U = [
-        P('芹沢鴨', 'tosa', 3, o20(290), 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg00' }),
-        P('平山五郎', 'tosa', 3, o20(292), 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
-        P('平間重助', 'tosa', 3, o20(390), 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
-        P('土方歳三', 'mima', 3, o20(509), 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
-        P('沖田総司', 'mima', 3, o20(510), 4, 7, 5, 9, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
-        P('山南敬助', 'mima', 3, o20(125), 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
-        P('原田左之助', 'mima', 3, o20(134), 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06', tr: ['yari'] })
+        P('芹沢鴨', 'tosa', 3, ro(3, 290), 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg00' }),
+        P('平山五郎', 'tosa', 3, ro(3, 292), 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
+        P('平間重助', 'tosa', 3, ro(3, 390), 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
+        P('土方歳三', 'mima', 3, ro(3, 509), 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
+        P('沖田総司', 'mima', 3, ro(3, 510), 4, 7, 5, 9, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
+        P('山南敬助', 'mima', 3, ro(3, 125), 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
+        P('原田左之助', 'mima', 3, ro(3, 134), 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06', tr: ['yari'] })
       ];
       U.forEach((u, k) => { u.id = k; });
-      const items = [{ fl: 3, i: o20(309), what: '芹沢の刀（枕元）' }, { fl: 3, i: o20(311), what: '平山の刀（枕元）' }, { fl: 3, i: o20(370), what: '平間の刀（枕元）' }];
+      const items = [{ fl: 3, i: ro(3, 309), what: '芹沢の刀（枕元）' }, { fl: 3, i: ro(3, 311), what: '平山の刀（枕元）' }, { fl: 3, i: ro(3, 370), what: '平間の刀（枕元）' }];
       const terr = {}; for (let i = 0; i < N; i++) if (HXI[3][i].area === 'garden' && HXI[3][i].walk && HXI[3][i].name !== '門') terr[i] = 'mud'; // 土砂降りで庭はぬかるみ
       for (const u of U) delete terr[u.i];
       return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 3, i: U[0].i }, terr, tfl: 3, rain: true, dark: true, maxTurn: 7 };
@@ -427,8 +436,8 @@ const ENG = (() => {
     XOBS.clear(); const free = new Set();
     const pickNear = (fl, area, nearPred, n = 1) => { const out = []; for (let i = 0; i < N && out.length < n; i++) { const h = HXI[fl][i]; if (h.name === area && h.walk && !free.has(fl * N + i) && nearPred(i)) { free.add(fl * N + i); out.push(i); } } return out; };
     const adjTo = (fl, test) => i => { for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && test(HXI[fl][j], j)) return true; } return false; };
-    const toko = o20(288), byobu = o20(331); // v295：奥の八畳の床の間と屏風
-    const rI = o20(289), nI = o20(330);
+    const toko = ro(1, 288), byobu = ro(1, 331); // v295：奥の八畳の床の間と屏風
+    const rI = ro(1, 289), nI = ro(1, 330);
     const stairsI = STAIR.foot[0];
     let mI = [];
     if (TEST_NEAR_STAIRS) { // 試作テスト用：見廻組を階段の近くから始める
@@ -899,7 +908,7 @@ const ENG = (() => {
     let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
       const s = applyPlan(st, u, plan), d = dist(s.i, v.i), want = angVert(s.i, v.i);
-      if ((st.map === 'yagi' || st.map === 'ponto' || st.map === 'kiyamachi' || st.map === 'gojo' || st.map === 'jinja') && d >= 3 && !u.broken) { // v330：家のある町の盤も道すじどおりに // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
+      if (st.kind === 'duel' && d >= 3 && !u.broken) { /* v430：決闘はどの盤も道すじどおりに（河原町・桜田も） */ // v330：家のある町の盤も道すじどおりに // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
         const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === v.fl && dist(i, v.i) <= 1 && !occupied(st, fl, i, u));
         if (path && path.length > 2) { const nd = dirTo(s.i, path[1][1]), sd = nd === s.dir ? 'l' : nd === (s.dir + 1) % 6 ? 'r' : null;
           if (sd) { if (path.length > 5 && !u.norun && add({ c: 'run', s: sd })) continue; if (add({ c: 'fwd', s: sd })) continue; }
@@ -947,7 +956,7 @@ const ENG = (() => {
     return plan;
   }
   // v324：本間精一郎の場面。本間は四条通へ向かう（刺客をよけ、ふさがれたら斬り合う）。刺客は本間が近づくまで物陰で待つ
-  const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; return h.walk && (h.name === '四条通' || (h.name === '路地' && (c === 0 || c === COLS - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
+  const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; return h.walk && (h.name === '四条通' || (h.name === '路地' && (c === 0 || c === F[4].hex.cols - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
   function aiHonma(st, u, R) {
     const h = st.units[0];
     if (u.side === 'mima') { const seen = st.units.some(w => w.side === 'mima' && alive(w) && sees(w, h)) || st.last['mima' + h.id];
@@ -1205,6 +1214,6 @@ const ENG = (() => {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     useOpen(st); return best; }
-  return { inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

@@ -56,14 +56,14 @@ const STALLW = { soba: 74, tempura: 72, chaya: 113, keyaki: 114, ume: 76, matsu:
 function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
   return `<image href="parts/${n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
 function partsSVG(st, fl) {
-  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:grayscale(.85)">' + E.PROPS.filter(o => !o.sword || st.items.some(t => t.fl === 1 && t.i === o.i)).map(o => { const w = o.cm / 95.5 * 36, x = E.cx(o.i), y = E.cy(o.i);
+  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:grayscale(.85)">' + E.PROPS.filter(o => !o.sword || st.items.some(t => t.fl === 1 && t.i === o.i)).map(o => { const w = o.cm / 80 * 36 /* v430：1マス80cm */, x = E.cx(o.i), y = E.cy(o.i);
     return `<image href="parts/${o.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
   if (!st.terr || fl !== 2) return '';
   if (st.kind === 'sakurada') { // v188：屋台・木・天水桶は盤の絵（b3）に描きこみ済み。地形の印（雪の山・深い雪・ぬかるみ・凍った地面）だけ、色を抜かずに重ねる
     let t = '<g pointer-events="none">'; for (const k in st.terr) if (PARTS[st.terr[k]]) t += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2); return t + '</g>'; }
   let s = '<g pointer-events="none" style="filter:grayscale(.85)">';
   for (const k in st.terr) if (PARTS[st.terr[k]]) s += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2);
-  for (const o of [...st.obs].sort((a, b) => a.i - b.i)) if (OBJ[o.k] && !(o.k === '屋台' && st.stalls)) s += partSVG(OBJ[o.k][0], o.i, OBJ[o.k][1]);
+  for (const o of [...st.obs].sort((a, b) => a.i - b.i)) if (OBJ[o.k] && !(o.k === '屋台' && st.stalls)) s += partSVG(OBJ[o.k][0], o.i, OBJ[o.k][1] * E.KF(fl)); // v430：盤が k 倍
   for (const t of st.stalls || []) { const [pw, ph] = PARTS[t.n], w = STALLW[t.n] * (t.tree ? 1 : 1 + 56 / (pw - 56)), h = ph * w / pw, n = t.cells.length;
     const x = t.cells.reduce((v, i) => v + E.cx(i), 0) / n, y = t.cells.reduce((v, i) => v + E.cy(i), 0) / n;
     s += `<image href="parts/${t.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; }

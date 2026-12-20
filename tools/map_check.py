@@ -9,7 +9,7 @@ def side(i, j):
   return [(K * (mx + nx), K * (my + ny)), (K * (mx - nx), K * (my - ny))]
 def hexpoly(i): return [(K * (cx[i] + S * math.cos(math.radians(60 * k + 30))), K * (cy[i] + S * math.sin(math.radians(60 * k + 30)))) for k in range(6)]
 def render(fl, out):
-  f = D['floors'][fl]; im = Image.open(IMG[fl]).convert('RGB'); ov = Image.new('RGBA', im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
+  global K; f = D['floors'][fl]; im = Image.open(IMG[fl]).convert('RGB'); K = im.width / f.get('W', 764); ov = Image.new('RGBA', im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
   for i in range(len(cx)):
     d.polygon(hexpoly(i), outline=(255, 255, 255, 60), fill=(230, 30, 30, 90) if not f['walk'][i] else None)
   for g in f['G']:
@@ -37,7 +37,7 @@ if __name__ == '__main__':
 
 # 目盛りつきの拡大（盤の座標 x0..x1, y0..y1 を拡大して出す）。python3 -c "import tools.map_check as m; m.zoom(6,250,100,764,500,'/tmp/z.jpg')"
 def zoom(fl, x0, y0, x1, y1, out, sc=2.0, marks=True):
-  f = D['floors'][fl]; im = Image.open(IMG[fl]).convert('RGBA')
+  f = D['floors'][fl]; im = Image.open(IMG[fl]).convert('RGBA'); K = im.width / f.get('W', 764)
   box = (int(x0 * K), int(y0 * K), int(x1 * K), int(y1 * K)); im = im.crop(box); im = im.resize((int(im.width * sc / K), int(im.height * sc / K)), Image.LANCZOS)
   ov = Image.new('RGBA', im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
   P = lambda x, y: ((x - x0) * sc, (y - y0) * sc)
