@@ -475,7 +475,7 @@ function renderPanel() {
     for (const e of list) { if (e === null) { body += gap; continue; } const [k, sd] = Array.isArray(e) ? e : [e]; const c = E.CARDS[k];
       if (OPEN(st.kind) ? ['stairs', 'stairs2', ...(st.items.length ? [] : ['take'])].includes(k) : false) { if (grid) body += gap; continue; }
       if (sd) { body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
-      if (k === 'wait' && u.armed && !u.broken && !u.kago) continue; // 刀があれば「構える」で足りる
+      if (k === 'wait' && u.armed && !u.broken && !u.kago && !(u.life <= 2 && u.whT !== G.st.turn)) continue; // 刀があれば「構える」で足りる（v467：胆が2以下なら息を整える「待つ」を出す）
       if (k === 'fumi') { body += cardBtn(c, { c: k, s: 'l' }, `${c.n}・左前`) + cardBtn(c, { c: k, s: 'r' }, `${c.n}・右前`) + /* v442：左前・右前の2枚 */ '<div class="fplus"><b>＋</b>つぎに攻め<small>（踏み込むのあとは時1・攻め＋1）</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
       if (k === 'misue') { const L = misueFoes(u, plan); const a = { c: 'misue', v: L.length ? L[0].id : -1 }; const ok = L.length && E.canAdd(st, u, plan, a);
         body += `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" onclick='if (!this.classList.contains("off")) misueCard(this)' aria-label="見据える"><img src="${cardImg(a)}" alt="見据える"></button>`; continue; }

@@ -184,7 +184,7 @@ const ENG = (() => {
     take: { n: '刀を取る', t: 2, sp: 4, k: 'etc', d: 'となりにある刀を取る（中段になる）' },
     stairs: { old: 1, n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2手の間は守り−2・気0' },
     stairs2: { old: 1, n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
-    wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
+    wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない。胆が2以下なら息を整えて胆＋1（3まで・1巡に1回）' },
     fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '左前か右前（札で選ぶ）へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。5手目には置けない。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
     lunge: { old: 1, n: '踏み込む（旧）', t: 2, sp: 4, k: 'atk', d: '一歩踏み込んで斬る（2マス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
     oji: { old: 1, n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。中段か下段で構えて待つ（中段では上段・八相の打ち下ろしは返せない。下段の返しは攻め＋1）。この手と次の手の間に正面から斬られたら、受けて、次の手に突き返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
@@ -685,6 +685,7 @@ const ENG = (() => {
       case 'tr': u.dir = (u.dir + 1) % 6; break;
       case 'tl': u.dir = (u.dir + 5) % 6; break;
       case 'about': u.dir = (u.dir + 3) % 6; u.ki = 0; u.mis = null; break;
+      case 'wait': if (u.life > 0 && u.life <= 2 && u.whT !== st.turn) { u.whT = st.turn; u.life = Math.min(3, u.life + 1); say(`${u.name}は息を整えた（胆＋1 → ${u.life}）`, seg, 'info', { type: 'breath', u: u.id, life: u.life }); } break; /* v467：胆が2以下なら「待つ」で＋1（3まで・1巡に1回。敵のとなりでもできる） */
       case 'stance': if (u.armed && !u.broken && !canShift(u.stance, a.s)) say(`${u.name}は${u.stance}から${a.s}へは直接構えられない`, seg); else if (u.armed && !u.broken) { u.stance = a.s; say(`${u.name}は${a.s}に構えた`, seg, 'ki'); } break;
       case 'misue': { const t = st.units[a.v]; if (!u.armed || u.broken || !t || !alive(t) || t.fl !== u.fl || !sees(u, t)) { say(`${u.name}は見据える相手を見失った`, seg); break; }
         if (u.mis !== t.id) u.ki = 0; u.mis = t.id; u.ki = Math.min(kiCap(u), u.ki + 1); say(`${u.name}は${t.name}を見据えた（気${u.ki}）`, seg, 'ki', { type: 'misue', who: u.id, tgt: t.id }); break; }
