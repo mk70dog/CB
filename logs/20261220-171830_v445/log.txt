@@ -1,0 +1,995 @@
+真昼のチャンバラ システムログ v445　2026/12/20 17:18:30
+コメント：（なし）
+端末：Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15
+画面：985x619 向き=横
+場面：plan T5 自分=mima 階=2 選択=4 AI対戦
+同期：つながり=null 受け取り0 送信0 
+
+--- ログ（新しいものが下）---
+12/16 16:06:38 [操作] 新しいゲーム tosa 種=132751046
+12/16 16:06:38 [通信] 部屋 859 の続きから（T3）
+12/16 16:06:40 [操作] アプリを更新 v200→v200
+12/16 16:06:41 [起動] v200 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 16:06:41 [操作] 新しいゲーム tosa 種=132751046
+12/16 16:06:41 [通信] 部屋 859 の続きから（T3）
+12/16 16:07:42 [通信] 部屋に入った 938（mima）
+12/16 16:07:42 [操作] 新しいゲーム mima 種=765823918
+12/16 16:10:12 [操作] T1 決定 {"佐々木":["stepr,stepr,run,run,run","keep"],"今井":["stepr,stepr,run,run,run","keep"],"桂":["run,run,run,run,stepr","keep"],"渡辺":["run,run,run,run,stepr","keep"]}
+12/16 16:10:14 [通信] T1 決定を送った
+12/16 16:10:18 [通信] T1 両方の計画がそろった
+12/16 16:10:20 [解決] T1
+1 土佐側が足音を聞いた（山田藤吉）
+1 土佐側が足音を聞いた（山田藤吉）
+2 坂本龍馬は龍馬の刀（床の間）を取った
+2 中岡慎太郎は中岡の刀（屏風の陰）を取った
+2 土佐側が桂早之助を見つけた
+2 土佐側が渡辺篤を見つけた
+2 見廻組が山田藤吉を見つけた
+3 坂本龍馬は途中で止まった
+3 中岡慎太郎は座布団に足を取られた
+3 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が足音を聞いた（山田藤吉）
+4 土佐側が足音を聞いた（山田藤吉）
+4 土佐側が佐々木只三郎を見つけた
+4 土佐側が今井信郎を見つけた
+4 見廻組が山田藤吉を見つけた
+5 坂本龍馬は襖を開けた（1手遅れ）
+5 土佐側が足音を聞いた（山田藤吉）
+5 土佐側が足音を聞いた（山田藤吉）
+12/16 16:11:47 [操作] T2 決定 {"佐々木":["stepr,stepr,stepr,fwd:r,fwd:r","keep"],"今井":["stepr,stepr,fwd:r,fwd:r,fwd:r","keep"],"桂":["stepr,stepr,stepr,fwd:r","keep"],"渡辺":["stepr,stepr,fwd:r,fwd:r","keep"]}
+12/16 16:11:47 [通信] T2 決定を送った
+12/16 16:12:18 [通信] T2 両方の計画がそろった
+12/16 16:12:20 [解決] T2
+1 中岡慎太郎は襖を開けた（1手遅れ）
+2 坂本龍馬は襖を開けた（1手遅れ）
+3 渡辺篤は襖を開けた（1手遅れ）
+4 中岡慎太郎は襖を開けた（1手遅れ）
+4 桂早之助は渡辺篤に道をふさがれて、ひと息待った
+4 今井信郎は桂早之助に道をふさがれて、ひと息待った
+4 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+5 坂本龍馬は襖を開けた（1手遅れ）
+12/16 16:13:22 [操作] T3 決定 {"佐々木":["fwd:r,fwd:r,fwd:r,fwd:r,fwd:l","keep"],"今井":["fwd:r,fwd:r,fwd:r,fwd:l,fwd:r","keep"],"桂":["fwd:r,fwd:r,fwd:l,fwd:r,fwd:l","keep"],"渡辺":["fwd:r,fwd:l,fwd:r,fwd:l,fwd:r","keep"]}
+12/16 16:13:22 [通信] T3 決定を送った
+12/16 16:14:27 [通信] T3 両方の計画がそろった
+12/16 16:14:28 [解決] T3
+2 渡辺篤は階段を上り始めた
+2 見廻組が足音を聞いた（渡辺篤）
+2 土佐側が渡辺篤を見つけた
+3 桂早之助は階段を上り始めた
+3 土佐側が足音を聞いた（中岡慎太郎）
+3 見廻組が中岡慎太郎を見つけた
+4 今井信郎は進めない
+4 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+4 土佐側が足音を聞いた（中岡慎太郎）
+5 今井信郎は進めない
+5 佐々木只三郎は進めない
+12/16 16:16:02 [操作] Claude に送った 20261216-161559_v200
+12/16 16:19:39 [操作] アプリを更新 v200→v201
+12/16 16:19:39 [エラー] check Load failed
+12/16 16:19:40 [起動] v201 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 16:19:40 [操作] 新しいゲーム mima 種=765823918
+12/16 16:19:40 [通信] 部屋 938 の続きから（T4）
+12/16 16:22:27 [操作] T4 決定 {"佐々木":["fwd:r,fwd:l,fwd:r,fwd:l,fwd:l","keep"],"今井":["fwd:l,fwd:r,fwd:l,fwd:l,fwd:r","keep"],"桂":["fwd:l,fwd:r,tl,run,tr","keep"],"渡辺":["fwd:l,fwd:r,stance:中段,stance:中段,stance:中段","keep"]}
+12/16 16:22:27 [通信] T4 決定を送った
+12/16 16:22:27 [通信] T4 両方の計画がそろった
+12/16 16:22:29 [解決] T4
+1 今井信郎は階段を上り始めた
+1 坂本龍馬は襖を開けた（1手遅れ）
+1 土佐側が渡辺篤を見つけた
+1 見廻組が坂本龍馬を見つけた
+2 佐々木只三郎は階段を上り始めた
+2 土佐側が桂早之助を見つけた
+3 渡辺篤は中段に構えた（気1）
+3 土佐側が佐々木只三郎を見つけた
+3 土佐側が今井信郎を見つけた
+4 渡辺篤は中段に構えた（気2）
+4 中岡慎太郎は中段に構えた（気1）
+5 坂本龍馬は中段に構えた（気1）
+5 渡辺篤は中段に構えた（気3）
+5 中岡慎太郎は中段に構えた（気2）
+12/16 16:23:33 [操作] アプリを更新 v201→v202
+12/16 16:23:34 [起動] v202 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 16:23:34 [操作] 新しいゲーム mima 種=765823918
+12/16 16:23:34 [通信] 部屋 938 の続きから（T5）
+12/16 16:24:56 [操作] Claude に送った 20261216-162451_v202（画像1枚）
+12/16 16:34:17 [操作] Claude に送った 20261216-163411_v202（画像1枚）
+12/16 16:39:06 [操作] アプリを更新 v202→v204
+12/16 16:39:07 [起動] v204 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 16:39:07 [操作] 新しいゲーム mima 種=765823918
+12/16 16:39:07 [通信] 部屋 938 の続きから（T5）
+12/16 16:39:08 [エラー] 相手は v202、こちらは v204 です。2台とも「更新」で同じ版にしてください
+12/16 16:45:02 [操作] T5 決定 {"佐々木":["fwd:r,tl,fwd:l,lunge","keep"],"今井":["fwd:l,lunge,stepr,tl","keep"],"桂":["back:l,stepl,fwd:l,run","keep"],"渡辺":["run,run,run,about","keep"]}
+12/16 16:45:02 [通信] T5 決定を送った
+12/16 17:04:41 [通信] T5 両方の計画がそろった
+12/16 17:04:43 [解決] T5
+1 中岡慎太郎は気で攻めた（気3）
+2 桂早之助は襖を開けた（1手遅れ）
+2 中岡慎太郎は中段に構えた（気3）
+2 坂本龍馬は中段に構えた（気2）
+2 土佐側が足音を聞いた（坂本龍馬）
+3 今井信郎の小手が中岡慎太郎に当たった「利き腕」重傷：刀を落とす（攻め14 対 守り7）
+3 中岡慎太郎は刀を落とした
+3 中岡慎太郎は倒れた
+3 坂本龍馬は中段に構えた（気3）
+4 坂本龍馬は中段に構えた（気3）
+5 坂本龍馬の突きは空を斬った
+5 佐々木只三郎の小手は空を斬った
+5 土佐側が足音を聞いた（坂本龍馬）
+12/16 17:28:59 [操作] アプリを更新 v204→v211
+12/16 17:29:00 [起動] v211 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 17:29:00 [操作] 新しいゲーム mima 種=765823918
+12/16 17:29:00 [通信] 部屋 938 の続きから（T6）
+12/16 17:29:23 [操作] アプリを更新 v211→v211
+12/16 17:29:23 [起動] v211 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 17:29:23 [操作] 新しいゲーム mima 種=765823918
+12/16 17:29:23 [通信] 部屋 938 の続きから（T6）
+12/16 17:30:10 [操作] T6 決定 {"佐々木":["","keep"],"今井":["lunge","keep"],"桂":["","keep"],"渡辺":["","keep"]}
+12/16 17:30:10 [通信] T6 決定を送った
+12/16 17:30:18 [通信] T6 両方の計画がそろった
+12/16 17:30:20 [解決] T6
+2 坂本龍馬の小手が今井信郎に当たった「利き腕」重傷：刀を落とす（攻め18 対 守り11）
+2 今井信郎は刀を落とした
+2 今井信郎は倒れた
+2 今井信郎の小手が坂本龍馬に当たった「肩」かすり：肩口をかすめる（攻め15 対 守り13）
+12/16 20:33:49 [通信] つなぎ直し
+12/16 20:33:52 [通信] つなぎ直し
+12/16 22:38:38 [操作] アプリを更新 v211→v220
+12/16 22:38:39 [起動] v220 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 22:38:39 [操作] 新しいゲーム mima 種=765823918
+12/16 22:38:39 [通信] 部屋 938 の続きから（T7）
+12/16 22:38:40 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:39:08 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:39:23 [操作] アプリを更新 v220→v220
+12/16 22:39:23 [起動] v220 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 22:39:23 [操作] 新しいゲーム mima 種=765823918
+12/16 22:39:23 [通信] 部屋 938 の続きから（T7）
+12/16 22:39:24 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:39:54 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:40:22 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:40:50 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:41:19 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:41:46 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:42:14 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:42:42 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:43:10 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:43:42 [エラー] 相手は v211、こちらは v220 です。2台とも「更新」で同じ版にしてください
+12/16 22:59:21 [起動] v194 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/16 23:49:10 [操作] 新しいゲーム mima 種=807437409
+12/17 00:12:49 [起動] v221 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 00:12:53 [操作] アプリを更新 v221→v224
+12/17 00:12:53 [起動] v224 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 08:19:48 [操作] アプリを更新 v224→v225
+12/17 08:19:51 [起動] v225 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 10:56:03 [起動] v224 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 11:48:01 [起動] v232 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 11:48:07 [操作] アプリを更新 v232→v234
+12/17 11:48:07 [起動] v234 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 11:48:19 [操作] 新しいゲーム tosa 種=821308
+12/17 12:38:36 [起動] v234 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 14:02:44 [起動] v236 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 14:02:52 [操作] アプリを更新 v236→v241
+12/17 14:02:52 [起動] v241 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 14:05:19 [操作] 新しいゲーム tosa 種=2265532
+12/17 14:10:44 [操作] アプリを更新 v241→v242
+12/17 14:10:46 [起動] v242 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 14:10:48 [操作] 新しいゲーム tosa 種=2265532
+12/17 14:32:32 [操作] アプリを更新 v242→v243
+12/17 14:32:33 [起動] v243 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 14:32:34 [操作] 新しいゲーム tosa 種=2265532
+12/17 14:32:48 [操作] アプリを更新 v243→v244
+12/17 14:32:49 [起動] v244 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 14:32:50 [操作] 新しいゲーム tosa 種=2265532
+12/17 14:46:59 [操作] アプリを更新 v244→v245
+12/17 14:47:00 [起動] v245 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 14:47:01 [操作] 新しいゲーム tosa 種=2265532
+12/17 14:57:39 [操作] アプリを更新 v245→v246
+12/17 14:57:41 [起動] v246 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 14:57:42 [操作] 新しいゲーム tosa 種=2265532
+12/17 14:57:51 [操作] アプリを更新 v246→v246
+12/17 14:57:51 [起動] v246 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 14:57:51 [操作] 新しいゲーム tosa 種=2265532
+12/17 14:58:08 [操作] アプリを更新 v246→v246
+12/17 14:58:09 [起動] v246 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 14:58:09 [操作] 新しいゲーム tosa 種=2265532
+12/17 14:58:28 [操作] アプリを更新 v246→v247
+12/17 14:58:29 [起動] v247 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 14:58:30 [操作] 新しいゲーム tosa 種=2265532
+12/17 15:12:48 [起動] v241 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 15:12:51 [操作] アプリを更新 v241→v248
+12/17 15:12:51 [起動] v248 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 15:14:42 [操作] アプリを更新 v248→v248
+12/17 15:14:44 [起動] v248 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 15:14:47 [操作] 新しいゲーム tosa 種=2265532
+12/17 15:15:43 [操作] アプリを更新 v248→v248
+12/17 15:15:43 [起動] v248 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 15:15:43 [操作] 新しいゲーム tosa 種=2265532
+12/17 15:35:27 [操作] アプリを更新 v248→v250
+12/17 15:35:28 [起動] v250 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 15:35:29 [操作] 新しいゲーム tosa 種=2265532
+12/17 15:37:25 [操作] アプリを更新 v250→v251
+12/17 15:37:26 [起動] v251 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 15:37:27 [操作] 新しいゲーム tosa 種=2265532
+12/17 15:39:47 [操作] 新しいゲーム tosa 種=2265532
+12/17 15:41:17 [操作] T1 決定 {"関":["fwd:r,fwd:r,stepr,stepr,fwd:l","keep"],"森":["fwd:l,fwd:l,fwd:l,fwd:l","keep"],"有村":["fwd:l,fwd:r,fwd:r,fwd:r","keep"]}
+12/17 15:41:19 [解決] T1
+2 小河原秀之丞は柄袋を外して刀を抜いた
+2 日下部三郎右衛門は柄袋を外して刀を抜いた
+3 小河原秀之丞は中段に構えた（気1）
+3 永田太郎兵衛は下段に構えた（気1）
+3 日下部三郎右衛門は中段に構えた（気1）
+3 見廻組が関鉄之介を見つけた
+4 小河原秀之丞は中段に構えた（気2）
+4 日下部三郎右衛門は中段に構えた（気2）
+5 小河原秀之丞は中段に構えた（気3）
+5 日下部三郎右衛門は中段に構えた（気3）
+12/17 15:44:49 [操作] T2 決定 {"関":["fwd:r,stance:中段,stance:中段,lunge","keep"],"森":["fwd:r,stance:中段,stance:中段,stance:中段,fwd:l","keep"],"有村":["fwd:r,fwd:r,stepr,stance:上段,stance:中段","keep"]}
+12/17 15:44:51 [解決] T2
+2 森五六郎は中段に構えた（気1）
+2 関鉄之介は中段に構えた（気1）
+2 永田太郎兵衛は中段に構えた（気2）
+2 河西忠左衛門は上段に構えた（気1）
+3 河西忠左衛門は中段に構えた（気2）
+3 森五六郎は中段に構えた（気2）
+3 関鉄之介は中段に構えた（気2）
+4 永田太郎兵衛の小手が関鉄之介に当たった「脚」軽傷：足を斬られる（走れない）（攻め8 対 守り3）
+4 森五六郎は中段に構えた（気3）
+4 有村次左衛門は上段に構えた（気1）
+5 永田太郎兵衛の突きを関鉄之介がしのいだ（攻め4 対 守り2）
+5 日下部三郎右衛門は永田太郎兵衛に道をふさがれて、ひと息待った
+5 森五六郎は関鉄之介に道をふさがれて、ひと息待った
+5 有村次左衛門は中段に構えた（気2）
+5 小河原秀之丞は中段に構えた（気1）
+12/17 15:46:40 [操作] Claude に送った 20261217-154635_v251（画像1枚）
+12/17 16:05:36 [操作] T3 決定 {"関":["back:l,stance:上段,cut:袈裟,back:r","keep"],"森":["lunge,lunge,stepr","keep"],"有村":["stance:上段,dodge,cut:袈裟,stepr","keep"]}
+12/17 16:05:38 [解決] T3
+1 日下部三郎右衛門の気攻めに、関鉄之介は押された（気−1）
+1 有村次左衛門は上段に構えた（気3）
+2 永田太郎兵衛の突きは空を斬った
+2 森五六郎の小手が永田太郎兵衛に当たった「利き腕」軽傷：小手を斬られる（攻め19 対 守り14）
+2 河西忠左衛門はぬかるみに足を取られた
+2 関鉄之介は上段に構えた（気1）
+3 日下部三郎右衛門の小手が森五六郎に当たった「頭」軽傷：額を割られ血が目に入る（攻め14 対 守り11）
+4 関鉄之介の袈裟は空を斬った
+4 小河原秀之丞の小手を有村次左衛門がしのいだ（攻め11 対 守り15）
+4 有村次左衛門の袈裟が日下部三郎右衛門に当たった「肩」軽傷：肩から背へ斬られる（攻め19 対 守り16）
+5 小河原秀之丞の突きを有村次左衛門がしのいだ（攻め5 対 守り10）
+12/17 17:30:23 [起動] v248 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 17:30:27 [操作] 新しいゲーム mima 種=114792303
+12/17 20:28:30 [操作] アプリを更新 v248→v264
+12/17 20:28:30 [起動] v264 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 20:28:31 [操作] 新しいゲーム mima 種=114792303
+12/17 23:32:14 [起動] v256 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 23:32:16 [操作] アプリを更新 v256→v268
+12/17 23:32:19 [操作] アプリを更新 v256→v?
+12/17 23:38:24 [起動] v268 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 23:38:26 [操作] アプリを更新 v268→v268
+12/17 23:38:27 [起動] v268 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 23:38:31 [操作] アプリを更新 v268→v269
+12/17 23:38:32 [起動] v269 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/17 23:46:14 [操作] アプリを更新 v269→v271
+12/17 23:46:15 [起動] v271 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 23:46:32 [操作] アプリを更新 v271→v271
+12/17 23:46:32 [起動] v271 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 23:49:40 [操作] アプリを更新 v271→v271
+12/17 23:49:41 [起動] v271 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 23:49:44 [操作] アプリを更新 v271→v271
+12/17 23:49:44 [起動] v271 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/17 23:55:49 [操作] アプリを更新 v271→v272
+12/17 23:55:50 [起動] v272 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 00:00:42 [操作] アプリを更新 v272→v272
+12/18 00:00:43 [起動] v272 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/18 00:00:45 [操作] アプリを更新 v272→v272
+12/18 00:00:46 [起動] v272 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/18 00:01:35 [操作] アプリを更新 v272→v273
+12/18 00:01:36 [起動] v273 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 00:01:39 [操作] アプリを更新 v273→v273
+12/18 00:01:39 [起動] v273 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 00:01:43 [操作] アプリを更新 v273→v273
+12/18 00:01:43 [起動] v273 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 00:09:38 [操作] 盤の編集を送った logs/20261218-000934_v273_map/
+12/18 08:44:23 [起動] v268 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 08:45:41 [操作] アプリを更新 v268→v274
+12/18 08:45:42 [起動] v274 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/18 09:12:17 [操作] 盤の編集を送った logs/20261218-091214_v274_map/
+12/18 09:41:57 [操作] アプリを更新 v274→v275
+12/18 09:41:58 [起動] v275 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 09:42:02 [操作] アプリを更新 v275→v275
+12/18 09:42:02 [起動] v275 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 09:44:44 [操作] 盤の編集を送った logs/20261218-094440_v275_map/
+12/18 13:59:45 [起動] v274 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 13:59:50 [操作] アプリを更新 v274→v278
+12/18 13:59:50 [起動] v278 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 14:00:13 [操作] 新しいゲーム tosa 種=678765792
+12/18 14:01:16 [操作] T1 決定 {"原田":["fwd:l,run,stance:中段,stance:中段","keep"]}
+12/18 14:01:19 [解決] T1
+1 佐々木只三郎は上段に構えた（気1）
+3 原田左之助は中段に構えた（気1）
+4 原田左之助は中段に構えた（気2）
+5 佐々木只三郎は上段に構えた（気2）
+12/18 14:02:27 [操作] T2 決定 {"原田":["fwd:r,tl,stance:上段,parry,parry","keep"]}
+12/18 14:02:29 [解決] T2
+1 東が佐々木只三郎を見つけた
+1 西が原田左之助を見つけた
+3 原田左之助は上段に構えた（気3）
+5 佐々木只三郎は上段に構えた（気3）
+12/18 14:03:11 [操作] T3 決定 {"原田":["stepl,fwd:l,parry,cut:面","keep"]}
+12/18 14:03:14 [解決] T3
+2 東が佐々木只三郎を見つけた
+2 西が原田左之助を見つけた
+3 佐々木只三郎の面が原田左之助に当たった「頭」重傷：眉間を深く斬られる（攻め8 対 守り2）
+3 原田左之助は倒れた
+3 佐々木只三郎は踏み込んだ
+終わり：原田左之助倒れるか崩れた
+12/18 14:04:24 [操作] 新しいゲーム tosa 種=832525943
+12/18 14:04:49 [操作] T1 決定 {"芹沢":["fwd:l,fwd:l,fwd:l,stance:上段,stance:上段","keep"]}
+12/18 14:04:51 [解決] T1
+2 佐々木只三郎は上段に構えた（気1）
+3 佐々木只三郎は上段に構えた（気2）
+4 芹沢鴨は上段に構えた（気1）
+4 佐々木只三郎は中段に構えた（気3）
+5 芹沢鴨は上段に構えた（気2）
+12/18 14:07:21 [操作] T2 決定 {"芹沢":["fwd:l,run,dodge,lunge","keep"]}
+12/18 14:07:23 [解決] T2
+1 東が佐々木只三郎を見つけた
+1 西が芹沢鴨を見つけた
+4 東が佐々木只三郎を見つけた
+4 西が芹沢鴨を見つけた
+5 芹沢鴨の面は空を斬った
+12/18 14:09:09 [操作] T3 決定 {"芹沢":["run,tl,tl,run,tl","keep"]}
+12/18 14:09:11 [解決] T3
+1 西が足音を聞いた（佐々木只三郎）
+3 佐々木只三郎の小手は空を斬った
+4 芹沢鴨は途中で止まった
+4 東が佐々木只三郎を見つけた
+4 西が芹沢鴨を見つけた
+5 佐々木只三郎の小太刀は空を斬った
+12/18 14:10:28 [操作] T4 決定 {"芹沢":["cut:面,cut:袈裟,stance:上段","keep"]}
+12/18 14:10:30 [解決] T4
+2 芹沢鴨の面が佐々木只三郎に当たった「脚」軽傷：足を斬られる（走れない）（攻め3 対 守り0）
+4 芹沢鴨の袈裟が佐々木只三郎に当たった「肩」重傷：肩を割られる（攻め7 対 守り0）
+4 佐々木只三郎は倒れた
+終わり：佐々木只三郎倒れるか崩れた
+12/18 15:10:29 [起動] v278 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 15:13:01 [操作] アプリを更新 v278→v283
+12/18 15:13:02 [起動] v283 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 15:13:03 [操作] アプリを更新 v283→v283
+12/18 15:13:03 [起動] v283 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 15:45:40 [起動] v283 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 16:23:39 [起動] v283 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 16:23:43 [操作] アプリを更新 v283→v286
+12/18 16:23:43 [起動] v286 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 16:28:10 [操作] 盤の編集を送った logs/20261218-162807_v286_map/
+12/18 16:33:19 [操作] 盤の編集を送った logs/20261218-163316_v286_map/
+12/18 16:49:22 [起動] v286 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 16:50:59 [操作] 盤の編集を送った logs/20261218-165055_v286_map/
+12/18 16:51:05 [操作] 盤の編集を送った logs/20261218-165102_v286_map/
+12/18 18:05:50 [起動] v289 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 18:05:54 [操作] アプリを更新 v289→v292
+12/18 18:05:54 [起動] v292 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 18:05:56 [操作] アプリを更新 v292→v292
+12/18 18:05:56 [起動] v292 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 18:06:05 [操作] 新しいゲーム mima 種=249210621
+12/18 18:10:07 [操作] T1 決定 {"佐々木":["fwd:r,lunge,fwd:r,fwd:r","keep"],"今井":["stepr,fwd:r,fwd:r,fwd:r,stepr","keep"],"桂":["fwd:l,fwd:l,run,run,tr","keep"],"渡辺":["fwd:l,fwd:r,fwd:r,fwd:r,stepr","keep"]}
+12/18 18:10:09 [解決] T1
+2 中岡慎太郎は中岡の刀（屏風の陰）を取った
+2 坂本龍馬は龍馬の刀（床の間）を取った
+3 佐々木只三郎の小手が山田藤吉に当たった「利き腕」重傷：刀を落とす（攻め3 対 守り-5）
+3 山田藤吉は倒れた
+3 佐々木只三郎は踏み込んだ
+3 中岡慎太郎は座布団に足を取られた
+5 中岡慎太郎は襖を開けた（1手遅れ）
+12/18 18:14:47 [操作] Claude に送った 20261218-181439_v292（画像1枚）
+12/18 18:22:01 [操作] アプリを更新 v292→v292
+12/18 18:22:02 [起動] v292 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 18:22:02 [操作] 新しいゲーム mima 種=249210621
+12/18 18:22:11 [操作] アプリを更新 v292→v292
+12/18 18:22:12 [起動] v292 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 18:22:12 [操作] 新しいゲーム mima 種=249210621
+12/18 18:37:28 [操作] T2 決定 {"佐々木":["fwd:r,fwd:l,fwd:r,fwd:r,stepr","keep"],"今井":["run,fwd:r,run,run,run","keep"],"桂":["fwd:l,fwd:r,fwd:r,fwd:l","keep"],"渡辺":["fwd:l,fwd:r,fwd:r,fwd:l,run","keep"]}
+12/18 18:37:30 [解決] T2
+1 渡辺篤は今井信郎に道をふさがれて、ひと息待った
+1 坂本龍馬は中段に構えた（気1）
+1 桂早之助は階段を上り始めた
+1 土佐側が桂早之助を見つけた
+2 坂本龍馬は中段に構えた（気2）
+3 桂早之助は襖を開けた（1手遅れ）
+3 佐々木只三郎は階段を上り始めた
+3 坂本龍馬は中段に構えた（気3）
+3 土佐側が足音を聞いた（坂本龍馬）
+3 土佐側が佐々木只三郎を見つけた
+3 見廻組が中岡慎太郎を見つけた
+4 坂本龍馬は中段に構えた（気3）
+5 佐々木只三郎は襖を開けた（1手遅れ）
+5 坂本龍馬は中段に構えた（気3）
+5 土佐側が足音を聞いた（坂本龍馬）
+5 土佐側が足音を聞いた（中岡慎太郎）
+12/18 19:38:01 [起動] v292 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 19:39:49 [操作] 新しいゲーム mima 種=249210621
+12/18 19:49:55 [操作] アプリを更新 v292→v294
+12/18 19:49:56 [起動] v294 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 19:49:57 [操作] 新しいゲーム mima 種=249210621
+12/18 19:56:55 [操作] アプリを更新 v294→v294
+12/18 19:56:57 [起動] v294 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 19:56:57 [操作] 新しいゲーム mima 種=249210621
+12/18 19:56:58 [操作] アプリを更新 v294→v294
+12/18 19:56:59 [起動] v294 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 19:56:59 [操作] 新しいゲーム mima 種=249210621
+12/18 19:57:10 [操作] アプリを更新 v294→v295
+12/18 19:57:11 [起動] v295 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 19:57:11 [操作] 新しいゲーム mima 種=249210621
+12/18 21:17:37 [起動] v293 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 22:23:13 [起動] v301 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 22:43:49 [操作] アプリを更新 v301→v304
+12/18 22:43:51 [起動] v304 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 22:43:53 [操作] アプリを更新 v304→v304
+12/18 22:43:54 [起動] v304 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 22:44:02 [操作] 新しいゲーム mima 種=249210621
+12/18 22:48:48 [操作] T3 決定 {"佐々木":["tr,tr,stance:上段,lunge","keep"],"今井":["fwd:l,run,fwd:r,back:r,stance:上段","keep"],"桂":["stance:上段,fwd:r,cut:面,stepr","keep"],"渡辺":["fwd:l,fwd:l,run,fwd:r,run","keep"]}
+12/18 22:48:50 [解決] T3
+1 桂早之助は上段に構えた（気1）
+2 坂本龍馬は襖を開けた（1手遅れ）
+2 土佐側が佐々木只三郎を見つけた
+2 土佐側が桂早之助を見つけた
+2 見廻組が坂本龍馬を見つけた
+3 佐々木只三郎は上段に構えた（気1）
+4 桂早之助の面は空を斬った
+4 今井信郎は階段を上り始めた
+4 土佐側が今井信郎を見つけた
+5 銃声が響いた（坂本龍馬の短筒、のこり1発）
+5 坂本龍馬の短筒が桂早之助に当たった「利き腕」軽傷：小手を斬られる（攻め2 対 守り-2）
+5 佐々木只三郎の面が坂本龍馬に当たった「頭」重傷：眉間を深く斬られる（攻め9 対 守り3）
+5 坂本龍馬は倒れた
+5 今井信郎は上段に構えた（気1）
+終わり：龍馬が倒れた
+12/18 23:17:55 [操作] アプリを更新 v304→v312
+12/18 23:17:57 [起動] v312 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 23:18:02 [操作] アプリを更新 v312→v312
+12/18 23:18:03 [起動] v312 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 23:18:07 [操作] 新しいゲーム mima 種=36333619
+12/18 23:20:17 [操作] アプリを更新 v312→v313
+12/18 23:20:18 [起動] v313 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/18 23:20:19 [操作] 新しいゲーム mima 種=36333619
+12/18 23:24:56 [操作] 新しいゲーム mima 種=39401581
+12/19 01:07:07 [起動] v304 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 01:07:08 [操作] アプリを更新 v304→v321
+12/19 01:07:09 [起動] v321 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 01:07:10 [操作] アプリを更新 v321→v321
+12/19 01:07:10 [起動] v321 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 01:07:16 [操作] 新しいゲーム mima 種=462225692
+12/19 01:08:20 [操作] 新しいゲーム mima 種=609782100
+12/19 01:10:15 [操作] 新しいゲーム mima 種=252435141
+12/19 01:10:49 [操作] 新しいゲーム mima 種=589879742
+12/19 01:17:35 [操作] 新しいゲーム mima 種=944829083
+12/19 10:34:49 [起動] v321 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 10:35:33 [操作] アプリを更新 v321→v327
+12/19 10:35:34 [起動] v327 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 10:35:39 [操作] 新しいゲーム mima 種=315734498
+12/19 10:37:13 [操作] 新しいゲーム mima 種=901275037
+12/19 10:37:41 [操作] アプリを更新 v327→v328
+12/19 10:37:42 [起動] v328 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 10:37:42 [操作] 新しいゲーム mima 種=901275037
+12/19 10:38:03 [操作] 新しいゲーム mima 種=912606330
+12/19 10:44:02 [操作] アプリを更新 v328→v329
+12/19 10:44:03 [起動] v329 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 10:44:03 [操作] 新しいゲーム mima 種=912606330
+12/19 10:44:28 [操作] 新しいゲーム mima 種=963664789
+12/19 12:29:22 [起動] v327 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 12:47:06 [起動] v330 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 12:47:08 [操作] アプリを更新 v330→v331
+12/19 12:47:09 [起動] v331 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 12:47:09 [エラー] ReferenceError: Cannot access 'E' before initialization. @scen.js?v=331-mxtvlqpv:48:17
+@https://mk70dog.github.io/CB/scen.js:48:17
+global code@https://mk70dog.github.io/CB/scen.js:59:3
+12/19 12:47:09 [エラー] ReferenceError: Cannot access '$' before initialization. @net.js?v=331-mxtvlqpv:181:14
+syncStat@https://mk70dog.github.io/CB/net.js:181:14
+netKeyInit@https://mk70dog.github.io/CB/net.js:216:33
+global code@https://mk70dog.github.io/CB/:627:20
+12/19 12:47:10 [エラー] promise: appUpdate@https://mk70dog.github.io/CB/log.js:104:23
+onclick@https://mk70dog.github.io/CB/:547:10
+12/19 12:47:11 [エラー] ReferenceError: Cannot access '$' before initialization. @?v=331-mxtvlqpv:544:2
+onclick@https://mk70dog.github.io/CB/:544:2
+12/19 12:47:13 [エラー] ReferenceError: Cannot access '$' before initialization. @?v=331-mxtvlqpv:544:2
+onclick@https://mk70dog.github.io/CB/:544:2
+12/19 12:47:16 [エラー] ReferenceError: Cannot access '$' before initialization. @?v=331-mxtvlqpv:544:2
+onclick@https://mk70dog.github.io/CB/:544:2
+12/19 12:47:20 [エラー] ReferenceError: Cannot access '$' before initialization. @?v=331-mxtvlqpv:544:2
+onclick@https://mk70dog.github.io/CB/:544:2
+12/19 12:47:21 [エラー] ReferenceError: Cannot access '$' before initialization. @?v=331-mxtvlqpv:544:2
+onclick@https://mk70dog.github.io/CB/:544:2
+12/19 12:47:29 [エラー] ReferenceError: Cannot access '$' before initialization. @?v=331-mxtvlqpv:544:2
+onclick@https://mk70dog.github.io/CB/:544:2
+12/19 12:47:30 [エラー] promise: appUpdate@https://mk70dog.github.io/CB/log.js:104:23
+onclick@https://mk70dog.github.io/CB/:547:10
+12/19 12:47:31 [エラー] promise: appUpdate@https://mk70dog.github.io/CB/log.js:104:23
+onclick@https://mk70dog.github.io/CB/:547:10
+12/19 12:47:32 [エラー] ReferenceError: Cannot access 'BOOK' before initialization. @app.js?v=331-mxtvlqpv:886:55
+showBook@https://mk70dog.github.io/CB/app.js:886:55
+onclick@https://mk70dog.github.io/CB/:547:9
+12/19 12:47:32 [エラー] ReferenceError: Cannot access 'BOOK' before initialization. @app.js?v=331-mxtvlqpv:886:55
+showBook@https://mk70dog.github.io/CB/app.js:886:55
+onclick@https://mk70dog.github.io/CB/:547:9
+12/19 12:47:33 [エラー] ReferenceError: Cannot access 'BOOK' before initialization. @app.js?v=331-mxtvlqpv:886:55
+showBook@https://mk70dog.github.io/CB/app.js:886:55
+onclick@https://mk70dog.github.io/CB/:547:9
+12/19 12:47:33 [エラー] ReferenceError: Cannot access '$' before initialization. @medit.js?v=331-mxtvlqpv:18:46
+showMapEdit@https://mk70dog.github.io/CB/medit.js:18:46
+onclick@https://mk70dog.github.io/CB/:547:12
+12/19 12:47:34 [エラー] ReferenceError: Cannot access '$' before initialization. @medit.js?v=331-mxtvlqpv:18:46
+showMapEdit@https://mk70dog.github.io/CB/medit.js:18:46
+onclick@https://mk70dog.github.io/CB/:547:12
+12/19 12:47:34 [エラー] ReferenceError: Cannot access '$' before initialization. @medit.js?v=331-mxtvlqpv:18:46
+showMapEdit@https://mk70dog.github.io/CB/medit.js:18:46
+onclick@https://mk70dog.github.io/CB/:547:12
+12/19 12:47:37 [エラー] ReferenceError: Cannot access 'BARPOS' before initialization. @app.js?v=331-mxtvlqpv:825:20
+showSettings@https://mk70dog.github.io/CB/app.js:825:20
+onclick@https://mk70dog.github.io/CB/:547:13
+12/19 12:47:47 [起動] v331 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 12:47:55 [操作] 新しいゲーム mima 種=539234451
+12/19 12:49:17 [操作] 新しいゲーム mima 種=110755989
+12/19 12:49:27 [操作] 新しいゲーム mima 種=888365074
+12/19 13:51:14 [起動] v331 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 13:51:29 [操作] アプリを更新 v331→v333
+12/19 13:51:30 [起動] v333 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 14:59:11 [操作] アプリを更新 v333→v337
+12/19 14:59:13 [起動] v337 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 15:06:08 [操作] アプリを更新 v337→v338
+12/19 15:06:11 [起動] v338 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 15:06:15 [操作] アプリを更新 v338→v338
+12/19 15:06:16 [起動] v338 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 15:39:41 [操作] アプリを更新 v338→v344
+12/19 15:39:43 [起動] v344 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 15:43:21 [操作] アプリを更新 v344→v345
+12/19 15:43:22 [起動] v345 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 16:12:02 [操作] アプリを更新 v345→v347
+12/19 16:12:05 [起動] v347 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 18:44:53 [起動] v337 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 19:13:54 [操作] アプリを更新 v337→v360
+12/19 19:13:55 [起動] v360 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 19:13:56 [操作] アプリを更新 v360→v360
+12/19 19:13:57 [起動] v360 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 19:24:32 [起動] v356 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 19:57:39 [操作] アプリを更新 v356→v365
+12/19 19:57:40 [起動] v365 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 20:22:01 [操作] アプリを更新 v365→v367
+12/19 20:22:03 [起動] v367 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 20:48:05 [操作] アプリを更新 v367→v370
+12/19 20:48:07 [起動] v371 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 21:06:49 [操作] アプリを更新 v371→v376
+12/19 21:06:51 [起動] v376 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 22:16:27 [操作] アプリを更新 v376→v380
+12/19 22:16:29 [起動] v380 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 22:29:58 [操作] アプリを更新 v380→v383
+12/19 22:30:00 [起動] v383 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 22:30:00 [操作] アプリを更新 v383→v383
+12/19 22:30:01 [起動] v383 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 22:37:41 [操作] アプリを更新 v383→v386
+12/19 22:37:42 [起動] v386 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 22:48:29 [操作] アプリを更新 v386→v390
+12/19 22:48:32 [起動] v390 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 22:55:55 [操作] アプリを更新 v390→v393
+12/19 22:55:56 [起動] v393 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 23:07:13 [起動] v361 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/19 23:07:17 [操作] アプリを更新 v361→v395
+12/19 23:07:18 [起動] v395 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 23:24:31 [操作] 新しいゲーム mima 種=219316778
+12/19 23:25:08 [操作] 新しいゲーム mima 種=390657826
+12/19 23:28:30 [操作] アプリを更新 v395→v402
+12/19 23:28:31 [起動] v402 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/19 23:28:32 [操作] 新しいゲーム mima 種=390657826
+12/19 23:30:23 [操作] 新しいゲーム mima 種=105650924
+12/19 23:30:47 [操作] 新しいゲーム mima 種=630502043
+12/19 23:37:55 [操作] T1 決定 {"佐々木":["back:l,back:l,back:r,back:r,back:r","keep"]}
+12/19 23:37:57 [解決] T1
+
+12/19 23:54:05 [操作] T2 決定 {"佐々木":["fwd:l,fwd:l,run,misue,misue","keep"]}
+12/19 23:54:07 [解決] T2
+3 芹沢鴨は途中で止まった
+4 芹沢鴨は進めない
+4 佐々木只三郎は芹沢鴨を見据えた（気1）
+5 芹沢鴨は進めない
+5 佐々木只三郎は芹沢鴨を見据えた（気2）
+12/19 23:56:44 [操作] T3 決定 {"佐々木":["parry,back:r,back:r,misue","keep"]}
+12/19 23:56:46 [解決] T3
+2 芹沢鴨の胴が佐々木只三郎に当たった「胴」かすり：着物が裂ける（攻め6 対 守り4）
+3 芹沢鴨の突きを佐々木只三郎がしのいだ（攻め1 対 守り1）
+5 芹沢鴨の突きは空を斬った
+5 佐々木只三郎は芹沢鴨を見据えた（気3）
+12/20 00:05:36 [操作] T4 決定 {"佐々木":["stepl,block,block,kodachi","keep"]}
+12/20 00:05:38 [解決] T4
+2 芹沢鴨は踏み込んだ
+3 佐々木只三郎が受け止めるで芹沢鴨の胴を止めた
+5 佐々木只三郎の小手を芹沢鴨がしのいだ（攻め3 対 守り4）
+12/20 00:24:43 [操作] T5 決定 {"佐々木":["run,about,thrust","keep"]}
+12/20 00:24:45 [解決] T5
+2 芹沢鴨の胴は空を斬った
+3 芹沢鴨の突きは空を斬った
+5 佐々木只三郎の突きを芹沢鴨がしのいだ（攻め3 対 守り4）
+12/20 00:26:44 [操作] T6 決定 {"佐々木":["thrust,thrust,fumi,cut:胴,block","keep"]}
+12/20 00:26:46 [解決] T6
+1 佐々木只三郎の突きが芹沢鴨に当たった「胴」かすり：着物が裂ける（攻め1 対 守り-1）
+2 佐々木只三郎の突きが芹沢鴨に当たった「胴」軽傷：脇腹を斬られる（攻め3 対 守り-1）
+3 佐々木只三郎は踏み込めない
+4 佐々木只三郎の胴を芹沢鴨がしのいだ（攻め5 対 守り5）
+12/20 00:29:37 [操作] T7 決定 {"佐々木":["kodachi,back:l,misue,misue","keep"]}
+12/20 00:29:39 [解決] T7
+2 佐々木只三郎の小手が芹沢鴨に当たった「利き腕」軽傷：小手を斬られる（攻め5 対 守り1）
+2 芹沢鴨は倒れた
+終わり：芹沢鴨倒れるか崩れた
+12/20 00:35:19 [操作] Claude に送った 20261220-003516_v402
+12/20 00:36:38 [操作] アプリを更新 v402→v408
+12/20 00:36:40 [起動] v408 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 00:36:42 [操作] アプリを更新 v408→v408
+12/20 00:36:42 [起動] v408 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 00:44:49 [操作] アプリを更新 v408→v408
+12/20 00:44:50 [起動] v408 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 00:44:51 [操作] アプリを更新 v408→v408
+12/20 00:44:51 [起動] v408 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 00:45:14 [操作] アプリを更新 v408→v408
+12/20 00:45:15 [起動] v408 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 00:45:26 [操作] アプリを更新 v408→v408
+12/20 00:45:26 [起動] v408 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 00:45:45 [操作] アプリを更新 v408→v408
+12/20 00:45:46 [起動] v408 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 00:46:21 [操作] アプリを更新 v408→v409
+12/20 00:46:22 [起動] v409 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 01:01:18 [操作] アプリを更新 v409→v410
+12/20 01:01:19 [起動] v410 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 979x615
+12/20 01:01:20 [操作] アプリを更新 v410→v410
+12/20 01:01:20 [起動] v410 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 01:01:23 [操作] アプリを更新 v410→v410
+12/20 01:01:23 [起動] v410 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 01:08:14 [操作] アプリを更新 v410→v411
+12/20 01:08:15 [起動] v411 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 09:23:09 [起動] v395 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 09:23:11 [操作] アプリを更新 v395→v412
+12/20 09:23:11 [起動] v412 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 09:23:24 [操作] 新しいゲーム mima 種=377333739
+12/20 09:33:35 [操作] アプリを更新 v412→v413
+12/20 09:33:39 [起動] v413 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 09:33:39 [操作] 新しいゲーム mima 種=377333739
+12/20 09:33:54 [操作] アプリを更新 v413→v413
+12/20 09:33:56 [起動] v413 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 09:33:56 [操作] 新しいゲーム mima 種=377333739
+12/20 09:34:25 [操作] アプリを更新 v413→v413
+12/20 09:34:26 [起動] v413 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 09:34:26 [操作] 新しいゲーム mima 種=377333739
+12/20 09:34:31 [操作] アプリを更新 v413→v413
+12/20 09:34:31 [起動] v413 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 09:34:31 [操作] 新しいゲーム mima 種=377333739
+12/20 09:41:13 [操作] アプリを更新 v413→v413
+12/20 09:41:14 [起動] v413 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 09:41:14 [操作] 新しいゲーム mima 種=377333739
+12/20 09:54:18 [操作] アプリを更新 v413→v416
+12/20 09:54:19 [起動] v416 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 09:54:20 [操作] 新しいゲーム mima 種=377333739
+12/20 09:55:21 [操作] アプリを更新 v416→v416
+12/20 09:55:22 [起動] v416 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 09:55:22 [操作] 新しいゲーム mima 種=377333739
+12/20 10:10:57 [操作] アプリを更新 v416→v418
+12/20 10:10:59 [起動] v418 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:10:59 [操作] 新しいゲーム mima 種=377333739
+12/20 10:11:08 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5gqki:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:11 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5gqki:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:13 [操作] T1 決定 {"佐々木":["","keep"]}
+12/20 10:11:15 [解決] T1
+
+12/20 10:11:15 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5gqki:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+playStep@https://mk70dog.github.io/CB/app.js:640:50
+startPlay@https://mk70dog.github.io/CB/app.js:625:107
+@https://mk70dog.github.io/CB/app.js:607:87
+@https://mk70dog.github.io/CB/app.js:618:65
+12/20 10:11:18 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5gqki:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:24 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5gqki:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:26 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5gqki:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+zoomBy@https://mk70dog.github.io/CB/app.js:386:80
+onclick@https://mk70dog.github.io/CB/:1:7
+12/20 10:11:27 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5gqki:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+zoomBy@https://mk70dog.github.io/CB/app.js:386:80
+onclick@https://mk70dog.github.io/CB/:1:7
+12/20 10:11:28 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5gqki:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+togglePanel@https://mk70dog.github.io/CB/app.js:111:60
+onclick@https://mk70dog.github.io/CB/:1:12
+12/20 10:11:32 [操作] アプリを更新 v418→v418
+12/20 10:11:33 [起動] v418 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:11:33 [操作] 新しいゲーム mima 種=377333739
+12/20 10:11:35 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:42 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:43 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:44 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:48 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:11:57 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:11:58 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:12:25 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:12:52 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:12:53 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:13:28 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:14:31 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:14:32 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:15:09 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5hhk3:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:17:05 [操作] アプリを更新 v418→v418
+12/20 10:17:06 [起動] v418 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 10:17:07 [操作] 新しいゲーム mima 種=377333739
+12/20 10:17:13 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5om4p:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:17:16 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5om4p:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+onclick@https://mk70dog.github.io/CB/:1:26
+12/20 10:17:22 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5om4p:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:17:23 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5om4p:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:18:28 [エラー] ReferenceError: Can't find variable: s @app.js?v=418-mxv5om4p:83:6
+edgeSVG@https://mk70dog.github.io/CB/app.js:83:6
+render@https://mk70dog.github.io/CB/app.js:245:29
+render@https://mk70dog.github.io/CB/app.js:891:75
+@https://mk70dog.github.io/CB/app.js:889:69
+12/20 10:18:29 [操作] アプリを更新 v418→v418
+12/20 10:18:31 [起動] v418 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:18:31 [操作] 新しいゲーム mima 種=377333739
+12/20 10:19:33 [操作] アプリを更新 v418→v419
+12/20 10:19:34 [起動] v419 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:19:34 [操作] 新しいゲーム mima 種=377333739
+12/20 10:20:41 [操作] アプリを更新 v419→v419
+12/20 10:20:42 [起動] v419 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 10:20:42 [操作] 新しいゲーム mima 種=377333739
+12/20 10:20:45 [操作] アプリを更新 v419→v419
+12/20 10:20:45 [起動] v419 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:20:45 [操作] 新しいゲーム mima 種=377333739
+12/20 10:20:46 [操作] アプリを更新 v419→v419
+12/20 10:20:47 [起動] v419 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:20:47 [操作] 新しいゲーム mima 種=377333739
+12/20 10:21:57 [操作] アプリを更新 v419→v420
+12/20 10:21:58 [起動] v420 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:21:58 [操作] 新しいゲーム mima 種=377333739
+12/20 10:22:03 [操作] アプリを更新 v420→v420
+12/20 10:22:03 [起動] v420 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:22:04 [操作] 新しいゲーム mima 種=377333739
+12/20 10:22:07 [操作] アプリを更新 v420→v420
+12/20 10:22:08 [起動] v420 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 10:22:09 [操作] アプリを更新 v420→v420
+12/20 10:22:10 [起動] v420 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 10:22:15 [操作] 新しいゲーム mima 種=377333739
+12/20 10:25:04 [操作] アプリを更新 v420→v421
+12/20 10:25:05 [起動] v421 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 11:09:28 [操作] アプリを更新 v421→v423
+12/20 11:09:30 [起動] v423 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 11:24:19 [操作] アプリを更新 v423→v424
+12/20 11:24:20 [起動] v424 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 12:09:11 [操作] 盤の編集を送った logs/20261220-120907_v424_map/
+12/20 12:12:38 [操作] 盤の編集を送った logs/20261220-121234_v424_map/
+12/20 12:14:01 [操作] アプリを更新 v424→v425
+12/20 12:14:02 [起動] v425 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 13:09:38 [起動] v412 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 13:15:10 [操作] アプリを更新 v412→v428
+12/20 13:15:12 [起動] v428 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 13:15:13 [操作] アプリを更新 v428→v428
+12/20 13:15:14 [起動] v428 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 13:25:52 [操作] 盤の編集を送った logs/20261220-132548_v428_map/
+12/20 13:58:39 [操作] アプリを更新 v428→v430
+12/20 13:58:42 [起動] v430 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 14:04:48 [操作] アプリを更新 v430→v430
+12/20 14:04:50 [起動] v430 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 980x616
+12/20 14:08:48 [操作] アプリを更新 v430→v431
+12/20 14:08:52 [起動] v431 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 14:35:09 [操作] アプリを更新 v431→v432
+12/20 14:35:10 [起動] v432 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 14:49:26 [操作] 盤の編集を送った logs/20261220-144923_v432_map/
+12/20 14:56:05 [操作] 盤の編集を送った logs/20261220-145601_v432_map/
+12/20 15:02:26 [操作] 盤の編集を送った logs/20261220-150221_v432_map/
+12/20 15:30:27 [起動] v426 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 15:31:48 [操作] アプリを更新 v426→v434
+12/20 15:31:49 [起動] v434 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 15:34:36 [操作] 盤の編集を送った logs/20261220-153431_v434_map/
+12/20 15:49:58 [操作] アプリを更新 v434→v435
+12/20 15:50:03 [起動] v435 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 15:54:13 [操作] 盤の編集を送った logs/20261220-155408_v435_map/
+12/20 16:03:23 [操作] アプリを更新 v435→v436
+12/20 16:03:26 [起動] v436 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 16:03:33 [操作] 新しいゲーム mima 種=901341606
+12/20 16:13:00 [操作] 盤の編集を送った logs/20261220-161254_v436_map/
+12/20 16:19:00 [操作] アプリを更新 v436→v439
+12/20 16:19:03 [起動] v439 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 16:19:15 [操作] 新しいゲーム mima 種=641777423
+12/20 16:25:29 [操作] T1 決定 {"佐々木":["run,run,stepr,fwd:r","keep"],"今井":["run,run,fwd:r,fwd:l","keep"],"桂":["run,fwd:r,fwd:r,stepr,fwd:r","keep"],"渡辺":["fwd:r,run,run,run,stepl","keep"]}
+12/20 16:25:31 [操作] T1 決定 {"佐々木":["run,run,stepr,fwd:r","keep"],"今井":["run,run,fwd:r,fwd:l","keep"],"桂":["run,fwd:r,fwd:r,stepr,fwd:r","keep"],"渡辺":["fwd:r,run,run,run,stepl","keep"]}
+12/20 16:25:32 [解決] T1
+2 中岡慎太郎は中岡の刀（屏風の陰）を取った
+2 坂本龍馬は龍馬の刀（床の間）を取った
+2 土佐側が足音を聞いた（山田藤吉）
+2 土佐側が足音を聞いた（山田藤吉）
+4 今井信郎は襖を開けた（1手遅れ）
+4 土佐側が佐々木只三郎を見つけた
+4 土佐側が今井信郎を見つけた
+4 見廻組が山田藤吉を見つけた
+12/20 16:25:33 [解決] T2
+1 桂早之助は襖を開けた（1手遅れ）
+1 佐々木只三郎は襖を開けた（1手遅れ）
+2 今井信郎は途中で止まった
+3 佐々木只三郎は途中で止まった
+3 今井信郎は進めない
+4 今井信郎は進めない
+5 中岡慎太郎は進めない
+5 佐々木只三郎は進めない
+5 渡辺篤は襖を開けた（1手遅れ）
+12/20 16:27:22 [操作] Claude に送った 20261220-162714_v439（画像1枚）
+12/20 16:31:55 [操作] アプリを更新 v439→v440
+12/20 16:31:58 [起動] v440 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 16:32:01 [操作] 新しいゲーム mima 種=935381777
+12/20 16:34:12 [操作] T1 決定 {"佐々木":["run,run,stepr,fwd:r","keep"],"今井":["run,run,fwd:r,fwd:l","keep"],"桂":["run,run,stepr,stepr,fwd:r","keep"],"渡辺":["tr,tl,run,run,fwd:r","keep"]}
+12/20 16:34:15 [解決] T1
+2 坂本龍馬は龍馬の刀（床の間）を取った
+2 中岡慎太郎は中岡の刀（屏風の陰）を取った
+2 土佐側が足音を聞いた（山田藤吉）
+2 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が佐々木只三郎を見つけた
+4 今井信郎は襖を開けた（1手遅れ）
+4 土佐側が今井信郎を見つけた
+5 坂本龍馬は中岡慎太郎に道をふさがれて、ひと息待った
+12/20 16:38:26 [操作] T2 決定 {"佐々木":["fwd:l,stepl,run,tr,thrust","keep"],"今井":["fwd:l,thrust,thrust,fwd:r,tr","keep"],"桂":["fwd:r,run,fwd:r,run","keep"],"渡辺":["fwd:l,fwd:l,fwd:l,fwd:l,fwd:l","keep"]}
+12/20 16:38:28 [解決] T2
+1 桂早之助は襖を開けた（1手遅れ）
+2 今井信郎の突きが山田藤吉に当たった「刀」かすり：刃が鍔元で止まる（攻め4 対 守り-1）
+3 今井信郎の突きが山田藤吉に当たった「胴」重傷：袈裟懸けに深く斬られる（攻め6 対 守り-6）
+3 会心。山田藤吉は致命傷（胆−2 増えて −8）
+3 山田藤吉は倒れた
+4 坂本龍馬は襖を開けた（1手遅れ）
+5 佐々木只三郎の突きは空を斬った
+12/20 16:42:13 [操作] T3 決定 {"佐々木":["fwd:l,fwd:r,fwd:r,stepr,fwd:r","keep"],"今井":["fwd:l,fwd:r,fwd:r,fwd:r,fwd:l","keep"],"桂":["run,run,run,fwd:r,tr","keep"],"渡辺":["fwd:l,fwd:l,run,fwd:r,stepl","keep"]}
+12/20 16:42:16 [解決] T3
+1 今井信郎は階段を上り始めた
+2 佐々木只三郎は階段を上り始めた
+4 渡辺篤は階段を上り始めた
+4 土佐側が今井信郎を見つけた
+4 見廻組が中岡慎太郎を見つけた
+12/20 16:46:03 [操作] T4 決定 {"佐々木":["","keep"],"今井":["tl,fwd:l,fwd:l,fwd:l","keep"],"桂":["tr,tr,fwd:l,fwd:l","keep"],"渡辺":["fwd:r,run,run","keep"]}
+12/20 16:46:05 [解決] T4
+2 土佐側が足音を聞いた（坂本龍馬）
+3 今井信郎は襖を開けた（1手遅れ）
+3 桂早之助は階段を上り始めた
+3 土佐側が今井信郎を見つけた
+3 見廻組が坂本龍馬を見つけた
+3 見廻組が中岡慎太郎を見つけた
+12/20 17:03:53 [操作] アプリを更新 v440→v444
+12/20 17:03:55 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:03:55 [操作] 新しいゲーム mima 種=935381777
+12/20 17:15:20 [操作] アプリを更新 v444→v444
+12/20 17:15:22 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:15:22 [操作] 新しいゲーム mima 種=935381777
+12/20 17:15:25 [操作] アプリを更新 v444→v444
+12/20 17:15:26 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:15:26 [操作] 新しいゲーム mima 種=935381777
+12/20 17:15:27 [操作] アプリを更新 v444→v444
+12/20 17:15:28 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:15:28 [操作] 新しいゲーム mima 種=935381777
+12/20 17:15:33 [操作] アプリを更新 v444→v444
+12/20 17:15:34 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:15:34 [操作] 新しいゲーム mima 種=935381777
+12/20 17:15:40 [操作] アプリを更新 v444→v444
+12/20 17:15:40 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:15:40 [操作] 新しいゲーム mima 種=935381777
+12/20 17:15:41 [操作] アプリを更新 v444→v444
+12/20 17:15:42 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:15:42 [操作] 新しいゲーム mima 種=935381777
+12/20 17:15:45 [操作] アプリを更新 v444→v444
+12/20 17:15:46 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:15:46 [操作] 新しいゲーム mima 種=935381777
+12/20 17:15:55 [操作] アプリを更新 v444→v444
+12/20 17:15:56 [起動] v444 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:15:56 [操作] 新しいゲーム mima 種=935381777
+12/20 17:16:26 [操作] アプリを更新 v444→v445
+12/20 17:16:27 [起動] v445 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:16:28 [操作] 新しいゲーム mima 種=935381777
+12/20 17:16:45 [操作] アプリを更新 v445→v445
+12/20 17:16:46 [起動] v445 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:16:46 [操作] 新しいゲーム mima 種=935381777
+12/20 17:16:49 [操作] アプリを更新 v445→v445
+12/20 17:16:50 [起動] v445 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:16:50 [操作] 新しいゲーム mima 種=935381777
+12/20 17:17:07 [操作] アプリを更新 v445→v445
+12/20 17:17:09 [起動] v445 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:17:09 [操作] 新しいゲーム mima 種=935381777
+12/20 17:17:13 [操作] アプリを更新 v445→v445
+12/20 17:17:14 [起動] v445 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:17:14 [操作] 新しいゲーム mima 種=935381777
+12/20 17:17:18 [操作] アプリを更新 v445→v445
+12/20 17:17:19 [起動] v445 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:17:20 [操作] アプリを更新 v445→v445
+12/20 17:17:21 [起動] v445 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15 985x619
+12/20 17:18:10 [操作] 新しいゲーム mima 種=935381777
