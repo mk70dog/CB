@@ -7,7 +7,7 @@ const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall'
 const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg?v=412', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null]];
 const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0]];
 const ME_WALLS = [['wall', '壁', '#ffffff'], ['shoji', '襖・障子', '#3fa0ff'], ['window', '窓', '#b0b4bc'], ['door', '戸', '#ffa040'], ['erase', '消す', '#d0261a']]; // v409：壁は白＋黒ふち（暗い盤でも見える）
-const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタップすると、そこに置きます（同じ所は置きかえ）。「消す」はさかい目の線を消します。<br>', draw: '<b>なぞる：</b>盤の上を指でなぞると、始めから終わりまで1本の線を引きます。線は縦か横だけで、斜めにはなりません（「消す」のときは、なぞった線が横切る線をまるごと消します）。<br>', move: '<b>動かす：</b>線のまん中をつかんで引っぱると、線ごと動きます。線の端の○をつかむと、線の向きのまま伸ばす・縮めることができます。指をはなした所に置きます。<br>' };
+const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタップすると、そこに置きます。同じ種類のさかい目をもう一度タップすると消え、ちがう種類なら入れ替わります。「消す」はさかい目の線を消します。<br>', draw: '<b>なぞる：</b>盤の上を指でなぞると、始めから終わりまで1本の線を引きます。線は縦か横だけで、斜めにはなりません（「消す」のときは、なぞった線が横切る線をまるごと消します）。<br>', move: '<b>動かす：</b>線のまん中をつかんで引っぱると、線ごと動きます。線の端の○をつかむと、線の向きのまま伸ばす・縮めることができます。指をはなした所に置きます。<br>' };
 const ME_COL = Object.fromEntries(ME_AREAS.map(a => [a[0], a[2]]));
 function meLoad() { let s = null; try { s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); } catch (e) {}
   if (!s || !s.maps) s = { use: false, maps: {} };
@@ -136,6 +136,8 @@ function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
   if (ME.tab === 'wall') { const i = E.hexAt(x, y); if (i < 0) return; let best = -1, bd = 1e9;
     for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (j < 0) continue; const dd = Math.hypot(E.cx(j) - x, E.cy(j) - y); if (dd < bd) { bd = dd; best = j; } }
     if (best < 0) return; const A = [E.cx(i), E.cy(i)], B = [E.cx(best), E.cy(best)];
+    let cur = null; for (const g of f.G) if (meX(A, B, [g[1], g[2]], [g[3], g[4]]) && (!cur || ME_EPRI[g[0]] > ME_EPRI[cur])) cur = g[0]; // v418：同じ種類をもう一度押すと消す、ちがう種類なら入れ替え
+    const put = ME.wall !== 'erase' && cur !== ME.wall;
     // さかい目をまたぐ線は、そこだけ切る（長い壁は前後を残す）
     const G2 = []; for (const g of f.G) { const C = [g[1], g[2]], D = [g[3], g[4]]; if (!E.segX ? false : true) {}
       if (!meX(A, B, C, D)) { G2.push(g); continue; }
@@ -143,7 +145,7 @@ function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
       const e1 = [P[0] - u[0] * gap, P[1] - u[1] * gap], s2 = [P[0] + u[0] * gap, P[1] + u[1] * gap];
       if (Math.hypot(e1[0] - C[0], e1[1] - C[1]) > 1 && (e1[0] - C[0]) * u[0] + (e1[1] - C[1]) * u[1] > 0) G2.push([g[0], C[0], C[1], +e1[0].toFixed(2), +e1[1].toFixed(2)]);
       if ((D[0] - s2[0]) * u[0] + (D[1] - s2[1]) * u[1] > 1) G2.push([g[0], +s2[0].toFixed(2), +s2[1].toFixed(2), D[0], D[1]]); }
-    if (ME.wall !== 'erase') { const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = [-(B[1] - A[1]) / L, (B[0] - A[0]) / L], h = MAPDATA[ME.fl].hex.S * .5;
+    if (put) { const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = [-(B[1] - A[1]) / L, (B[0] - A[0]) / L], h = MAPDATA[ME.fl].hex.S * .5;
       G2.push([ME.wall, +(M[0] - n[0] * h).toFixed(2), +(M[1] - n[1] * h).toFixed(2), +(M[0] + n[0] * h).toFixed(2), +(M[1] + n[1] * h).toFixed(2)]); }
     f.G = G2; }
 }
