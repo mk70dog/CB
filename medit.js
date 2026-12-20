@@ -22,7 +22,7 @@ const meHex = (x, y, r) => [0, 1, 2, 3, 4, 5].map(k => { const a = (60 * k + 30)
 function meDraw() {
   const el = $('#medit'), f = ME.st.maps[ME.fl], fd = ME_FLOORS.find(x => x[0] === ME.fl), hx = MAPDATA[ME.fl].hex, R = hx.S;
   const other = fd[3] ? ME_FLOORS.find(x => x[0] === fd[3]) : null;
-  let s = `<svg id="mesvg" viewBox="0 0 ${hx.W} ${hx.H}"><image id="meimg" href="${meArtGet(ME.fl) || fd[2]}" width="${hx.W}" height="${hx.H}" preserveAspectRatio="none"/>`;
+  let s = `<svg id="mesvg" viewBox="0 0 ${hx.W} ${hx.H}" style="width:${(ME.zm || 1.5) * 100}%;min-width:0"><image id="meimg" href="${meArtGet(ME.fl) || fd[2]}" width="${hx.W}" height="${hx.H}" preserveAspectRatio="none"/>`;
   if (other && ME.op > 0 && ME.tab !== 'art') s += `<image href="${meArtGet(other[0]) || other[2]}" width="${hx.W}" height="${hx.H}" opacity="${ME.op}" preserveAspectRatio="none"/>`;
   for (let i = 0; i < E.N && ME.tab !== 'art'; i++) { const h = f.H[i], x = E.cx(i), y = E.cy(i), tint = ME.tab === 'hex' && h ? ME_COL[h[0]] : null;
     s += `<polygon points="${meHex(x, y, R)}" fill="${tint || 'none'}" fill-opacity="${tint ? .8 : 0}" stroke="#14100b" stroke-opacity=".35" stroke-width=".8"/>`;
@@ -49,8 +49,9 @@ function meDraw() {
     <div class="mrow">墨の線の太さ<input type="range" min="2" max="14" value="${ME.inkw}" oninput="ME.inkw=+this.value">${ME.inkw}</div>
     <div class="minfo">切り取る：盤の上を指でなぞって四角くかこむ。はる：はりたい所をタップ（タップした所が絵のまん中）。墨の線：引きたい所を始めから終わりまでなぞる。<br>直した絵はこの iPad に保存。「この盤で遊ぶ」を入れると、ゲームの盤の絵も直した絵になります。</div>`;
   const sc0 = [$('#mebd'), $('#mepn')].map(x => x ? [x.scrollLeft, x.scrollTop] : null); /* v271：描き直してもスクロールを保つ */
-  el.innerHTML = `<div id="mebd"><div class="mefl">${ME_FLOORS.filter(x => MAPDATA[x[0]]).map(x => `<button class="${ME.fl === x[0] ? 'on' : ''}" onclick="ME.fl='${x[0]}';ME.undo=[];meDraw()">${x[1]}</button>`).join('')}</div>${s}</div>
-    <div id="mepn"><h2>盤の編集<button class="mx" onclick="meClose()">✕</button></h2><div class="mtabs">${tabs}</div>${body}${ME.tab !== 'lay' ? `<div class="minfo" style="margin-top:4px">盤を動かすときは、2本指でなぞります。</div>` : ''}
+  el.innerHTML = `<div id="mebd"><div class="mefl">${(() => { const fls = ME_FLOORS.filter(x => MAPDATA[x[0]]), fk = Math.max(0, fls.findIndex(x => x[0] === ME.fl)); /* v416：階は◀▶、拡大・縮小・盤を動かす・全体（見本B） */
+      return `<button onclick="meFl(-1)">◀ 階</button><button class="on">${fls[fk][1]}</button><button onclick="meFl(1)">階 ▶</button><span class="mesp"></span><button onclick="meZoom(1.25)">＋</button><button onclick="meZoom(0.8)">−</button><button class="${ME.pan ? 'on' : ''}" onclick="ME.pan=!ME.pan;meDraw()">盤を動かす</button><button onclick="meZoom(0)">全体</button>`; })()}</div>${s}</div>
+    <div id="mepn"><h2>盤の編集<button class="mx" onclick="meClose()">✕</button></h2><div class="mtabs">${tabs}</div>${body}${ME.tab !== 'lay' ? `<div class="minfo" style="margin-top:4px">盤を動かすときは、2本指でなぞるか、上の「盤を動かす」を入れて1本指でなぞります。</div>` : ''}
     <div class="mbtns"><button onclick="meUndo()">元に戻す</button><button onclick="meReset()">この階を最初に</button></div>
     <div class="mbtns"><button class="${ME.st.use ? 'on' : ''}" onclick="meUse()">${ME.st.use ? '✓ この盤で遊ぶ（入）' : 'この盤で遊ぶ（切）'}</button><button onclick="meOut()">書き出す</button></div>
     <div class="mbtns"><button class="go" onclick="meSend()">Claude に送る</button></div><div id="memsg"></div></div>`;
@@ -60,14 +61,16 @@ function meDraw() {
   let p0 = null;
   /* v273：iPad で、なぞる・動かす・塗る・切り取るの指で盤が動かないように。盤を動かすのは2本指 */
   const bd = $('#mebd'); let two = null;
-  const grab = t => { if (ME.tab === 'hex') return true; if (ME.tab === 'art') return ME.am !== 'paste'; if (ME.tab !== 'wall' || ME.wm === 'tap') return false;
+  const grab = t => { if (ME.pan) return true; if (ME.tab === 'hex') return true; if (ME.tab === 'art') return ME.am !== 'paste'; if (ME.tab !== 'wall' || ME.wm === 'tap') return false;
     if (ME.wm === 'draw') return true; const p = pt(t); return ME.st.maps[ME.fl].G.some(g => meDist(p, g) < 14); };
   const mid = ts => [(ts[0].clientX + ts[1].clientX) / 2, (ts[0].clientY + ts[1].clientY) / 2];
   sv.addEventListener('touchstart', ev => { if (ev.touches.length >= 2) { ev.preventDefault(); two = mid(ev.touches); down = false; p0 = null; ['#meink', '#mehl'].forEach(q => $(q).setAttribute('opacity', 0)); $('#mesel').setAttribute('width', 0); return; }
     if (grab(ev.touches[0])) ev.preventDefault(); }, { passive: false });
   sv.addEventListener('touchmove', ev => { if (!two || ev.touches.length < 2) return; ev.preventDefault(); const m = mid(ev.touches); bd.scrollLeft -= m[0] - two[0]; bd.scrollTop -= m[1] - two[1]; two = m; }, { passive: false });
   sv.addEventListener('touchend', ev => { if (ev.touches.length < 2) two = null; });
-  sv.addEventListener('pointerdown', ev => { if (ME.tab === 'lay' || !ev.isPrimary || two) return; down = true; sv.setPointerCapture(ev.pointerId); ev.preventDefault();
+  let pan = null; // v416：「盤を動かす」のときは、1本指で盤を動かすだけ（塗らない・引かない）
+  sv.addEventListener('pointerdown', ev => { if (ME.pan && ev.isPrimary && !two) { const bd = $('#mebd'); pan = [ev.clientX, ev.clientY, bd.scrollLeft, bd.scrollTop]; sv.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }
+    if (ME.tab === 'lay' || !ev.isPrimary || two) return; down = true; sv.setPointerCapture(ev.pointerId); ev.preventDefault();
     if (ME.tab === 'art') { p0 = pt(ev); if (ME.am === 'paste') { down = false; meArtPaste(...p0); } return; }
     if (ME.tab === 'wall' && ME.wm !== 'tap') { p0 = pt(ev); const l = $('#meink');
       if (ME.wm === 'draw') { const w = ME_WALLS.find(x => x[0] === ME.wall); l.setAttribute('stroke', w[2]); l.setAttribute('stroke-width', ME.wall === 'wall' ? 4.5 : 3.5); if (ME.wall === 'window') l.setAttribute('stroke-dasharray', '5 4'); return; }
@@ -79,7 +82,7 @@ function meDraw() {
       const hl = $('#mehl'); hl.setAttribute('x1', g[1]); hl.setAttribute('y1', g[2]); hl.setAttribute('x2', g[3]); hl.setAttribute('y2', g[4]); hl.setAttribute('opacity', .55); return; }
     if (ME.tab === 'wall') { ME.tp = [ev.clientX, ev.clientY, ...pt(ev)]; return; } /* v274：さかい目は指をはなしたときに置く（盤を動かした指では置かない） */
     mePush(); meAct(...pt(ev), true); });
-  sv.addEventListener('pointermove', ev => { if (!down) return; if (ME.tab === 'hex') meAct(...pt(ev), false);
+  sv.addEventListener('pointermove', ev => { if (pan) { const bd = $('#mebd'); bd.scrollLeft = pan[2] - (ev.clientX - pan[0]); bd.scrollTop = pan[3] - (ev.clientY - pan[1]); return; } if (!down) return; if (ME.tab === 'hex') meAct(...pt(ev), false);
     if (ME.tab === 'wall' && p0) { const p = pt(ev), l = $('#meink');
       if (ME.wm === 'draw') { const e = ME.wall === 'erase' ? p : meHV(p0, p); l.setAttribute('x1', p0[0]); l.setAttribute('y1', p0[1]); l.setAttribute('x2', e[0]); l.setAttribute('y2', e[1]); l.setAttribute('opacity', 1); }
       if (ME.wm === 'move' && ME.mvEnd) { const n = meStretch(ME.st.maps[ME.fl].G[ME.mv], ME.mvEnd, p); l.setAttribute('x1', n[1]); l.setAttribute('y1', n[2]); l.setAttribute('x2', n[3]); l.setAttribute('y2', n[4]); }
@@ -87,7 +90,7 @@ function meDraw() {
     if (ME.tab === 'art' && p0) { const p = pt(ev);
       if (ME.am === 'cut') { const r = $('#mesel'); r.setAttribute('x', Math.min(p0[0], p[0])); r.setAttribute('y', Math.min(p0[1], p[1])); r.setAttribute('width', Math.abs(p[0] - p0[0])); r.setAttribute('height', Math.abs(p[1] - p0[1])); }
       if (ME.am === 'ink') { const l = $('#meink'); l.setAttribute('x1', p0[0]); l.setAttribute('y1', p0[1]); l.setAttribute('x2', p[0]); l.setAttribute('y2', p[1]); l.setAttribute('stroke-width', ME.inkw / 1.5); l.setAttribute('opacity', 1); } } });
-  sv.addEventListener('pointerup', ev => { if (!down) return; down = false;
+  sv.addEventListener('pointerup', ev => { if (pan) { pan = null; return; } if (!down) return; down = false;
     if (ME.tab === 'art' && p0) { const p = pt(ev); if (ME.am === 'cut') meArtCut(p0, p); if (ME.am === 'ink') meArtInk(p0, p); p0 = null; return; }
     if (ME.tab === 'wall' && p0) { const p = pt(ev), f = ME.st.maps[ME.fl], q = p0; p0 = null; const T = v => +v.toFixed(2);
       if (ME.wm === 'draw') { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 6) { meDraw(); return; } mePush();
@@ -98,7 +101,7 @@ function meDraw() {
       meSave(); meDraw(); return; }
     if (ME.tab === 'wall' && ME.tp) { const t = ME.tp; ME.tp = null; if (Math.hypot(ev.clientX - t[0], ev.clientY - t[1]) > 10) return; mePush(); meAct(t[2], t[3], true); }
     meSave(); meDraw(); });
-  sv.addEventListener('pointercancel', () => { down = false; ME.tp = null; });
+  sv.addEventListener('pointercancel', () => { down = false; ME.tp = null; pan = null; });
 }
 function meHV(q, p) { return Math.abs(p[0] - q[0]) >= Math.abs(p[1] - q[1]) ? [p[0], q[1]] : [q[0], p[1]]; } // v411：引く線は縦か横だけ（斜めにならない）
 // v413：引いた線から、ゲームで効く辺（マスの辺）を出す。重なったら 壁 ＞ 窓 ＞ 襖・障子 ＞ 戸
@@ -112,6 +115,12 @@ function meEdgeSVG(G) { const fi = ME_FLOORS.findIndex(x => x[0] === ME.fl), cr 
   return `<g pointer-events="none">${s}</g>`; }
 function meStretch(g, end, p) { const [fx, fy, mx, my] = end === 1 ? [g[3], g[4], g[1], g[2]] : [g[1], g[2], g[3], g[4]], L = Math.hypot(mx - fx, my - fy) || 1, ux = (mx - fx) / L, uy = (my - fy) / L;
   const t = Math.max(4, (p[0] - fx) * ux + (p[1] - fy) * uy), nx = fx + ux * t, ny = fy + uy * t; return end === 1 ? [g[0], nx, ny, g[3], g[4]] : [g[0], g[1], g[2], nx, ny]; }
+function meFl(dk) { const fls = ME_FLOORS.filter(x => MAPDATA[x[0]]), n = fls.length, k = Math.max(0, fls.findIndex(x => x[0] === ME.fl)); ME.fl = fls[(k + dk + n) % n][0]; ME.undo = []; meDraw(); }
+// v416：拡大・縮小（k＝倍率、0＝全体が見える大きさ）。見ている所のまん中を動かさない
+function meZoom(k) { const bd = $('#mebd'), sv = $('#mesvg'); if (!bd || !sv) return; const hx = MAPDATA[ME.fl].hex, fit = Math.min(1, (bd.clientHeight - 56) / bd.clientWidth * hx.W / hx.H);
+  const cx = (bd.scrollLeft + bd.clientWidth / 2) / sv.clientWidth, cy = (bd.scrollTop + bd.clientHeight / 2) / sv.clientHeight;
+  ME.zm = k ? Math.max(fit, Math.min(6, (ME.zm || 1.5) * k)) : fit; sv.style.width = ME.zm * 100 + '%';
+  bd.scrollLeft = cx * sv.clientWidth - bd.clientWidth / 2; bd.scrollTop = cy * sv.clientHeight - bd.clientHeight / 2; }
 function meDist(p, g) { const ax = g[1], ay = g[2], bx = g[3], by = g[4], L2 = (bx - ax) ** 2 + (by - ay) ** 2; let t = L2 ? ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay)); }
 let ME_LAST = -1;
 function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
