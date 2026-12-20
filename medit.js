@@ -39,7 +39,7 @@ function meDraw() {
   if (ME.tab === 'hex') body = `<div class="mpal">${ME_AREAS.map(a => `<button class="${ME.area === a[0] ? 'on' : ''}" style="background:${a[2]};color:${a[0] === 'neighbor' || a[0] === 'stairs' || a[0] === 'garden' ? '#fff' : '#14100b'}" onclick="ME.area='${a[0]}';meDraw()">${a[1]}</button>`).join('')}</div>
     <div class="mrow">部屋の名前<input id="mename" value="${ME.name}" placeholder="なし＝今の名前のまま" oninput="ME.name=this.value"></div>
     <div class="mpal mwm">${[['one', '1マスずつ'], ['fill', '囲いを塗る']].map(m => `<button class="${ME.hm === m[0] ? 'on' : ''}" onclick="ME.hm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
-    <div class="minfo">${ME.hm === 'fill' ? '<b>囲いを塗る：</b>線（壁・襖・窓・戸）で囲まれた中のマスを1つタップすると、囲いの中をまとめて塗ります。部屋の名前も、まとめて付きます。' : 'マスをタップするか、指でなぞると変わります。'}${ME.msg ? `<br><b style="color:#a3201a">${ME.msg}</b>` : ''}×は入れないマス。</div>`;
+    <div class="minfo">${ME.hm === 'fill' ? '<b>囲いを塗る：</b>線（壁・襖・窓・戸）で囲まれた中のマスを1つタップすると、囲いの中をまとめて塗ります。部屋の名前も、まとめて付きます。' : 'マスをタップするか、指でなぞると変わります。同じ種類のマスをもう一度タップすると消えます（なぞると続けて消せます）。'}${ME.msg ? `<br><b style="color:#a3201a">${ME.msg}</b>` : ''}×は入れないマス。</div>`;
   ME.msg = '';
   if (ME.tab === 'wall') body = `<div class="mpal">${ME_WALLS.map(w => `<button class="${ME.wall === w[0] ? 'on' : ''}" style="border-color:${w[2]}" onclick="ME.wall='${w[0]}';if(ME.wm==='move')ME.wm='tap';meDraw()"><i style="background:${w[2]};box-shadow:0 0 0 1.5px #000"></i>${w[1]}</button>`).join('')}</div>
     <div class="mpal mwm">${[['tap', 'さかい目'], ['draw', 'なぞる'], ['move', '✥ 動かす']].map(m => `<button class="${ME.wm === m[0] ? 'on' : ''}" onclick="ME.wm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}<button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>
@@ -119,6 +119,9 @@ function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
     if (!R) { ME.msg = '囲いが閉じていません（すき間があります）。'; ME.undo.pop(); return; }
     const a = ME_AREAS.find(z => z[0] === ME.area); let n = 0; for (const j of R) { const h = f.H[j] || []; if (h[0] === 'stairs' && a[0] !== 'stairs') continue; n++; f.H[j] = [a[0], ME.name.trim() || (h[0] === a[0] ? h[1] : a[1]), null, null, a[3]]; } ME.msg = `${n}マスを塗りました${n < R.length ? '（階段はそのまま）' : ''}。`; return; }
   if (ME.tab === 'hex') { const i = E.hexAt(x, y); if (i < 0 || (!first && i === ME_LAST)) return; ME_LAST = i; const a = ME_AREAS.find(z => z[0] === ME.area), h = f.H[i] || [];
+    if (first) ME.erase = h[0] === a[0]; // v415：同じ種類のマスをもう一度押すと消す（なぞると、そのまま消し続ける）
+    if (ME.erase) { if (h[0] !== a[0]) return; const o = MAPDATA_ORIG[ME.fl] && MAPDATA_ORIG[ME.fl].H[i]; f.H[i] = o && o[0] !== a[0] ? o.slice() : ['street', '道', null, null, 1];
+      const pg = $('#mesvg').querySelectorAll('polygon')[i], c = ME_COL[f.H[i][0]]; if (pg) { pg.setAttribute('fill', c || 'none'); pg.setAttribute('fill-opacity', c ? .8 : 0); } return; }
     f.H[i] = [a[0], ME.name.trim() || (h[0] === a[0] ? h[1] : a[1]), null, null, a[3]];
     const pg = $('#mesvg').querySelectorAll('polygon')[i]; if (pg) { pg.setAttribute('fill', a[2]); pg.setAttribute('fill-opacity', .8); } return; }
   if (ME.tab === 'wall') { const i = E.hexAt(x, y); if (i < 0) return; let best = -1, bd = 1e9;
