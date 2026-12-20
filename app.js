@@ -13,7 +13,7 @@ const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階�
 const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=402" alt="">`;
 // 剣客札の絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=402` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=402` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=475` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=475` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -1128,7 +1128,7 @@ function miniCard(id) {
 }
 // v457：剣客札の窓は、顔＋数値＋能力の横長（案A）。押すと今までどおり札の全体
 const SPD_TIP = { tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: 'どの構えからでも斬れて攻め＋2。1ゲーム1回', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
-const TR_TIP = { yari: ['槍', '突きが2マス先まで届く。狭い所では攻め−1'], shodachi: ['初太刀', '最初の一太刀は攻め＋2'], kairiki: ['怪力', '受け止めで止められても、相手に遅れ1'], hitokiri: ['人斬り', '萎縮しない'] };
+const TR_TIP = { yari: ['槍', '突きが3マス先まで届く（まっすぐ前。2マス先は左右も）。狭い所では攻め−1'], shodachi: ['初太刀', '最初の一太刀は攻め＋2'], kairiki: ['怪力', '受け止めで止められても、相手に遅れ1'], hitokiri: ['人斬り', '萎縮しない'] };
 function fillMini() {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === MINI.src); if (!u) return;
   const show = u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id), life = show ? u.life : u.mor, key = (MINI.src.match(/([a-z]{2}\d{2})\.jpg/) || [])[1];
