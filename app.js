@@ -470,7 +470,7 @@ function renderPanel() {
       if (OPEN(st.kind) ? ['stairs', 'stairs2', ...(st.items.length ? [] : ['take'])].includes(k) : false) { if (grid) body += gap; continue; }
       if (sd) { body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       if (k === 'wait' && u.armed && !u.broken && !u.kago) continue; // 刀があれば「構える」で足りる
-      if (k === 'fumi') { body += cardBtn(c, { c: k }, c.n) + '<div class="fplus"><b>＋</b>つぎに攻め<small>（踏み込むのあとは時1・攻め＋1）</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
+      if (k === 'fumi') { body += cardBtn(c, { c: k, s: 'l' }, `${c.n}・左前`) + cardBtn(c, { c: k, s: 'r' }, `${c.n}・右前`) + /* v442：左前・右前の2枚 */ '<div class="fplus"><b>＋</b>つぎに攻め<small>（踏み込むのあとは時1・攻め＋1）</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
       if (k === 'misue') { const L = misueFoes(u, plan); const a = { c: 'misue', v: L.length ? L[0].id : -1 }; const ok = L.length && E.canAdd(st, u, plan, a);
         body += `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" onclick='if (!this.classList.contains("off")) misueCard(this)' aria-label="見据える"><img src="${cardImg(a)}" alt="見据える"></button>`; continue; }
       if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; body += cardBtn(c, a, `構える・${sv}`); } continue; }
@@ -507,7 +507,7 @@ function lanesHTML() {
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
 }
 // 前へ・後ろへは、右か左かを小さな札で見せる
-const sideBadge = a => (a.c === 'fwd' || a.c === 'back') ? `<i class="sdb">${a.s === 'l' ? '左' : '右'}</i>` : '';
+const sideBadge = a => (a.c === 'fwd' || a.c === 'back' || (a.c === 'fumi' && a.s)) ? `<i class="sdb">${a.s === 'l' ? '左' : '右'}</i>` : '';
 function cardBtn(c, a, label) {
   const ok = E.canAdd(G.st, G.st.units[G.sel], G.plans[G.sel], a);
   return `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" data-a='${JSON.stringify(a)}' data-l="${label}" onclick='if (!this.classList.contains("off")) addCard(${JSON.stringify(a)}, this)' aria-label="${label}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}</button>`;
@@ -1133,7 +1133,7 @@ function cardRows(a, u) {
       ['決まると', a.c === 'retreat' ? '相手の気が0（遅れはなし）。後ろへ1マス' : `相手は遅れ1、気が0${a.c === 'dodge' ? '。横へ1マス' : ''}`], ['注意', '同じ手の技だけ。斬るは2手目に合わせる']);
   } else if (a.c === 'oji') rows.push(['止める技', '正面からの斬りすべて'], ['構え', '中段か下段'], ['決まると', '相手は遅れ2。次の手に突き返す（攻め＋2）'], ['注意', '（気攻めはなくした）崩される。空振りは遅れ1']);
   else if (a.c === 'stance') rows.push(['使える技', techs.filter(t => E.TECH[t].includes(a.s)).join('・')], ['構えの相性', STANCE_TIP[a.s]]);
-  if (a.c === 'fumi') rows.push(['動き', '敵に近いほうの左前か右前へ1歩（斬らない）'], ['置ける所', 'あとに攻めを置ける手まで（5手目には置けない）'], ['組み合わせ', 'すぐあとに攻めの札を置くと、その攻めは時1・攻め＋1（合わせて時2）'], ['注意', '中段で構える相手は守り＋1。出せる技は構えで決まるので、相手に受けを読まれやすい']); // v357
+  if (a.c === 'fumi') rows.push(['動き', (a.s === 'l' ? '左前' : a.s === 'r' ? '右前' : '敵に近いほうの左前か右前') + 'へ1歩（斬らない）'], ['置ける所', 'あとに攻めを置ける手まで（5手目には置けない）'], ['組み合わせ', 'すぐあとに攻めの札を置くと、その攻めは時1・攻め＋1（合わせて時2）'], ['注意', '中段で構える相手は守り＋1。出せる技は構えで決まるので、相手に受けを読まれやすい']); // v357
   const NZ = { fumi: 'やや大きい', fwd: '小さい', stairs2: '小さい', take: '小さい', back: 'やや大きい', run: '大きい', stairs: '大きい' }[a.c];
   if (NZ) rows.push(['足音', NZ + (a.c === 'take' ? '' : '（聞かれると居場所が知られる）')]);
   if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);

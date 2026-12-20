@@ -177,7 +177,7 @@ const ENG = (() => {
     stairs: { old: 1, n: '階段を駆ける', t: 2, sp: 4, k: 'move', d: '階段を駆け上がる／駆け下りる。足音が大きく、着いて2手の間は守り−2・気0' },
     stairs2: { old: 1, n: '階段を用心して', t: 3, sp: 4, k: 'move', d: '構えたまま一段ずつ上り下りする。足音は小さい' },
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない' },
-    fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '敵に近いほうの左前か右前へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。5手目には置けない。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
+    fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '左前か右前（札で選ぶ）へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。5手目には置けない。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
     lunge: { old: 1, n: '踏み込む（旧）', t: 2, sp: 4, k: 'atk', d: '一歩踏み込んで斬る（2マス先の相手に届く）。左前か右前は、敵に近いほうを自動で選ぶ。攻め＋1。「返す」で待つ相手には返される' },
     oji: { old: 1, n: '返す', t: 1, sp: 1, k: 'def', d: '後の先。中段か下段で構えて待つ（中段では上段・八相の打ち下ろしは返せない。下段の返しは攻め＋1）。この手と次の手の間に正面から斬られたら、受けて、次の手に突き返す（攻め＋2）。「気攻め」には崩される。空振りすると遅れ1' },
     sider: { old: 1, n: '右へ回る', t: 1, sp: 3, k: 'move', d: '相手との間合いを保ったまま、右へ1マス回り込む（向きは変わらない）' },
@@ -508,7 +508,7 @@ const ENG = (() => {
     const i0 = n.i;
     switch (a.c) {
       case 'fwd': if (!mv(fdir(n.dir, a.s))) return null; break;
-      case 'fumi': if (!mv(fdir(n.dir, lungeSide(st, u, n.fl, n.i, n.dir)))) return null; break;
+      case 'fumi': if (!mv(fdir(n.dir, a.s || lungeSide(st, u, n.fl, n.i, n.dir)))) return null; break; /* v442：踏み込むは左前・右前を選べる（s なしは敵に近いほう） */
       case 'run': { const f = runFirst(st, u, n.fl, n.i, n.dir); if (u.norun || (st.dark && !outdoor(n.fl, n.i)) || soft(st, n.fl, n.i) || !mv(fdir(n.dir, f))) return null; if (!soft(st, n.fl, n.i)) mv(fdir(n.dir, other(f))); break; }
       case 'back': if (!mv(bdir(n.dir, a.s))) return null; break;
       case 'tr': n.dir = (n.dir + 1) % 6; break;
@@ -664,7 +664,7 @@ const ENG = (() => {
     const i0 = u.i;
     switch (a.c) {
       case 'fwd': if (!mv(fdir(u.dir, a.s))) say(`${u.name}は進めない`, seg); break;
-      case 'fumi': if (!mv(fdir(u.dir, lungeSide(st, u, u.fl, u.i, u.dir)))) say(`${u.name}は踏み込めない`, seg); else say(`${u.name}は踏み込んだ`, seg); break;
+      case 'fumi': if (!mv(fdir(u.dir, a.s || lungeSide(st, u, u.fl, u.i, u.dir)))) say(`${u.name}は踏み込めない`, seg); else say(`${u.name}は踏み込んだ`, seg); break;
       case 'run': { if (soft(st, u.fl, u.i)) { say(`${u.name}は足元が悪くて走れない`, seg); break; } if (st.dark && !outdoor(u.fl, u.i)) { say(`${u.name}は暗くて走れない`, seg); break; } u.ki = 0; u.mis = null; const f = runFirst(st, u, u.fl, u.i, u.dir); if (!mv(fdir(u.dir, f)) || soft(st, u.fl, u.i) || !mv(fdir(u.dir, other(f)))) say(`${u.name}は途中で止まった`, seg); break; }
       case 'back': mv(bdir(u.dir, a.s)); break;
       case 'tr': u.dir = (u.dir + 1) % 6; break;
