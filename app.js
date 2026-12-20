@@ -285,8 +285,9 @@ function render() { try { syncMini(); } catch (e) {}
         const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI;
         s += `<path d="${hexPath(ent, .9)}" fill="#e3b341" fill-opacity=".25" stroke="#e3b341" stroke-width="2"/>`;
         s += `<g transform="translate(${x} ${y}) rotate(${ang}) scale(${STSC.a})"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`; }
-      const lx = Math.min(...ents.map(E.cx)), ly = E.cy(ents[0]);
-      s += `<g transform="translate(${lx - STSC.dx} ${ly}) scale(${STSC.l})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; }
+      for (const f of ST.flights) { const es = fl ? f.top : f.foot; if (!es.length) continue; /* v438：「二階へ」札は階段ごとに、その上り口のとなりに出す */
+      const lx = Math.min(...es.map(E.cx)), ly = es.reduce((a, i) => a + E.cy(i), 0) / es.length;
+      s += `<g transform="translate(${lx - STSC.dx} ${ly}) scale(${STSC.l})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; } }
   }
   // 行動の予定：道すじ・行き先・向きは味方全員ぶん、5手の札は選んでいる人だけ
   let planTop = '';
