@@ -3,9 +3,9 @@
 const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
 (function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps && s.gv === 412) for (const k in s.maps) if (MAPDATA[k] && s.maps[k].H && s.maps[k].H.length === MAPDATA[k].H.length) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
 
-const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one', hexv: true }; // v419：壁などはマスで見るのがふつう
+const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one', hexv: true }; // v425：「囲いを塗る」はなくした（いつも1マスずつ） // v419：壁などはマスで見るのがふつう
 // v419：前に編集していた階・タブ・道具・大きさ・見ていた所を覚えておいて、次に開いたときにそこから
-const ME_UIK = ['fl', 'tab', 'op', 'area', 'wall', 'wm', 'hm', 'hexv', 'zm', 'am', 'inkw'];
+const ME_UIK = ['fl', 'tab', 'op', 'area', 'wall', 'wm', 'hexv', 'zm', 'am', 'inkw'];
 try { const u = JSON.parse(localStorage.getItem('cb_meui') || 'null'); if (u) for (const k of ME_UIK) if (u[k] !== undefined) ME[k] = u[k]; if (u && u.sc) ME.sc = u.sc; } catch (e) {}
 function meUISave() { try { const bd = $('#mebd'), u = {}; for (const k of ME_UIK) u[k] = ME[k]; if (bd) u.sc = [bd.scrollLeft, bd.scrollTop]; localStorage.setItem('cb_meui', JSON.stringify(u)); } catch (e) {} }
 const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg?v=412', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null]];
@@ -44,8 +44,8 @@ function meDraw() {
   if (ME.tab === 'lay') body += `<div class="mpal mwm"><button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>`; // v421
   if (ME.tab === 'hex') body = `<div class="mpal">${ME_AREAS.map(a => `<button class="${ME.area === a[0] ? 'on' : ''}" style="background:${a[2]};color:${a[0] === 'neighbor' || a[0] === 'stairs' || a[0] === 'garden' ? '#fff' : '#14100b'}" onclick="ME.area='${a[0]}';meDraw()">${a[1]}</button>`).join('')}</div>
     <div class="mrow">部屋の名前<input id="mename" value="${ME.name}" placeholder="なし＝今の名前のまま" oninput="ME.name=this.value"></div>
-    <div class="mpal mwm">${[['one', '1マスずつ'], ['fill', '囲いを塗る']].map(m => `<button class="${ME.hm === m[0] ? 'on' : ''}" onclick="ME.hm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}<button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>
-    <div class="minfo">${ME.hm === 'fill' ? '<b>囲いを塗る：</b>線（壁・襖・窓・戸）で囲まれた中のマスを1つタップすると、囲いの中をまとめて塗ります。部屋の名前も、まとめて付きます。' : 'マスをタップするか、指でなぞると変わります。同じ種類のマスをもう一度タップすると消えます（なぞると続けて消せます）。'}${ME.msg ? `<br><b style="color:#a3201a">${ME.msg}</b>` : ''}×は入れないマス。</div>`;
+    <div class="mpal mwm"><button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>
+    <div class="minfo">${false ? '<b>囲いを塗る：</b>線（壁・襖・窓・戸）で囲まれた中のマスを1つタップすると、囲いの中をまとめて塗ります。部屋の名前も、まとめて付きます。' : 'マスをタップするか、指でなぞると変わります。同じ種類のマスをもう一度タップすると消えます（なぞると続けて消せます）。'}${ME.msg ? `<br><b style="color:#a3201a">${ME.msg}</b>` : ''}×は入れないマス。</div>`;
   ME.msg = '';
   if (ME.tab === 'wall') body = `<div class="mpal">${ME_WALLS.map(w => `<button class="${ME.wall === w[0] ? 'on' : ''}" style="border-color:${w[2]}" onclick="ME.wall='${w[0]}';if(ME.wm==='move')ME.wm='tap';meDraw()"><i style="background:${w[2]};box-shadow:0 0 0 1.5px #000"></i>${w[1]}</button>`).join('')}</div>
     <div class="mpal mwm">${[['tap', 'さかい目'], ['draw', 'なぞる'], ['move', '✥ 動かす']].map(m => `<button class="${ME.wm === m[0] ? 'on' : ''}" onclick="ME.wm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}<button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>
@@ -132,7 +132,7 @@ function meZoom(k) { const bd = $('#mebd'), sv = $('#mesvg'); if (!bd || !sv) re
 function meDist(p, g) { const ax = g[1], ay = g[2], bx = g[3], by = g[4], L2 = (bx - ax) ** 2 + (by - ay) ** 2; let t = L2 ? ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay)); }
 let ME_LAST = -1;
 function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
-  if (ME.tab === 'hex' && ME.hm === 'fill') { if (!first) return; const i = E.hexAt(x, y); if (i < 0) return; const R = meRegion(f, i);
+  if (ME.tab === 'hex' && ME.hm === 'fill' && false) { if (!first) return; const i = E.hexAt(x, y); if (i < 0) return; const R = meRegion(f, i);
     if (!R) { ME.msg = '囲いが閉じていません（すき間があります）。'; ME.undo.pop(); return; }
     const a = ME_AREAS.find(z => z[0] === ME.area); let n = 0; for (const j of R) { const h = f.H[j] || []; if (h[0] === 'stairs' && a[0] !== 'stairs') continue; n++; f.H[j] = [a[0], ME.name.trim() || (h[0] === a[0] ? h[1] : a[1]), null, null, a[3]]; } ME.msg = `${n}マスを塗りました${n < R.length ? '（階段はそのまま）' : ''}。`; return; }
   if (ME.tab === 'hex') { const i = E.hexAt(x, y); if (i < 0 || (!first && i === ME_LAST)) return; ME_LAST = i; const a = ME_AREAS.find(z => z[0] === ME.area), h = f.H[i] || [];
