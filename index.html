@@ -582,7 +582,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     <div class="tabs2" id="net-tab"><button class="on" onclick="netTab('make')">1台目：部屋を作る</button><button onclick="netTab('join')">2台目：部屋に入る</button></div>
     <div id="net-make">
       <div class="step"><i>1</i>遊び方</div>
-      <div class="seg2" id="net-mode"><button class="on" onclick="netMode('vs')">対戦（1人ずつ別の側）</button><button onclick="netMode('coop')">協力（2人で同じ側・相手はAI）</button></div>
+      <div class="seg2" id="net-mode"><button class="on" onclick="netMode('vs')">対戦（1人ずつ別の側）</button><button onclick="netMode('coop')">協力（2人で同じ側・相手は AI か Claude）</button></div>
       <div id="net-vs">
         <div class="step"><i>2</i>シナリオと、あなたの側</div>
         <div class="seg2" id="net-kind"></div>
@@ -594,8 +594,10 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
         <div class="row2"><b>シナリオ</b><div class="seg2 sm" id="coop-kind"></div></div>
         <div id="coop-duel" style="display:none"><div class="duelpick"></div></div>
         <div class="row2"><b>持つ側</b><div class="seg2 sm" id="coop-side"></div></div>
+        <div class="row2"><b>相手</b><div class="seg2 sm" id="coop-opp"></div></div>
         <div class="split"><div class="pl"><h4>あなた</h4><div class="fc" id="coop-h"></div></div><div class="pl"><h4>相方</h4><div class="fc" id="coop-g"></div></div></div>
         <p class="tnote">顔を押すと、受け持ちを入れ替えます。</p>
+        <p class="tnote" id="coop-cn" style="display:none;color:#f0c75e">Claude の札は、部屋を作った方の iPad が GitHub で受け取り、相方の iPad へも送ります（「手番」は部屋を作った方がチャットで送る）。</p>
       </div>
       <div class="step"><i>3</i>部屋を作って、出た番号を相手に伝える</div>
       <button class="big go" onclick="netMake()">部屋を作る</button>
