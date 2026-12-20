@@ -1,7 +1,7 @@
 // 斬合 v0.1 ゲームエンジン（画面とは独立。同じ種と同じ計画なら、どの端末でも同じ結果になる）
 'use strict';
 const ENG = (() => {
-  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9, MAPDATA.f10]; // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
+  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9, MAPDATA.f10, MAPDATA.f11, MAPDATA.f12]; // v470：f10＝角屋、v477：f11＝寺田屋一階、f12＝油小路 // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
   const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = MAPDATA.grid ? MAPDATA.grid.cols : HX.cols, ROWS = MAPDATA.grid ? MAPDATA.grid.rows : HX.rows; // v412：マス目は盤ぜんぶで同じ 31×64。盤ごとの広さは F[fl].hex.cols・rows（外は「盤の外」）
   const o20 = i => Math.floor(i / 20) * COLS + i % 20; // v412：むかしの 20列の番号を新しい番号に
   // v430：盤ごとの広さ k（1マス80cm にするため絵を k 倍にした）。むかしの 20列の盤の行・列 → いまの盤のマス（k 倍した所のマス）
@@ -324,6 +324,7 @@ const ENG = (() => {
     todo: { name: '藤堂平助', short: '藤堂', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs24', tr: ['shodachi'] } }, // v240：魁先生
     shinohara: { name: '篠原泰之進', short: '篠原', a: 6, d: 6, m: 9, rx: 2, o: { pic: 'rs25' } } // v241：柔術・槍、御陵衛士。油小路を生きのびた
   };
+  const xyI = (x, y) => { const r = Math.round((y - 28.5) / (S * 1.5)), c = Math.round((x - 22.5 - (r % 2 ? 18 : 0)) / 36); return r * COLS + c; }; // v477：盤の座標 → マス
   // 決闘の盤。a・b は東と西の人を置く中心
   const DUEL_MAPS = {
     kawara: Object.assign({ t: '河原町（高瀬川）', fl: 5 }, duo(5, 10, 9, 25, 9)), // v323：高瀬川の盤に（前は近江屋の前の通り）
@@ -332,7 +333,10 @@ const ENG = (() => {
     kiyamachi: { t: '木屋町（雪の夜）', fl: 6, a: 15 * COLS + 10, b: 38 * COLS + 12 }, // v412：1マス80cm の盤（31×64）。前と同じ通りの場所
     ponto: Object.assign({ t: '先斗町', fl: 4 }, duo(4, 10, 7, 25, 7)),
     sakura: Object.assign({ t: '外桜田の通り', fl: 2 }, duo(2, 15, 10, 25, 10)),
-    yagi: { t: '八木邸', fl: 3, a: ro(3, 290), b: ro(3, 509) }
+    yagi: { t: '八木邸', fl: 3, a: ro(3, 290), b: ro(3, 509) },
+    teradaya: { t: '伏見 寺田屋（一階）', fl: 10, a: xyI(187, 625), b: xyI(487, 562) }, // v477
+    abura: { t: '油小路（七条の辻）', fl: 11, a: xyI(578, 400), b: xyI(578, 1450) }, // v477
+    sumiya: { t: '島原 角屋', fl: 9, a: xyI(560, 1170), b: xyI(960, 1000) } // v477
   };
   // v464：決闘の始めの間合いを10マス（約8m）ほどに。二人の間の線の上で、歩けて道がつながるマスへ寄せる
   const pullIn = (m, n = 10) => { const fl = m.fl; if (dist(m.a, m.b) <= n) return; const ax = cx(m.a), ay = cy(m.a), bx = cx(m.b), by = cy(m.b);
