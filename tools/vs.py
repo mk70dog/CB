@@ -4,7 +4,7 @@
 import subprocess, sys, os, json, re
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def sh(c, b=False): return subprocess.run(c, shell=True, capture_output=True, text=not b, cwd=R).stdout
-sh('git fetch -q --depth=1 origin logs:refs/remotes/origin/logs 2>/dev/null || git fetch -q --depth=1 origin logs')
+sh('git fetch -q --depth=1 origin +logs:refs/remotes/origin/logs 2>/dev/null || git fetch -q --depth=1 origin logs')
 files = [f for f in sh('git ls-tree -r --name-only origin/logs logs/vs/').split() if f.endswith('.json')]
 if not files: sys.exit('対局がまだありません')
 gid = sorted({f.split('/')[2] for f in files})[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
