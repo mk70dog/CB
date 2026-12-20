@@ -466,6 +466,7 @@ const ENG = (() => {
       P('渡辺篤', 'mima', 0, mI[3], mD(mI[3]), 5, 4, 8, 2, { short: '渡辺' })
     ];
     U.forEach((u, k) => { u.id = k; });
+    { const gp = omiyaGate(); if (gp != null && !TEST_NEAR_STAIRS) { const w = U[6]; w.i = gp; w.dir = angVert(gp, STAIR.flights[0].foot[0]); } } /* v434：渡辺は始めから裏木戸の内側で見張る（ダルマさん：見張りを置く） */
     const items = [{ fl: 1, i: toko, what: '龍馬の刀（床の間）' }, { fl: 1, i: byobu, what: '中岡の刀（屏風の陰）' }];
     cutRoof();
     return { kind, units: U, items, turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
@@ -886,6 +887,9 @@ const ENG = (() => {
     if (!REACH2) return kind === 'yari' && dd === 2 && ra <= 31 && reachPath(st, u, u.fl, u.i, v.i, 2);
     const ok = kind === 'yari' ? (dd === 2 && ra <= 30.5) || (dd === 3 && ra <= 11.5) : kind === 'katate' ? dd === 2 && ra <= 30.5 : dd === 2 && ra <= 1;
     return ok && reachPath(st, u, u.fl, u.i, v.i, dd); }
+  // v434：裏木戸（裏庭から誓願寺の境内へ抜けられる所）のまん中の、裏庭側のマス
+  const omiyaGate = () => { const gs = []; for (let i = 0; i < N; i++) { if (HXI[0][i].name !== '裏庭' || !HXI[0][i].walk) continue; let n = 0; for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && /^誓願寺/.test(HXI[0][j].name) && mvOK(0, i, d)) n++; } if (n) gs.push([i, n]); }
+    if (!gs.length) return null; gs.sort((a, b) => cy(a[0]) - cy(b[0]) || cx(a[0]) - cx(b[0])); const top = gs.filter(g => cy(g[0]) === cy(gs[0][0])); return top[Math.floor(top.length / 2)][0]; };
   const OMIYA_LOOK = (typeof process !== 'undefined' && process.env && process.env.OMIYA_LOOK) || 'gate'; // v303：見廻組の見張りの場所（gate＝裏口・foot＝奥の階段の上り口・bot＝奥の階段のいちばん下の段）
   function bfsAv(st, u, goalFn, avoid) { // v303：bfs と同じ。ただし avoid（fl*N+i の集まり）のマスは通らない
     const key = (fl, i) => fl * N + i; const prev = new Map(); const q = [[u.fl, u.i]]; prev.set(key(u.fl, u.i), null);
@@ -1085,7 +1089,7 @@ const ENG = (() => {
         const okF = STAIR.flights[0], mode = OMIYA_LOOK;
         let pf = 0, post = okF.foot[0], look = okF.bot;
         if (mode === 'bot') { pf = 1; post = okF.bot; look = okF.cells.find(c => c !== okF.bot && dist(c, okF.bot) === 1) || okF.bot; } // 奥の階段のいちばん下の段に立ってふさぐ
-        else if (mode === 'gate') { const gs = []; for (let i = 0; i < N; i++) { if (HXI[0][i].name !== '裏庭' || !HXI[0][i].walk) continue; for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && /^誓願寺/.test(HXI[0][j].name) && mvOK(0, i, d)) gs.push(i); } } if (gs.length) { post = gs[Math.floor(gs.length / 2)]; look = okF.foot[0]; } }
+        else if (mode === 'gate') { const gp = omiyaGate(); if (gp != null) { post = gp; look = okF.foot[0]; } }
         if (gk === u) {
           if (s.fl === pf && s.i === post) { const rk = known.find(k => k.v.id === 0 && k.fl === pf && dist(k.i, s.i) <= 2), t = rk ? rk.i : look; /* 龍馬が来たら、持ち場から動かずに斬る */
             if (rk && dist(rk.i, s.i) === 1 && cutOK(pf, s.i, rk.i) && Math.abs(relA(s.i, s.dir, rk.i)) <= 30.5 && add({ c: 'cut', t: Object.keys(TECH).find(x => TECH[x].includes(s.stance)) || '面' })) continue;
