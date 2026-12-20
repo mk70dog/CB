@@ -328,6 +328,8 @@ function render() { try { syncMini(); } catch (e) {}
       const nm = cardNow(k); if (nm) s += tagSVG(E.cx(v.i), E.cy(v.i) - 24, nm); });
     s += G.fxStatic || ''; }
   if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
+  if (G.misPick && G.st.units[G.sel]) for (const v of misueFoes(G.st.units[G.sel], G.plans[G.sel])) if (v.fl === fl) { const x = E.cx(v.i), y = E.cy(v.i); /* v445：見据えられる相手に金の輪と「見」 */
+    s += `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="19.5" fill="none" stroke="#f0c75e" stroke-width="3"/><circle cx="${x + 15}" cy="${y - 15}" r="6.5" fill="#f0c75e" stroke="#14100b" stroke-width="1.2"/><text x="${x + 15}" y="${y - 12.2}" text-anchor="middle" font-size="8" font-weight="900" fill="#14100b">見</text></g>`; }
   if (G.flash) for (const f of G.flash) if (f.fl === fl) s += `<circle cx="${E.cx(f.i)}" cy="${E.cy(f.i)}" r="22" fill="none" stroke="${f.c}" stroke-width="5" opacity=".9"/>`;
   const bw = $('#boardwrap'), sl = bw.scrollLeft, stp = bw.scrollTop; let sv = bw.querySelector(':scope > svg#board');
   if (!sv) { bw.innerHTML = `<svg id="board" viewBox="0 0 ${BW(fl)} ${BH(fl)}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cntclip" clipPathUnits="userSpaceOnUse"><circle r="14.6"/></clipPath></defs><image class="mapimg" width="${BW(fl)}" height="${BH(fl)}"/><g id="bl"></g></svg>`; sv = bw.querySelector('svg#board'); }
@@ -1282,4 +1284,5 @@ function misueFoes(u, plan) { const st = G.st, s = E.applyPlan(st, u, plan), me 
   return st.units.filter(v => v.side !== u.side && !v.out && v.fl === s.fl && E.sees(me, v)).sort((p, q) => (q.id === u.mis) - (p.id === u.mis) || E.dist(s.i, p.i) - E.dist(s.i, q.i)); }
 function misueCard(el) { const u = G.st.units[G.sel], L = misueFoes(u, G.plans[G.sel]); if (!L.length) return;
   if (L.length === 1) { addCard({ c: 'misue', v: L[0].id }, el); return; }
-  G.misPick = true; G.msg = '<b>👁 見据える相手の駒をタップしてください。</b>'; render(); }
+  G.misPick = true; G.msg = '<b>見据える相手を選ぶ</b>（ボタンか、金の輪の駒を押す）' + L.map(v => `<button class="mispick" onclick="pickMisue(${v.id})">👁 ${v.short || v.name}を見据える</button>`).join(''); render(); }
+function pickMisue(id) { G.misPick = false; G.msg = ''; addCard({ c: 'misue', v: id }); } /* v445：ボタンで見据える相手を選ぶ */
