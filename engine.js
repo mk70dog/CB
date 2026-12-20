@@ -1,7 +1,7 @@
 // 斬合 v0.1 ゲームエンジン（画面とは独立。同じ種と同じ計画なら、どの端末でも同じ結果になる）
 'use strict';
 const ENG = (() => {
-  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9, MAPDATA.f10, MAPDATA.f11, MAPDATA.f12, MAPDATA.f13]; // v470：f10＝角屋、v477：f11＝寺田屋一階、f12＝油小路 // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
+  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9, MAPDATA.f10, MAPDATA.f11, MAPDATA.f12, MAPDATA.f13, MAPDATA.f14, MAPDATA.f15]; // v479：f14・f15＝池田屋 // v470：f10＝角屋、v477：f11＝寺田屋一階、f12＝油小路 // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
   const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = MAPDATA.grid ? MAPDATA.grid.cols : HX.cols, ROWS = MAPDATA.grid ? MAPDATA.grid.rows : HX.rows; // v412：マス目は盤ぜんぶで同じ 31×64。盤ごとの広さは F[fl].hex.cols・rows（外は「盤の外」）
   const o20 = i => Math.floor(i / 20) * COLS + i % 20; // v412：むかしの 20列の番号を新しい番号に
   // v430：盤ごとの広さ k（1マス80cm にするため絵を k 倍にした）。むかしの 20列の盤の行・列 → いまの盤のマス（k 倍した所のマス）
@@ -81,7 +81,7 @@ const ENG = (() => {
     const f0 = flights[0] || { cells: [], bot: -1, foot: [], top: [] };
     return { lo: LO, hi: HI, flights, cells: all, foot: flights.flatMap(f => f.foot), top: flights.flatMap(f => f.top), bot: f0.bot, f0 }; };
   const STAIR = mkStair(0, 1, (my, ymid) => my > ymid ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]] /* v299：奥の階段は北へ移し、一階は北から入り二階は南へ出る */);
-  const STAIRS = [STAIR, mkStair(10, 12, (my, ymid) => my < ymid ? [[0, 1], [0, -1]] : [[0, -1], [0, 1]] /* v477：寺田屋。北の階段は南から上がって北へ出る、南の階段は北から上がって南へ出る */)];
+  const STAIRS = [STAIR, mkStair(10, 12, (my, ymid) => my < ymid ? [[0, 1], [0, -1]] : [[0, -1], [0, 1]] /* v477：寺田屋。北の階段は南から上がって北へ出る、南の階段は北から上がって南へ出る */), mkStair(13, 14, () => [[0, 1], [0, -1]] /* v479：池田屋。どちらも南から上がって北へ出る */)];
   const pairOf = fl => STAIRS.find(S => S.cells.length && (S.lo === fl || S.hi === fl)), upOf = fl => { const S = STAIRS.find(S => S.cells.length && S.lo === fl); return S ? S.hi : -1; };
   const flightIn = (S, i) => S.flights.find(f => f.cells.includes(i));
   const flightOf = i => STAIR.flights.find(f => f.cells.includes(i));
@@ -340,6 +340,7 @@ const ENG = (() => {
     yagi: { t: '八木邸', fl: 3, a: ro(3, 290), b: ro(3, 509) },
     teradaya: { t: '伏見 寺田屋', fl: 10, flb: 12, a: xyI(187, 625), b: xyI(487, 750) }, // v477：西は一階の土間、東は二階の表の間から
     abura: { t: '油小路（七条の辻）', fl: 11, a: xyI(578, 400), b: xyI(578, 1450) }, // v477
+    ikedaya: { t: '三条小橋 池田屋', fl: 13, flb: 14, a: xyI(312, 975), b: xyI(330, 905) }, // v479：西は一階の玄関の土間、東は二階の南の間から
     sumiya: { t: '島原 角屋', fl: 9, a: xyI(560, 1170), b: xyI(960, 1000) } // v477
   };
   // v464：決闘の始めの間合いを10マス（約8m）ほどに。二人の間の線の上で、歩けて道がつながるマスへ寄せる
@@ -956,14 +957,14 @@ const ENG = (() => {
   function spSub(st, u, plan, a, R) { if (!u.sp || !SPSUB[a.c] || R() > .6) return null; for (const x of SPSUB[a.c]) if (u.sp.includes(x) && canAdd(st, u, plan, { c: x })) return { c: x }; return null; }
   function aiDuel(st, u, R) {
     const plan = []; const add = a => { if (a.c === 'oji' && !foeNear(st, u, applyPlan(st, u, plan).i)) return false; const b = spSub(st, u, plan, a, R); if (b) { plan.push(b); return true; } if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
-    let v = st.units.filter(x => x.side !== u.side && alive(x)).sort((a, b) => dist(u.i, a.i) - dist(u.i, b.i) || (a.broken - b.broken))[0]; if (!v) return [];
+    const fd = x => dist(u.i, x.i) + (x.fl !== u.fl ? 40 : 0); /* v479：ちがう階の相手は遠いとみなす */ let v = st.units.filter(x => x.side !== u.side && alive(x)).sort((a, b) => fd(a) - fd(b) || (a.broken - b.broken))[0]; if (!v) return [];
     if (st.kind === 'sakurada' && u.side === 'tosa') { const ii = st.units.find(x => x.kago && alive(x)); if (ii && dist(u.i, ii.i) <= dist(u.i, v.i) + 2) v = ii; } // 浪士は駕籠をねらう
     if (!u.armed && u.fukuro) return [{ c: 'take' }, ...[1, 2, 3].map(() => ({ c: 'stance', s: '中段' }))];
     const anyStance = cur => { const l = ['上段', '中段', '下段'].filter(x => canShift(cur, x)); return l[Math.floor(R() * l.length)]; };
     const pick = w => { let t = Object.values(w).reduce((a, b) => a + b, 0) * R(); for (const k in w) { t -= w[k]; if (t <= 0) return k; } return Object.keys(w)[0]; };
     let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
-      const s = applyPlan(st, u, plan), d = dist(s.i, v.i), want = angVert(s.i, v.i);
+      const s = applyPlan(st, u, plan), d = s.fl === v.fl ? dist(s.i, v.i) : 99, want = angVert(s.i, v.i);
       if (st.kind === 'duel' && d >= 3 && !u.broken) { /* v430：決闘はどの盤も道すじどおりに（河原町・桜田も） */ // v330：家のある町の盤も道すじどおりに // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
         const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === v.fl && dist(i, v.i) <= 1 && !occupied(st, fl, i, u));
         if (path && path.length > 2) { const nd = dirTo(s.i, path[1][1]), sd = nd === s.dir ? 'l' : nd === (s.dir + 1) % 6 ? 'r' : null;
