@@ -617,7 +617,7 @@ function commit() { G.losSeg = 0;
   closeUnitMenu(); G.losWho = null; G.losFrom = null;
   if (G.net) return NET.send();
   const st = G.st;
-  if (st.kind === 'duel' && G.vs) return VS.send(); // v449：Claude との対戦
+  if (G.vs) return VS.send(); // v449：Claude との対戦（v463：決闘のほかのシナリオも）
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
   const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa';
   { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）

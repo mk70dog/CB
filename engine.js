@@ -334,7 +334,12 @@ const ENG = (() => {
     sakura: Object.assign({ t: '外桜田の通り', fl: 2 }, duo(2, 15, 10, 25, 10)),
     yagi: { t: '八木邸', fl: 3, a: ro(3, 290), b: ro(3, 509) }
   };
+  // v464：決闘の始めの間合いを10マス（約8m）ほどに。二人の間の線の上で、歩けて道がつながるマスへ寄せる
+  const pullIn = (m, n = 10) => { const fl = m.fl; if (dist(m.a, m.b) <= n) return; const ax = cx(m.a), ay = cy(m.a), bx = cx(m.b), by = cy(m.b);
+    const near = (x, y) => { let b = -1, bd = 1e9; for (let j = 0; j < N; j++) if (HXI[fl][j].walk && inFl(fl, j)) { const d = Math.hypot(cx(j) - x, cy(j) - y); if (d < bd) { bd = d; b = j; } } return b; };
+    for (let t = 0; t < .5; t += .01) { const a = near(ax + (bx - ax) * t, ay + (by - ay) * t), b = near(bx + (ax - bx) * t, by + (ay - by) * t); if (a >= 0 && b >= 0 && dist(a, b) <= n && bfsOK(fl, a, b)) { m.a = a; m.b = b; return; } } };
   const bfsOK = (fl, a, b) => { if (a === b) return true; const seen = new Set([a]), q = [a]; while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || seen.has(j) || !mvOK(fl, i, d)) continue; if (j === b) return true; seen.add(j); q.push(j); } } return false; };
+  for (const k in DUEL_MAPS) pullIn(DUEL_MAPS[k]);
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
   function scenario(kind = 'omiya', cfg) { const s = scenario0(kind, cfg); if (s.dice == null) s.dice = 1; if (s.crit == null) s.crit = true; return s; } // v266：ふつうはさいころ1つ・出目は小さいほど良い・1は会心／紙一重
   function scenario0(kind = 'omiya', cfg) {
@@ -751,7 +756,7 @@ const ENG = (() => {
     const tu = terrAt(st, u.fl, u.i), tv = terrAt(st, v.fl, v.i);
     const behind = !sub && fromBehind(u, v) && tv !== 'back';
     const aM = [['攻撃力', u.atk]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
-    P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '気', u.mis === v.id ? u.ki : 0); P0(aM, '突き', -1, a.c === 'thrust' && !ex.counter); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge' || !!a.fumiAtk); P0(aM, '片手打ち', -1, a.c === 'katate'); P0(aM, '切っ先（2マス先）', -1, REACH2 && dist(u.i, v.i) === 2 && !yari && a.c !== 'katate' && !['上段', '八相'].includes(u.stance)); P0(aM, '抜き打ち', 2, a.c === 'nukiuchi'); P0(aM, '兜割り', 2, a.c === 'kabuto'); P0(aM, `三段突きの${nth}本目`, 1 - nth, a.c === 'sandan' && nth > 1); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
+    P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '気', u.mis === v.id ? u.ki : 0); P0(aM, '突き', -1, a.c === 'thrust' && !ex.counter); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし' || v.broken)); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge' || !!a.fumiAtk); P0(aM, '片手打ち', -1, a.c === 'katate'); P0(aM, '近すぎ（となり）', -1, dist(u.i, v.i) === 1 && u.armed && !u.fist && ['cut', 'nukiuchi', 'kabuto', 'oji'].includes(a.c) && !ex.counter && !u.kodachi); P0(aM, '小太刀（近間に強い）', 1, dist(u.i, v.i) === 1 && !!u.kodachi && ['cut', 'nukiuchi', 'oji'].includes(a.c)); // v464：1マス80cm。2マス（1.6m）が一足一刀の間合い、となりは近すぎ P0(aM, '抜き打ち', 2, a.c === 'nukiuchi'); P0(aM, '兜割り', 2, a.c === 'kabuto'); P0(aM, `三段突きの${nth}本目`, 1 - nth, a.c === 'sandan' && nth > 1); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden && !ex.counter); P0(aM, '返し（後の先）', 2, !!ex.counter); P0(aM, '相手は気攻めの最中', 2, a.c === 'lunge' && v.seme > 0);
     if (beatsV(u.stance, v.stance)) aM.push([`構え（${u.stance}は${v.stance}に強い）`, 1]); else if (beatsV(v.stance, u.stance)) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
     // v215：構えの持ち味。上段は面が重いが胴・小手に隙、中段は踏み込みを剣先で止める、下段は返しが鋭い
     P0(aM, '上段からの面', 1, u.stance === '上段' && tech === '面' && a.c !== 'kabuto'); P0(dM, '上段の隙（胴）', -1, v.stance === '上段' && tech === '胴');
@@ -966,7 +971,7 @@ const ENG = (() => {
         const spear = hasTr(u, 'yari') && Math.abs(relA(s.i, s.dir, v.i)) <= 31; // v287：槍は2マス先から突く（踏み込まずに届く）
         const kat = (u.sp || []).includes('katate') && ['上段', '八相'].includes(s.stance) && canAdd(st, u, plan, { c: 'katate' }); // 片手打ち：2マス先へ速く伸ばす
         const me2 = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), far = REACH2 && reachOK(st, me2, v, 'sword'), farK = REACH2 && (u.sp || []).includes('katate') && ['上段', '八相'].includes(s.stance) && reachOK(st, me2, v, 'katate'); // v305 試し：2マス先に届く
-        k = pick({ cut: far ? (['上段', '八相'].includes(s.stance) ? 6 : 2) : 0, lunge: far ? 1 : spear ? 1 : diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, stepr: 1.5, stepl: 1.5, thrust: spear ? 7 : 0, katate: (REACH2 ? farK : kat) ? (agg ? 5 : 3) : 0 }); }
+        k = pick({ cut: far ? 6 : 0, lunge: far ? 1 : spear ? 1 : diag ? 6 : agg ? 2 : 4, oji: agg ? 4 : 2, seme: agg ? 1 : 3, stance: full ? 0 : 1, back: 1, stepr: 1.5, stepl: 1.5, thrust: spear ? 7 : 0, katate: (REACH2 ? farK : kat) ? (agg ? 5 : 3) : 0 }); }
       else if (d === 1 && hasTr(u, 'yari') && R() < .45) k = R() < .7 ? 'back' : 'thrust'; // 槍は近すぎると下がって間合いを取り直す
       else k = pick({ cut: 4, thrust: 2, oji: agg ? 3 : 2, block: 2, back: 1 });
       const a = k === 'stance' ? { c: 'stance', s: anyStance(s.stance) } : k === 'cut' ? { c: 'cut', t: Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(s.stance)) } : k === 'fwd' ? { c: k, s: lungeSide(st, u, s.fl, s.i, s.dir) } : k === 'back' ? { c: k, s: R() < .5 ? 'l' : 'r' } : { c: k };

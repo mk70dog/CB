@@ -14,6 +14,9 @@ const VS = {
     const salt = Math.random().toString(36).slice(2), h = await VS.hash(JSON.stringify(mine) + salt);
     G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; render(); try { saveGame(); } catch (e) {}
     const s = JSON.parse(JSON.stringify(st)); delete s.seed; // さいころの種は送らない
+    // v463：Claude の側から見えていないダルマさんの駒は隠す（場所・傷・遅れ・気を出さない）。覚えているのは Claude の側の「最後に見た所」だけ。記録も送らない
+    { const vis = new Set(E.visibleTo(st, G.vs.side)); s.units = s.units.map(u => u.side === G.me && !u.out && !vis.has(u.id) ? Object.assign(u, { hidden: true, fl: -1, i: -1, life: u.mor, wounds: 0, delay: 0, ki: 0, misue: null, mis: null, stance: '?' }) : u);
+      s.last = Object.fromEntries(Object.entries(s.last || {}).filter(([k]) => k.startsWith(G.vs.side))); s.log = []; }
     const body = { gid: G.vs.gid, turn: t, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
     if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
     try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = '送りました。チャットで「手番」と送ってください。'; }
