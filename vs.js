@@ -12,12 +12,14 @@ const VS = {
   // 決定を押したとき（commit から）
   async send(hp) { const st = G.st, t = st.turn, mine = {}; st.units.forEach(u => { if (u.side === G.me) mine[u.id] = hp ? hp[u.id] || [] : G.plans[u.id]; }); // v465：協力では2人の札（hp）をまとめて
     const salt = Math.random().toString(36).slice(2), h = await VS.hash(JSON.stringify(mine) + salt);
+    const prev = G.vs.mine && G.vs.turn === t - 1 ? { turn: t - 1, plans: G.vs.mine, pos: G.vs.pos || {} } : null; /* v482：前の巡にダルマさんが出した札（もう開いた札）と、その巡の始めの場所。Claude がくせを覚えるため */
+    G.vs.pos = {}; st.units.forEach(u => { if (u.side === G.me && !u.out) G.vs.pos[u.id] = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance }; });
     G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; if (G.net) G.netMsg = '部屋 ' + G.vs.room + '：Claude の札を待っています'; render(); try { saveGame(); } catch (e) {}
     const s = JSON.parse(JSON.stringify(st)); delete s.seed; // さいころの種は送らない
     // v463：Claude の側から見えていないダルマさんの駒は隠す（場所・傷・遅れ・気を出さない）。覚えているのは Claude の側の「最後に見た所」だけ。記録も送らない
     { const vis = new Set(E.visibleTo(st, G.vs.side)); s.units = s.units.map(u => u.side === G.me && !u.out && !vis.has(u.id) ? Object.assign(u, { hidden: true, fl: -1, i: -1, life: u.mor, wounds: 0, delay: 0, ki: 0, misue: null, mis: null, stance: '?' }) : u);
       s.last = Object.fromEntries(Object.entries(s.last || {}).filter(([k]) => k.startsWith(G.vs.side))); s.log = []; }
-    const body = { gid: G.vs.gid, kind: st.kind, coop: !!G.net, turn: t, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
+    const body = { gid: G.vs.gid, kind: st.kind, coop: !!G.net, turn: t, prev, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
     if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
     try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = '送りました。チャットで「手番」と送ってください。'; }
     catch (e) { G.vs.msg = /422|sha/.test(e.message) ? 'この巡はもう送ってあります。チャットで「手番」と送ってください。' : '⚠ 送れませんでした：' + e.message; }

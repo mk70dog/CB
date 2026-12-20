@@ -15,6 +15,13 @@ for (let k = 0; k < 160 && foePlans.length < NF; k++) { const st = base(), R = E
   for (const u of st.units) if (u.side !== me && !u.out) { try { p[u.id] = E.aiPlan(st, u, R); } catch (e) { p[u.id] = []; } }
   const key = JSON.stringify(p); if (!foePlans.some(x => x.key === key)) foePlans.push({ key, p }); }
 { const p = {}; for (const u of foes) p[u.id] = [{ c: 'wait' }]; foePlans.push({ key: 'wait', p }); }
+// v482：ダルマさんの手の帳面から、いまと同じくらいの間合い（±1マス）・同じ向き合いのときに出した札を、2倍の重みで混ぜる
+let BOOK = []; try { if (process.env.VS_BOOK) BOOK = JSON.parse(fs.readFileSync(process.env.VS_BOOK, 'utf8')); } catch (e) {}
+let nBook = 0;
+for (const u of foes) { const near = mine.filter(c => c.fl === u.fl).sort((a, b) => E.dist(a.i, u.i) - E.dist(b.i, u.i))[0], d = near ? E.dist(near.i, u.i) : 99, face = near ? Math.abs(E.relA(u.i, u.dir, near.i)) <= 60.5 : false;
+  const hits = BOOK.filter(b => Math.abs(b.d - d) <= 1 && b.face === face).slice(-20);
+  for (const b of hits) { const st = base(), pl = []; for (const a of b.plan || []) if (E.canAdd(st, st.units[u.id], pl, a)) pl.push(a); if (!pl.length) continue;
+    for (let w = 0; w < 2; w++) { const p = {}; for (const v of foes) p[v.id] = v.id === u.id ? pl : (foePlans[0] ? foePlans[0].p[v.id] : []); foePlans.push({ key: 'b' + nBook + w, p, book: true }); } nBook++; } }
 // 人のくせ：AI が選ばない手も混ぜる（前・横・回りこみ・向き・斬り・突きをでたらめに並べたもの 16 通り）
 const RND = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'tl' }, { c: 'tr' }, { c: 'fumi', s: 'l' }, { c: 'fumi', s: 'r' }, { c: 'thrust' }, { c: 'block' }, { c: 'parry' }, ...Object.keys(E.TECH).filter(t => t !== '突き').map(t => ({ c: 'cut', t }))];
 for (let k = 0; k < 16; k++) { const st = base(), R = E.rng(5000 + k * 13), p = {};
@@ -33,7 +40,7 @@ function run(myP) { const res = { n: 0, hurt: 0, dmg: 0, out: 0, side: 0, back: 
     const v = mineLoss * 2 - foeLoss + (sideHit + backHit) * 2; if (v > res.wv) { res.wv = v; res.worst = { p, loss: mineLoss, foeLoss, ev: r.ev.filter(e => e.d && (e.d.type === 'atk' || e.d.type === 'guard')).map(e => `${e.seg}手目 ${e.t}`).slice(0, 6) }; } }
   return res; }
 const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '-';
-console.log(`== ${B.gid} ${S0.turn}巡目　Claude＝${me}　相手の手 ${foePlans.length}通り×さいころ3回で試す` + (S0.units.some(u => u.guess) ? '（見えない相手は最後に見た所にいるとして）' : ''));
+console.log(`== ${B.gid} ${S0.turn}巡目　Claude＝${me}　相手の手 ${foePlans.length}通り×さいころ3回で試す（うちダルマさんの帳面から ${nBook}手×2）` + (S0.units.some(u => u.guess) ? '（見えない相手は最後に見た所にいるとして）' : ''));
 cands.forEach((c, k) => { let P; try { P = JSON.parse(c); } catch (e) { console.log(`案${k + 1}：JSON が読めない`); return; }
   for (const u of mine) { const p = P[u.id] || P[String(u.id)] || []; const bad = p.findIndex((a, j) => !E.canAdd(S0, u, p.slice(0, j), a)); if (bad >= 0) { console.log(`案${k + 1}：${u.short}の${bad + 1}枚目 ${JSON.stringify(p[bad])} が出せない`); return; } }
   const myP = {}; for (const u of mine) myP[u.id] = P[u.id] || P[String(u.id)] || [];

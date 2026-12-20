@@ -13,7 +13,14 @@ ss = [f for f in mine if f.endswith('_s.json')]; last = ss[-1]; t = re.search(r'
 cfile = last.replace('_s.json', '_c.json'); os.makedirs('/tmp/vs', exist_ok=True); loc = f'/tmp/vs/{gid}_t{t}_s.json'
 open(loc, 'w').write(sh(f'git show origin/logs:{last}'))
 if len(sys.argv) > 1 and sys.argv[1] == 'try':
-    r = subprocess.run(['node', R + '/tools/vs_try.js', loc] + sys.argv[2:], capture_output=True, text=True); print(r.stdout, r.stderr[-800:])
+    # v482：ダルマさんの手の帳面（いままでの対局で出した札）を作って、試すときに混ぜる
+    os.makedirs('/tmp/vs/all', exist_ok=True)
+    for f in files:
+        if f.endswith('_s.json'):
+            g, tt = f.split('/')[2], re.search(r't(\d+)_s', f).group(1); p = f'/tmp/vs/all/{g}_t{tt}_s.json'
+            if not os.path.exists(p) or p.endswith(f'_t{t}_s.json'): open(p, 'w').write(sh(f'git show origin/logs:{f}'))
+    open('/tmp/vs/book.json', 'w').write(sh('node tools/vs_book.js /tmp/vs/all'))
+    r = subprocess.run(['node', R + '/tools/vs_try.js', loc] + sys.argv[2:], capture_output=True, text=True, env=dict(os.environ, VS_BOOK='/tmp/vs/book.json')); print(r.stdout, r.stderr[-800:])
 elif len(sys.argv) > 1 and sys.argv[1] == 'put':
     plans = json.loads(sys.argv[2]); say = sys.argv[3] if len(sys.argv) > 3 else ''
     r = subprocess.run(['node', R + '/tools/vs_show.js', loc, json.dumps(plans)], capture_output=True, text=True); print(r.stdout, r.stderr)
