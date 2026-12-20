@@ -247,8 +247,11 @@ function render() { try { syncMini(); } catch (e) {}
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += edgeSVG(st, fl);
-  { let ex = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && E.isExit(fl, i)) ex += `<path d="${hexPath(i, .86)}"/>` + (G.terrOn ? `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) + 4).toFixed(1)}">出</text>` : '');
-    if (ex) s += `<g pointer-events="none" fill="#e8c440" fill-opacity=".14" stroke="#e8c440" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="4 3" font-size="12" font-weight="700" text-anchor="middle">${ex}</g>`; } /* v435：番外への脱出マス */
+  { let ex = ''; const hx = E.F[fl].hex; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && E.isExit(fl, i)) {
+      const r = Math.floor(i / E.COLS), c = i % E.COLS, dd = [[c, 180], [hx.cols - 1 - c, 0], [r, 270], [hx.rows - 1 - r, 90]].sort((a, b) => a[0] - b[0])[0][1], x = E.cx(i), y = E.cy(i); /* 矢印は、いちばん近い盤の端の向き */
+      ex += `<path d="${hexPath(i, .9)}" fill="#120e0a" fill-opacity=".8" stroke="#e8c440" stroke-width="1.8"/><text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}">脱出</text>`
+        + `<path transform="translate(${x.toFixed(1)} ${(y + 8).toFixed(1)}) rotate(${dd})" d="M7 0 L2 -4.5 L2 -1.8 L-7 -1.8 L-7 1.8 L2 1.8 L2 4.5 Z" fill="#e8c440" stroke="#120e0a" stroke-width=".6"/>`; }
+    if (ex) s += `<g pointer-events="none" fill="#e8c440" font-size="8.5" font-weight="700" font-family="'Noto Serif JP',serif" text-anchor="middle">${ex}</g>`; } /* v437：番外への脱出マス（黒に金、「脱出」と盤の外への矢印） */
   s += openSVG(st, fl);
   if (G.phase === 'setup' && st.deploy) s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   if (G.showIds) s += IDS(fl);
