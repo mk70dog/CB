@@ -3,7 +3,11 @@
 const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
 (function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps && s.gv === 412) for (const k in s.maps) if (MAPDATA[k] && s.maps[k].H && s.maps[k].H.length === MAPDATA[k].H.length) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
 
-const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one' };
+const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one', hexv: true }; // v419：壁などはマスで見るのがふつう
+// v419：前に編集していた階・タブ・道具・大きさ・見ていた所を覚えておいて、次に開いたときにそこから
+const ME_UIK = ['fl', 'tab', 'op', 'area', 'wall', 'wm', 'hm', 'hexv', 'zm', 'am', 'inkw'];
+try { const u = JSON.parse(localStorage.getItem('cb_meui') || 'null'); if (u) for (const k of ME_UIK) if (u[k] !== undefined) ME[k] = u[k]; if (u && u.sc) ME.sc = u.sc; } catch (e) {}
+function meUISave() { try { const bd = $('#mebd'), u = {}; for (const k of ME_UIK) u[k] = ME[k]; if (bd) u.sc = [bd.scrollLeft, bd.scrollTop]; localStorage.setItem('cb_meui', JSON.stringify(u)); } catch (e) {} }
 const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg?v=412', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null]];
 const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0]];
 const ME_WALLS = [['wall', '壁', '#ffffff'], ['shoji', '襖・障子', '#3fa0ff'], ['window', '窓', '#b0b4bc'], ['door', '戸', '#ffa040'], ['erase', '消す', '#d0261a']]; // v409：壁は白＋黒ふち（暗い盤でも見える）
@@ -16,8 +20,9 @@ function meLoad() { let s = null; try { s = JSON.parse(localStorage.getItem('cb_
   s.gv = 412; ME.st = s; }
 function meSave() { try { localStorage.setItem('cb_mapedit', JSON.stringify(ME.st)); } catch (e) { alert('保存できませんでした（容量）'); } }
 function mePush() { ME.undo.push(JSON.stringify(ME.st.maps[ME.fl])); if (ME.undo.length > 60) ME.undo.shift(); }
-function showMapEdit() { meLoad(); let el = $('#medit'); if (!el) { el = document.createElement('div'); el.id = 'medit'; document.body.appendChild(el); } meDraw(); }
-function meClose() { const el = $('#medit'); if (el) el.remove(); }
+function showMapEdit() { meLoad(); if (!MAPDATA[ME.fl]) ME.fl = 'f1'; let el = $('#medit'); if (!el) { el = document.createElement('div'); el.id = 'medit'; document.body.appendChild(el); } meDraw();
+  if (ME.sc) { const bd = $('#mebd'), sc = ME.sc; ME.sc = null; if (bd) requestAnimationFrame(() => { bd.scrollLeft = sc[0]; bd.scrollTop = sc[1]; }); } }
+function meClose() { meUISave(); const el = $('#medit'); if (el) el.remove(); }
 const meHex = (x, y, r) => [0, 1, 2, 3, 4, 5].map(k => { const a = (60 * k + 30) * Math.PI / 180; return (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1); }).join(' ');
 function meDraw() {
   const el = $('#medit'), f = ME.st.maps[ME.fl], fd = ME_FLOORS.find(x => x[0] === ME.fl), hx = MAPDATA[ME.fl].hex, R = hx.S;
@@ -55,7 +60,7 @@ function meDraw() {
     <div class="mbtns"><button onclick="meUndo()">元に戻す</button><button onclick="meReset()">この階を最初に</button></div>
     <div class="mbtns"><button class="${ME.st.use ? 'on' : ''}" onclick="meUse()">${ME.st.use ? '✓ この盤で遊ぶ（入）' : 'この盤で遊ぶ（切）'}</button><button onclick="meOut()">書き出す</button></div>
     <div class="mbtns"><button class="go" onclick="meSend()">Claude に送る</button></div><div id="memsg"></div></div>`;
-  [$('#mebd'), $('#mepn')].forEach((x, k) => { if (x && sc0[k]) { x.scrollLeft = sc0[k][0]; x.scrollTop = sc0[k][1]; } });
+  [$('#mebd'), $('#mepn')].forEach((x, k) => { if (x && sc0[k]) { x.scrollLeft = sc0[k][0]; x.scrollTop = sc0[k][1]; } }); meUISave();
   const sv = $('#mesvg'); let down = false;
   const pt = ev => { const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(sv.getScreenCTM().inverse()); return [p.x, p.y]; };
   let p0 = null;

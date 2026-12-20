@@ -21,6 +21,7 @@ async def main():
       if not vis: errs.append('盤が見えない（#game の大きさが0）')
       # 手で数枚置いてみる
       await pg.evaluate("addCard({c:'take'});addCard({c:'stance',s:'上段'})");await pg.wait_for_timeout(200)
+      await pg.evaluate("G.terrOn=true;G.showIds=true;render();G.terrOn=false;G.showIds=false;render()");await pg.wait_for_timeout(200) # v419：地形・座標の表示も試す
       await pg.screenshot(path=f'/tmp/ui_plan2_{name}.png')
       for t in range(12):
         over=await pg.evaluate("!!G.st.over")
