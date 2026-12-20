@@ -84,7 +84,7 @@ function edgeSVG(st, fl) { const L = edgeList(fl); if (!L.length) return '';
   for (const e of L) { const x = E.cx(e.i), y = E.cy(e.i), p = [-30, 30].map(t => { const r = (e.d * 60 + t) * Math.PI / 180; return [x + S * Math.cos(r), y + S * Math.sin(r)]; });
     const open = e.t !== 'wall' && E.isOpen && E.isOpen(fl, e.i, e.j), xy = `x1="${p[0][0].toFixed(1)}" y1="${p[0][1].toFixed(1)}" x2="${p[1][0].toFixed(1)}" y2="${p[1][1].toFixed(1)}"`;
     if (!open) sh += `<line ${xy}/>`;
-    s += `<line ${xy} stroke="${col[e.t] || col.wall}" stroke-width="${lw[e.t] || 2.2}" ${open ? 'stroke-dasharray="3 4" opacity=".6"' : 'opacity=".95"'}/>`; }
+    s += open ? `<line ${xy} stroke="#f0c75e" stroke-width="1.2" stroke-dasharray="2 3" opacity=".5"/>` /* v444：開いた所は金の細い点線（C） */ : `<line ${xy} stroke="${col[e.t] || col.wall}" stroke-width="${lw[e.t] || 2.2}" opacity=".95"/>`; }
   return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity=".22" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity=".35" stroke-width="7">${sh}</g>${s}</g>`; }
 function terrainSVG(st, fl, labels) {
   if (!st.terr || fl !== (st.tfl ?? 2) || !labels) return ''; let s = '<g pointer-events="none">';

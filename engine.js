@@ -124,7 +124,15 @@ const ENG = (() => {
   const isOpen = (fl, i, j) => OPEN.has(okey(fl, i, j));
   const cutOK = (fl, i, j) => { const d = dirTo(i, j); return d >= 0 && (!!CUT[fl][i * 6 + d] || (!!SHO[fl][i * 6 + d] && isOpen(fl, i, j))); };
   function openShoji(st, fl, i, j) { const d = dirTo(i, j); if (d < 0 || !SHO[fl][i * 6 + d]) return false; const k = okey(fl, i, j);
-    if (!st.open) st.open = []; if (st.open.includes(k)) return false; st.open.push(k); useOpen(st); return true; }
+    if (!st.open) st.open = []; if (st.open.includes(k)) return false; st.open.push(k);
+    { const pan = (a, b) => { const A = [cx(a), cy(a)], B = [cx(b), cy(b)]; for (const [gi, g] of F[fl].G.entries()) { if (g[0] !== 'shoji') continue; /* その辺が通る障子の、何枚目の戸か */
+          const dx = B[0] - A[0], dy = B[1] - A[1], ex = g[3] - g[1], ey = g[4] - g[2], den = dx * ey - dy * ex; if (!den) continue;
+          const t = ((g[1] - A[0]) * ey - (g[2] - A[1]) * ex) / den, w = ((g[1] - A[0]) * dy - (g[2] - A[1]) * dx) / den; if (t <= 0 || t >= 1 || w <= 0 || w >= 1) continue;
+          const n = Math.max(1, Math.round(Math.hypot(ex, ey) / 36)); return gi + ':' + Math.min(n - 1, Math.floor(w * n)); } return null; };
+      const me = pan(i, j); /* v444：通った戸（1枚）にかかる辺は、ぜんぶ開いたことにする */
+      if (me) for (const a of [i, j]) for (let e = 0; e < 6; e++) { const b = NB[a * 6 + e]; if (b < 0) continue;
+        for (const [p, q] of [[a, b], ...[0, 1, 2, 3, 4, 5].map(f => [NB[a * 6 + f], NB[b * 6 + f]])]) { if (p < 0 || q < 0 || p == null || q == null) continue; const dd = dirTo(p, q); if (dd < 0 || !SHO[fl][p * 6 + dd]) continue; const kk = okey(fl, p, q); if (!st.open.includes(kk) && pan(p, q) === me) st.open.push(kk); } } }
+    useOpen(st); return true; }
   const losCache = F.map(() => new Map());
   function los(fl, a, b) {
     if (a === b) return true; const k = a < b ? a * N + b : b * N + a; const c = losCache[fl].get(k); if (c !== undefined) return c;
@@ -1225,6 +1233,6 @@ const ENG = (() => {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     useOpen(st); return best; }
-  return { isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
