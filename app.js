@@ -79,11 +79,11 @@ function edgeList(fl) { if (EDGE_C[fl]) return EDGE_C[fl]; const md = MAPDATA['f
   return EDGE_C[fl] = out; }
 // v422：地形の表示は「影と光」（見本3）。壁・襖のきわに黒い影、その上に細い光の線（壁＝クリーム、襖・障子＝薄い青、戸＝だいだい、窓＝灰）
 function edgeSVG(st, fl) { const L = edgeList(fl); if (!L.length) return '';
-  const S = E.S || 20.78, col = { wall: '#faf0d7', shoji: '#a0c8f0', door: '#f0b45a', window: '#c8ccd4' }, lw = { wall: 2.2, shoji: 2.2, door: 3, window: 2 };
+  const S = E.S || 20.78, col = { wall: '#faf0d7', shoji: '#46aaff', door: '#ff8c1e', window: '#c8ccd4' }, lw = { wall: 2.2, shoji: 3.5, door: 4.5, window: 2 }; // v424：襖・障子と戸は濃く太く（見本A）
   let sh = '', s = '';
   for (const e of L) { const x = E.cx(e.i), y = E.cy(e.i), p = [-30, 30].map(t => { const r = (e.d * 60 + t) * Math.PI / 180; return [x + S * Math.cos(r), y + S * Math.sin(r)]; });
     const open = e.t !== 'wall' && E.isOpen && E.isOpen(fl, e.i, e.j), xy = `x1="${p[0][0].toFixed(1)}" y1="${p[0][1].toFixed(1)}" x2="${p[1][0].toFixed(1)}" y2="${p[1][1].toFixed(1)}"`;
-    if (e.t !== 'door' && !open) sh += `<line ${xy}/>`;
+    if (!open) sh += `<line ${xy}/>`;
     s += `<line ${xy} stroke="${col[e.t] || col.wall}" stroke-width="${lw[e.t] || 2.2}" ${open ? 'stroke-dasharray="3 4" opacity=".6"' : 'opacity=".95"'}/>`; }
   return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity=".22" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity=".35" stroke-width="7">${sh}</g>${s}</g>`; }
 function terrainSVG(st, fl, labels) {

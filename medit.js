@@ -112,14 +112,14 @@ function meDraw() {
 function meHV(q, p) { return Math.abs(p[0] - q[0]) >= Math.abs(p[1] - q[1]) ? [p[0], q[1]] : [q[0], p[1]]; } // v411：引く線は縦か横だけ（斜めにならない）
 // v413：引いた線から、ゲームで効く辺（マスの辺）を出す。重なったら 壁 ＞ 窓 ＞ 襖・障子 ＞ 戸
 const ME_TOP = .28; // v423：マスの色はうすく（見本C）
-const ME_ECOL = { wall: '#faf0d7', window: '#c8ccd4', shoji: '#a0c8f0', door: '#f0b45a' }, ME_ELW = { wall: 2.4, shoji: 2.4, door: 3, window: 2 }, // v423：壁はプレイ画面と同じ「影と光」
+const ME_ECOL = { wall: '#faf0d7', window: '#c8ccd4', shoji: '#46aaff', door: '#ff8c1e' }, ME_ELW = { wall: 2.4, shoji: 3.5, door: 4.5, window: 2 }, // v424：襖・障子と戸は濃く太く（見本A） // v423：壁はプレイ画面と同じ「影と光」
   ME_EPRI = { wall: 4, window: 3, shoji: 2, door: 1 };
 function meEdgeSVG(G) { const fi = ME_FLOORS.findIndex(x => x[0] === ME.fl), cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   const hit = (p1, p2, p3, p4) => cr(p1, p2, p3) * cr(p1, p2, p4) < 0 && cr(p3, p4, p1) * cr(p3, p4, p2) < 0; let s = '', sh = '';
   for (let i = 0; i < E.N; i++) { if (!E.inFl(fi, i)) continue; for (let d = 0; d < 3; d++) { const j = E.NB[i * 6 + d]; if (j < 0 || !E.inFl(fi, j)) continue; const a = [E.cx(i), E.cy(i)], b = [E.cx(j), E.cy(j)];
     let t = null; for (const g of G) if (hit(a, b, [g[1], g[2]], [g[3], g[4]]) && (!t || ME_EPRI[g[0]] > ME_EPRI[t])) t = g[0]; if (!t) continue;
     const q = [-30, 30].map(k => { const r = (d * 60 + k) * Math.PI / 180; return [(a[0] + E.S * Math.cos(r)).toFixed(1), (a[1] + E.S * Math.sin(r)).toFixed(1)]; }), L = `x1="${q[0][0]}" y1="${q[0][1]}" x2="${q[1][0]}" y2="${q[1][1]}" stroke-linecap="round"`;
-    if (t !== 'door') sh += `<line ${L}/>`; s += `<line ${L} stroke="${ME_ECOL[t] || ME_ECOL.wall}" stroke-width="${ME_ELW[t] || 2.4}"/>`; } }
+    sh += `<line ${L}/>`; s += `<line ${L} stroke="${ME_ECOL[t] || ME_ECOL.wall}" stroke-width="${ME_ELW[t] || 2.4}"/>`; } }
   return `<g pointer-events="none"><g stroke="#000" stroke-opacity=".22" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity=".35" stroke-width="7">${sh}</g>${s}</g>`; }
 function meStretch(g, end, p) { const [fx, fy, mx, my] = end === 1 ? [g[3], g[4], g[1], g[2]] : [g[1], g[2], g[3], g[4]], L = Math.hypot(mx - fx, my - fy) || 1, ux = (mx - fx) / L, uy = (my - fy) / L;
   const t = Math.max(4, (p[0] - fx) * ux + (p[1] - fy) * uy), nx = fx + ux * t, ny = fy + uy * t; return end === 1 ? [g[0], nx, ny, g[3], g[4]] : [g[0], g[1], g[2], nx, ny]; }
