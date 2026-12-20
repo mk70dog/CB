@@ -1,7 +1,7 @@
 // v267：盤の編集（マス・壁・襖障子）。編集した盤はこの端末に保存。「この盤で遊ぶ」を入れると、読みこみのときに盤のデータを差しかえる
 // 読みこみ時（engine.js より前）：差しかえ
 const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
-(function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps && s.gv === 412) for (const k in s.maps) if (MAPDATA[k] && s.maps[k].H && s.maps[k].H.length === MAPDATA[k].H.length) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
+(function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps && s.gv === 430) for (const k in s.maps) if (MAPDATA[k] && s.maps[k].H && s.maps[k].H.length === MAPDATA[k].H.length && s.base && s.base[k] === meSig(k)) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
 
 const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one', hexv: true }; // v425：「囲いを塗る」はなくした（いつも1マスずつ） // v419：壁などはマスで見るのがふつう
 // v419：前に編集していた階・タブ・道具・大きさ・見ていた所を覚えておいて、次に開いたときにそこから
@@ -15,9 +15,11 @@ const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタ
 const ME_COL = Object.fromEntries(ME_AREAS.map(a => [a[0], a[2]]));
 function meLoad() { let s = null; try { s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); } catch (e) {}
   if (!s || !s.maps) s = { use: false, maps: {} };
-  for (const [k] of ME_FLOORS) if (s.maps[k] && MAPDATA_ORIG[k] && (!s.maps[k].H || s.maps[k].H.length !== MAPDATA_ORIG[k].H.length|| s.gv !== 412)) delete s.maps[k]; // v412：マス目が変わる前の編集は使えない // v412：マス目の数や盤の広さが変わった階の古い編集は捨てる
+  for (const [k] of ME_FLOORS) if (s.maps[k] && MAPDATA_ORIG[k] && (!s.maps[k].H || s.maps[k].H.length !== MAPDATA_ORIG[k].H.length|| s.gv !== 430 || (s.base && s.base[k] !== meSig(k)))) delete s.maps[k]; // v412：マス目が変わる前の編集は使えない // v412：マス目の数や盤の広さが変わった階の古い編集は捨てる
   for (const [k] of ME_FLOORS) if (!s.maps[k] && MAPDATA_ORIG[k]) s.maps[k] = JSON.parse(JSON.stringify(MAPDATA_ORIG[k]));
-  s.gv = 412; ME.st = s; }
+  s.gv = 430; s.base = s.base || {}; for (const [k] of ME_FLOORS) if (MAPDATA_ORIG[k]) s.base[k] = meSig(k); ME.st = s; }
+// v431：盤の編集の保存は、もとにした盤の印（meSig）が変わったら捨てる（盤を作り直したあとに、古い盤が出ないように）
+function meSig(k) { const o = MAPDATA_ORIG[k]; let h = (MAPDATA[k] && MAPDATA[k].hex.W) || 0; for (const g of o.G) h = (h * 31 + Math.round(g[1] + g[2] * 7 + g[3] * 13 + g[4] * 17)) % 1000000007; for (const x of o.H) h = (h * 7 + (x[4] ? 1 : 2) + x[0].length) % 1000000007; return h; }
 function meSave() { try { localStorage.setItem('cb_mapedit', JSON.stringify(ME.st)); } catch (e) { alert('保存できませんでした（容量）'); } }
 function mePush() { ME.undo.push(JSON.stringify(ME.st.maps[ME.fl])); if (ME.undo.length > 60) ME.undo.shift(); }
 function showMapEdit() { meLoad(); if (!MAPDATA[ME.fl]) ME.fl = 'f1'; let el = $('#medit'); if (!el) { el = document.createElement('div'); el.id = 'medit'; document.body.appendChild(el); } meDraw();
