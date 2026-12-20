@@ -807,6 +807,13 @@ const judgeDiceDone = () => !nextDie() && !document.getElementById('rcflip'); //
 function jpopSync() { let el = document.getElementById('jpop'); const on = G.phase === 'play' && G.judge && G.judge.length && G.playFrame;
   if (!on) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'jpop'; document.body.appendChild(el); }
+  { const e0 = G.judge.find(e => e.d && (e.d.type === 'atk' || e.d.att != null || e.d.tgt != null)), key = G.playIdx + ':' + G.judge.indexOf(e0); /* v446：判定のとき、斬り合う2人が判定の窓の外（左）に見えるように盤を動かす */
+    if (e0 && G.jScr !== key) { G.jScr = key; setTimeout(() => { try { const f = G.playFrame, ids = [e0.d.att, e0.d.tgt, e0.d.who].filter(x => x != null), us = ids.map(id => f.units[id]).filter(Boolean); if (!us.length) return;
+      if (us[0].fl !== G.floor && !(G.floor === 0 && us[0].fl === 1 && E.isStairs(1, us[0].i))) { G.floor = us[0].fl; render(); }
+      const sv = $('#boardwrap svg#board'), bw = $('#boardwrap'), w = document.querySelector('#jpop .jpw'); if (!sv || !w) return;
+      const cx = us.reduce((a, u) => a + E.cx(u.i), 0) / us.length, cy = us.reduce((a, u) => a + E.cy(u.i), 0) / us.length, q = new DOMPoint(cx, cy).matrixTransform(sv.getScreenCTM()), B = bw.getBoundingClientRect(), W = w.getBoundingClientRect();
+      const room = W.left - B.left, tx = room > 160 ? B.left + room / 2 : B.left + B.width / 2, ty = room > 160 ? B.top + B.height / 2 : (W.bottom < B.bottom - 120 ? (W.bottom + B.bottom) / 2 : B.top + 90);
+      bw.scrollLeft += q.x - tx; bw.scrollTop += q.y - ty; } catch (err) {} }, 30); } }
   const done = judgeDiceDone();
   const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.st.judge === 'card' ? '結果札をめくってください' : 'サイコロを振ってください')}</button></div>`;
   if (el._h !== h && !G.rolling) { el._h = h; const w0 = el.querySelector('.jpw'), y = w0 ? w0.scrollTop : 0; el.innerHTML = h; const w = el.querySelector('.jpw'); // v252：書き直しても、見ていた所から動かさない（2段目を振ると1段目へ戻っていた）
