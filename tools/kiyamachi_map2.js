@@ -1,3 +1,4 @@
+// ※ v412 から木屋町は tools/kiyamachi_map80.js（1マス80cm）。これは古い 20×42 の盤用で、もう流さない
 // v404：木屋町（f7）の壁を絵に合わせて引き直す。node tools/kiyamachi_map2.js
 // 料理屋7軒：外の壁・西の戸のほか、台所と座敷の仕切り（戸・襖）、中庭（襖・格子窓）を絵のとおりに。六・七軒目の東は庭の小道（家ではない）
 const fs = require('fs'), M = require('../mapdata_node.js'), W = require('./wallkit.js');

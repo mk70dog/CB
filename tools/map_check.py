@@ -3,7 +3,7 @@
 import json, sys, math
 from PIL import Image, ImageDraw
 IMG = ['b1.jpg', 'b2.jpg', 'b3.jpg', 'b4.jpg', 'b5.jpg', 'b6.jpg', 'b12.jpg', 'b13.jpg', 'b14.jpg']
-D = json.load(open('/tmp/mc/dump.json')); cx, cy = D['cx'], D['cy']; S = 20.784609690826528; K = 1.5
+D = json.load(open('/tmp/mc/dump.json')); cx, cy = D['cx'], D['cy']; COLS = D.get('cols', 20); S = 20.784609690826528; K = 1.5
 def side(i, j):
   mx, my = (cx[i] + cx[j]) / 2, (cy[i] + cy[j]) / 2; dx, dy = cx[j] - cx[i], cy[j] - cy[i]; L = math.hypot(dx, dy); nx, ny = -dy / L * S / 2, dx / L * S / 2
   return [(K * (mx + nx), K * (my + ny)), (K * (mx - nx), K * (my - ny))]
@@ -20,7 +20,7 @@ def render(fl, out):
   for i, j in f['sho']: d.line(side(i, j), fill=(255, 220, 0, 255), width=5)
   im = Image.alpha_composite(im.convert('RGBA'), ov).convert('RGB'); dd = ImageDraw.Draw(im)
   for i in range(0, len(cx)):
-    r, c = divmod(i, 20)
+    r, c = divmod(i, COLS)
     if c % 2 == 0 and r % 2 == 0: dd.text((K * cx[i] - 8, K * cy[i] - 5), idof(i), fill=(255, 255, 255))
   im.save(f'{out}/f{fl}_full.jpg', quality=85)
   W, H = im.size
@@ -28,9 +28,9 @@ def render(fl, out):
     for tx in range(2):
       im.crop((tx * W // 2 - (40 if tx else 0), ty * H // 3 - (40 if ty else 0), (tx + 1) * W // 2 + (0 if tx else 40), (ty + 1) * H // 3 + (0 if ty == 2 else 40))).save(f'{out}/f{fl}_{ty}{tx}.jpg', quality=88)
 def idof(i):
-  r = i // 20 + 1; s = ''
+  r = i // COLS + 1; s = ''
   while r: m = (r - 1) % 26; s = chr(65 + m) + s; r = (r - 1) // 26
-  return s + str(i % 20 + 1)
+  return s + str(i % COLS + 1)
 if __name__ == '__main__':
   out = sys.argv[2] if len(sys.argv) > 2 else '/tmp/mc'
   for a in sys.argv[1].split(','): render(int(a), out)

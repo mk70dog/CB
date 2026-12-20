@@ -2,7 +2,9 @@
 'use strict';
 const ENG = (() => {
   const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9]; // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
-  const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = HX.cols, ROWS = HX.rows;
+  const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = MAPDATA.grid ? MAPDATA.grid.cols : HX.cols, ROWS = MAPDATA.grid ? MAPDATA.grid.rows : HX.rows; // v412：マス目は盤ぜんぶで同じ 31×64。盤ごとの広さは F[fl].hex.cols・rows（外は「盤の外」）
+  const o20 = i => Math.floor(i / 20) * COLS + i % 20; // v412：むかしの 20列の番号を新しい番号に
+  const inFl = (fl, i) => { const h = F[fl].hex; return i % COLS < h.cols && Math.floor(i / COLS) < h.rows; };
   const N = COLS * ROWS;
   const cx = i => OX + (i % COLS) * HW + ((Math.floor(i / COLS) & 1) ? HW / 2 : 0);
   const cy = i => OY + Math.floor(i / COLS) * 1.5 * S;
@@ -38,13 +40,13 @@ const ENG = (() => {
   }
   const HXI = F.map(f => f.H.map(h => ({ area: h[0], name: h[1], obs: h[2], tall: h[3] === 'tall', walk: !!h[4] })));
   // 近江屋の二階の小物（B：少し効く）。屏風は見通しをさえぎり、火鉢と鍋は通れない。座布団と膳は踏むと1手遅れる。ほかは飾り
-  const PROPS = [{ n: 'byobu', i: 331, t: '屏風', cm: 150 }, { n: 'hibachi', i: 309, t: '火鉢', cm: 64 }, { n: 'nabe', i: 310, t: '軍鶏鍋', cm: 58 }, // v295：二階を作り直し。小物は奥の八畳
-    { n: 'zen', i: 290, t: '膳', cm: 48, slow: true }, { n: 'zabuton', i: 270, t: '座布団', cm: 56, rot: 12, slow: true }, { n: 'zabuton', i: 329, t: '座布団', cm: 56, rot: -8, slow: true },
-    { n: 'andon', i: 271, t: '行灯', cm: 44 }, { n: 'fuzukue', i: 391, t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: 288, t: '刀掛け', cm: 100, rot: 90, sword: true }];
+  const PROPS = [{ n: 'byobu', i: o20(331), t: '屏風', cm: 150 }, { n: 'hibachi', i: o20(309), t: '火鉢', cm: 64 }, { n: 'nabe', i: o20(310), t: '軍鶏鍋', cm: 58 }, // v295：二階を作り直し。小物は奥の八畳
+    { n: 'zen', i: o20(290), t: '膳', cm: 48, slow: true }, { n: 'zabuton', i: o20(270), t: '座布団', cm: 56, rot: 12, slow: true }, { n: 'zabuton', i: o20(329), t: '座布団', cm: 56, rot: -8, slow: true },
+    { n: 'andon', i: o20(271), t: '行灯', cm: 44 }, { n: 'fuzukue', i: o20(391), t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: o20(288), t: '刀掛け', cm: 100, rot: 90, sword: true }];
   // 通れない小物（屏風は見通しもさえぎる）
   for (const o of PROPS) if (['byobu', 'hibachi', 'nabe', 'andon'].includes(o.n)) Object.assign(HXI[1][o.i], { walk: false, obs: o.t, tall: o.n === 'byobu' });
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
-  const YCLUTTER = new Map([[287, '文机'], [306, '文机']]); // 八木邸：芹沢は文机につまずいた
+  const YCLUTTER = new Map([[o20(287), '文机'], [o20(306), '文机']]); // 八木邸：芹沢は文机につまずいた
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : null;
   const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : st.kind === 'honma' ? (sd === 'tosa' ? '本間' : '刺客') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段：階段のマスは二階の盤に置き、ふつうに歩いて上り下りする（v158）。v288：階段を2か所に（つながったマスの組ごとに1本）
@@ -308,10 +310,10 @@ const ENG = (() => {
     kawara: { t: '河原町（高瀬川）', fl: 5, a: 10 * COLS + 9, b: 25 * COLS + 9 }, // v323：高瀬川の盤に（前は近江屋の前の通り）
     jinja: { t: '竹やぶの荒れ神社', fl: 8, a: 13 * COLS + 10, b: 37 * COLS + 10 },
     gojo: { t: '五条大橋（雪の夜）', fl: 7, a: 20 * COLS + 3, b: 20 * COLS + 17 },
-    kiyamachi: { t: '木屋町（雪の夜）', fl: 6, a: 10 * COLS + 7, b: 25 * COLS + 7 },
+    kiyamachi: { t: '木屋町（雪の夜）', fl: 6, a: 15 * COLS + 10, b: 38 * COLS + 12 }, // v412：1マス80cm の盤（31×64）。前と同じ通りの場所
     ponto: { t: '先斗町', fl: 4, a: 10 * COLS + 7, b: 25 * COLS + 7 },
     sakura: { t: '外桜田の通り', fl: 2, a: 15 * COLS + 10, b: 25 * COLS + 10 },
-    yagi: { t: '八木邸', fl: 3, a: 290, b: 509 }
+    yagi: { t: '八木邸', fl: 3, a: o20(290), b: o20(509) }
   };
   const bfsOK = (fl, a, b) => { if (a === b) return true; const seen = new Set([a]), q = [a]; while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || seen.has(j) || !mvOK(fl, i, d)) continue; if (j === b) return true; seen.add(j); q.push(j); } } return false; };
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
@@ -408,16 +410,16 @@ const ENG = (() => {
     if (kind === 'yagi') { // 芹沢鴨暗殺：雨の夜、八木邸の奥の間。寝込みを刺客が襲う（1マス＝半畳）
       XOBS.clear();
       const U = [
-        P('芹沢鴨', 'tosa', 3, 290, 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg00' }),
-        P('平山五郎', 'tosa', 3, 292, 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
-        P('平間重助', 'tosa', 3, 390, 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
-        P('土方歳三', 'mima', 3, 509, 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
-        P('沖田総司', 'mima', 3, 510, 4, 7, 5, 9, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
-        P('山南敬助', 'mima', 3, 125, 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
-        P('原田左之助', 'mima', 3, 134, 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06', tr: ['yari'] })
+        P('芹沢鴨', 'tosa', 3, o20(290), 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg00' }),
+        P('平山五郎', 'tosa', 3, o20(292), 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
+        P('平間重助', 'tosa', 3, o20(390), 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
+        P('土方歳三', 'mima', 3, o20(509), 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
+        P('沖田総司', 'mima', 3, o20(510), 4, 7, 5, 9, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
+        P('山南敬助', 'mima', 3, o20(125), 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
+        P('原田左之助', 'mima', 3, o20(134), 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06', tr: ['yari'] })
       ];
       U.forEach((u, k) => { u.id = k; });
-      const items = [{ fl: 3, i: 309, what: '芹沢の刀（枕元）' }, { fl: 3, i: 311, what: '平山の刀（枕元）' }, { fl: 3, i: 370, what: '平間の刀（枕元）' }];
+      const items = [{ fl: 3, i: o20(309), what: '芹沢の刀（枕元）' }, { fl: 3, i: o20(311), what: '平山の刀（枕元）' }, { fl: 3, i: o20(370), what: '平間の刀（枕元）' }];
       const terr = {}; for (let i = 0; i < N; i++) if (HXI[3][i].area === 'garden' && HXI[3][i].walk && HXI[3][i].name !== '門') terr[i] = 'mud'; // 土砂降りで庭はぬかるみ
       for (const u of U) delete terr[u.i];
       return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 3, i: U[0].i }, terr, tfl: 3, rain: true, dark: true, maxTurn: 7 };
@@ -425,8 +427,8 @@ const ENG = (() => {
     XOBS.clear(); const free = new Set();
     const pickNear = (fl, area, nearPred, n = 1) => { const out = []; for (let i = 0; i < N && out.length < n; i++) { const h = HXI[fl][i]; if (h.name === area && h.walk && !free.has(fl * N + i) && nearPred(i)) { free.add(fl * N + i); out.push(i); } } return out; };
     const adjTo = (fl, test) => i => { for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && test(HXI[fl][j], j)) return true; } return false; };
-    const toko = 288, byobu = 331; // v295：奥の八畳の床の間と屏風
-    const rI = 289, nI = 330;
+    const toko = o20(288), byobu = o20(331); // v295：奥の八畳の床の間と屏風
+    const rI = o20(289), nI = o20(330);
     const stairsI = STAIR.foot[0];
     let mI = [];
     if (TEST_NEAR_STAIRS) { // 試作テスト用：見廻組を階段の近くから始める
@@ -1203,6 +1205,6 @@ const ENG = (() => {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     useOpen(st); return best; }
-  return { setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

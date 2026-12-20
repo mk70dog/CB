@@ -1,18 +1,19 @@
 // v267：盤の編集（マス・壁・襖障子）。編集した盤はこの端末に保存。「この盤で遊ぶ」を入れると、読みこみのときに盤のデータを差しかえる
 // 読みこみ時（engine.js より前）：差しかえ
 const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
-(function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps) for (const k in s.maps) if (MAPDATA[k]) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
+(function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps && s.gv === 412) for (const k in s.maps) if (MAPDATA[k] && s.maps[k].H && s.maps[k].H.length === MAPDATA[k].H.length) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
 
 const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one' };
-const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null]];
+const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg?v=412', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null]];
 const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0]];
 const ME_WALLS = [['wall', '壁', '#ffffff'], ['shoji', '襖・障子', '#3fa0ff'], ['window', '窓', '#b0b4bc'], ['door', '戸', '#ffa040'], ['erase', '消す', '#d0261a']]; // v409：壁は白＋黒ふち（暗い盤でも見える）
 const ME_WM = { tap: '<b>さかい目：</b>マスとマスのさかい目をタップすると、そこに置きます（同じ所は置きかえ）。「消す」はさかい目の線を消します。<br>', draw: '<b>なぞる：</b>盤の上を指でなぞると、始めから終わりまで1本の線を引きます。線は縦か横だけで、斜めにはなりません（「消す」のときは、なぞった線が横切る線をまるごと消します）。<br>', move: '<b>動かす：</b>線のまん中をつかんで引っぱると、線ごと動きます。線の端の○をつかむと、線の向きのまま伸ばす・縮めることができます。指をはなした所に置きます。<br>' };
 const ME_COL = Object.fromEntries(ME_AREAS.map(a => [a[0], a[2]]));
 function meLoad() { let s = null; try { s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); } catch (e) {}
   if (!s || !s.maps) s = { use: false, maps: {} };
+  for (const [k] of ME_FLOORS) if (s.maps[k] && MAPDATA_ORIG[k] && (!s.maps[k].H || s.maps[k].H.length !== MAPDATA_ORIG[k].H.length|| s.gv !== 412)) delete s.maps[k]; // v412：マス目が変わる前の編集は使えない // v412：マス目の数や盤の広さが変わった階の古い編集は捨てる
   for (const [k] of ME_FLOORS) if (!s.maps[k] && MAPDATA_ORIG[k]) s.maps[k] = JSON.parse(JSON.stringify(MAPDATA_ORIG[k]));
-  ME.st = s; }
+  s.gv = 412; ME.st = s; }
 function meSave() { try { localStorage.setItem('cb_mapedit', JSON.stringify(ME.st)); } catch (e) { alert('保存できませんでした（容量）'); } }
 function mePush() { ME.undo.push(JSON.stringify(ME.st.maps[ME.fl])); if (ME.undo.length > 60) ME.undo.shift(); }
 function showMapEdit() { meLoad(); let el = $('#medit'); if (!el) { el = document.createElement('div'); el.id = 'medit'; document.body.appendChild(el); } meDraw(); }

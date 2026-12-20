@@ -9,4 +9,4 @@ for (let fl = 0; fl < E.F.length; fl++) {
     if (!ok) wall.push([i, j]); else if (E.SHO[fl][i * 6 + d]) sho.push([i, j]); else if (!cut) door.push([i, j]); }
   out.push({ fl, walk, wall, door, sho, area, G });
 }
-console.log(JSON.stringify({ cx: Array.from({ length: E.N }, (_, i) => E.cx(i)), cy: Array.from({ length: E.N }, (_, i) => E.cy(i)), floors: out }));
+console.log(JSON.stringify({ cols: E.COLS, cx: Array.from({ length: E.N }, (_, i) => E.cx(i)), cy: Array.from({ length: E.N }, (_, i) => E.cy(i)), floors: out }));

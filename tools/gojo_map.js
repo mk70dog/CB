@@ -2,7 +2,7 @@
 // v404：橋の幅を絵の板の幅（3マス）に合わせる（南の欄干の上の行は河原・川）
 // 西から：町家の屋根・西の川端の道・石垣（はしごの所だけ下りられる）・雪の河原・鴨川・雪の河原・石垣・東の川端の道・屋根。まん中を東西に五条大橋
 const fs = require('fs'), M = require('../mapdata_node.js');
-const HX = M.f1.hex, C = HX.cols, R = HX.rows, N = C * R;
+const HX = M.f1.hex, C = M.grid ? M.grid.cols : HX.cols, R = M.grid ? M.grid.rows : HX.rows, N = C * R; // v412：マス目は盤ぜんぶで同じ（外は盤の外）
 const cx = i => HX.origin[0] + (i % C) * HX.HW + (Math.floor(i / C) % 2 ? HX.HW / 2 : 0), cy = i => HX.origin[1] + Math.floor(i / C) * HX.S * 1.5;
 const ox = x => x * 764 / 1449, oy = y => y * 1332 / 2576;
 const rowY = r => HX.origin[1] + r * HX.S * 1.5, sy = y => { const r = Math.round((oy(y) - HX.origin[1]) / (HX.S * 1.5) - .5); return +((rowY(r) + rowY(r + 1)) / 2).toFixed(2); };
@@ -16,7 +16,7 @@ const A = [
   box('street', '五条大橋', -99, 1160, 9999, 1350)
 ];
 const H = [];
-for (let i = 0; i < N; i++) { let a = null; for (const r of A) if (cx(i) >= r[2] && cx(i) < r[4] && cy(i) >= r[3] && cy(i) < r[5]) a = r;
+for (let i = 0; i < N; i++) { if (i % C >= HX.cols || Math.floor(i / C) >= HX.rows) { H.push(['void', '盤の外', null, null, 0]); continue; } let a = null; for (const r of A) if (cx(i) >= r[2] && cx(i) < r[4] && cy(i) >= r[3] && cy(i) < r[5]) a = r;
   H.push([a[0], a[1], a[6] ? null : a[1], a[7] ? 'tall' : null, a[6]]); }
 const G = [], BT = sy(1160), BB = sy(1350);
 const wallV = (x, gaps) => { const X = sx(x); let y = -10; for (const [g0, g1] of [...gaps.map(([a, b]) => [sy(a), sy(b)]), [BT, BB]].sort((p, q) => p[0] - q[0]).concat([[1340, 1340]])) { if (g0 > y) G.push(['wall', X, y, X, g0]); y = g1; } };

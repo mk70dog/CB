@@ -90,7 +90,7 @@ function terrainSVG(st, fl, labels) {
 }
 
 // ---------- 盤 ----------
-const W = E.F[0].hex.W, H = E.F[0].hex.H;
+const BW = fl => E.F[fl || 0].hex.W, BH = fl => E.F[fl || 0].hex.H; // v412：盤の広さは階ごと（木屋町は 1.5 倍）
 // 階段のマス（二階の盤にある）は、一階の盤にも出す
 const onFl = (f, i, fl) => f === fl || (fl === 0 && f === 1 && E.isStairs(1, i));
 function hexPath(i, k1 = 1) { let d = '', r = E.S * k1; for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180; d += (k ? 'L' : 'M') + (E.cx(i) + r * Math.cos(a)).toFixed(1) + ' ' + (E.cy(i) + r * Math.sin(a)).toFixed(1); } return d + 'Z'; }
@@ -101,12 +101,12 @@ function outline(list) { const seen = {};
   return Object.values(seen).filter(x => x).join('');
 }
 // マスの中心の点と座標（案C）
-const DOTS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<circle cx="${E.cx(i).toFixed(1)}" cy="${E.cy(i).toFixed(1)}" r="1.3"/>`; return `<g fill="#fff" fill-opacity=".85">${d}</g>`; })();
-const IDS = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`; return `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#0b0806" fill-opacity=".6" pointer-events="none">${d}</g>`; })();
-const GRID = (() => { let d = ''; for (let i = 0; i < E.N; i++) d += hexPath(i); return d; })();
+const DOTSC = {}, DOTS = fl => DOTSC[fl] || (DOTSC[fl] = (() => { let d = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i)) d += `<circle cx="${E.cx(i).toFixed(1)}" cy="${E.cy(i).toFixed(1)}" r="1.3"/>`; return `<g fill="#fff" fill-opacity=".85">${d}</g>`; })());
+const IDSC = {}, IDS = fl => IDSC[fl] || (IDSC[fl] = (() => { let d = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i)) d += `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`; return `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#0b0806" fill-opacity=".6" pointer-events="none">${d}</g>`; })());
+const GRIDC = {}, GRID = fl => GRIDC[fl] || (GRIDC[fl] = (() => { let d = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i)) d += hexPath(i); return d; })());
 function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = zMin(); G.scrollTo = true; } // v332：始めは盤の横幅を見える所に合わせる
 // 引き出しが開いているときは、その左の見える所の真ん中へ
-const zMin = () => Math.max(0.2, (visW() - 2) / W); // v329：いちばん小さくしたとき、盤の横幅が見える所にちょうど入る
+const zMin = () => Math.max(0.2, (visW() - 2) / BW(G.floor)); // v329：いちばん小さくしたとき、盤の横幅が見える所にちょうど入る
 const visW = () => { const bw = $('#boardwrap'), p = $('#panel'); return G.panelOpen && p ? Math.max(200, bw.clientWidth - p.offsetWidth) : bw.clientWidth; };
 function togglePanel() { G.panelOpen = !G.panelOpen; render(); }
 function scrollToHex(i) { const bw = $('#boardwrap'); bw.scrollLeft = E.cx(i) * G.zoom - visW() / 2; bw.scrollTop = E.cy(i) * G.zoom - bw.clientHeight / 2; }
@@ -237,15 +237,15 @@ function render() { try { syncMini(); } catch (e) {}
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'broken', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=328' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=330' : fl === 3 ? 'b4.jpg?v=316' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=412' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=330' : fl === 3 ? 'b4.jpg?v=316' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
   let s = '';
-  s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
+  s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += edgeSVG(st, fl);
   s += openSVG(st, fl);
   if (G.phase === 'setup' && st.deploy) s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
-  if (G.showIds) s += IDS;
+  if (G.showIds) s += IDS(fl);
   // 霧：味方の誰からも見えないマスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const eyes = G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
@@ -320,8 +320,9 @@ function render() { try { syncMini(); } catch (e) {}
   if (G.judgeLine && G.judgeLine.fl === fl) { const { a, b } = G.judgeLine; s += `<line x1="${E.cx(a)}" y1="${E.cy(a)}" x2="${E.cx(b)}" y2="${E.cy(b)}" stroke="#e0402a" stroke-width="5" marker-end="url(#jarr)"/><defs><marker id="jarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4Z" fill="#e0402a"/></marker></defs>`; }
   if (G.flash) for (const f of G.flash) if (f.fl === fl) s += `<circle cx="${E.cx(f.i)}" cy="${E.cy(f.i)}" r="22" fill="none" stroke="${f.c}" stroke-width="5" opacity=".9"/>`;
   const bw = $('#boardwrap'), sl = bw.scrollLeft, stp = bw.scrollTop; let sv = bw.querySelector(':scope > svg#board');
-  if (!sv) { bw.innerHTML = `<svg id="board" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cntclip" clipPathUnits="userSpaceOnUse"><circle r="14.6"/></clipPath></defs><image class="mapimg" width="${W}" height="${H}"/><g id="bl"></g></svg>`; sv = bw.querySelector('svg#board'); }
-  sv.setAttribute('width', W * z); sv.setAttribute('height', H * z);
+  if (!sv) { bw.innerHTML = `<svg id="board" viewBox="0 0 ${BW(fl)} ${BH(fl)}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cntclip" clipPathUnits="userSpaceOnUse"><circle r="14.6"/></clipPath></defs><image class="mapimg" width="${BW(fl)}" height="${BH(fl)}"/><g id="bl"></g></svg>`; sv = bw.querySelector('svg#board'); }
+  if (sv.getAttribute('viewBox') !== `0 0 ${BW(fl)} ${BH(fl)}`) { sv.setAttribute('viewBox', `0 0 ${BW(fl)} ${BH(fl)}`); const im0 = sv.querySelector('image.mapimg'); im0.setAttribute('width', BW(fl)); im0.setAttribute('height', BH(fl)); }
+  sv.setAttribute('width', BW(fl) * z); sv.setAttribute('height', BH(fl) * z);
   const mi = sv.querySelector('image.mapimg'); if (mi.getAttribute('href') !== MAPSRC) mi.setAttribute('href', MAPSRC);
   sv.querySelector('#bl').innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; scrollToUnit(); }
   const svg = $('#board');
@@ -964,7 +965,7 @@ function animSeg(from, f) {
 // 盤の拡大縮小：2本指のピンチ（指の間の場所が動かないように）。パソコンは ctrl＋ホイール
 function zoomAt(z, bx, by, x, y) { // 盤の座標 (bx,by) を画面の (x,y) に置いたまま倍率を z にする
   const bw = $('#boardwrap'), svg = $('#board'), r = bw.getBoundingClientRect(); if (!svg) return;
-  G.zoom = Math.max(zMin(), Math.min(3, z)); svg.setAttribute('width', W * G.zoom); svg.setAttribute('height', H * G.zoom);
+  G.zoom = Math.max(zMin(), Math.min(3, z)); svg.setAttribute('width', BW(G.floor) * G.zoom); svg.setAttribute('height', BH(G.floor) * G.zoom);
   bw.scrollLeft = bx * G.zoom - (x - r.left); bw.scrollTop = by * G.zoom - (y - r.top);
 }
 const boardPt = (x, y) => { const svg = $('#boardwrap>svg'); if (svg && svg.getScreenCTM()) { const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; } const bw = $('#boardwrap'), r = bw.getBoundingClientRect(); return [(bw.scrollLeft + x - r.left) / G.zoom, (bw.scrollTop + y - r.top) / G.zoom]; };

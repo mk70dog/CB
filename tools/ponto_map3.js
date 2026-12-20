@@ -1,7 +1,7 @@
 // v404：先斗町（f5）の家の形と壁を絵に合わせて引き直す。node tools/ponto_map3.js
 // 茶屋4軒：西の戸（通りへ）、帳場・台所と座敷の仕切り（襖）、東の縁側（手すり＝格子）。二軒目の東は物置の屋根（入れない）
 const fs = require('fs'), M = require('../mapdata_node.js'), W = require('./wallkit.js');
-const HX = M.f1.hex, C = HX.cols, R = HX.rows, N = C * R;
+const HX = M.f1.hex, C = M.grid ? M.grid.cols : HX.cols, R = M.grid ? M.grid.rows : HX.rows, N = C * R; // v412：マス目は盤ぜんぶで同じ（外は盤の外）
 const cx = i => HX.origin[0] + (i % C) * HX.HW + (Math.floor(i / C) % 2 ? HX.HW / 2 : 0), cy = i => HX.origin[1] + Math.floor(i / C) * HX.S * 1.5;
 const ox = x => x * 764 / 1449, oy = y => y * 1332 / 2576;
 const box = (t, n, x0, y0, x1, y1, w = 1, tall = 0) => [t, n, ox(x0), oy(y0), ox(x1), oy(y1), w, tall];
@@ -20,7 +20,7 @@ const BX = [['tatami', '茶屋一', 319.5, 481.5, 3, 11, 1], ['engawa', '茶屋�
   ['tatami', '茶屋三', 319.5, 481.5, 20, 29, 1], ['engawa', '茶屋三の縁側', 481.5, 517.5, 24, 29, 1],
   ['tatami', '茶屋四', 319.5, 481.5, 33, 37, 1], ['engawa', '茶屋四の縁側', 481.5, 517.5, 33, 37, 1]];
 const H = [];
-for (let i = 0; i < N; i++) { let a = null; for (const r of A) if (cx(i) >= r[2] && cx(i) < r[4] && cy(i) >= r[3] && cy(i) < r[5]) a = r;
+for (let i = 0; i < N; i++) { if (i % C >= HX.cols || Math.floor(i / C) >= HX.rows) { H.push(['void', '盤の外', null, null, 0]); continue; } let a = null; for (const r of A) if (cx(i) >= r[2] && cx(i) < r[4] && cy(i) >= r[3] && cy(i) < r[5]) a = r;
   let h = [a[0], a[1], a[6] ? null : a[1], a[7] ? 'tall' : null, a[6]];
   for (const [t, n, x0, x1, k0, k1, w, tall] of BX) if (cx(i) >= x0 && cx(i) < x1 && cy(i) > W.rb(k0) && cy(i) < W.rb(k1)) h = [t, n, w ? null : n, tall ? 'tall' : null, w];
   H.push(h); }

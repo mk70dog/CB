@@ -1,6 +1,6 @@
 // v334：決闘の盤 f9＝竹やぶの荒れ神社（art/jinja_gemini_src.jpg → b14.jpg）。node tools/jinja_map.js
 const fs = require('fs'), M = require('../mapdata_node.js');
-const HX = M.f1.hex, C = HX.cols, R = HX.rows, N = C * R;
+const HX = M.f1.hex, C = M.grid ? M.grid.cols : HX.cols, R = M.grid ? M.grid.rows : HX.rows, N = C * R; // v412：マス目は盤ぜんぶで同じ（外は盤の外）
 const cx = i => HX.origin[0] + (i % C) * HX.HW + (Math.floor(i / C) % 2 ? HX.HW / 2 : 0), cy = i => HX.origin[1] + Math.floor(i / C) * HX.S * 1.5;
 const ox = x => x * 764 / 1449, oy = y => y * 1332 / 2576;
 const box = (t, n, x0, y0, x1, y1, w = 1, tall = 0) => [t, n, ox(x0), oy(y0), ox(x1), oy(y1), w, tall];
@@ -16,7 +16,7 @@ const A = [
   dot('鳥居の柱', 524, 1650, 30), dot('鳥居の柱', 880, 1650, 30)
 ];
 const H = [];
-for (let i = 0; i < N; i++) { let a = null; for (const r of A) if (cx(i) >= r[2] && cx(i) < r[4] && cy(i) >= r[3] && cy(i) < r[5]) a = r;
+for (let i = 0; i < N; i++) { if (i % C >= HX.cols || Math.floor(i / C) >= HX.rows) { H.push(['void', '盤の外', null, null, 0]); continue; } let a = null; for (const r of A) if (cx(i) >= r[2] && cx(i) < r[4] && cy(i) >= r[3] && cy(i) < r[5]) a = r;
   H.push([a[0], a[1], a[6] ? null : a[1], a[7] ? 'tall' : null, a[6]]); }
 // v404：拝殿の前の石垣（低い：通れないが見通せる）。まん中の石段だけ上り下りできる。左の鳥居の柱と下の石灯籠を絵の位置に
 const W = require('./wallkit.js'), G = []; W.Hz(G, 'window', 11, 161, 324); W.Hz(G, 'window', 11, 450, 591);
