@@ -58,7 +58,7 @@ function meDraw() {
     <div class="minfo">切り取る：盤の上を指でなぞって四角くかこむ。はる：はりたい所をタップ（タップした所が絵のまん中）。墨の線：引きたい所を始めから終わりまでなぞる。<br>直した絵はこの iPad に保存。「この盤で遊ぶ」を入れると、ゲームの盤の絵も直した絵になります。</div>`;
   const sc0 = [$('#mebd'), $('#mepn')].map(x => x ? [x.scrollLeft, x.scrollTop] : null); /* v271：描き直してもスクロールを保つ */
   el.innerHTML = `<div id="mebd"><div class="mefl">${(() => { const fls = ME_FLOORS.filter(x => MAPDATA[x[0]]), fk = Math.max(0, fls.findIndex(x => x[0] === ME.fl)); /* v416：階は◀▶、拡大・縮小・盤を動かす・全体（見本B） */
-      return `<button onclick="meFl(-1)">◀ 階</button><button class="on">${fls[fk][1]}</button><button onclick="meFl(1)">階 ▶</button><span class="mesp"></span><button onclick="meZoom(1.25)">＋</button><button onclick="meZoom(0.8)">−</button><button class="${ME.pan ? 'on' : ''}" onclick="ME.pan=!ME.pan;meDraw()">盤を動かす</button><button onclick="meZoom(0)">全体</button>`; })()}</div>${s}</div>
+      return `<button onclick="meFl(-1)">◀ 階</button><button class="on" onclick="mePick()">${fls[fk][1]} ▼</button><button onclick="meFl(1)">階 ▶</button><span class="mesp"></span><button onclick="meZoom(1.25)">＋</button><button onclick="meZoom(0.8)">−</button><button class="${ME.pan ? 'on' : ''}" onclick="ME.pan=!ME.pan;meDraw()">盤を動かす</button><button onclick="meZoom(0)">全体</button>`; })()}</div>${s}</div>
     <div id="mepn"><h2>盤の編集<button class="mx" onclick="meClose()">✕</button></h2><div class="mtabs">${tabs}</div>${body}${ME.tab !== 'lay' ? `<div class="minfo" style="margin-top:4px">盤を動かすときは、2本指でなぞるか、上の「盤を動かす」を入れて1本指でなぞります。</div>` : ''}
     <div class="mbtns"><button onclick="meUndo()">元に戻す</button><button onclick="meReset()">この階を最初に</button></div>
     <div class="mbtns"><button class="${ME.st.use ? 'on' : ''}" onclick="meUse()">${ME.st.use ? '✓ この盤で遊ぶ（入）' : 'この盤で遊ぶ（切）'}</button><button onclick="meOut()">書き出す</button></div>
@@ -125,6 +125,13 @@ function meEdgeSVG(G) { const fi = ME_FLOORS.findIndex(x => x[0] === ME.fl), cr 
   return `<g pointer-events="none"><g stroke="#000" stroke-opacity=".22" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity=".35" stroke-width="7">${sh}</g>${s}</g>`; }
 function meStretch(g, end, p) { const [fx, fy, mx, my] = end === 1 ? [g[3], g[4], g[1], g[2]] : [g[1], g[2], g[3], g[4]], L = Math.hypot(mx - fx, my - fy) || 1, ux = (mx - fx) / L, uy = (my - fy) / L;
   const t = Math.max(4, (p[0] - fx) * ux + (p[1] - fy) * uy), nx = fx + ux * t, ny = fy + uy * t; return end === 1 ? [g[0], nx, ny, g[3], g[4]] : [g[0], g[1], g[2], nx, ny]; }
+/* v480：盤の名前を押すと、盤の絵の一覧から選べる（見本A） */
+const ME_ORDER = ['f1', 'f2', 'f11', 'f13', 'f14', 'f15', 'f4', 'f10', 'f3', 'f5', 'f6', 'f7', 'f8', 'f9', 'f12'];
+function mePick() { const old = document.getElementById('mepick'); if (old) { old.remove(); return; }
+  const fls = ME_FLOORS.filter(x => MAPDATA[x[0]]).sort((a, b) => (ME_ORDER.indexOf(a[0]) + 99) % 199 - (ME_ORDER.indexOf(b[0]) + 99) % 199), d = document.createElement('div'); d.id = 'mepick';
+  d.innerHTML = `<div class="mpt">盤を選ぶ<button onclick="document.getElementById('mepick').remove()">✕</button></div><div class="mpg">${fls.map(f => `<button class="${f[0] === ME.fl ? 'on' : ''}" onclick="meSetFl('${f[0]}')"><i style="background-image:url('${(typeof meArtGet === 'function' && meArtGet(f[0])) || f[2]}')"></i><span>${f[1]}</span></button>`).join('')}</div>`;
+  const r = document.getElementById('mebd').getBoundingClientRect(); d.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; document.body.appendChild(d); }
+function meSetFl(k) { const p = document.getElementById('mepick'); if (p) p.remove(); if (k !== ME.fl) { ME.fl = k; ME.undo = []; } meDraw(); }
 function meFl(dk) { const fls = ME_FLOORS.filter(x => MAPDATA[x[0]]), n = fls.length, k = Math.max(0, fls.findIndex(x => x[0] === ME.fl)); ME.fl = fls[(k + dk + n) % n][0]; ME.undo = []; meDraw(); }
 // v416：拡大・縮小（k＝倍率、0＝全体が見える大きさ）。見ている所のまん中を動かさない
 function meZoom(k) { const bd = $('#mebd'), sv = $('#mesvg'); if (!bd || !sv) return; const hx = MAPDATA[ME.fl].hex, fit = Math.min(1, (bd.clientHeight - 56) / bd.clientWidth * hx.W / hx.H);

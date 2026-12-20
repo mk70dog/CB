@@ -536,6 +536,10 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 .jpr s{color:#8a8f99}
 
 /* v267：盤の編集 */
+#mepick{position:fixed;z-index:90;background:rgba(10,8,6,.94);overflow:auto;padding:12px 14px;box-sizing:border-box;font-family:var(--f)}
+#mepick .mpt{color:#f0c75e;font-size:22px;margin:2px 4px 10px;display:flex;justify-content:space-between;align-items:center}#mepick .mpt button{background:none;border:1.5px solid #c9a24a;color:#f3e7c9;border-radius:50%;width:38px;height:38px;font-size:18px}
+#mepick .mpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}#mepick .mpg button{background:none;border:0;color:#f3e7c9;font-family:var(--f);font-size:15px;padding:0;text-align:center}
+#mepick .mpg i{display:block;height:150px;border:1px solid #555;border-radius:8px;background:#222 center/cover;margin-bottom:4px}#mepick .mpg button.on i{border:3px solid #f0c75e}
 #medit{position:fixed;inset:0;z-index:80;display:flex;background:#111;font-family:var(--f);color:#e8eaed}
 #mebd{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
 #mesvg{width:150%;min-width:760px;height:auto;display:block;touch-action:pan-x pan-y pinch-zoom}
