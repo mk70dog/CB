@@ -154,8 +154,14 @@ function openSVG(st, fl) {
       // 外した戸は、となりの戸に重ねて引いてある
       const side = j + 1 < n && !op.has(j + 1) ? 1 : -1, [px, py] = at((j + .5 + side * .45) / n), nx = -(g[4] - g[2]) / L * 3, ny = (g[3] - g[1]) / L * 3;
 
-      top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="7" fill="#f0c75e" stroke="#2a1d12" stroke-width="1"/><text y="2.8" text-anchor="middle" font-size="8" font-family="'Reggae One',serif" fill="#2a1d12">開</text></g>`;
+      /* v486：「開」の印は下で、開いた所の北側のマスの角の内側に置く */
     } });
+  /* v486：「開」の印。開いた所でとなり合う2マスのうち北側のマスの、開いた所にいちばん近い角の内側に小さく */
+  for (const key of st.open || []) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue; const px = (E.cx(a) + E.cx(b)) / 2, py = (E.cy(a) + E.cy(b)) / 2, S0 = E.S || 20.78;
+    const c = E.cy(a) < E.cy(b) || (E.cy(a) === E.cy(b) && E.cx(a) < E.cx(b)) ? a : b, cx = E.cx(c), cy = E.cy(c); let best = null, bd = 1e9;
+    for (let k = 0; k < 6; k++) { const an = (60 * k - 90) * Math.PI / 180, vx = cx + S0 * Math.cos(an), vy = cy + S0 * Math.sin(an), dd = Math.hypot(vx - px, vy - py); if (dd < bd) { bd = dd; best = [vx, vy]; } }
+    const x = cx + (best[0] - cx) * .6, y = cy + (best[1] - cy) * .6;
+    top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="4.6" fill="#f0c75e" stroke="#2a1d12" stroke-width=".8"/><text y="1.96" text-anchor="middle" font-size="5.6" font-family="'Reggae One',serif" fill="#2a1d12">開</text></g>`; }
   return s + top + '</g>'; }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
 // 名前は駒といっしょに回る（下を向いた駒で、左から右へ読める向き）
