@@ -5,7 +5,7 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' } };
+const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
 const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -241,7 +241,7 @@ function render() { try { syncMini(); } catch (e) {}
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'broken', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=330' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=330' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
   let s = '';
   s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
@@ -415,7 +415,7 @@ function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.m
   return out; }
 // ---------- 計画パネル ----------
 function swordHint(u) {
-  if (u.armed || u.fist || u.out || !G.st.items) return '';
+  if (u.armed || u.fist || u.out || u.merchant || !G.st.items) return '';
   const it = G.st.items.find(t => t.what.startsWith(u.short)) || G.st.items[0]; if (!it) return '';
   const d = it.fl === u.fl ? E.dist(u.i, it.i) : null, where = it.what.replace(/.*（|）/g, '');
   return `<div class="swhint"><b>⚔ 刀は${where}</b>（${d === null ? '別の階' : d <= 1 ? 'となり' : 'あと' + (d - 1) + 'マス'}）<br>${d !== null && d <= 1 ? '今「刀を取る」が使えます（他のタブ）' : 'となりまで行って「刀を取る」（他のタブ）'}</div>`;

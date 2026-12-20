@@ -2,7 +2,7 @@
 #   node tools/map_dump.js > /tmp/mc/dump.json && python3 tools/map_check.py 階(0〜8) [出す所 /tmp/mc]
 import json, sys, math
 from PIL import Image, ImageDraw
-IMG = ['b1.jpg', 'b2.jpg', 'b3.jpg', 'b4.jpg', 'b5.jpg', 'b6.jpg', 'b12.jpg', 'b13.jpg', 'b14.jpg']
+IMG = ['b1.jpg', 'b2.jpg', 'b3.jpg', 'b4.jpg', 'b5.jpg', 'b6.jpg', 'b12.jpg', 'b13.jpg', 'b14.jpg', 'b15.jpg']
 D = json.load(open('/tmp/mc/dump.json')); cx, cy = D['cx'], D['cy']; COLS = D.get('cols', 20); S = 20.784609690826528; K = 1.5
 def side(i, j):
   mx, my = (cx[i] + cx[j]) / 2, (cy[i] + cy[j]) / 2; dx, dy = cx[j] - cx[i], cy[j] - cy[i]; L = math.hypot(dx, dy); nx, ny = -dy / L * S / 2, dx / L * S / 2
