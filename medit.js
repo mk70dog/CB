@@ -30,7 +30,7 @@ function meDraw() {
   let s = `<svg id="mesvg" viewBox="0 0 ${hx.W} ${hx.H}" style="width:${(ME.zm || 1.5) * 100}%;min-width:0"><image id="meimg" href="${meArtGet(ME.fl) || fd[2]}" width="${hx.W}" height="${hx.H}" preserveAspectRatio="none"/>`;
   if (other && ME.op > 0 && ME.tab !== 'art') s += `<image href="${meArtGet(other[0]) || other[2]}" width="${hx.W}" height="${hx.H}" opacity="${ME.op}" preserveAspectRatio="none"/>`;
   for (let i = 0; i < E.N && ME.tab !== 'art'; i++) { const h = f.H[i], x = E.cx(i), y = E.cy(i), tint = ME.tab === 'hex' && h ? ME_COL[h[0]] : null;
-    s += `<polygon points="${meHex(x, y, R)}" fill="${tint || 'none'}" fill-opacity="${tint ? .8 : 0}" stroke="#14100b" stroke-opacity=".35" stroke-width=".8"/>`;
+    s += `<polygon points="${meHex(x, y, R)}" fill="${tint || 'none'}" fill-opacity="${tint ? ME_TOP : 0}" stroke="#14100b" stroke-opacity=".35" stroke-width=".8"/>`;
     if (ME.tab === 'hex' && h && !h[4]) s += `<path d="M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}" stroke="#a3201a" stroke-width="1.6"/>`; }
   if (ME.tab !== 'art' && ME.hexv) s += meEdgeSVG(f.G); // v417：「マス」のタブでも、v421：「重ねて見る」でも // v413：マスで見る（ゲームで効く辺）
   else if (ME.tab !== 'art') for (const g of f.G) { const w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
@@ -111,14 +111,16 @@ function meDraw() {
 }
 function meHV(q, p) { return Math.abs(p[0] - q[0]) >= Math.abs(p[1] - q[1]) ? [p[0], q[1]] : [q[0], p[1]]; } // v411：引く線は縦か横だけ（斜めにならない）
 // v413：引いた線から、ゲームで効く辺（マスの辺）を出す。重なったら 壁 ＞ 窓 ＞ 襖・障子 ＞ 戸
-const ME_ECOL = { wall: '#ff3b30', window: '#c8ccd4', shoji: '#3a8ce0', door: '#f0a020' }, ME_EPRI = { wall: 4, window: 3, shoji: 2, door: 1 };
+const ME_TOP = .28; // v423：マスの色はうすく（見本C）
+const ME_ECOL = { wall: '#faf0d7', window: '#c8ccd4', shoji: '#a0c8f0', door: '#f0b45a' }, ME_ELW = { wall: 2.4, shoji: 2.4, door: 3, window: 2 }, // v423：壁はプレイ画面と同じ「影と光」
+  ME_EPRI = { wall: 4, window: 3, shoji: 2, door: 1 };
 function meEdgeSVG(G) { const fi = ME_FLOORS.findIndex(x => x[0] === ME.fl), cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  const hit = (p1, p2, p3, p4) => cr(p1, p2, p3) * cr(p1, p2, p4) < 0 && cr(p3, p4, p1) * cr(p3, p4, p2) < 0; let s = '';
+  const hit = (p1, p2, p3, p4) => cr(p1, p2, p3) * cr(p1, p2, p4) < 0 && cr(p3, p4, p1) * cr(p3, p4, p2) < 0; let s = '', sh = '';
   for (let i = 0; i < E.N; i++) { if (!E.inFl(fi, i)) continue; for (let d = 0; d < 3; d++) { const j = E.NB[i * 6 + d]; if (j < 0 || !E.inFl(fi, j)) continue; const a = [E.cx(i), E.cy(i)], b = [E.cx(j), E.cy(j)];
     let t = null; for (const g of G) if (hit(a, b, [g[1], g[2]], [g[3], g[4]]) && (!t || ME_EPRI[g[0]] > ME_EPRI[t])) t = g[0]; if (!t) continue;
     const q = [-30, 30].map(k => { const r = (d * 60 + k) * Math.PI / 180; return [(a[0] + E.S * Math.cos(r)).toFixed(1), (a[1] + E.S * Math.sin(r)).toFixed(1)]; }), L = `x1="${q[0][0]}" y1="${q[0][1]}" x2="${q[1][0]}" y2="${q[1][1]}" stroke-linecap="round"`;
-    s += `<line ${L} stroke="#000" stroke-width="7"/><line ${L} stroke="${ME_ECOL[t] || ME_ECOL.wall}" stroke-width="4.5"/>`; } }
-  return `<g pointer-events="none">${s}</g>`; }
+    if (t !== 'door') sh += `<line ${L}/>`; s += `<line ${L} stroke="${ME_ECOL[t] || ME_ECOL.wall}" stroke-width="${ME_ELW[t] || 2.4}"/>`; } }
+  return `<g pointer-events="none"><g stroke="#000" stroke-opacity=".22" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity=".35" stroke-width="7">${sh}</g>${s}</g>`; }
 function meStretch(g, end, p) { const [fx, fy, mx, my] = end === 1 ? [g[3], g[4], g[1], g[2]] : [g[1], g[2], g[3], g[4]], L = Math.hypot(mx - fx, my - fy) || 1, ux = (mx - fx) / L, uy = (my - fy) / L;
   const t = Math.max(4, (p[0] - fx) * ux + (p[1] - fy) * uy), nx = fx + ux * t, ny = fy + uy * t; return end === 1 ? [g[0], nx, ny, g[3], g[4]] : [g[0], g[1], g[2], nx, ny]; }
 function meFl(dk) { const fls = ME_FLOORS.filter(x => MAPDATA[x[0]]), n = fls.length, k = Math.max(0, fls.findIndex(x => x[0] === ME.fl)); ME.fl = fls[(k + dk + n) % n][0]; ME.undo = []; meDraw(); }
@@ -136,9 +138,9 @@ function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
   if (ME.tab === 'hex') { const i = E.hexAt(x, y); if (i < 0 || (!first && i === ME_LAST)) return; ME_LAST = i; const a = ME_AREAS.find(z => z[0] === ME.area), h = f.H[i] || [];
     if (first) ME.erase = h[0] === a[0]; // v415：同じ種類のマスをもう一度押すと消す（なぞると、そのまま消し続ける）
     if (ME.erase) { if (h[0] !== a[0]) return; const o = MAPDATA_ORIG[ME.fl] && MAPDATA_ORIG[ME.fl].H[i]; f.H[i] = o && o[0] !== a[0] ? o.slice() : ['street', '道', null, null, 1];
-      const pg = $('#mesvg').querySelectorAll('polygon')[i], c = ME_COL[f.H[i][0]]; if (pg) { pg.setAttribute('fill', c || 'none'); pg.setAttribute('fill-opacity', c ? .8 : 0); } return; }
+      const pg = $('#mesvg').querySelectorAll('polygon')[i], c = ME_COL[f.H[i][0]]; if (pg) { pg.setAttribute('fill', c || 'none'); pg.setAttribute('fill-opacity', c ? ME_TOP : 0); } return; }
     f.H[i] = [a[0], ME.name.trim() || (h[0] === a[0] ? h[1] : a[1]), null, null, a[3]];
-    const pg = $('#mesvg').querySelectorAll('polygon')[i]; if (pg) { pg.setAttribute('fill', a[2]); pg.setAttribute('fill-opacity', .8); } return; }
+    const pg = $('#mesvg').querySelectorAll('polygon')[i]; if (pg) { pg.setAttribute('fill', a[2]); pg.setAttribute('fill-opacity', ME_TOP); } return; }
   if (ME.tab === 'wall') { const i = E.hexAt(x, y); if (i < 0) return; let best = -1, bd = 1e9;
     for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (j < 0) continue; const dd = Math.hypot(E.cx(j) - x, E.cy(j) - y); if (dd < bd) { bd = dd; best = j; } }
     if (best < 0) return; const A = [E.cx(i), E.cy(i)], B = [E.cx(best), E.cy(best)];
