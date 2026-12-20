@@ -823,7 +823,7 @@ function jpopSync() { let el = document.getElementById('jpop'); const on = G.pha
       bw.scrollLeft += q.x - tx; bw.scrollTop += q.y - ty;
       /* v447：盤の端で動かしきれず、まだ窓の下に駒が隠れるときは、窓を反対側へ寄せる */
       const hid = () => { const W2 = w.getBoundingClientRect(); return us.some(u => { const r = new DOMPoint(E.cx(u.i), E.cy(u.i)).matrixTransform(sv.getScreenCTM()); return r.x > W2.left - 20 && r.x < W2.right + 20 && r.y > W2.top - 20 && r.y < W2.bottom + 20; }); };
-      if (hid()) { el.classList.toggle('jflip'); if (hid()) el.classList.toggle('jflip'); } } catch (err) {} }, 30); } }
+      if (hid()) { el.classList.toggle('jflip'); if (hid()) { el.classList.toggle('jflip'); /* v462：盤が小さくて動かせないときは、盤を大きくしてから動かし直す（2回まで） */ if ((G.jZoom || 0) < 2 && G.zoom < 3) { G.jZoom = (G.jZoom || 0) + 1; G.zoom = Math.min(3, G.zoom * 1.6); G.jScr = null; render(); } } } else G.jZoom = 0; } catch (err) {} }, 30); } }
   const done = judgeDiceDone();
   const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.st.judge === 'card' ? '結果札をめくってください' : 'サイコロを振ってください')}</button></div>`;
   if (el._h !== h && !G.rolling) { el._h = h; const w0 = el.querySelector('.jpw'), y = w0 ? w0.scrollTop : 0; el.innerHTML = h; const w = el.querySelector('.jpw'); // v252：書き直しても、見ていた所から動かさない（2段目を振ると1段目へ戻っていた）
