@@ -465,6 +465,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 #title #tmenu .it b{display:block;font:400 26px/1.2 'Yuji Syuku',serif}
 #title #tmenu .it small{display:block;font-size:12px;line-height:1.4;opacity:.8;color:#efe6d2}
 #title #tmenu .it.off{opacity:.5;pointer-events:none}
+#title #tmenu .pills button.tup{line-height:1.15;padding-top:3px;padding-bottom:3px}#title #tmenu .pills button.tup b{display:block;font-weight:400}#title #tmenu .pills button.tup small{display:block;font-size:10.5px;color:#6b5a40;letter-spacing:.02em}#title #tmenu .pills button.tup.new{background:#f0c75e;border:2.5px solid #c0281a}#title #tmenu .pills button.tup.new small{color:#7a1a10}#title #tmenu .pills button.tup.busy{background:#c0281a;border-color:#c0281a;color:#fff}#title #tmenu .pills button.tup.busy small{color:#ffd9c0} /* v414：アプリ更新ボタンに版（見本A） */
 #title #tmenu .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 #title #tmenu .pills button{background:#fbf6ea;border:1.5px solid #14100b;color:#14100b;border-radius:22px;padding:6px 12px;font:400 14px 'Yuji Syuku',serif;min-height:0;height:auto}
 @media (orientation:portrait){#title #tmenu{position:static;width:420px;margin:24px 0 30px 40px}#title #tmenu .it b{font-size:30px}#title #tmenu .it small{font-size:14px}#title #tmenu .pills button{font-size:16px;padding:8px 16px}}
@@ -547,7 +548,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     <button class="it" onclick="$('#pk-list').style.display='flex'"><i></i><span><b>シナリオ</b><small>近江屋・芹沢・決闘・桜田門・本間</small></span></button>
     <button class="it" onclick="openNet()"><i></i><span><b>二台で</b><small>2台の iPad で遊ぶ</small></span></button>
     <button class="it off" id="resume" onclick="resumeGame()"><i></i><span><b>続きから</b><small>保存なし</small></span></button>
-    <div class="pills"><button onclick="showSettings()">⚙ 設定</button><button onclick="showBook()">札と剣客</button><button onclick="appUpdate()">⟳ アプリ更新</button><button onclick="showMapEdit()">盤の編集</button></div>
+    <div class="pills"><button onclick="showSettings()">⚙ 設定</button><button onclick="showBook()">札と剣客</button><button class="tup" onclick="appUpdate()"><b>⟳ アプリ更新</b><small class="tupv"></small></button><button onclick="showMapEdit()">盤の編集</button></div>
   </div>
   <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-list').style.display='none'">✕</button><h3>シナリオ</h3>
     <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-yagi').style.display='flex'"><b>芹沢鴨暗殺</b><small>刺客 対 芹沢</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>盤と人物を選ぶ</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-honma').style.display='flex'"><b>本間精一郎暗殺</b><small>刺客 対 本間</small></button></div>
