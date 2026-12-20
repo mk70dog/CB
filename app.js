@@ -605,6 +605,7 @@ function autoAll() { G.st.units.filter(myU).forEach(u => G.plans[u.id] = E.aiPla
 
 // ---------- 決定と解決 ----------
 function commit() {
+  if (G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
   closeUnitMenu(); G.losWho = null; G.losFrom = null;
   if (G.net) return NET.send();
   const st = G.st;
