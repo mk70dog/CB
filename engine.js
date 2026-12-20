@@ -636,7 +636,7 @@ const ENG = (() => {
       for (const u of U) if (u.mis != null && (!alive(u) || !alive(U[u.mis]) || U[u.mis].fl !== u.fl || !sees(u, U[u.mis]))) { if (u.ki && alive(u)) say(`${u.name}は${U[u.mis].name}を見失った（気0）`, seg, 'info'); u.mis = null; u.ki = 0; } // v332：見えなくなると見据えは消える
       markGone(st);
       frames.push({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, broken: u.broken, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, oji: (u.oji || 0) > 0, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
-      if (checkOver(st)) break;
+      st.tick = (st.tick || 0) + 1; if (checkOver(st)) break;
     }
     // 巡の終わり：遅れは半分に
     for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info'); }
@@ -848,7 +848,8 @@ const ENG = (() => {
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
       if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
-    const esc = /* v264：屋根は逃げ場。逃げ切りは表の通りと、v303：裏口から誓願寺の境内へ出たとき */ isExit(ryoma.fl, ryoma.i); /* v435：勝ちは番外への脱出マス（盤の端）に出たとき */
+    const onEx = isExit(ryoma.fl, ryoma.i); if (!onEx) ryoma.exitT = null; else if (ryoma.exitT == null) ryoma.exitT = st.tick || 0;
+    const esc = onEx && (st.tick || 0) > ryoma.exitT; /* v436：脱出マスに着いて、次の1手で盤の外へ出たら逃げ切り（その1手の間に斬られたら逃げられない） */
     if (esc) return st.over = { win: 'tosa', why: '龍馬が逃げ切った' };
     if (U.filter(u => u.side === 'mima').every(u => u.out || u.broken)) return st.over = { win: 'tosa', why: '見廻組が総崩れ' };
     if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡守り切った` };
@@ -891,7 +892,7 @@ const ENG = (() => {
   const omiyaGate = () => { const gs = []; for (let i = 0; i < N; i++) { if (HXI[0][i].name !== '裏庭' || !HXI[0][i].walk) continue; let n = 0; for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && /^誓願寺/.test(HXI[0][j].name) && mvOK(0, i, d)) n++; } if (n) gs.push([i, n]); }
     if (!gs.length) return null; gs.sort((a, b) => cy(a[0]) - cy(b[0]) || cx(a[0]) - cx(b[0])); const top = gs.filter(g => cy(g[0]) === cy(gs[0][0])); return top[Math.floor(top.length / 2)][0]; };
   // v435：番外への脱出マス（盤の編集で「脱出」に塗ったマス）。近江屋は、塗ってなければ盤の端の歩けるマス（表の通り・誓願寺の境内の端）
-  const EXITS = F.map((f, fl) => { const s = new Set(); for (let i = 0; i < N; i++) if (HXI[fl][i].walk && HXI[fl][i].area === 'exit') s.add(i); return s; });
+  const EXITS = F.map((f, fl) => { const s = new Set(); for (let i = 0; i < N; i++) if (HXI[fl][i].walk && HXI[fl][i].area === 'exit' && inFl(fl, i)) s.add(i); return s; });
   const EDGE0 = (() => { const s = new Set(), h = F[0].hex; for (let i = 0; i < N; i++) { if (!inFl(0, i) || !HXI[0][i].walk) continue; const r = Math.floor(i / COLS), c = i % COLS; if (r === 0 || c === 0 || r === h.rows - 1 || c === h.cols - 1) s.add(i); } return s; })();
   const isExit = (fl, i) => EXITS[fl].size ? EXITS[fl].has(i) : fl === 0 && EDGE0.has(i);
   const OMIYA_LOOK = (typeof process !== 'undefined' && process.env && process.env.OMIYA_LOOK) || 'gate'; // v303：見廻組の見張りの場所（gate＝裏口・foot＝奥の階段の上り口・bot＝奥の階段のいちばん下の段）
