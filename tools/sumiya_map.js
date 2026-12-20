@@ -8,7 +8,7 @@ const box = (t, n, x0, y0, x1, y1, w = 1, tall = 0) => ({ t, n, w, tall, in: (x,
 const dot = (n, x, y, r, tall = 1) => ({ t: 'neighbor', n, w: 0, tall, in: (X, Y) => Math.hypot(X - x, Y - y) <= r });
 const A = [
   box('neighbor', '隣の家', -99, -99, 9999, 9999, 0, 1),
-  box('exit', '北の通り（裏）', -99, 180, 9999, 292),
+  box('street', '北の通り（裏）', -99, 180, 9999, 292), box('exit', '裏木戸の外', 350, 235, 480, 292), // v471：脱出マスは裏木戸の外だけ
   box('garden', '庭', 20, 292, 1098, 965),
   box('neighbor', '竹やぶ', 20, 300, 96, 560, 0, 1),
   box('wood', '縁側', 255, 905, 500, 1012), box('wood', '縁側', 500, 960, 700, 1012), box('wood', '廊下', 700, 800, 840, 1012),
