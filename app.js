@@ -241,7 +241,7 @@ function render() { try { syncMini(); } catch (e) {}
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'broken', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=330' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=472' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
   let s = '';
   s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
