@@ -27,10 +27,11 @@ function meDraw() {
   for (let i = 0; i < E.N && ME.tab !== 'art'; i++) { const h = f.H[i], x = E.cx(i), y = E.cy(i), tint = ME.tab === 'hex' && h ? ME_COL[h[0]] : null;
     s += `<polygon points="${meHex(x, y, R)}" fill="${tint || 'none'}" fill-opacity="${tint ? .8 : 0}" stroke="#14100b" stroke-opacity=".35" stroke-width=".8"/>`;
     if (ME.tab === 'hex' && h && !h[4]) s += `<path d="M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}" stroke="#a3201a" stroke-width="1.6"/>`; }
-  if (ME.tab !== 'art') for (const g of f.G) { const w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
+  if (ME.tab === 'wall' && ME.hexv) s += meEdgeSVG(f.G); // v413：マスで見る（ゲームで効く辺）
+  else if (ME.tab !== 'art') for (const g of f.G) { const w = ME_WALLS.find(x => x[0] === g[0]) || ME_WALLS[0];
     const lw = g[0] === 'wall' ? 4.5 : 3.5, L = `x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke-linecap="round"`;
     s += `<line ${L} stroke="#000" stroke-width="${lw + 2.6}" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''}/><line ${L} stroke="${w[2]}" stroke-width="${lw}" ${g[0] === 'window' ? 'stroke-dasharray="5 4"' : ''}/>`; }
-  if (ME.tab === 'wall' && ME.wm === 'move') for (const g of f.G) for (const [x, y] of [[g[1], g[2]], [g[3], g[4]]]) s += `<circle cx="${x}" cy="${y}" r="4.2" fill="#f0c75e" stroke="#000" stroke-width="1.4"/>`; // v410：伸び縮みのつまみ
+  if (ME.tab === 'wall' && ME.wm === 'move' && !ME.hexv) for (const g of f.G) for (const [x, y] of [[g[1], g[2]], [g[3], g[4]]]) s += `<circle cx="${x}" cy="${y}" r="4.2" fill="#f0c75e" stroke="#000" stroke-width="1.4"/>`; // v410：伸び縮みのつまみ
   s += '<rect id="mesel" fill="none" stroke="#f0c75e" stroke-width="2" stroke-dasharray="6 4" width="0" height="0"/><line id="mehl" stroke="#f0c75e" stroke-width="12" stroke-linecap="round" opacity="0"/><line id="meink" stroke="#14100b" stroke-width="4" stroke-linecap="round" opacity="0"/></svg>';
   const tabs = [['lay', '重ねて見る'], ['hex', 'マス'], ['wall', '壁・襖'], ['art', '絵のつぎはぎ']].map(([k, n]) => `<button class="${ME.tab === k ? 'on' : ''}" onclick="ME.tab='${k}';meDraw()">${n}</button>`).join('');
   let body = '';
@@ -41,7 +42,7 @@ function meDraw() {
     <div class="minfo">${ME.hm === 'fill' ? '<b>囲いを塗る：</b>線（壁・襖・窓・戸）で囲まれた中のマスを1つタップすると、囲いの中をまとめて塗ります。部屋の名前も、まとめて付きます。' : 'マスをタップするか、指でなぞると変わります。'}${ME.msg ? `<br><b style="color:#a3201a">${ME.msg}</b>` : ''}×は入れないマス。</div>`;
   ME.msg = '';
   if (ME.tab === 'wall') body = `<div class="mpal">${ME_WALLS.map(w => `<button class="${ME.wall === w[0] ? 'on' : ''}" style="border-color:${w[2]}" onclick="ME.wall='${w[0]}';if(ME.wm==='move')ME.wm='tap';meDraw()"><i style="background:${w[2]};box-shadow:0 0 0 1.5px #000"></i>${w[1]}</button>`).join('')}</div>
-    <div class="mpal mwm">${[['tap', 'さかい目'], ['draw', 'なぞる'], ['move', '✥ 動かす']].map(m => `<button class="${ME.wm === m[0] ? 'on' : ''}" onclick="ME.wm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
+    <div class="mpal mwm">${[['tap', 'さかい目'], ['draw', 'なぞる'], ['move', '✥ 動かす']].map(m => `<button class="${ME.wm === m[0] ? 'on' : ''}" onclick="ME.wm='${m[0]}';meDraw()">${m[1]}</button>`).join('')}<button class="${ME.hexv ? 'on' : ''}" onclick="ME.hexv=!ME.hexv;meDraw()">マスで見る</button></div>
     <div class="minfo">${ME_WM[ME.wm] || ''}壁＝通れず見えない　襖・障子＝通れる（開けると1手遅れ）・見えない　窓＝通れず見える　戸＝通れる</div>`;
   if (ME.tab === 'art') body = `<div class="mpal">${[['cut', '切り取る'], ['paste', 'はる'], ['ink', '墨の線']].map(m => `<button class="${ME.am === m[0] ? 'on' : ''}" onclick="ME.am='${m[0]}';meDraw()">${m[1]}</button>`).join('')}</div>
     <div class="mrow">切り取った絵 ${ME.clip ? `<img src="${ME.clip.toDataURL('image/png')}" style="max-width:90px;max-height:90px;border:2px solid #c9a24a">` : '（まだない）'}<button onclick="meRot()" ${ME.clip ? '' : 'disabled'}>⟳ 90°</button></div>
@@ -100,6 +101,15 @@ function meDraw() {
   sv.addEventListener('pointercancel', () => { down = false; ME.tp = null; });
 }
 function meHV(q, p) { return Math.abs(p[0] - q[0]) >= Math.abs(p[1] - q[1]) ? [p[0], q[1]] : [q[0], p[1]]; } // v411：引く線は縦か横だけ（斜めにならない）
+// v413：引いた線から、ゲームで効く辺（マスの辺）を出す。重なったら 壁 ＞ 窓 ＞ 襖・障子 ＞ 戸
+const ME_ECOL = { wall: '#ff3b30', window: '#c8ccd4', shoji: '#3a8ce0', door: '#f0a020' }, ME_EPRI = { wall: 4, window: 3, shoji: 2, door: 1 };
+function meEdgeSVG(G) { const fi = ME_FLOORS.findIndex(x => x[0] === ME.fl), cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const hit = (p1, p2, p3, p4) => cr(p1, p2, p3) * cr(p1, p2, p4) < 0 && cr(p3, p4, p1) * cr(p3, p4, p2) < 0; let s = '';
+  for (let i = 0; i < E.N; i++) { if (!E.inFl(fi, i)) continue; for (let d = 0; d < 3; d++) { const j = E.NB[i * 6 + d]; if (j < 0 || !E.inFl(fi, j)) continue; const a = [E.cx(i), E.cy(i)], b = [E.cx(j), E.cy(j)];
+    let t = null; for (const g of G) if (hit(a, b, [g[1], g[2]], [g[3], g[4]]) && (!t || ME_EPRI[g[0]] > ME_EPRI[t])) t = g[0]; if (!t) continue;
+    const q = [-30, 30].map(k => { const r = (d * 60 + k) * Math.PI / 180; return [(a[0] + E.S * Math.cos(r)).toFixed(1), (a[1] + E.S * Math.sin(r)).toFixed(1)]; }), L = `x1="${q[0][0]}" y1="${q[0][1]}" x2="${q[1][0]}" y2="${q[1][1]}" stroke-linecap="round"`;
+    s += `<line ${L} stroke="#000" stroke-width="7"/><line ${L} stroke="${ME_ECOL[t] || ME_ECOL.wall}" stroke-width="4.5"/>`; } }
+  return `<g pointer-events="none">${s}</g>`; }
 function meStretch(g, end, p) { const [fx, fy, mx, my] = end === 1 ? [g[3], g[4], g[1], g[2]] : [g[1], g[2], g[3], g[4]], L = Math.hypot(mx - fx, my - fy) || 1, ux = (mx - fx) / L, uy = (my - fy) / L;
   const t = Math.max(4, (p[0] - fx) * ux + (p[1] - fy) * uy), nx = fx + ux * t, ny = fy + uy * t; return end === 1 ? [g[0], nx, ny, g[3], g[4]] : [g[0], g[1], g[2], nx, ny]; }
 function meDist(p, g) { const ax = g[1], ay = g[2], bx = g[3], by = g[4], L2 = (bx - ax) ** 2 + (by - ay) ** 2; let t = L2 ? ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay)); }
