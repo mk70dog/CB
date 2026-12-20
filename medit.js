@@ -138,8 +138,12 @@ function meAct(x, y, first) { const f = ME.st.maps[ME.fl];
     if (!R) { ME.msg = '囲いが閉じていません（すき間があります）。'; ME.undo.pop(); return; }
     const a = ME_AREAS.find(z => z[0] === ME.area); let n = 0; for (const j of R) { const h = f.H[j] || []; if (h[0] === 'stairs' && a[0] !== 'stairs') continue; n++; f.H[j] = [a[0], ME.name.trim() || (h[0] === a[0] ? h[1] : a[1]), null, null, a[3]]; } ME.msg = `${n}マスを塗りました${n < R.length ? '（階段はそのまま）' : ''}。`; return; }
   if (ME.tab === 'hex') { const i = E.hexAt(x, y); if (i < 0 || (!first && i === ME_LAST)) return; ME_LAST = i; const a = ME_AREAS.find(z => z[0] === ME.area), h = f.H[i] || [];
-    if (first) ME.erase = h[0] === a[0]; // v415：同じ種類のマスをもう一度押すと消す（なぞると、そのまま消し続ける）
-    if (ME.erase) { if (h[0] !== a[0]) return; const o = MAPDATA_ORIG[ME.fl] && MAPDATA_ORIG[ME.fl].H[i]; f.H[i] = o && o[0] !== a[0] ? o.slice() : ['street', '道', null, null, 1];
+    const same = x => x && (x[0] === a[0] || (!a[3] && !x[4])); /* v432：「入れない」は、×のマスならどの種類でも同じとみる（かまど・床の間なども） */
+    if (first) ME.erase = same(h); /* 同じ種類のマスをもう一度押すと消す（なぞると、そのまま消し続ける） */
+    if (ME.erase) { if (!same(h)) return; const o = MAPDATA_ORIG[ME.fl] && MAPDATA_ORIG[ME.fl].H[i]; let nh = o && !same(o) ? o.slice() : null;
+      if (!nh) { const cnt = {}; for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d], x = j >= 0 && f.H[j]; if (x && !same(x) && x[4]) { const k = x[0] + '|' + x[1]; cnt[k] = (cnt[k] || 0) + 1; } }
+        const best = Object.keys(cnt).sort((p, q) => cnt[q] - cnt[p])[0]; nh = best ? [best.split('|')[0], best.split('|')[1], null, null, 1] : (h[0] !== 'neighbor' && h[0] !== 'void' ? [h[0], h[1], null, null, 1] : ['street', '道', null, null, 1]); }
+      f.H[i] = nh;
       const pg = $('#mesvg').querySelectorAll('polygon')[i], c = ME_COL[f.H[i][0]]; if (pg) { pg.setAttribute('fill', c || 'none'); pg.setAttribute('fill-opacity', c ? ME_TOP : 0); } return; }
     f.H[i] = [a[0], ME.name.trim() || (h[0] === a[0] ? h[1] : a[1]), null, null, a[3]];
     const pg = $('#mesvg').querySelectorAll('polygon')[i]; if (pg) { pg.setAttribute('fill', a[2]); pg.setAttribute('fill-opacity', ME_TOP); } return; }
