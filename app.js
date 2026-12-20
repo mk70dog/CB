@@ -257,14 +257,16 @@ function render() { try { syncMini(); } catch (e) {}
   if (G.showIds) s += IDS(fl);
   // 霧：味方の誰からも見えないマスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
-    const eyes = G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
+    const segE = G.losSeg && !frame && G.phase === 'plan' && st.units[G.sel] ? segState(st.units[G.sel], G.plans[G.sel] || [], G.losSeg) : null; // v458：計画のその手のときの場所から見える範囲
+    const eyes = segE ? [segE] : G.losMode === 'one' && !frame ? [st.units[G.losWho ?? G.sel]] : eyesAll;
     const foe = eyes[0] && eyes[0].side !== G.me; // 敵の視界：その人に見えない所だけを暗くする
-    let d = '', d2 = ''; const vis = [], fm = G.losMode ? 'dark' : (G.fogMode || 'none'); // 灰色は「視界」ボタンのときだけ（v156）
+    let d = '', d2 = ''; const vis = [], fm = G.losMode || segE ? 'dark' : (G.fogMode || 'none'); // 灰色は「視界」ボタンのときだけ（v156）
     for (let i = 0; i < (G.phase === 'setup' && st.deploy ? 0 : E.N); i++) { if (!(foe ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); else { vis.push(i); if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); } }
     const op = fm === 'light' ? .25 : .62;
     if (fm === 'dark' || fm === 'light') { s += `<path d="${d}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity="${op}" stroke-opacity="${op}"/>`;
       if (d2) s += `<path d="${d2}" fill="#2e2e2e" stroke="#2e2e2e" stroke-width="1.2" fill-opacity="${op / 2}" stroke-opacity="${op / 2}"/>`; }
     else if (fm === 'edge' && vis.length) s += `<path d="${outline(vis)}" fill="none" stroke="#e8c45a" stroke-width="2.2" stroke-dasharray="7 4" stroke-linecap="round" pointer-events="none"/>`;
+    if (segE && segE.fl === fl) s += `<g pointer-events="none"><circle cx="${E.cx(segE.i)}" cy="${E.cy(segE.i)}" r="${(E.S * .95).toFixed(1)}" fill="#ffd25733" stroke="#ffd257" stroke-width="3" stroke-dasharray="5 3"/><text x="${E.cx(segE.i)}" y="${E.cy(segE.i) + 5}" text-anchor="middle" font-size="15" font-weight="900" fill="#ffd257" stroke="#000" stroke-width="3" paint-order="stroke">${G.losSeg}</text></g>`;
     if (G.losTarget != null && !frame) { const u = st.units[G.losFrom ?? G.sel]; if (u.fl === fl) { const ok = E.canSee(u, fl, G.losTarget);
       s += `<line x1="${E.cx(u.i)}" y1="${E.cy(u.i)}" x2="${E.cx(G.losTarget)}" y2="${E.cy(G.losTarget)}" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3" stroke-dasharray="${ok ? '0' : '6 4'}"/><circle cx="${E.cx(G.losTarget)}" cy="${E.cy(G.losTarget)}" r="10" fill="none" stroke="${ok ? '#3ccf6a' : '#e0402a'}" stroke-width="3"/><text x="${E.cx(G.losTarget)}" y="${E.cy(G.losTarget) - 14}" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${ok ? '見える・' : '見えない・'}${E.dist(u.i, G.losTarget)}マス</text>`; } }
   }
@@ -446,7 +448,7 @@ function renderPanel() {
   plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0); q < lags[j] && used < 5; q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
   for (let k = used; k < 5; k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
-  h += tl + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
+  h += tl + `<div class="lseg"><span>視界</span>${[1, 2, 3, 4, 5].map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take']], ['特技', u.sp || []],
@@ -607,7 +609,9 @@ function autoPlan(id) { G.plans[id] = E.aiPlan(G.st, G.st.units[id], AIR); rende
 function autoAll() { G.st.units.filter(myU).forEach(u => G.plans[u.id] = E.aiPlan(G.st, u, AIR)); render(); }
 
 // ---------- 決定と解決 ----------
-function commit() {
+// v458：計画の k 手目が終わったときの場所と向き（遅れの分も数える）
+function segState(u, plan, k) { let t = u.delay || 0; const p = []; for (let j = 0; j < plan.length; j++) { t += E.cT(plan, j); if (t > k) break; p.push(plan[j]); } const s = E.applyPlan(G.st, u, p); return Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir, stance: s.stance }); }
+function commit() { G.losSeg = 0;
   if (G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
   closeUnitMenu(); G.losWho = null; G.losFrom = null;
   if (G.net) return NET.send();
