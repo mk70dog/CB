@@ -844,11 +844,11 @@ const ENG = (() => {
       if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}巡で決着つかず` }; return null; }
     if (st.kind === 'yagi') { const se = U[0];
       if (se.out) return st.over = { win: 'mima', why: '芹沢鴨を討ち取った' };
-      if (HXI[se.fl][se.i].area === 'street') return st.over = { win: 'tosa', why: '芹沢が門から逃げ切った' };
+      if (EXITS[se.fl].size ? EXITS[se.fl].has(se.i) : HXI[se.fl][se.i].area === 'street') return st.over = { win: 'tosa', why: '芹沢が門から逃げ切った' };
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
       if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
-    const esc = /* v264：屋根は逃げ場。逃げ切りは表の通りと、v303：裏口から誓願寺の境内へ出たとき */ (ryoma.fl === 0 && (HXI[0][ryoma.i].area === 'street' || /^誓願寺/.test(HXI[0][ryoma.i].name)));
+    const esc = /* v264：屋根は逃げ場。逃げ切りは表の通りと、v303：裏口から誓願寺の境内へ出たとき */ isExit(ryoma.fl, ryoma.i); /* v435：勝ちは番外への脱出マス（盤の端）に出たとき */
     if (esc) return st.over = { win: 'tosa', why: '龍馬が逃げ切った' };
     if (U.filter(u => u.side === 'mima').every(u => u.out || u.broken)) return st.over = { win: 'tosa', why: '見廻組が総崩れ' };
     if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡守り切った` };
@@ -890,6 +890,10 @@ const ENG = (() => {
   // v434：裏木戸（裏庭から誓願寺の境内へ抜けられる所）のまん中の、裏庭側のマス
   const omiyaGate = () => { const gs = []; for (let i = 0; i < N; i++) { if (HXI[0][i].name !== '裏庭' || !HXI[0][i].walk) continue; let n = 0; for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && /^誓願寺/.test(HXI[0][j].name) && mvOK(0, i, d)) n++; } if (n) gs.push([i, n]); }
     if (!gs.length) return null; gs.sort((a, b) => cy(a[0]) - cy(b[0]) || cx(a[0]) - cx(b[0])); const top = gs.filter(g => cy(g[0]) === cy(gs[0][0])); return top[Math.floor(top.length / 2)][0]; };
+  // v435：番外への脱出マス（盤の編集で「脱出」に塗ったマス）。近江屋は、塗ってなければ盤の端の歩けるマス（表の通り・誓願寺の境内の端）
+  const EXITS = F.map((f, fl) => { const s = new Set(); for (let i = 0; i < N; i++) if (HXI[fl][i].walk && HXI[fl][i].area === 'exit') s.add(i); return s; });
+  const EDGE0 = (() => { const s = new Set(), h = F[0].hex; for (let i = 0; i < N; i++) { if (!inFl(0, i) || !HXI[0][i].walk) continue; const r = Math.floor(i / COLS), c = i % COLS; if (r === 0 || c === 0 || r === h.rows - 1 || c === h.cols - 1) s.add(i); } return s; })();
+  const isExit = (fl, i) => EXITS[fl].size ? EXITS[fl].has(i) : fl === 0 && EDGE0.has(i);
   const OMIYA_LOOK = (typeof process !== 'undefined' && process.env && process.env.OMIYA_LOOK) || 'gate'; // v303：見廻組の見張りの場所（gate＝裏口・foot＝奥の階段の上り口・bot＝奥の階段のいちばん下の段）
   function bfsAv(st, u, goalFn, avoid) { // v303：bfs と同じ。ただし avoid（fl*N+i の集まり）のマスは通らない
     const key = (fl, i) => fl * N + i; const prev = new Map(); const q = [[u.fl, u.i]]; prev.set(key(u.fl, u.i), null);
@@ -960,7 +964,7 @@ const ENG = (() => {
     return plan;
   }
   // v324：本間精一郎の場面。本間は四条通へ向かう（刺客をよけ、ふさがれたら斬り合う）。刺客は本間が近づくまで物陰で待つ
-  const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; return h.walk && (h.name === '四条通' || (h.name === '路地' && (c === 0 || c === F[4].hex.cols - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
+  const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; if (EXITS[4].size) return EXITS[4].has(i); return h.walk && (h.name === '四条通' || (h.name === '路地' && (c === 0 || c === F[4].hex.cols - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
   function aiHonma(st, u, R) {
     const h = st.units[0];
     if (u.side === 'mima') { const seen = st.units.some(w => w.side === 'mima' && alive(w) && sees(w, h)) || st.last['mima' + h.id];
@@ -1030,14 +1034,16 @@ const ENG = (() => {
           if (path.length > 2 && path[2][0] === s.fl) { const n = canAdd(st, u, plan, { c: 'run' }) && stepSim(st, u, s, { c: 'run' }); if (n && n.i === path[2][1] && add({ c: 'run', s: sd })) return true; }
           return add({ c: 'fwd', s: sd }); };
         if (u.id === 0 && known.length && (st.__strat || {}).ryflee) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }); // v261：足音を聞くか敵を見つけてから逃げる。v264：屋根の奥は勝ちではなく逃げ場（時間かせぎ）
-          const path = bfs(st, sim, (fl, i) => roofDeep(st, fl, i) || (fl === 0 && HXI[0][i].area === 'street'));
+          const path = bfs(st, sim, (fl, i) => roofDeep(st, fl, i) || isExit(fl, i));
           if (path && path.length > 1) { if (step(path)) continue; } }
         if (u.id === 0 && known.length && !(st.__strat || {}).ryref && !(st.__strat || {}).ryflee) { // v303：龍馬は足音を聞くか敵を見たら、奥の階段から裏口（誓願寺の境内）へ逃げる。目の前に敵がいれば斬り合う
           const adj = known.find(k => k.fl === s.fl && dist(k.i, s.i) === 1 && cutOK(s.fl, s.i, k.i));
-          { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), esc = (fl, i) => fl === 0 && /^誓願寺/.test(HXI[0][i].name);
+          { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), esc = (fl, i) => isExit(fl, i) && /^誓願寺/.test(HXI[fl][i].name) || (EXITS[fl].size > 0 && isExit(fl, i));
             const path = bfsAv(st, sim, esc, new Set([...known.map(k => k.fl * N + k.i), ...st.units.filter(w => w !== u && alive(w) && dist(w.i, s.i) <= 3).map(w => w.fl * N + w.i)])) || bfs(st, sim, esc); /* 敵のいるマスはよけて通る */
             const nx = path && path.length > 1 ? path[1] : null, away = nx && (nx[0] !== s.fl || HXI[nx[0]][nx[1]].area === 'stairs' || known.filter(k => k.fl === s.fl && dist(k.i, s.i) === 1).every(k => dist(k.i, nx[1]) > 1)); /* v307：目の前に敵がいても、階段へ下りるか敵から離れる一歩なら逃げる */
-            if (nx && (!adj || away) && step(path)) continue; } }
+            const blk = nx && st.units.find(w => w.side !== u.side && alive(w) && w.fl === nx[0] && w.i === nx[1]); /* v435：逃げ道に敵が立っていたら、斬り合って抜ける */
+            if (blk && !known.some(k => k.v === blk)) known.push({ v: blk, fl: blk.fl, i: blk.i });
+            if (nx && !blk && (!adj || away) && step(path)) continue; } }
         if (u.id === 1 && s.armed && s.fl === 1 && !st.units[0].out && st.units[0].fl === 1) { const ry = st.units[0]; // v303：中岡は龍馬のとなり（敵の来る側）に付いて受ける
           const f0 = known.filter(k => k.fl === 1).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0];
           const face = t => { if (Math.abs(relA(s.i, s.dir, t)) <= 30.5) return false; const want = dirTo(s.i, t); if (want < 0) return false; const rel = (want - s.dir + 6) % 6; return add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' }); };
@@ -1218,6 +1224,6 @@ const ENG = (() => {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     useOpen(st); return best; }
-  return { KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

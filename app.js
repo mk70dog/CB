@@ -247,6 +247,8 @@ function render() { try { syncMini(); } catch (e) {}
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += edgeSVG(st, fl);
+  { let ex = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && E.isExit(fl, i)) ex += `<path d="${hexPath(i, .86)}"/>` + (G.terrOn ? `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) + 4).toFixed(1)}">出</text>` : '');
+    if (ex) s += `<g pointer-events="none" fill="#e8c440" fill-opacity=".14" stroke="#e8c440" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="4 3" font-size="12" font-weight="700" text-anchor="middle">${ex}</g>`; } /* v435：番外への脱出マス */
   s += openSVG(st, fl);
   if (G.phase === 'setup' && st.deploy) s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   if (G.showIds) s += IDS(fl);
