@@ -149,11 +149,11 @@ function openSVG(st, fl) {
     for (let j = 0; j < n; j++) { const [x, y] = at((j + .5) / n);
       if (!op.has(j)) { if (!((st.kind === 'omiya' && fl <= 1) || fl >= 3)) s += doorTile(x, y, ang, len + .6, `parts/${k}_p.png`); continue; } // v296：近江屋は閉まった襖・障子は盤の絵のまま（重ねて描かない）
       // 戸を外して、敷居の溝を見せる
-      s += doorTile(x, y, ang, len + .6, `parts/${k}_t.png`, 14.4);
-      s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"><rect x="${(-len / 2).toFixed(1)}" y="-4.2" width="${len.toFixed(1)}" height="2.4" fill="#2a1d12" opacity=".85"/><rect x="${(-len / 2).toFixed(1)}" y="1.8" width="${len.toFixed(1)}" height="2.4" fill="#2a1d12" opacity=".85"/></g>`;
+      /* v443：開いた戸・襖・障子は「開」の印だけ（戸の絵は出さない） */ 
+
       // 外した戸は、となりの戸に重ねて引いてある
       const side = j + 1 < n && !op.has(j + 1) ? 1 : -1, [px, py] = at((j + .5 + side * .45) / n), nx = -(g[4] - g[2]) / L * 3, ny = (g[3] - g[1]) / L * 3;
-      top += `<g opacity=".95" filter="drop-shadow(0 0 1.5px #000)">${doorTile(px + nx, py + ny, ang, len + .6, `parts/${k}_p.png`)}</g>`;
+
       top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="7" fill="#f0c75e" stroke="#2a1d12" stroke-width="1"/><text y="2.8" text-anchor="middle" font-size="8" font-family="'Reggae One',serif" fill="#2a1d12">開</text></g>`;
     } });
   return s + top + '</g>'; }
