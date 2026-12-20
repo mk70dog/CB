@@ -247,7 +247,7 @@ function render() { try { syncMini(); } catch (e) {}
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += edgeSVG(st, fl);
-  { let ex = ''; const hx = E.F[fl].hex; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && E.isExit(fl, i)) {
+  { let ex = ''; const hx = E.F[fl].hex; if (!['duel', 'brawl'].includes(st.kind)) for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && E.isExit(fl, i)) { /* v452：決闘・乱戦は脱出を使わないので出さない */
       const r = Math.floor(i / E.COLS), c = i % E.COLS, dd = [[c, 180], [hx.cols - 1 - c, 0], [r, 270], [hx.rows - 1 - r, 90]].sort((a, b) => a[0] - b[0])[0][1], x = E.cx(i), y = E.cy(i); /* 矢印は、いちばん近い盤の端の向き */
       ex += `<path d="${hexPath(i, .9)}" fill="#120e0a" fill-opacity=".8" stroke="#e8c440" stroke-width="1.8"/><text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}">脱出</text>`
         + `<path transform="translate(${x.toFixed(1)} ${(y + 8).toFixed(1)}) rotate(${dd})" d="M7 0 L2 -4.5 L2 -1.8 L-7 -1.8 L-7 1.8 L2 1.8 L2 4.5 Z" fill="#e8c440" stroke="#120e0a" stroke-width=".6"/>`; }
@@ -1280,12 +1280,17 @@ function duelHTML() {
   const side = (sd, lbl) => { const [a, d] = sum(sd); return `<div class="dside ${DUELC.cur === sd ? 'on' : ''}" onclick="duelCur('${sd}')"><h4>${lbl}<small>${DUELC[sd].length}人　攻${a}・守${d}</small></h4><div class="dfc">${DUELC[sd].map(fc).join('')}</div></div>`; };
   return `<div class="dmaps">${Object.entries(E.DUEL_MAPS).map(([k, m]) => `<button class="${k === DUELC.map ? 'on' : ''}" onclick="duelMap('${k}')">${m.t}</button>`).join('')}</div>
     <div class="dsel">${side('tosa', '東')}${side('mima', '西')}</div>
-    <div class="dnote">金の枠の側を押してから、下の顔を押すと入る（1〜5人）。入った顔を押すと外れる。数字は攻・守・胆</div>
+    <div class="dnote">金の枠の側を押して、顔を押すと入る（押すと外れる）。数字は攻・守・胆</div>
     <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m}</small></div>`).join('')}</div>
 `;
 }
 function duelAIHTML() { return `<div class="dai"><span>相手の AI</span>${[['normal', 'ふつう'], ['mix', '読ませない'], ['claude', 'Claude']].map(([k, t]) => `<button class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'よく読んで、得な手を選ぶ', mix: '手を混ぜて、くせを読ませない', claude: 'チャットで Claude が指す' })[DUELC.ai || 'normal']}</small></div>`; } // v451：「相手の AI」は、いつも見える下のボタンの上に置く
-function duelDraw() { document.querySelectorAll('.duelai').forEach(el => { el.innerHTML = duelAIHTML(); }); document.querySelectorAll('.duelpick').forEach(el => { el.innerHTML = duelHTML(); }); try { localStorage.setItem('cb_duel', JSON.stringify(DUELC)); } catch (e) {} if (typeof COOP !== 'undefined' && COOP.mode === 'coop' && COOP.kind === 'duel') coopDraw(); }
+// v452：顔の一覧の高さを、枠の中に残っている高さに合わせる（iPad では上が大きく出て、一覧が枠の外へ押し出されていた）。最低 110px
+function duelFit() { document.querySelectorAll('.duelpick .pool').forEach(p => { const b = p.closest('.sbody'); if (!b || !b.clientHeight) return;
+  p.style.height = ''; const top = p.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop, cs = getComputedStyle(b), pad = parseFloat(cs.paddingBottom) || 0;
+  p.style.height = Math.max(110, Math.floor(b.clientHeight - top - pad - 4)) + 'px'; }); }
+addEventListener('resize', () => setTimeout(duelFit, 50));
+function duelDraw() { requestAnimationFrame(duelFit); document.querySelectorAll('.duelai').forEach(el => { el.innerHTML = duelAIHTML(); }); document.querySelectorAll('.duelpick').forEach(el => { el.innerHTML = duelHTML(); }); try { localStorage.setItem('cb_duel', JSON.stringify(DUELC)); } catch (e) {} if (typeof COOP !== 'undefined' && COOP.mode === 'coop' && COOP.kind === 'duel') coopDraw(); }
 function duelAI(k) { DUELC.ai = k; duelDraw(); document.querySelectorAll('.sfoot .sides button small').forEach((el, n) => { if (/は/.test(el.textContent)) el.textContent = el.textContent.slice(0, 2) + (k === 'claude' ? ' Claude' : 'AI'); }); }
 function duelCur(sd) { DUELC.cur = sd; duelDraw(); }
 function duelMap(m) { DUELC.map = m; duelDraw(); }

@@ -222,9 +222,11 @@ const ENG = (() => {
   // ---- 駕籠の行き先（桜田門の方）。巡の終わりに、浪士がとなりにいなければ1歩進む ----
   // 行列は桜田門の橋の前（SHIFT 行ぶん北）。GOAL は橋のたもと
   const SHIFT = 0, GOAL = rc(2, 4, 10), KAGO_STEPS = Math.round(3 * KF(2)); // v430：盤が k 倍なので駕籠の歩みも k 倍。v326：行き先は北の桜田門。駕籠は1巡に3歩まで進む
+  // v452：桜田門外の変は、盤の「脱出」マス（桜田門の入り口）に駕籠が着いたら彦根藩の勝ち（脱出マスがなければ GOAL）
+  const atGoal = (st, i) => i === st.goal || (st.kind === 'sakurada' && EXITS[2].size > 0 && EXITS[2].has(i));
   function moveKago(st, say, frames) { for (let s = 0; s < KAGO_STEPS; s++) if (moveKago1(st, say, frames, s) === false) break; }
   function moveKago1(st, say, frames, s) {
-    const k = st.units.find(u => u.kago); if (st.goal == null || !k || k.out || k.i === st.goal) return;
+    const k = st.units.find(u => u.kago); if (st.goal == null || !k || k.out || atGoal(st, k.i)) return;
     // かついで進めるのは、刀を持った護衛が2マス以内にいるときだけ
     if (!st.units.some(w => w !== k && w.side === k.side && !w.out && !w.broken && w.armed && dist(w.i, k.i) <= Math.round(2 * KF(2)))) { if (!s) say('護衛が離れて、駕籠は進めない', 5, 'info'); return false; }
     if (st.units.some(w => w.side !== k.side && !w.out && !w.broken && dist(w.i, k.i) === 1)) { if (!s) say('浪士に取りつかれて、駕籠は動けない', 5, 'info'); return false; }
@@ -232,9 +234,9 @@ const ENG = (() => {
     k.dir = dirTo(k.i, path[1][1]); k.i = path[1][1]; st.ryomaHint = { fl: 2, i: k.i };
     const left = kagoPath(st, k); say(left ? `駕籠が桜田門の方へ進んだ（あと${left.length - 1}歩）` : '駕籠が桜田門に入った', 5, 'info');
     const f = frames[frames.length - 1]; if (f) { f.units[k.id].i = k.i; f.units[k.id].dir = k.dir; } }
-  function kagoPath(st, k) { if (k.i === st.goal) return null; const busy = new Set(st.units.filter(w => w !== k && !w.out).map(w => w.i)); const prev = new Map([[k.i, null]]), q = [k.i];
-    while (q.length) { const i = q.shift(); if (i === st.goal) { const path = []; for (let x = i; x !== null; x = prev.get(x)) path.unshift([2, x]); return path; }
-      for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || prev.has(j) || !mvOK(2, i, d) || (busy.has(j) && j !== st.goal)) continue; prev.set(j, i); q.push(j); } }
+  function kagoPath(st, k) { if (atGoal(st, k.i)) return null; const busy = new Set(st.units.filter(w => w !== k && !w.out).map(w => w.i)); const prev = new Map([[k.i, null]]), q = [k.i];
+    while (q.length) { const i = q.shift(); if (atGoal(st, i)) { const path = []; for (let x = i; x !== null; x = prev.get(x)) path.unshift([2, x]); return path; }
+      for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || prev.has(j) || !mvOK(2, i, d) || (busy.has(j) && !atGoal(st, j))) continue; prev.set(j, i); q.push(j); } }
     return null; }
 
   // ---- 地形（桜田門）：有利な場所と不利な場所 ----
@@ -836,7 +838,7 @@ const ENG = (() => {
       if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}巡で決着つかず` }; return null; }
     if (st.kind === 'sakurada') { const ii = U.find(u => u.kago), ronin = U.filter(u => u.side === 'tosa');
       if (ii.out) return st.over = { win: 'tosa', why: '井伊大老を討ち取った' };
-      if (st.goal != null && ii.i === st.goal) return st.over = { win: 'mima', why: '駕籠が桜田門にたどり着いた' };
+      if (st.goal != null && atGoal(st, ii.i)) return st.over = { win: 'mima', why: '駕籠が桜田門にたどり着いた' };
       if (ronin.every(u => u.out || u.broken)) return st.over = { win: 'mima', why: '浪士が全員倒れるか逃げ出した' };
       if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}巡、駕籠を守り切った（門の番兵が駆けつけた）` }; return null; }
     if (st.kind === 'honma') { const h = U[0];

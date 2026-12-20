@@ -453,9 +453,9 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 .duelpick .dmaps{display:flex;gap:6px;margin:6px 0}.duelpick .dmaps button{flex:1;font-size:15px;padding:8px 4px}.duelpick .dmaps button.on{outline:2px solid #c9a24a;color:#f0c75e}
 .duelpick .dsel{display:flex;gap:8px}.duelpick .dside{flex:1;background:#0d0e11;border-radius:10px;padding:6px 8px;border:2px solid transparent;cursor:pointer;min-width:0}.duelpick .dside.on{border-color:#c9a24a}
 .duelpick .dside h4{margin:0 0 4px;font:400 17px 'Reggae One',serif;color:#f0c75e}.duelpick .dside h4 small{color:#a7adb6;font:13px var(--f,serif);margin-left:6px}
-.duelpick .dfc{display:flex;gap:4px;flex-wrap:wrap;min-height:58px}.duelpick .f{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#e8eaed;cursor:pointer;width:48px}
+.duelpick .dfc{display:flex;gap:4px;flex-wrap:wrap;min-height:50px}.dlead{margin:2px 0!important;font-size:13px}.duelpick .f{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#e8eaed;cursor:pointer;width:48px}
 .duelpick .f img{width:40px;height:40px;border-radius:50%;border:2px solid #e3b341;object-fit:cover;background:#faf9f4}.duelpick .pool .f img{border:1.5px solid #8a7440}.duelpick .pool .f.on{opacity:.3}
-.duelpick .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px 2px;margin-top:4px;max-height:min(200px,30dvh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 2px;background:#0d0e11;border-radius:10px} /* v451：顔の一覧は高さを決めた枠の中で動かす（iPad で枠の外へ押し出されていた） */.duelpick .dnote{font-size:13px;color:#a7adb6;margin:6px 0 2px}
+.duelpick .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px 2px;margin-top:4px;max-height:none;min-height:110px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 2px;background:#0d0e11;border-radius:10px} /* v451：顔の一覧は高さを決めた枠の中で動かす（iPad で枠の外へ押し出されていた） */.duelpick .dnote{font-size:13px;color:#a7adb6;margin:6px 0 2px}
 .duelpick .f small{font-size:10px;color:#a7adb6}
 
 /* v249：タイトルのメニュー（ポスターの左下に黒い札） */
@@ -555,7 +555,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     <div class="pills"><button onclick="showSettings()">⚙ 設定</button><button onclick="showBook()">札と剣客</button><button class="tup" onclick="appUpdate()"><b>⟳ アプリ更新</b><small class="tupv"></small></button><button onclick="showMapEdit()">盤の編集</button></div>
   </div>
   <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-list').style.display='none'">✕</button><h3>シナリオ</h3>
-    <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-yagi').style.display='flex'"><b>芹沢鴨暗殺</b><small>刺客 対 芹沢</small></button><button onclick="$('#pk-duel').style.display='flex'"><b>決闘</b><small>盤と人物を選ぶ</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-honma').style.display='flex'"><b>本間精一郎暗殺</b><small>刺客 対 本間</small></button></div>
+    <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-yagi').style.display='flex'"><b>芹沢鴨暗殺</b><small>刺客 対 芹沢</small></button><button onclick="$('#pk-duel').style.display='flex';setTimeout(duelFit,30)"><b>決闘</b><small>盤と人物を選ぶ</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-honma').style.display='flex'"><b>本間精一郎暗殺</b><small>刺客 対 本間</small></button></div>
     <button class="tback" onclick="$('#pk-list').style.display='none'">戻る</button></div></div>
   <div class="tpop" id="pk-omiya" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-yagi" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
