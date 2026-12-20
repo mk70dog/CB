@@ -813,7 +813,10 @@ function jpopSync() { let el = document.getElementById('jpop'); const on = G.pha
       const sv = $('#boardwrap svg#board'), bw = $('#boardwrap'), w = document.querySelector('#jpop .jpw'); if (!sv || !w) return;
       const cx = us.reduce((a, u) => a + E.cx(u.i), 0) / us.length, cy = us.reduce((a, u) => a + E.cy(u.i), 0) / us.length, q = new DOMPoint(cx, cy).matrixTransform(sv.getScreenCTM()), B = bw.getBoundingClientRect(), W = w.getBoundingClientRect();
       const room = W.left - B.left, tx = room > 160 ? B.left + room / 2 : B.left + B.width / 2, ty = room > 160 ? B.top + B.height / 2 : (W.bottom < B.bottom - 120 ? (W.bottom + B.bottom) / 2 : B.top + 90);
-      bw.scrollLeft += q.x - tx; bw.scrollTop += q.y - ty; } catch (err) {} }, 30); } }
+      bw.scrollLeft += q.x - tx; bw.scrollTop += q.y - ty;
+      /* v447：盤の端で動かしきれず、まだ窓の下に駒が隠れるときは、窓を反対側へ寄せる */
+      const hid = () => { const W2 = w.getBoundingClientRect(); return us.some(u => { const r = new DOMPoint(E.cx(u.i), E.cy(u.i)).matrixTransform(sv.getScreenCTM()); return r.x > W2.left - 20 && r.x < W2.right + 20 && r.y > W2.top - 20 && r.y < W2.bottom + 20; }); };
+      if (hid()) { el.classList.toggle('jflip'); if (hid()) el.classList.toggle('jflip'); } } catch (err) {} }, 30); } }
   const done = judgeDiceDone();
   const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.st.judge === 'card' ? '結果札をめくってください' : 'サイコロを振ってください')}</button></div>`;
   if (el._h !== h && !G.rolling) { el._h = h; const w0 = el.querySelector('.jpw'), y = w0 ? w0.scrollTop : 0; el.innerHTML = h; const w = el.querySelector('.jpw'); // v252：書き直しても、見ていた所から動かさない（2段目を振ると1段目へ戻っていた）
