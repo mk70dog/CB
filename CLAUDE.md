@@ -28,7 +28,7 @@
    - つり合いが悪いと思っても、すぐ場面（シナリオ）を直そうとしない。直すのは最後の手（ダルマさん 2026-12-21）。まず負けた側の作戦・動き方にまちがいがないか、別の作戦で指し直して確かめる。
    - 画面：iPad 横 1180×820・縦 820×1180 で 1 ゲームを通しで、エラーがないこと：`python3 tools/ui_test.py`
 4. version.json の v と log.js の `APPV` をそろえて上げる。
-5. 剣客札の絵を入れ替えたら、顔のアイコン（pt/）も必ず作り直して、円の中に頭（髷〜あご）がまるごと、まん中に入っているか見る：`python3 tools/put_portrait.py 絵 pc/xx.jpg pt/xx.jpg 0 0 1 1 --washi`（中で tools/face_fit.py を使う）。ずれたら face_fit.py の MANUAL に箱を足す。
+5. 剣客札の絵を入れ替えたら、顔のアイコン（pt/）も必ず作り直して、円の中に頭（髷〜あご）がまるごと、まん中に入っているか見る：`python3 tools/put_portrait.py 絵 pc/xx.jpg pt/xx.jpg 0 0 1 1 --washi`（中で tools/face_fit.py を使う）。ずれたら face_fit.py の MANUAL に箱を足す。近江屋の人（pc/om00〜om11）の顔のアイコンは pt/p0〜p11（OMIYA_CARD の順）。pt/omNN を作らず pt/pNN に置く（v557）。
 6. 盤の壁・戸を点検するとき：`mkdir -p /tmp/mc && node tools/map_dump.js > /tmp/mc/dump.json && python3 tools/map_check.py 0,1,...`（/tmp/mc に盤の絵へ赤＝通れない辺・緑＝戸・黄＝襖障子を重ねた絵が出る。拡大は map_check.zoom）。壁は tools/wallkit.js の V・Hz で引く（線がマスの境に乗る）。盤ごとの作り直しは kiyamachi_map80.js（v412 から木屋町は1マス80cm）・ponto_map3.js・gojo_map.js・jinja_map.js・kawara_fix.js（town_maps.js は古い先斗町に戻すので流さない）。
 7. v412：マス目は盤ぜんぶで同じ 31×64（engine の COLS・ROWS、mapdata の grid）。盤ごとの広さは MAPDATA.fN.hex の cols・rows・W・H（外は「盤の外」）。いままでの盤は 20×42・764×1332、木屋町だけ 1マス80cm で 31×64・1146×1998（絵を1.5倍）。番号を数字で書くときは o20()（むかしの20列の番号を写す）。
    v430：どの盤も 1マス80cm（ダルマさん）。絵はそのまま、盤の広さを k 倍（hex.k：近江屋1.2・八木1.29・先斗1.36・桜田/河原/五条/神社/木屋町1.5。tools/rescale80.js）。engine の rc(fl,r,c)・ro(fl,i)＝むかしの20列の盤の行・列→いまのマス、duo()＝決闘の始めの2か所（むかしと同じマス数の間）、kn()＝広さ k²倍。
