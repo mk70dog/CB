@@ -693,6 +693,9 @@ const ENG = (() => {
     // 巡の終わり：遅れは半分に
     for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info'); }
     if (!st.over) moveKago(st, say, frames);
+    { // v550：千日手。盤の形（場所・向き・構え・命）が前の巡とまったく同じなら数える。3巡同じなら、AI は前と同じ札をやめて動く（repFix）
+      const sig = U.map(u => u.out ? 'x' : `${u.fl},${u.i},${u.dir},${u.stance},${u.life},${u.armed ? 1 : 0}`).join('|');
+      st.rep = sig === st.repSig ? (st.rep || 0) + 1 : 0; st.repSig = sig; st.lastPl = {}; for (const u of U) st.lastPl[u.id] = JSON.stringify(plans[u.id] || []); }
     st.turn++; checkOver(st);
     if (!st.over) for (const u of command(st)) say(`${u.name}は指揮が届かず、次の動き出しが遅れる`, 5, 'info');
     for (const u of U) { const w = st.over ? null : ishukuBy(st, u); u.ishukuW = w ? w.id : null; u.ishukuNo = null; if (w) { u.delay += 1; say(`${u.name}は${w.name}の剣気に萎縮した（次の巡の動き出しが遅れ1）`, 5, 'info'); } else if (!st.over && u.tr && u.tr.includes('hitokiri')) { const w2 = ishukuBy(st, Object.assign({}, u, { tr: [] })); if (w2) { u.ishukuNo = w2.id; say(`${u.name}は人斬り。${w2.name}の剣気にも萎縮しない`, 5, 'info'); } } } // v256：萎縮は巡のはじめ、どの動作も1手遅れる
@@ -1084,7 +1087,12 @@ const ENG = (() => {
     }
     return plan.length ? plan : aiDuel(st, u, R);
   }
-  function aiPlan(st, u, R) { return misueAI(st, u, aiPlan0(st, u, R)); }
+  const MOVEC = new Set(['fwd', 'run', 'tl', 'tr', 'stepl', 'stepr', 'about', 'back']);
+  const repOn = (st, u) => (st.rep || 0) >= 2 && st.lastPl && st.lastPl[u.id] != null;
+  const repBad = (st, u, p) => JSON.stringify(p) === st.lastPl[u.id] || !p.some(a => MOVEC.has(a.c)); // 千日手の間は、前と同じ札・動かない札はやめる
+  function aiPlan(st, u, R) { let p = misueAI(st, u, aiPlan0(st, u, R));
+    if (repOn(st, u)) for (let k = 0; k < 12 && repBad(st, u, p); k++) p = misueAI(st, u, aiPlan0(st, u, R));
+    return p; }
   function misueAI(st, u, plan) { if (!plan.length) return plan; let stc = u.stance; const out = [];
     const foeSt = () => { const s = applyPlan(st, u, out), f = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; return f ? f.stance : '中段'; };
     const readG = () => { const fs = foeSt(), k = (u.id * 7 + st.turn * 3) % 6; return fs === '上段' ? 'block' : fs === '下段' ? 'parry' : fs === '八相' ? (k < 3 ? 'block' : 'parry') : (k < 2 ? 'block' : 'parry'); }; // v348：相手の構えで受けを選ぶ（中段・八相は読み）
@@ -1336,6 +1344,7 @@ const ENG = (() => {
       for (const c of top) for (let k = 0; k <= c.length && k < 5; k++) for (const g of ins) {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
+    if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
   return { bfsAv, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
