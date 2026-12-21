@@ -6,9 +6,8 @@ exec(open(__file__).read().split("def plist(fn):")[0])
 OUT = sys.argv[1] if len(sys.argv) > 1 else R
 os.makedirs(OUT + '/cards', exist_ok=True); os.makedirs(OUT + '/rcard', exist_ok=True)
 W2, H2 = 400, 580
-def paper(seed):
-  global W, H
-  sw, sh = W, H; W, H = W2, H2; im = washi(seed, n=int(2800 * W2 * H2 / (630 * 880)), st=1.5); W, H = sw, sh; return im
+def paper(seed):  # v513：地は真っ白（ダルマさん）
+  return Image.new('RGB', (W2, H2), (255, 255, 255))
 lift = lambda im: im.point(lambda v: min(255, int(v * 255 / 236)))
 AS = [Image.open(G + f'action_redo_{k}.jpg').convert('RGB') for k in (1, 2, 3, 4)]
 def acell(s, i):

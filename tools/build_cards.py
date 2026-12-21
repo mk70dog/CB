@@ -39,6 +39,7 @@ def washi(seed=5, n=2800, st=1.5):
     d.ellipse((x - r, y - r, x + r, y + r), fill=tuple(max(0, v + c) for v in BG))
   return im.filter(ImageFilter.GaussianBlur(.5))
 PAPER = washi()
+PAPER = Image.new(PAPER.mode, PAPER.size, (255, 255, 255) + ((255,) if PAPER.mode == 'RGBA' else ()))  # v513：地は真っ白（ダルマさん）。和紙に戻すときはこの行を消す
 
 def card(p, por, side, col, cnt=None):
   n, yomi, sd, a, d, m, rx, ld, sk, ryu, tok, wpn, note = p[:13]

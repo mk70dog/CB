@@ -19,7 +19,7 @@ JOBS = {'k03': SWORD_UP, 'k04': SWORD_UP, 'k05': SWORD_LOW, 'k06': SWORD_LOW, 'k
         's_katate': WIDE, 's_sandan': SWORD_LOW, 's_kabuto': SWORD_UP, 's_kodachi': SWORD_LOW, 's_nukiuchi': SWORD_LOW}
 for n, hit in JOBS.items():
   c = Image.open(f'cards/{n}.jpg').convert('RGBA').resize((240, 348)); g = diagram(hit); x, y = 18, 96
-  c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (250, 246, 236, 230)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
+  c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (255, 255, 255, 235)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
   c.convert('RGB').save(f'cards/r_{n}.jpg', quality=92)
 print(len(JOBS))
 # v338：受けの実行札には、止める技の小さな札（面・袈・逆・胴・小・突、止めるものを青）を同じ場所に入れる
@@ -36,6 +36,6 @@ def chips(stop):
 GUARD = {'k09': '面袈胴', 'k10': '逆小突', 'k11': '面突胴', 'k28': '面袈逆胴小突', 's_mikiri': '面袈逆胴小突'}
 for n, stop in GUARD.items():
   c = Image.open(f'cards/{n}.jpg').convert('RGBA').resize((240, 348)); g = chips(stop); x, y = 18, 96
-  c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (250, 246, 236, 230)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
+  c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (255, 255, 255, 235)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
   c.convert('RGB').save(f'cards/r_{n}.jpg', quality=92)
 print('guard', len(GUARD))
