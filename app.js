@@ -1322,7 +1322,7 @@ function duelHTML() {
   return `<div class="dmaps">${Object.entries(E.DUEL_MAPS).map(([k, m]) => `<button class="${k === DUELC.map ? 'on' : ''}" onclick="duelMap('${k}')">${m.t}</button>`).join('')}</div>
     <div class="dsel">${side('tosa', '東')}${side('mima', '西')}</div>
     <div class="dnote">金の枠の側を押して、顔を押すと入る（押すと外れる）。数字は攻・守・胆</div>
-    <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m}</small></div>`).join('')}</div>
+    <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m - 2 /* v502：胆は札と同じ（実際の胆＝m−2） */}</small></div>`).join('')}</div>
 `;
 }
 function duelAIHTML() { return `<div class="dai"><span>相手の AI</span>${[['normal', 'ふつう'], ['mix', '読ませない'], ['claude', 'Claude']].map(([k, t]) => `<button class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'よく読んで、得な手を選ぶ', mix: '手を混ぜて、くせを読ませない', claude: 'チャットで Claude が指す' })[DUELC.ai || 'normal']}</small></div>`; } // v451：「相手の AI」は、いつも見える下のボタンの上に置く
