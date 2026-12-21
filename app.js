@@ -320,7 +320,7 @@ function render() { try { syncMini(); } catch (e) {}
   // 見えていない敵の最後の位置
   for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out || G.phase === 'setup') continue; const l = st.last[G.me + u.id];
     // 足音を聞いた場所だけ、足あとの絵で出す（誰の足音かは分からないので名前は出さない。最後に見えた場所の印は出さない）
-    if (l && !l.gone && l.fl === fl && l.heard) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" opacity=".6" pointer-events="none"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="none" stroke="#22252b" stroke-width="2" stroke-dasharray="4 3"/><g fill="#22252b"><ellipse cx="-4" cy="2" rx="2.6" ry="4.2" transform="rotate(-12 -4 2)"/><ellipse cx="4" cy="-4" rx="2.6" ry="4.2" transform="rotate(12 4 -4)"/><circle cx="-4.6" cy="7.6" r="1.6"/><circle cx="4.6" cy="1.6" r="1.6"/></g></g>`; }
+    if (l && !l.gone && l.fl === fl && l.heard) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" pointer-events="none"><circle r="16" fill="#f0c75e" opacity=".18"/><circle r="16" fill="none" stroke="#f0c75e" stroke-width="1.5" stroke-dasharray="3 3"/><g transform="scale(.85)"><g fill="#f0c75e"><ellipse cx="-4" cy="2" rx="2.6" ry="4.2" transform="rotate(-12 -4 2)"/><ellipse cx="4" cy="-4" rx="2.6" ry="4.2" transform="rotate(12 4 -4)"/><circle cx="-4.6" cy="7.6" r="1.6"/><circle cx="4.6" cy="1.6" r="1.6"/></g></g></g>`; /* v487：足音の印は金のもや（夜の盤でも見える） */ }
   const seen = id => st.units[id].side === G.me || (frame && frame.vis.has(id));
   if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
@@ -657,7 +657,7 @@ function playStep() {
   f.units.forEach((v, k) => { const o = from[k]; if (o && o.fl === v.fl && o.i !== v.i) G.trails.push({ id: k, fl: v.fl, a: o.i, b: v.i }); }); G.everSeen = G.everSeen || new Set(); f.vis.forEach(id => G.everSeen.add(id));
   G.flash = []; for (const e of f.ev) { if (['wound', 'heavy', 'out', 'guard', 'broken'].includes(e.kind)) { /* 目立たせる */ } }
   // その場面で攻撃があった人の位置を光らせる
-  f.units.forEach((v, k) => { const u = G.st.units[k]; if (f.ev.some(e => e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push({ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
+  f.units.forEach((v, k) => { const u = G.st.units[k]; if ((u.side === G.me || (f.vis && f.vis.has(k))) && f.ev.some(e => e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push( /* v487：見えていない敵の所には赤い輪を出さない（居場所がばれていた） */{ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
   const mineFl = f.units.filter((v, k) => G.st.units[k].side === G.me && !v.out).map(v => v.fl);
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx', 'oji', 'seme', 'mor'].includes(e.d.type) || ['broken', 'out', 'drop', 'rally'].includes(e.kind));
