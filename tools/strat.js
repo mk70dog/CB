@@ -54,8 +54,8 @@ const cap = +capArg; let newSeen = new Set(), lastStop = 0, log = [], seen0 = ne
 const decisionAt = t => ({ o: Object.assign({}, ...plan.filter(d => d.at <= t).map(d => d.o)) }); // 命令は、書き換えるまで続く
 const lastAt = plan.length ? plan[plan.length - 1].at : 1;
 while (!st.over && st.turn <= cap) { const t = st.turn;
-  // 止まる所（最後の作戦より後だけ）
-  if (!process.env.NOSTOP && (t > lastAt || !plan.length)) { // NOSTOP=1 で止まらずに最後まで（道の下見に） const nw = [...newSeen], hurt = st.units.filter(u => u.side === me).map(u => u.life).join();
+  // 止まる所（最後の作戦より後だけ。NOSTOP=1 で止まらずに最後まで＝道の下見）
+  if (!process.env.NOSTOP && (t > lastAt || !plan.length)) { const nw = [...newSeen], hurt = st.units.filter(u => u.side === me).map(u => u.life).join();
     if (!plan.length) { reason = 'はじめ'; break; }
     if (nw.length) { reason = '新しく見えた：' + nw.map(x => st.units[x].short).join('・'); break; }
     if (hurt !== hurt0) { reason = '自分の側が傷を負った'; break; }
