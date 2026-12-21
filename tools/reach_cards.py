@@ -8,7 +8,7 @@ def diagram(hit, r=9):
   cx0, cy0 = W * 2, H * 4 - R * 1.25; pos = lambda q, s: (cx0 + q * hw + s * hw / 2, cy0 - s * R * 1.5)
   cells = {(q, s): 'n' for (q, s) in [(-1, 0), (1, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (-2, 2), (-1, 2), (0, 2), (1, 2)]}; cells[(0, 0)] = 'me'; cells.update(hit)
   for (q, s), t in cells.items():
-    x, y = pos(q, s); d.polygon(hexpts(x, y, R * .93), fill={'me': (70, 60, 50, 255), 'a': (200, 40, 30, 235), 'b': (235, 150, 40, 235), 'n': (255, 255, 255, 0)}[t], outline=(60, 45, 35, 255), width=5)
+    x, y = pos(q, s); d.polygon(hexpts(x, y, R * .93), fill={'me': (70, 60, 50, 255), 'a': (200, 40, 30, 235), 'b': (235, 150, 40, 235), 'c': (60, 140, 70, 235), 'n': (255, 255, 255, 0)}[t], outline=(60, 45, 35, 255), width=5)
   x, y = pos(0, 0); d.polygon([(x, y - R * .55), (x - R * .35, y + R * .25), (x + R * .35, y + R * .25)], fill=(255, 230, 170, 255))
   return im.resize((W, H), Image.LANCZOS)
 ADJ = {(-1, 1): 'a', (0, 1): 'a'}
@@ -17,7 +17,8 @@ SWORD_LOW = {**ADJ, (-1, 2): 'b'}    # 中段・下段から：真正面の2マ�
 WIDE = {**ADJ, (-2, 2): 'a', (-1, 2): 'a', (0, 2): 'a'}  # 踏み込む・片手打ち：2マス先の3マス
 CUT = {(-1, 1): 'b', (0, 1): 'b', (-1, 2): 'a'}    # v521：斬り（v464 から）：1マス先は近すぎで −1（だいだい）、2マス先の真正面がふつう（赤）
 PIERCE = {(-1, 1): 'a', (0, 1): 'a', (-1, 2): 'a'} # 突き・三段突き・小太刀：近すぎの −1 はない
-JOBS = {'k03': CUT, 'k04': CUT, 'k05': CUT, 'k06': CUT, 'k07': CUT, 'k08': PIERCE,
+NEAR = {(-1, 1): 'c', (0, 1): 'c', (-1, 2): 'a'}   # v524：小手・胴（ふつうの斬る）：1マス先は近間で＋1（緑）
+JOBS = {'k03': CUT, 'k04': CUT, 'k05': CUT, 'k06': NEAR, 'k07': NEAR, 'k08': PIERCE,
         's_katate': WIDE, 's_sandan': PIERCE, 's_kabuto': CUT, 's_kodachi': PIERCE, 's_nukiuchi': CUT,
         's_kotengu': CUT, 's_shodachi': CUT, 's_rikioshi': CUT}
 for n, hit in JOBS.items():
