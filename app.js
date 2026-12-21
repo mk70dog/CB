@@ -10,10 +10,10 @@ const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協�
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
-const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=513" alt="">`;
+const face = u => u.pic === null ? `<span class="noface">${u.short[0]}</span>` : `<img src="pt/${u.pic || 'p' + (OMIYA_CARD.includes(u.name) ? OMIYA_CARD.indexOf(u.name) : u.id)}.jpg?v=514" alt="">`;
 // 剣客札の絵（近江屋は名前から、ほかは pic から）
 const OMIYA_CARD = ['坂本龍馬', '中岡慎太郎', '山田藤吉', '佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎', '井口新助', '峰吉'];
-const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=513` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=513` : null;
+const cardOf = u => u.pic ? `pc/${u.pic}.jpg?v=514` : OMIYA_CARD.includes(u.name) ? `pc/om${String(OMIYA_CARD.indexOf(u.name)).padStart(2, '0')}.jpg?v=514` : null;
 const COLOR = { tosa: '#2f5d74', mima: '#22252b' };
 let G = null; // { st, me, plans, react, sel, floor, phase, zoom, frames }
 
@@ -422,11 +422,11 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
 const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri']); // v337：届く範囲の図入りの札
-function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=513' : 'cards/s_' + a.c + '.jpg?v=513'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
-  if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=513';
-  if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=513';
-  if (['thrust', 'lunge', 'block', 'parry', 'dodge', 'oji'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=513';
-  return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=513'; }
+function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=514' : 'cards/s_' + a.c + '.jpg?v=514'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
+  if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=514';
+  if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=514';
+  if (['thrust', 'lunge', 'block', 'parry', 'dodge', 'oji'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=514';
+  return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=514'; }
 // 味方の計画どうしが、同じ手に同じマスになる所（最初の1つずつ）
 function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.me && !u.out), P = us.map(u => E.segPath(st, u, G.plans[u.id] || [])), out = [];
   for (let a = 0; a < us.length; a++) for (let b = a + 1; b < us.length; b++) for (let k = 0; k < 5; k++) { const p = P[a][k], q = P[b][k];
@@ -534,10 +534,12 @@ function lanesHTML() {
 // 前へ・後ろへは、右か左かを小さな札で見せる
 // v509：初太刀（半次郎・藤堂）。まだ一太刀も振っていない間、攻めの札の左下に「初太刀 攻＋2」（見本A）
 const hatsuBadge = (a, u) => u && (u.tr || []).includes('shodachi') && !u.firstCut && E.CARDS[a.c] && E.CARDS[a.c].k === 'atk' ? `<em class="hatsu${E.CARDS[a.c].x ? ' sp' : ''}">初太刀<b>攻＋2</b></em>` : '';
+// v514：怪力（榊原・島田）。面の札の左下に「怪力 力押し」（見本A 黒と金）
+const kaiBadge = (a, u) => u && (u.tr || []).includes('kairiki') && a.c === 'cut' && a.t === '面' ? `<em class="kai">怪力<b>力押し</b></em>` : '';
 const sideBadge = a => (a.c === 'fwd' || a.c === 'back' || (a.c === 'fumi' && a.s)) ? `<i class="sdb">${a.s === 'l' ? '左' : '右'}</i>` : '';
 function cardBtn(c, a, label) {
   const ok = E.canAdd(G.st, G.st.units[G.sel], G.plans[G.sel], a);
-  return `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" data-a='${JSON.stringify(a)}' data-l="${label}" onclick='if (!this.classList.contains("off")) addCard(${JSON.stringify(a)}, this)' aria-label="${label}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}${hatsuBadge(a, G.st.units[G.sel])}</button>`;
+  return `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" data-a='${JSON.stringify(a)}' data-l="${label}" onclick='if (!this.classList.contains("off")) addCard(${JSON.stringify(a)}, this)' aria-label="${label}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}${hatsuBadge(a, G.st.units[G.sel])}${kaiBadge(a, G.st.units[G.sel])}</button>`;
 }
 function bottomButtons(u) {
   let tags = '';
@@ -834,7 +836,7 @@ function judgeHTML() {
     if (!judgeDiceDone() && !(d && ['oji', 'seme'].includes(d.type))) return ''; // 後の出来事はサイコロを振り終えてから見せる
     if (d && d.type === 'oji') return `<div class="jb good"><div class="jt">⚡ <b>後の先</b>：<b>${nm(d.tgt)}</b> は「返す」で待っていた。<b>${nm(d.att)}</b> の${d.tech}を受けた。次の手に突き返す</div><div class="jn">打ち込んだ${nm(d.att)}は遅れ2・気0。返しの突きは攻め＋2</div></div>`;
     if (d && d.type === 'seme') return `<div class="jb"><div class="jt">🔥 <b>気攻め</b>：<b>${nm(d.who)}</b> が <b>${nm(d.tgt)}</b> を気で押した</div><div class="jn">${d.res === 'break' ? `「返す」で待っていた${nm(d.tgt)}は、待ちを崩された（遅れ2・気0）` : `構えて待っていた${nm(d.tgt)}は気−1`}</div></div>`;
-    if (d && d.type === 'guard') return `<div class="jb"><div class="jt">🛡 <b>${nm(d.tgt)}</b> が <b>${d.guard}</b> で <b>${nm(d.att)}</b> の${d.tech}を止めた</div><div class="jn">止められた${nm(d.att)}は遅れ${d.pen}・気0</div>${trChip(d, 'a')}</div>`;
+    if (d && d.type === 'guard') return `<div class="jb"><div class="jt">🛡 <b>${nm(d.tgt)}</b> が <b>${d.guard}</b> で <b>${nm(d.att)}</b> の${d.tech}を止めた</div>${(d.tr || []).some(t => t[1] === '怪力') ? `<div class="jn jkai"><span class="ja">${nm(d.att)} <b>遅れ${d.pen}</b>・気0</span><span class="jk">${nm(d.tgt)} <b>遅れ2</b>（怪力）</span></div>` : `<div class="jn">止められた${nm(d.att)}は遅れ${d.pen}・気0</div>`}${trChip(d, 'a')}</div>`; // v514：怪力の面を受け止めたら、二人の遅れを並べる（見本C）
     if (d && d.type === 'rx') return `<div class="jb"><div class="jt">👁 <b>${nm(d.who)}</b> が ${nm(d.saw)} を見つけて身構え直した</div><div class="jn">遅れ${U[d.who].rx}。残りの実行札を「${d.cards.join('・')}」に入れ替え</div></div>`;
     return `<div class="jb"><div class="jt">${e.t}</div>${e.kind === 'broken' ? '<div class="jn">崩れ：攻撃できず、守り−2。巡の終わりに立ち直りの判定</div>' : ''}</div>`; }).join('');
 }
@@ -1149,13 +1151,13 @@ function miniCard(id) {
 }
 // v457：剣客札の窓は、顔＋数値＋能力の横長（案A）。押すと今までどおり札の全体
 const SPD_TIP = { tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '巡のはじめの攻めだけ。どの構えからでも斬れて攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
-const TR_TIP = { yari: ['槍', '突きが3マス先まで届く（まっすぐ前。2マス先は左右も）。狭い所では攻め−1'], shodachi: ['初太刀', '最初の一太刀は攻め＋2'], kairiki: ['怪力', '受け止めで止められても、相手に遅れ1'], hitokiri: ['人斬り', '萎縮しない'] };
+const TR_TIP = { yari: ['槍', '突きが3マス先まで届く（まっすぐ前。2マス先は左右も）。狭い所では攻め−1'], shodachi: ['初太刀', '最初の一太刀は攻め＋2'], kairiki: ['怪力', '面を受け止められても、受けた側も遅れ2（力押し）。払う・かわすで止められたときはふつう'], hitokiri: ['人斬り', '萎縮しない'] };
 function fillMini() {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === MINI.src); if (!u) return;
   const show = u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id), life = show ? u.life : u.mor, key = (MINI.src.match(/([a-z]{2}\d{2})\.jpg/) || [])[1];
   const ab = (u.sp || []).filter(k => E.CARDS[k]).map(k => `<div class="mab"><u class="k">札</u><em>${E.CARDS[k].n}</em>　${SPD_TIP[k] || ''}</div>`).join('') + (u.tr || []).filter(k => TR_TIP[k]).map(k => `<div class="mab"><u class="t">性質</u><em>${TR_TIP[k][0]}</em>　${TR_TIP[k][1]}</div>`).join('');
   MINI.el.className = 'cmp';
-  MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="mfc"><img src="pt/${key}.jpg?v=513" alt="" draggable="false">${u.short || ''}</div><div class="mnm">${u.name}</div>
+  MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="mfc"><img src="pt/${key}.jpg?v=514" alt="" draggable="false">${u.short || ''}</div><div class="mnm">${u.name}</div>
     <div class="mst"><b>攻${u.atk + u.mods.atk}</b><b>守${u.def + u.mods.def}</b><b>胆${life}/${u.mor}</b><i>${u.out ? '倒れた' : u.armed ? u.stance : '刀なし'}</i></div>${ab}
     <div class="mlf">${Array.from({ length: u.mor }, (_, k) => `<span class="${k >= life ? 'x' : ''}">${k + 1}</span>`).join('')}</div><button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
 }
@@ -1315,7 +1317,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa', a
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=513`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=514`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);

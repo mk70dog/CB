@@ -790,9 +790,9 @@ const ENG = (() => {
     if (v.guard && !u.hidden && !pierce && zone === '正面' && STOPS[v.guard].includes(tech)) { // v258：受けが効くのは正面（左右30°）から来た斬りだけ
       return () => { if (!alive(u) || !alive(v)) return; if (a.c === 'sandan') { say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${nth}本目の突きを止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: 0 }); u.ki = 0; const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); return; }
         const pen = PENALTY[v.guard]; u.delay += pen; u.ki = 0;
-        const gtr = []; if (hasTr(u, 'shodachi') && !u.firstCut) gtr.push(['a', '初太刀', '止められた 二の太刀がない（守り−1）']); if (hasTr(u, 'kairiki') && v.guard === 'block') gtr.push(['a', '怪力', '受けた側も遅れ1']);
+        const gtr = []; if (hasTr(u, 'shodachi') && !u.firstCut) gtr.push(['a', '初太刀', '止められた 二の太刀がない（守り−1）']); if (hasTr(u, 'kairiki') && v.guard === 'block' && tech === '面') gtr.push(['a', '怪力', '面の力押し 受けた側も遅れ2']);
         if (hasTr(u, 'shodachi') && !u.firstCut) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀は止められた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); } u.firstCut = true;
-        if (hasTr(u, 'kairiki') && v.guard === 'block') { v.delay += 1; say(`${u.name}の怪力。受け止めた${v.name}も手がしびれた（遅れ1）`, seg, 'info'); }
+        if (hasTr(u, 'kairiki') && v.guard === 'block' && tech === '面') { v.delay += 2; say(`${u.name}の怪力の面（力押し）。受け止めた${v.name}も手がしびれた（遅れ2）`, seg, 'info'); } // v514：怪力は面だけ。受け止めた側も遅れ2（払う・かわすなら相手だけ遅れ2のまま）
         say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${tech}を止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen, tr: gtr });
         if (v.guard === 'retreat') for (const d of [(v.dir + 3) % 6, (v.dir + 4) % 6]) { const j = NB[v.i * 6 + d]; if (j >= 0 && mvOK(v.fl, v.i, d) && !occupied(st, v.fl, j, v)) { v.i = j; break; } }
         if (v.guard === 'dodge') for (const dd of [2, 5, 3, 4]) { const d = (v.dir + dd) % 6, j = NB[v.i * 6 + d]; if (j >= 0 && mvOK(v.fl, v.i, d) && !occupied(st, v.fl, j, v)) { v.i = j; break; } } };
