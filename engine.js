@@ -944,7 +944,7 @@ const ENG = (() => {
   const EXITS = F.map((f, fl) => { const s = new Set(); for (let i = 0; i < N; i++) if (HXI[fl][i].walk && HXI[fl][i].area === 'exit' && inFl(fl, i)) s.add(i); return s; });
   const EDGE0 = (() => { const s = new Set(), h = F[0].hex; for (let i = 0; i < N; i++) { if (!inFl(0, i) || !HXI[0][i].walk) continue; const r = Math.floor(i / COLS), c = i % COLS; if (r === 0 || c === 0 || r === h.rows - 1 || c === h.cols - 1) s.add(i); } return s; })();
   const isExit = (fl, i) => EXITS[fl].size ? EXITS[fl].has(i) : fl === 0 && EDGE0.has(i);
-  const OMIYA_LOOK = (typeof process !== 'undefined' && process.env && process.env.OMIYA_LOOK) || 'gate'; // v303：見廻組の見張りの場所（gate＝裏口・foot＝奥の階段の上り口・bot＝奥の階段のいちばん下の段）
+  const OMIYA_LOOK = (typeof process !== 'undefined' && process.env && process.env.OMIYA_LOOK) || 'auto'; // v490：auto＝はじめは裏口、見廻組が二階へ上がったら奥の階段の下 // v303：見廻組の見張りの場所（gate＝裏口・foot＝奥の階段の上り口・bot＝奥の階段のいちばん下の段）
   function bfsAv(st, u, goalFn, avoid) { // v303：bfs と同じ。ただし avoid（fl*N+i の集まり）のマスは通らない
     const key = (fl, i) => fl * N + i; const prev = new Map(); const q = [[u.fl, u.i]]; prev.set(key(u.fl, u.i), null);
     while (q.length) { const [fl, i] = q.shift(); if (goalFn(fl, i) && !(fl === u.fl && i === u.i)) { let k = key(fl, i), path = [];
@@ -1160,13 +1160,14 @@ const ENG = (() => {
       // 目標：見廻組は龍馬へ。土佐は刀を取って近くの敵へ、いなければ待ち構える
       let goal = null;
       if (st.kind === 'omiya' && u.side === 'mima' && !goal) { // v303：見廻組のいちばん後ろのひとりは、龍馬の逃げ道（奥の階段・裏口）で見張る。v260 の物干しの見張りはやめた
-        const ms = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken).sort((x, y) => x.id - y.id), gk = ms.length >= 3 ? ms[ms.length - 1] : null;
-        const okF = STAIR.flights[0], mode = OMIYA_LOOK;
+        const ms = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken).sort((x, y) => x.id - y.id), gk = ms.length >= 3 && !((typeof process !== 'undefined' && process.env && process.env.NOGK)) ? ms[ms.length - 1] : null;
+        const okF = STAIR.flights[0], mode = OMIYA_LOOK === 'auto' ? (st.units[0].fl === 1 && (st.last['mima0'] || st.units.some(w => w.side === 'mima' && alive(w) && w.fl === 1)) && st.turn >= (+((typeof process !== 'undefined' && process.env && process.env.GK_T) || 1)) ? 'bot' : 'gate') : OMIYA_LOOK; /* v490：二階に見廻組が上がったら、見張りは奥の階段の下へ回って逃げ道をふさぐ */
         let pf = 0, post = okF.foot[0], look = okF.bot;
         if (mode === 'bot') { pf = 1; post = okF.bot; look = okF.cells.find(c => c !== okF.bot && dist(c, okF.bot) === 1) || okF.bot; } // 奥の階段のいちばん下の段に立ってふさぐ
         else if (mode === 'gate') { const gp = omiyaGate(); if (gp != null) { post = gp; look = okF.foot[0]; } }
         if (gk === u) {
-          if (s.fl === pf && s.i === post) { const rk = known.find(k => k.v.id === 0 && k.fl === pf && dist(k.i, s.i) <= 2), t = rk ? rk.i : look; /* 龍馬が来たら、持ち場から動かずに斬る */
+          if (s.fl === pf && s.i === post) { const GKR = +((typeof process !== 'undefined' && process.env && process.env.GK_R) || 2), rk = known.find(k => k.v.id === 0 && k.fl === pf && dist(k.i, s.i) <= GKR), t = rk ? rk.i : look;
+            if (rk && dist(rk.i, s.i) > 1 && Math.abs(relA(s.i, s.dir, rk.i)) <= 30.5 && add({ c: 'cut', t: Object.keys(TECH).find(x => TECH[x].includes(s.stance)) || '面' })) continue; /* v490：龍馬が下りてきたら、持ち場で斬りつけ続ける（横を走り抜けられないように） */ /* 龍馬が来たら、持ち場から動かずに斬る */
             if (rk && dist(rk.i, s.i) === 1 && cutOK(pf, s.i, rk.i) && Math.abs(relA(s.i, s.dir, rk.i)) <= 30.5 && add({ c: 'cut', t: Object.keys(TECH).find(x => TECH[x].includes(s.stance)) || '面' })) continue;
             if (Math.abs(relA(s.i, s.dir, t)) > 30.5) { const rel = (angVert(s.i, t) - s.dir + 6) % 6; if (add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) continue; }
             if (u.ki < kiCap(u) && add({ c: 'stance', s: s.stance === 'なし' ? '中段' : s.stance })) continue; if (add({ c: 'block' })) continue; add({ c: 'wait' }); continue; }
