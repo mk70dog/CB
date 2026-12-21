@@ -377,14 +377,14 @@ const ENG = (() => {
         cand.sort((x, y) => dist(x, a) - dist(y, a) || Math.abs(cy(x) - cy(a)) - Math.abs(cy(y) - cy(a)) || x - y);
         for (const i of cand) { if (out.length >= n) break; if (!bfsOK(fl, a, i)) continue; out.push(i); used.add(fl * N + i); } return out; };
       for (const [sd, a, foe, f2] of [['tosa', M.a, M.b, fl], ['mima', M.b, M.a, M.flb != null ? M.flb : fl]]) { const keys = (c[sd] || []).filter(k => ROSTER[k]).slice(0, 5), at = spots(a, keys.length, f2);
-        keys.forEach((k, n) => { const R0 = ROSTER[k]; U.push(P(R0.name, sd, f2, at[n], angDir(at[n], foe), R0.a, R0.d, R0.m, R0.rx, Object.assign({ short: R0.short, allround: true, key: k }, R0.o || {}))); }); }
+        keys.forEach((k, n) => { const R0 = ROSTER[k]; U.push(P(R0.name, sd, f2, at[n], angDir(at[n], foe), R0.a, R0.d, R0.m, R0.rx, Object.assign({ short: R0.short, key: k }, R0.o || {}))); }); }
       U.forEach((u, k) => { u.id = k; if (u.kodachi === undefined && (u.sp || []).includes('kodachi')) u.kodachi = true; });
       if (terr) for (const u of U) delete terr[u.i];
       return Object.assign({ kind, map: c.map, cfg: c, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl, i: M.b } }, terr ? { terr, tfl: fl } : {});
     }
     if (kind === 'sakurada') { // 桜田門外の変：雪の朝、浪士が井伊大老の駕籠を襲う
       const at = (rr, c) => rc(2, rr, c); XOBS.clear(); Object.entries({}).forEach(([i, k]) => XOBS.set(+i, k));
-      const F2 = (n, sd, i, dir, a, d, m, rx, o = {}) => Object.assign(P(n, sd, 2, i, dir, a, d, m, rx, o), { norun: true, allround: true });
+      const F2 = (n, sd, i, dir, a, d, m, rx, o = {}) => Object.assign(P(n, sd, 2, i, dir, a, d, m, rx, o), { norun: true });
       const U = [
         F2('関鉄之介', 'tosa', at(24, 3), 1, 5, 4, 8, 2, { short: '関', lead: true, pic: 'sk00' }),
         F2('森五六郎', 'tosa', at(24, 17), 1, 6, 4, 8, 2, { short: '森', pic: 'sk01' }),
@@ -426,7 +426,7 @@ const ENG = (() => {
     if (kind === 'honma') { // v324：本間精一郎の暗殺（文久二年閏八月二十日 夜、木屋町・先斗町）。本間ひとりを刺客が待ち伏せる
       XOBS.clear(); const at = (rr, c) => rc(4, rr, c), R0 = k => ROSTER[k];
       const goal = at(40, 7), // v330：新しい先斗町の盤に合わせて置き直し
-        H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, Object.assign({ allround: true }, o));
+        H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, o);
       const U = [
         H('本間精一郎', 'tosa', at(1, 7), goal, 6, 5, 9, 2, { short: '本間', pic: 'rs36', drunk: 2 }),
         H(R0('shinbei').name, 'mima', at(26, 4), at(26, 7), R0('shinbei').a, R0('shinbei').d, R0('shinbei').m, 1, Object.assign({ short: R0('shinbei').short }, R0('shinbei').o)),
@@ -443,11 +443,11 @@ const ENG = (() => {
       const r = 35, at = (rr, c) => rc(0, rr, c);
       XOBS.clear(); [[34, 9, '大八車'], [34, 10, '大八車'], [36, 8, '天水桶'], [36, 12, '天水桶'], [33, 6, '柳'], [37, 15, '柳'], [33, 13, '天水桶']].forEach(([rr, c, k]) => XOBS.set(at(rr, c), k));
       const U = [
-        P('浪人 黒木弥十郎', 'tosa', 0, at(34, 3), 0, 5, 4, 7, 2, { short: '黒木', allround: true, pic: null }),
-        P('浪人 赤松源吾', 'tosa', 0, at(35, 4), 0, 5, 3, 7, 2, { short: '赤松', allround: true, pic: null }),
-        P('浪人 柴田小平太', 'tosa', 0, at(36, 3), 0, 4, 4, 6, 3, { short: '柴田', allround: true, pic: null }),
-        P('沖田総司', 'mima', 0, at(r - 1, 14), 3, 7, 5, 8, 1, { short: '沖田', allround: true, pic: 'yg04', sp: ['sandan'] }),
-        P('永倉新八', 'mima', 0, at(r + 1, 14), 3, 6, 5, 9, 1, { short: '永倉', allround: true, pic: 'rs00', sp: ['mikiri'] })
+        P('浪人 黒木弥十郎', 'tosa', 0, at(34, 3), 0, 5, 4, 7, 2, { short: '黒木', pic: null }),
+        P('浪人 赤松源吾', 'tosa', 0, at(35, 4), 0, 5, 3, 7, 2, { short: '赤松', pic: null }),
+        P('浪人 柴田小平太', 'tosa', 0, at(36, 3), 0, 4, 4, 6, 3, { short: '柴田', pic: null }),
+        P('沖田総司', 'mima', 0, at(r - 1, 14), 3, 7, 5, 8, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
+        P('永倉新八', 'mima', 0, at(r + 1, 14), 3, 6, 5, 9, 1, { short: '永倉', pic: 'rs00', sp: ['mikiri'] })
       ];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: U[0].i }, maxTurn: 15 };
