@@ -273,7 +273,7 @@ const ENG = (() => {
     return out; }
   // 開始前の配置（AI の側）：浪士は隊長の近くに集まって駕籠を向き、護衛は駕籠のまわりで外を向く
   function deploy(st, side, R) {
-    if (!st.deploy) return; const kago = st.units.find(u => u.kago), Z = st.deploy[side];
+    if (!st.deploy || !st.deploy[side] || st.kind === 'yagi') return; const kago = st.units.find(u => u.kago), Z = st.deploy[side]; // v565：八木邸の AI の刺客は、はじめの置き場所（北2人・南2人）のまま
     const mine = st.units.filter(u => u.side === side && !u.kago).sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
     const taken = new Set(st.units.filter(u => u.side !== side || u.kago).map(u => u.i));
     for (const u of mine) {
@@ -483,8 +483,15 @@ const ENG = (() => {
       U.forEach((u, k) => { u.id = k; });
       const items = [{ fl: 3, i: ro(3, 309), what: '芹沢の刀（枕元）' }, { fl: 3, i: ro(3, 311), what: '平山の刀（枕元）' }, { fl: 3, i: ro(3, 370), what: '平間の刀（枕元）' }];
       const terr = {}; for (let i = 0; i < N; i++) if (HXI[3][i].area === 'garden' && HXI[3][i].walk && HXI[3][i].name !== '門') terr[i] = 'mud'; // 土砂降りで庭はぬかるみ
+      // v565（ダルマさん 2026-12-22）：刺客は、建物の北と南の2マス外（金・青のマス）のどこにでも置ける。4人の分け方は自由。はじめは北2人・南2人
+      const BLD = new Set(['縁側', '西の部屋', '奥の間', '④の部屋', '中の間', '玄関の間', '式台', '本玄関', '土間']), bld = [];
+      for (let i = 0; i < N; i++) if (BLD.has(HXI[3][i].name)) bld.push(i);
+      const rowOf = i => Math.floor(i / COLS), r0 = Math.min(...bld.map(rowOf)), r1 = Math.max(...bld.map(rowOf)), Z = [];
+      for (let i = 0; i < N; i++) { const h = HXI[3][i]; if (!h.walk || BLD.has(h.name) || (rowOf(i) >= r0 && rowOf(i) <= r1)) continue; let m = 99; for (const j of bld) { const d = dist(i, j); if (d < m) m = d; if (m < 2) break; } if (m === 2) Z.push(i); }
+      const near = (i0, north) => Z.filter(i => (rowOf(i) < r0) === north).sort((a, b) => dist(a, i0) - dist(b, i0));
+      const used = new Set(); for (const u of U.slice(3)) { const north = rowOf(u.i) < r0, c = near(u.i, north).find(i => !used.has(i)); if (c != null) { used.add(c); u.i = c; u.dir = north ? 1 : 4; } }
       for (const u of U) delete terr[u.i];
-      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 3, i: U[0].i }, terr, tfl: 3, rain: true, dark: true, maxTurn: 0 };
+      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 3, i: U[0].i }, terr, tfl: 3, rain: true, dark: true, maxTurn: 0, deploy: { mima: Z, tosa: null } };
     }
     XOBS.clear(); const free = new Set();
     const pickNear = (fl, area, nearPred, n = 1) => { const out = []; for (let i = 0; i < N && out.length < n; i++) { const h = HXI[fl][i]; if (h.name === area && h.walk && !free.has(fl * N + i) && nearPred(i)) { free.add(fl * N + i); out.push(i); } } return out; };

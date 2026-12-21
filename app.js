@@ -36,7 +36,7 @@ function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.
 // ---------- 配置（開始前） ----------
 function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago) return;
   if (i === u.i) { u.dir = (u.dir + 1) % 6; render(); return; }
-  if (!st.deploy) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
+  if (!st.deploy || !st.deploy[G.me]) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
   if (!st.deploy[G.me].includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
   if (st.units.some(w => w !== u && w.i === i)) { flashMsg('そこには味方がいます'); return; }
   u.i = i; render(); }
@@ -272,7 +272,7 @@ function render() { try { syncMini(); } catch (e) {}
         + `<path transform="translate(${x.toFixed(1)} ${(y + 8).toFixed(1)}) rotate(${dd})" d="M7 0 L2 -4.5 L2 -1.8 L-7 -1.8 L-7 1.8 L2 1.8 L2 4.5 Z" fill="#e8c440" stroke="#120e0a" stroke-width=".6"/>`; }
     if (ex) s += `<g pointer-events="none" fill="#e8c440" font-size="8.5" font-weight="700" font-family="'Noto Serif JP',serif" text-anchor="middle">${ex}</g>`; } /* v437：番外への脱出マス（黒に金、「脱出」と盤の外への矢印） */
   s += openSVG(st, fl);
-  if (G.phase === 'setup' && st.deploy) s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
+  if (G.phase === 'setup' && st.deploy && st.deploy[G.me]) s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   if (G.showIds) s += IDS(fl);
   // 霧：味方の誰からも見えないマスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
@@ -512,13 +512,13 @@ function renderPanel() {
 }
 function setupHTML() {
   const st = G.st, mine = st.units.filter(u => u.side === G.me && !u.kago), u = st.units[G.sel], far = outOfCommand(st), lead = mine.find(m => m.lead);
-  return `<div class="pmain"><div class="head"><b>${st.deploy ? '配置' : '向き'}</b>　${sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>
+  return `<div class="pmain"><div class="head"><b>${st.deploy && st.deploy[G.me] ? '配置' : '向き'}</b>　${sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>
     <div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''}" onclick="G.sel=${m.id};G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${!st.command ? '' : m.lead ? '隊長' : far.includes(m.id) ? '指揮外（遅れ1）' : '指揮内'}</small></button>`).join('')}</div>
-    <div class="hint">${G.msg || !st.deploy ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、まわりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}`}</div>
+    <div class="hint">${G.msg || !(st.deploy && st.deploy[G.me]) ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、まわりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}`}</div>
     <div class="inkbtns"><button onclick="turnUnit(-1)">左を<br>向く</button><button onclick="turnUnit(1)">右を<br>向く</button><button onclick="resetSetup()">最初の<br>配置</button></div>
     ${u && st.terr && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
     ${st.terr ? `<div class="hint">${Object.keys(TERR).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>` : ''}
-    <div class="row gorow"><button class="big go" onclick="deployDone()">${st.deploy ? 'この配置で始める' : 'この向きで始める'}</button></div></div>` + logHTML();
+    <div class="row gorow"><button class="big go" onclick="deployDone()">${st.deploy && st.deploy[G.me] ? 'この配置で始める' : 'この向きで始める'}</button></div></div>` + logHTML();
 }
 function lanesHTML() {
   const f = G.playFrame, seg = f ? f.seg : 0, st = G.st; if (!G.lastPlans) return '';

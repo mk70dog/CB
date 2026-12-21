@@ -42,7 +42,9 @@ const VS = {
       let p = (j.plans || {})[u.id] || []; const ok = p.every((a, k) => E.canAdd(st, u, p.slice(0, k), a)) && E.applyPlan(st, u, p).ok;
       if (!ok) { bad.push(u.short || u.name); p = E.aiPlan(st, u, AIR); } plans[u.id] = p; }
     if (G.vs.strat) { // 作戦を足して（書き換えるまで続く）、作戦どおりに札を作る
-      if (!j.keep) { G.vs.orders = Object.assign({}, G.vs.orders || {}, j.orders || {}); G.vs.mem = ORD.memo(st, G.vs.side); }
+      if (!j.keep) { const o = Object.assign({}, j.orders || {}), pl = o['配置']; delete o['配置'];
+        if (pl && st.turn === 1) ORD.place(st, G.vs.side, pl); // v565：はじめの巡だけ、クロードが自分の駒を置き直せる（八木邸の刺客など）
+        G.vs.orders = Object.assign({}, G.vs.orders || {}, o); G.vs.mem = ORD.memo(st, G.vs.side); }
       const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa', fixed = {};
       for (const u of st.units) if (u.side !== G.me) { const o = (G.vs.orders || {})[u.short] || (G.vs.orders || {})[u.name];
         plans[u.id] = u.out || u.life <= 0 ? [] : ORD.plan(st, u, o, v => smart(v) ? E.aiSmart(st, v, AIR, { fixed }) : E.aiPlan(st, v, AIR)); fixed[u.id] = plans[u.id]; } }

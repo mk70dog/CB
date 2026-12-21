@@ -40,9 +40,18 @@
     function exitAt(st, f, i) { const h = E.HXI[f] && E.HXI[f][i]; if (!h || !h.walk) return false; if (E.isExit(f, i)) return true;
       if (st.kind === 'yagi') return h.area === 'street'; if (st.kind === 'honma') return h.name === '四条通' || (h.name === '路地' && (i % E.COLS === 0 || i % E.COLS === (MAPDATA['f' + (f + 1)].hex.cols - 1)));
       return h.area === 'exit'; }
+    // v565：はじめの配置。{"土方":"AJ12"} または {"土方":{"at":"AJ12","face":"AH12"}}。置ける所（st.deploy[side]）の中だけ
+    function place(st, side, pl) { const Z = st.deploy && st.deploy[side]; if (!Z) return [];
+      const bad = [], taken = new Set(st.units.map(u => u.i));
+      for (const [k, v] of Object.entries(pl || {})) { const u = st.units.find(x => x.side === side && (x.short === k || x.name === k)); const c = id(typeof v === 'string' ? v : v.at);
+        if (!u) { bad.push(`${k}：この側にいない`); continue; } if (!Z.includes(c)) { bad.push(`${k}：${typeof v === 'string' ? v : v.at} には置けない`); continue; }
+        if (taken.has(c) && u.i !== c) { bad.push(`${k}：そこには駒がいる`); continue; }
+        taken.delete(u.i); u.i = c; taken.add(c); const f = typeof v === 'object' && v.face ? id(v.face) : null;
+        if (f != null) { const d = E.angVert(c, f); if (d != null) u.dir = d; } }
+      return bad; }
     // 命令が正しいか（駒の名・マスの名）。まちがいの文を返す
     function check(st, side, orders) { const bad = []; const ok = c => /^[A-Z]+\d+$/.test(c) && id(c) >= 0 && id(c) < E.N;
-      for (const [k, o] of Object.entries(orders || {})) { const u = st.units.find(x => x.side === side && (x.short === k || x.name === k)); if (!u) { bad.push(`${k}：この側にいない`); continue; }
+      for (const [k, o] of Object.entries(orders || {})) { if (k === '配置') { const S = JSON.parse(JSON.stringify(st)); bad.push(...place(S, side, o)); if (st.turn !== 1) bad.push('配置：はじめの巡だけ'); continue; } const u = st.units.find(x => x.side === side && (x.short === k || x.name === k)); if (!u) { bad.push(`${k}：この側にいない`); continue; }
         if (o === 'ai' || o == null) continue; if (typeof o !== 'object') { bad.push(`${k}：命令が分からない`); continue; }
         for (const f of ['go', 'hold', 'face', 'flee']) if (o[f] != null && !ok(o[f])) bad.push(`${k}：${f} のマス ${o[f]} がない`);
         if ((o.hunt || o.cut) != null && !st.units.some(x => x.side !== side && (x.short === (o.hunt || o.cut) || x.name === (o.hunt || o.cut)))) bad.push(`${k}：相手 ${o.hunt || o.cut} がいない`);
@@ -60,7 +69,7 @@
       if (st.turn - mem.t >= (mem.vis && mem.vis.length ? 2 : 3)) return (mem.vis && mem.vis.length ? 2 : 3) + '巡たった';
       return ''; }
     function memo(st, side) { return { t: st.turn, hurt: st.units.filter(u => u.side === side).map(u => u.life + (u.out ? 'x' : '')).join(), seen: st.units.filter(v => v.side !== side && (st.last || {})[side + v.id]).map(v => v.id), vis: [...E.visibleTo(st, side)].filter(x => st.units[x].side !== side) }; }
-    return { plan, check, stopWhy, memo, id, walk, faceTo };
+    return { plan, check, stopWhy, memo, id, walk, faceTo, place };
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = make; else root.ORDmake = make;
 })(this);

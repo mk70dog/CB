@@ -52,6 +52,7 @@ function orderPlan(u, o, fixed) { fixed = fixed || {};
   if (o.flee) { const tgt = id(o.flee), bad = foes().map(where).filter(Boolean); return walk(u, (f, i) => i === tgt, i => bad.some(b => E.dist(i, b.i) <= 2)); }
   return E.aiPlan(st, u, RR); }
 const cap = +capArg; let vis0 = [], newSeen = new Set(), lastStop = 0, log = [], seen0 = new Set(vis()), hurt0 = st.units.filter(u => u.side === me).map(u => u.life).join(), reason = '';
+{ const f = plan.find(d => d.at === 1 && d.o && d.o['配置']); if (f) { const bad = ORD.place(st, me, f.o['配置']); if (bad.length) console.log('配置のまちがい：' + bad.join('、')); } } // v565
 const decisionAt = t => ({ o: Object.assign({}, ...plan.filter(d => d.at <= t).map(d => d.o)) }); // 命令は、書き換えるまで続く
 const lastAt = plan.length ? plan[plan.length - 1].at : 1;
 while (!st.over && st.turn <= cap) { const t = st.turn;
@@ -64,7 +65,7 @@ while (!st.over && st.turn <= cap) { const t = st.turn;
     if (t - lastAt >= (vis0.length ? 2 : 3)) { reason = (vis0.length ? 2 : 3) + '巡たった'; break; } }
   if (t === lastAt) { seen0 = new Set([...vis(), ...st.units.filter(v => v.side !== me && st.last[me + v.id]).map(v => v.id)]); // 一度でも見た敵は「新しく見えた」にしない
     hurt0 = st.units.filter(u => u.side === me).map(u => u.life).join(); vis0 = [...vis()].filter(x => st.units[x].side !== me); }
-  const d = decisionAt(t), O = (d && d.o) || {}, plans = {}, fixed = {};
+  const d = decisionAt(t), O = Object.assign({}, (d && d.o) || {}), plans = {}, fixed = {};
   const OO = OPP ? Object.assign({}, ...OPP.filter(d => d.at <= t).map(d => d.o)) : null;
   cur = me === 'tosa' ? 'mima' : 'tosa'; RR = AIR;
   for (const u of st.units) if (u.side !== me) { plans[u.id] = !alive(u) ? [] : OO ? orderPlan(u, OO[u.short] || OO[u.name], { fixed }) : (smart(u) ? E.aiSmart(st, u, AIR, { fixed }) : E.aiPlan(st, u, AIR)); fixed[u.id] = plans[u.id]; }

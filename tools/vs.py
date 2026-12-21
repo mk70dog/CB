@@ -48,5 +48,7 @@ else:
     print(sh(f'node tools/vs_show.js {loc}'))
     try:
         sj = json.load(open(loc)).get('strat')
+        B = json.load(open(loc)); dz = (B['st'].get('deploy') or {}).get(B['claude'])
+        if sj and B['turn'] == 1 and dz: print('== はじめの巡：作戦に "配置":{"駒の名":"マス"} を入れると置き直せる。置ける所 ' + str(len(dz)) + 'マス（python3 tools/vs.py draw で見る）')
         if sj: print('== アプリAI＋クロード：作戦を決める巡（' + sj.get('why', '') + '）。いまの作戦：' + json.dumps(sj.get('orders', {}), ensure_ascii=False) + '\n   出すのは python3 tools/vs.py order \'{"駒の名":命令}\' \'ひとこと\'（書かない駒は前の命令のまま）')
     except Exception as e: pass

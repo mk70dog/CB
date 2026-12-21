@@ -67,7 +67,7 @@ const NET = (() => {
   // v465：協力で相手が Claude。部屋を作った方（h）だけが GitHub で Claude とやりとりし、Claude の札を部屋（turns/<t>/claude）に置く
   function vsInit() { if (!coop || !coop.claude) return; if (slot === 'h') { if (!G.vs || G.vs.room !== room) { VS.start(coop.cfg || null); G.vs.gid = 'r' + room + '-' + G.vs.gid; G.vs.room = room; G.vs.kind = coop.kind; } G.vs.strat = !!coop.strat; } else G.vs = null; }
   async function claudePut(t, plans, say) { await fbReq('PUT', `/g/${room}/turns/${t}/claude`, { p: JSON.stringify(plans), say: say || '' }); sysLog('通信', `T${t} Claude の札を部屋に置いた`); check(); }
-  function start(seed, mySide, kind, mine, judge, cfg) { newGame(mySide, seed, kind, cfg); G.net = true; if (G.phase === 'setup' && !G.st.deploy) { G.phase = 'plan'; noteSeen(G.st); } // v245：2台では向き決めはしない（相手に伝わらないため） G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
+  function start(seed, mySide, kind, mine, judge, cfg) { newGame(mySide, seed, kind, cfg); G.net = true; if (G.st.kind === 'yagi') delete G.st.deploy; /* v565：2台では刺客の置き場所を相手に送れないので、はじめの置き場所のまま */ if (G.phase === 'setup' && !G.st.deploy) { G.phase = 'plan'; noteSeen(G.st); } // v245：2台では向き決めはしない（相手に伝わらないため） G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     vsInit(); listen(); verCheck(); render(); }
   async function send() {
