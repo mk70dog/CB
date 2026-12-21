@@ -421,7 +421,7 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
-const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri']); // v337：届く範囲の図入りの札
+const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito']); // v337：届く範囲の図入りの札
 function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=514' : 'cards/s_' + a.c + '.jpg?v=514'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=514';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=514';
@@ -764,7 +764,7 @@ function rcAfter() {
 // ---- 実行札の対決（案2）：駒が動いたあと、斬り合った2人の札を盤のまん中に出して、結果の判を押す ----
 let DUEL = null;
 const GUARD_KEY = n => Object.keys(E.CARDS).find(k => E.CARDS[k].n === n);
-const DUEL_WORD = { block: '受け止めた', parry: '払った', dodge: 'かわした', retreat: '下がってよけた', mikiri: '見切った' };
+const DUEL_WORD = { block: '受け止めた', parry: '払った', dodge: 'かわした', retreat: '下がってよけた', mikiri: '見切った', nito: '二刀で受けた' };
 function duelStart(f, delay) {
   duelGone(); return; // v254：札の対決は判定の画面の中で見せる（盤の上には出さない） // 出すのは、見えている2人の斬り合いだけ。同じ2人の続き（三段突きの2本目など）は出さない。1つの場面で2組まで
   const seen = id => G.st.units[id].side === G.me || f.vis.has(id), pairs = new Set();
@@ -984,7 +984,7 @@ function drawBook() {
 // ---------- 解決の見せ方（案3：足あと＋案A：刀の軌跡） ----------
 function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
 // 再生中の札は斬り合いの行動だけ（移動・向き・構え・待つは出さない。人数が多いと盤が札で埋まるため）
-const FIGHT_CARDS = ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'take'];
+const FIGHT_CARDS = ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'nito', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'take'];
 function cardNow(id) { const a = G.playFrame && G.playFrame.units[id].now; return a && FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (a.more ? '…' : '') : null; }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
@@ -1150,7 +1150,7 @@ function miniCard(id) {
   MINI.src = src; MINI.st = G.st; fillMini();
 }
 // v457：剣客札の窓は、顔＋数値＋能力の横長（案A）。押すと今までどおり札の全体
-const SPD_TIP = { tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '巡のはじめの攻めだけ。どの構えからでも斬れて攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
+const SPD_TIP = { nito: '2手のあいだ面・袈裟・胴を受け止め、止めたら小刀で胴へ斬り返す（攻め−1）', tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '巡のはじめの攻めだけ。どの構えからでも斬れて攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
 const TR_TIP = { yari: ['槍', '突きが3マス先まで届く（まっすぐ前。2マス先は左右も）。狭い所では攻め−1'], shodachi: ['初太刀', '最初の一太刀は攻め＋2'], kairiki: ['怪力', '面を受け止められても、受けた側も遅れ2（力押し）。払う・かわすで止められたときはふつう'], hitokiri: ['人斬り', '萎縮しない'] };
 function fillMini() {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === MINI.src); if (!u) return;
