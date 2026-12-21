@@ -326,7 +326,13 @@ const ENG = (() => {
     hattori: { name: '服部武雄', short: '服部', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'rs22' } }, // v237：二刀流、御陵衛士。油小路で奮戦
     ito: { name: '伊東甲子太郎', short: '伊東', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs23' } }, // v240：御陵衛士の盟主。指揮
     todo: { name: '藤堂平助', short: '藤堂', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs24', tr: ['shodachi'] } }, // v240：魁先生
-    shinohara: { name: '篠原泰之進', short: '篠原', a: 6, d: 6, m: 9, rx: 2, o: { pic: 'rs25' } } // v241：柔術・槍、御陵衛士。油小路を生きのびた
+    shinohara: { name: '篠原泰之進', short: '篠原', a: 6, d: 6, m: 9, rx: 2, o: { pic: 'rs25' } }, // v241：柔術・槍、御陵衛士。油小路を生きのびた
+    nakaoka: { name: '中岡慎太郎', short: '中岡', a: 4, d: 4, m: 8, rx: 2 }, // v493：近江屋の人も決闘で選べるように（顔と札は近江屋の om の札）
+    tokichi: { name: '山田藤吉', short: '藤吉', a: 2, d: 3, m: 7, rx: 3, o: { armed: false, stance: 'なし', fist: true } }, // 龍馬の従僕、素手
+    watanabe: { name: '渡辺篤', short: '渡辺', a: 5, d: 4, m: 8, rx: 2 },
+    takahashi: { name: '高橋安次郎', short: '高橋', a: 4, d: 4, m: 5, rx: 2 },
+    doi: { name: '土肥仲蔵', short: '土肥', a: 3, d: 3, m: 5, rx: 2 },
+    sakurai: { name: '桜井大三郎', short: '桜井', a: 3, d: 3, m: 5, rx: 2 }
   };
   const xyI = (x, y) => { const r = Math.round((y - 28.5) / (S * 1.5)), c = Math.round((x - 22.5 - (r % 2 ? 18 : 0)) / 36); return r * COLS + c; }; // v477：盤の座標 → マス
   // 決闘の盤。a・b は東と西の人を置く中心
