@@ -998,8 +998,20 @@ const ENG = (() => {
   }
   // v324：本間精一郎の場面。本間は四条通へ向かう（刺客をよけ、ふさがれたら斬り合う）。刺客は本間が近づくまで物陰で待つ
   const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; if (EXITS[4].size) return EXITS[4].has(i); return h.walk && (h.name === '四条通' || (h.name === '路地' && (c === 0 || c === F[4].hex.cols - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
+  let _hriver = null; const HRIVER = () => _hriver != null ? _hriver : (_hriver = (() => { const r = 'BB'.length && (2 * 26 + 2 - 1), c = 14; let best = -1; for (let i = 0; i < N; i++) { const h = HXI[4] && HXI[4][i]; if (!h || !h.walk || h.name !== '河原') continue; const rr = Math.floor(i / COLS), cc = i % COLS; if (best < 0 || Math.abs(rr - 53) * 2 + Math.abs(cc - 14) < Math.abs(Math.floor(best / COLS) - 53) * 2 + Math.abs(best % COLS - 14)) best = i; } return best; })());
+  const honmaRiver = (st, u) => { const h = st.units[0]; if (st.kind !== 'honma' || u.side !== 'mima' || u.id !== 5 || !alive(u) || !alive(h) || HRIVER() < 0) return false;
+    if (st.units.some(w => w.side === 'mima' && alive(w) && sees(w, h))) return false; return dist(u.i, h.i) > 3; }; // v529：本間を誰も見ていないとき
   function aiHonma(st, u, R) {
     const h = st.units[0];
+    if (u.side === 'mima' && honmaRiver(st, u)) { // v529：本間を見失ったら、刺客三は河原の南（BB15）へ回って見張る（河原から四条通へ抜ける道をふさぐ）
+      const post = HRIVER(), plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; }; let g = 0;
+      while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
+        const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), gf = (fl, i) => fl === 4 && i === post, path = bfsAv(st, sim, gf, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, gf); const nx = path && path.length > 1 ? path[1] : null; if (!nx) break;
+        const d = dirTo(s.i, nx[1]), sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
+        if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
+        if (!add({ c: 'fwd', s: sd })) break; }
+      if (!plan.length) { add({ c: 'stance', s: u.stance === 'なし' ? '中段' : u.stance }); add({ c: 'wait' }); add({ c: 'wait' }); }
+      return plan; }
     if (u.side === 'mima') { const seen = st.units.some(w => w.side === 'mima' && alive(w) && sees(w, h)) || st.last['mima' + h.id];
       const near = seen && dist(u.i, h.i) <= (u.id <= 2 ? 6 : u.id <= 4 ? 5 : 3); // 刺客一・二は西の路地を、三・四は四条の口をふさいで待つ
       if (!near && !st.units.some(w => w.side === 'mima' && (w.out))) return [{ c: 'stance', s: '八相' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }];
@@ -1241,7 +1253,7 @@ const ENG = (() => {
     let t = 0; const tot = sp.reduce((a, b) => a + b, 0); for (let i = 0; i < M; i++) if (sp[i] / tot < .03) sp[i] = 0; // ごく小さい割合は捨てる
     const tot2 = sp.reduce((a, b) => a + b, 0); let x = R() * tot2; for (let i = 0; i < M; i++) { x -= sp[i]; if (x <= 0) return mine[i]; } return mine[0]; }
   function aiSmart(st, u, R, opt = {}) { opt = Object.assign(st.kind === 'duel' ? { k: 48, n: 30, depth: 2, rob: .3, mut: 2 } : {}, opt); // v278：決闘は、2ターン先まで打ってみて、最悪の場合も3割考え、受け・特技の差し込みも試す
-    if (!alive(u)) return aiPlan(st, u, R);
+    if (!alive(u) || honmaRiver(st, u)) return aiPlan(st, u, R);
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
     for (let t = 0; t < N * 3 && cands.length < N; t++) { const p = aiPlan(st, u, R), key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
     if (st.kind === 'yagi' && u.side === 'tosa') for (let t = 0; t < 6; t++) { st.__flee = u.id === 0; st.__guard = u.id !== 0; let p; try { p = aiPlan(st, u, R); } finally { st.__flee = st.__guard = false; } const key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
