@@ -1040,7 +1040,7 @@ const ENG = (() => {
     if (st.kind === 'honma') return aiHonma(st, u, R);
     const plan = []; const add = a => { const b = spSub(st, u, plan, a, R); if (b) { plan.push(b); return true; } if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
     const foes = st.units.filter(v => v.side !== u.side && alive(v));
-    const known = foes.map(v => { if (sees(u, v) || st.units.some(w => w.side === u.side && sees(w, v))) return { v, fl: v.fl, i: v.i }; const l = st.last[u.side + v.id]; return l ? { v, fl: l.fl, i: l.i } : null; }).filter(Boolean);
+    const known = foes.map(v => { if (sees(u, v) || st.units.some(w => w.side === u.side && sees(w, v))) return { v, fl: v.fl, i: v.i }; const l = st.last[u.side + v.id]; return l ? { v, fl: l.fl, i: l.i, gone: !!l.gone } : null; }).filter(Boolean);
     if (u.life > 0 && u.life <= 2 && !known.some(k => k.fl === u.fl && dist(k.i, u.i) <= 3)) add({ c: 'iki' }); // v518
     let guard = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && guard++ < 12) {
@@ -1117,7 +1117,7 @@ const ENG = (() => {
             if (foe && add({ c: g })) continue;
             if (u.ki < kiCap(u) && R() < .5 && add({ c: 'stance', s: s.stance === 'なし' ? '中段' : s.stance })) continue;
             if (add({ c: R() < .5 ? 'block' : 'parry' })) continue; add({ c: 'wait' }); continue; } } }
-      const adj = known.filter(k => k.fl === s.fl && dist(k.i, s.i) === 1 && cutOK(s.fl, s.i, k.i));
+      const adj = known.filter(k => !k.gone && k.fl === s.fl && dist(k.i, s.i) === 1 && cutOK(s.fl, s.i, k.i)); // v526：もういないと分かった所（gone）は斬らない（近江屋で見廻組3人が表の階段の下で空を突き続けた）
       if (adj.length && s.armed && !u.fist) {
         const t = adj[0];
         if (st.kind === 'omiya' && u.side === 'mima' && (t.v.fist || (t.v.id === 1 && !(st.__strat && st.__strat.nothrustN))) && !(st.__strat && st.__strat.nokill) && Math.abs(relA(s.i, s.dir, t.i)) <= 60.5) { if (add({ c: 'thrust' })) continue; } /* v263（作戦会議）：素手の藤吉と、受けを重ねる中岡には、速い突き（受け止めるでは止まらない） */ const rel = (angVert(s.i, t.i) - s.dir + 6) % 6;

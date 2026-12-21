@@ -28,9 +28,11 @@ function expand(u, list) { const plan = [];
 let last = null, rej = [];
 for (const [t, mv] of moves.entries()) { if (st.over) break; const plans = {}, fixed = {};
   for (const u of st.units) if (u.side !== me) { plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, { fixed }) : E.aiPlan(st, u, AIR); fixed[u.id] = plans[u.id]; }
+  if (process.env.SHOWAI) for (const u of st.units) if (u.side !== me && !u.out && u.life > 0) console.error(t + 1, u.short, u.fl, u.i, JSON.stringify(plans[u.id]));
   for (const u of st.units) if (u.side === me) { plans[u.id] = u.out ? [] : expand(u, mv[u.id] || []); }
   if (t === moves.length - 1) rej = st.units.filter(u => u.side === me).map(u => u.short + ':' + plans[u.id].map(a => a.c + (a.s ? ':' + a.s : '') + (a.t || '') + (a.v != null ? '@' + a.v : '')).join(','));
   last = E.resolveTurn(st, plans, { react: () => null }); }
+if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, JSON.stringify({ claude: me, st, cfg: process.env.CFG ? JSON.parse(process.env.CFG) : undefined })); // v526：盤を絵にする元（python3 tools/vs_draw.py <DUMP> '' 出力.png。FL=階）
 const H = (u) => E.HXI[u.fl][u.i];
 console.log(`== ${kind} 自分=${me} 巡${st.turn}${st.over ? ' 終わり：' + st.over.why + '（' + st.over.win + '）' : ''}`);
 if (last) { console.log('-- 前の巡の自分の札: ' + rej.join(' | ')); console.log('-- 前の巡のできごと'); for (const e of last.ev) console.log('  ' + e.seg + ' ' + e.t); }

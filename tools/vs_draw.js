@@ -5,7 +5,7 @@ const [, , file, planArg] = process.argv; const B = JSON.parse(fs.readFileSync(f
 const st = B.st.kind === 'duel' ? E.scenario('duel', B.cfg) : E.scenario(B.st.kind); Object.assign(st, JSON.parse(JSON.stringify(B.st))); if (st.obs) E.setObs(st.obs);
 const P = planArg ? JSON.parse(planArg) : {};
 const ahead = (i, dir) => { let b = -1, ba = 1e9; for (let j = 0; j < E.N; j++) { if (E.dist(i, j) !== 2) continue; const a = Math.abs(E.relA(i, dir, j)); if (a < ba) { ba = a; b = j; } } return b; };
-const mine = st.units.filter(u => u.side === me && !u.out && u.fl >= 0), fl = (mine[0] || st.units.find(u => !u.out && u.fl >= 0)).fl;
+const mine = st.units.filter(u => u.side === me && !u.out && u.fl >= 0), fl = process.env.FL ? +process.env.FL : (mine[0] || st.units.find(u => !u.out && u.fl >= 0)).fl;
 const units = st.units.filter(u => !u.out && u.fl === fl && u.i >= 0).map(u => { const o = { id: u.id, name: u.short || u.name, side: u.side === me ? 'me' : 'foe', i: u.i, x: E.cx(u.i), y: E.cy(u.i), dir: u.dir, f: ahead(u.i, u.dir), stance: u.stance, life: u.life, mor: u.mor, armed: u.armed, guess: !!u.guess };
   o.fx = E.cx(o.f); o.fy = E.cy(o.f);
   const p = P[u.id] || P[String(u.id)]; if (p && u.side === me) { const s = E.applyPlan(st, u, p); if (s.ok !== false && s.fl === fl) { o.ax = E.cx(s.i); o.ay = E.cy(s.i); const f2 = ahead(s.i, s.dir); o.afx = E.cx(f2); o.afy = E.cy(f2); o.as = s.stance; } }
