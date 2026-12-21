@@ -15,8 +15,11 @@ ADJ = {(-1, 1): 'a', (0, 1): 'a'}
 SWORD_UP = {**ADJ, (-1, 2): 'a'}     # 上段・八相から：真正面の2マス先も −1 なし
 SWORD_LOW = {**ADJ, (-1, 2): 'b'}    # 中段・下段から：真正面の2マス先は −1
 WIDE = {**ADJ, (-2, 2): 'a', (-1, 2): 'a', (0, 2): 'a'}  # 踏み込む・片手打ち：2マス先の3マス
-JOBS = {'k03': SWORD_UP, 'k04': SWORD_UP, 'k05': SWORD_LOW, 'k06': SWORD_LOW, 'k07': SWORD_LOW, 'k08': SWORD_LOW, 'k27': WIDE,
-        's_katate': WIDE, 's_sandan': SWORD_LOW, 's_kabuto': SWORD_UP, 's_kodachi': SWORD_LOW, 's_nukiuchi': SWORD_LOW}
+CUT = {(-1, 1): 'b', (0, 1): 'b', (-1, 2): 'a'}    # v521：斬り（v464 から）：1マス先は近すぎで −1（だいだい）、2マス先の真正面がふつう（赤）
+PIERCE = {(-1, 1): 'a', (0, 1): 'a', (-1, 2): 'a'} # 突き・三段突き・小太刀：近すぎの −1 はない
+JOBS = {'k03': CUT, 'k04': CUT, 'k05': CUT, 'k06': CUT, 'k07': CUT, 'k08': PIERCE, 'k27': WIDE,
+        's_katate': WIDE, 's_sandan': PIERCE, 's_kabuto': CUT, 's_kodachi': PIERCE, 's_nukiuchi': CUT,
+        's_kotengu': CUT, 's_shodachi': CUT, 's_rikioshi': CUT}
 for n, hit in JOBS.items():
   c = Image.open(f'cards/{n}.jpg').convert('RGBA').resize((240, 348)); g = diagram(hit); x, y = 18, 96
   c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (255, 255, 255, 235)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
