@@ -887,5 +887,31 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs34": {
+  "name": "三吉慎蔵",
+  "short": "三吉",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 7,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs35": {
+  "name": "お龍",
+  "short": "お龍",
+  "side": "tosa",
+  "atk": 1,
+  "def": 3,
+  "mor": 6,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
  }
 }

@@ -340,7 +340,9 @@ const ENG = (() => {
     miyabe: { name: '宮部鼎蔵', short: '宮部', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs30' } }, // v498：肥後勤王党。池田屋で倒れる
     yoshida: { name: '吉田稔麿', short: '稔麿', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs31' } }, // v498：松下村塾四天王。池田屋で倒れる
     mochizuki: { name: '望月亀弥太', short: '望月', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs32' } }, // v499：土佐、勝の海軍塾。池田屋で倒れる
-    kitazoe: { name: '北添佶摩', short: '北添', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs33' } } // v500：土佐勤王党。池田屋で倒れる
+    kitazoe: { name: '北添佶摩', short: '北添', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs33' } }, // v500：土佐勤王党。池田屋で倒れる
+    miyoshi: { name: '三吉慎蔵', short: '三吉', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs34', tr: ['yari'] } }, // v501：長府藩士、宝蔵院流の槍。寺田屋で龍馬と戦う
+    oryo: { name: 'お龍', short: 'お龍', a: 1, d: 3, m: 8, rx: 2, o: { pic: 'rs35', armed: false, stance: 'なし', fist: true } } // v501：寺田屋の養女、楢崎龍。戦わない人（素手）
   };
   const xyI = (x, y) => { const r = Math.round((y - 28.5) / (S * 1.5)), c = Math.round((x - 22.5 - (r % 2 ? 18 : 0)) / 36); return r * COLS + c; }; // v477：盤の座標 → マス
   // 決闘の盤。a・b は東と西の人を置く中心
