@@ -1332,7 +1332,7 @@ const BOOK_ORGS = [
   ['幕臣・剣術家', '#6a6a6a', ['男谷精一郎', '榊原鍵吉', '山岡鉄舟', '高橋泥舟', '伊庭八郎', '斎藤弥九郎']],
   ['そのほか', '#5a5a5a', ['本間精一郎', '井口新助', '峰吉']]];
 // 場面に出ない人（札の数値）
-const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['om10', '井口新助', 1, 1, 4], ['om11', '峰吉', 1, 1, 4]];
+const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
 let BOOK_PPL = null;
 function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
   try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
