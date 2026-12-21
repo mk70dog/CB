@@ -861,5 +861,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs32": {
+  "name": "望月亀弥太",
+  "short": "望月",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
