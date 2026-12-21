@@ -23,6 +23,7 @@
 2. Gemini に絵を頼むときは、頼む文と、いっしょに添付する画像を必ずセットで出す。
 3. 実装後のテスト：
    - AI どうしの対戦 40 回（`node tools/test.js`）は、しなくてよい（2026-12-21 ダルマさん：これからは AI 対戦ではなく Claude 対戦を中心に遊ぶ）。AI を直したときだけ流す。
+   - バランスの確認は、Claude が実際にプレイして確かめる（ダルマさん 2026-12-21）。`node tools/play.js <場面> <自分の側> <手の記録.json> [種]` で片方を受け持ち、相手は画面と同じ AI。1局ずつ指して、勝ち負けと決め手を報告する。
    - 画面：iPad 横 1180×820・縦 820×1180 で 1 ゲームを通しで、エラーがないこと：`python3 tools/ui_test.py`
 4. version.json の v と log.js の `APPV` をそろえて上げる。
 5. 剣客札の絵を入れ替えたら、顔のアイコン（pt/）も必ず作り直して、円の中に頭（髷〜あご）がまるごと、まん中に入っているか見る：`python3 tools/put_portrait.py 絵 pc/xx.jpg pt/xx.jpg 0 0 1 1 --washi`（中で tools/face_fit.py を使う）。ずれたら face_fit.py の MANUAL に箱を足す。
