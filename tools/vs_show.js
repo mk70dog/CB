@@ -21,10 +21,10 @@ const MV = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'back
   { c: 'block' }, { c: 'parry' }, { c: 'dodge' }, { c: 'retreat' }, { c: 'oji' }, { c: 'seme' }, { c: 'take' }];
 const avail = u => MV.concat(foes.map(v => ({ c: 'misue', v: v.id })), (u.sp || []).map(c => ({ c }))).filter(a => E.CARDS[a.c] && E.canAdd(st, u, [], a));
 if (!planArg) {
-  console.log(`== 対局 ${B.gid}　${st.turn}巡目 / ${st.maxTurn}　Claude＝${me}　（${B.cfg ? "盤 " + B.cfg.map : st.kind}、アプリ v${B.appv}）`);
+  console.log(`== 対局 ${B.gid}　${st.turn}巡目 / ${st.maxTurn || '∞'}　Claude＝${me}　（${B.cfg ? "盤 " + B.cfg.map : st.kind}、アプリ v${B.appv}）`);
   for (const u of st.units) { if (u.hidden) { const l = st.last[me + u.id]; console.log(`  相手 ${u.id} ${u.name} 見えない${l ? '（最後に' + (l.heard ? '足音を聞いた' : '見た') + '所 ' + l.fl + '階 ' + E.idOf(l.i) + '）' : ''}`); continue; }
     console.log((u.side === me ? '  自分 ' : '  相手 ') + (u.out ? u.name + ' 倒れた' : desc(u))); }
-  if (st.kind !== 'duel') console.log(`  場面 ${st.kind}　${st.turn}巡 / ${st.maxTurn}${st.goal != null ? '　行き先 ' + E.idOf(st.goal) : ''}`);
+  if (st.kind !== 'duel') console.log(`  場面 ${st.kind}　${st.turn}巡 / ${st.maxTurn || '∞'}${st.goal != null ? '　行き先 ' + E.idOf(st.goal) : ''}`);
   for (const u of mine) for (const v of foes.filter(v => v.fl === u.fl)) console.log(`  ${u.short}→${v.short}：${E.dist(u.i, v.i)}マス　相手は自分の${E.zoneOf(u, v.i)}（角度${Math.round(E.relA(u.i, u.dir, v.i))}）　自分は相手の${E.zoneOf(v, u.i)}（角度${Math.round(E.relA(v.i, v.dir, u.i))}）`);
   for (const u of mine) { console.log(`  ${u.short} の時間：${5 - (u.delay || 0)}（札の速さの合計がこれまで）`); console.log('  出せる札（1枚目）：' + avail(u).map(a => JSON.stringify(a)).join(' ')); }
   if (mine[0] && st.kind === 'duel') console.log(area(mine[0].i));

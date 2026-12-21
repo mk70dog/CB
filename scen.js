@@ -5,14 +5,14 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
   const S = [
     { k: 'omiya', t: '近江屋事件', date: '慶応三年十一月十五日　夜', map: 'b2.jpg?v=318', pos: '50% 42%/170%',
       story: '河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。',
-      sides: [['tosa', '土佐　龍馬を守る', ['龍馬', '中岡', '藤吉'], '10巡守り切る／龍馬が表の通りか裏口から外へ逃げる'],
-        ['mima', '京都見廻組　龍馬を討つ', ['佐々木', '今井', '桂', '渡辺'], '10巡以内に龍馬を倒す']],
+      sides: [['tosa', '土佐　龍馬を守る', ['龍馬', '中岡', '藤吉'], '龍馬が表の通りか裏口から外へ逃げる'],
+        ['mima', '京都見廻組　龍馬を討つ', ['佐々木', '今井', '桂', '渡辺'], '龍馬を倒す']],
       note: { 龍馬: '刀は床の間', 中岡: '刀は屏風の陰', 藤吉: '素手・手前の階段の上り口', 佐々木: '隊長' },
       rules: ['龍馬と中岡は、刀を取るまで素手', '屏風は見通しをさえぎる', '火鉢と軍鶏鍋は通れない', '座布団と膳は踏むと1手遅れる', '階段は「前へ」で上り下り。階段の上は守り−2'] },
     { k: 'yagi', t: '芹沢鴨暗殺', date: '文久三年九月十六日　雨の夜', map: 'b4.jpg?v=469', pos: '40% 30%/260%',
       story: '壬生の八木邸。島原の宴から戻った芹沢鴨と平山五郎は、奥の間で酔って寝入っている。土砂降りの雨にまぎれて、土方歳三と沖田総司は式台の前に、山南敬助と原田左之助は北の庭に忍び寄った。',
-      sides: [['tosa', '芹沢側　生き延びる', ['芹沢', '平山', '平間'], '7巡生き延びる／芹沢が門から通りへ逃げる／刺客を2人倒す'],
-        ['mima', '刺客　芹沢を討つ', ['土方', '沖田', '山南', '原田'], '7巡以内に芹沢を倒す']],
+      sides: [['tosa', '芹沢側　生き延びる', ['芹沢', '平山', '平間'], '芹沢が門から通りへ逃げる／刺客を2人倒す'],
+        ['mima', '刺客　芹沢を討つ', ['土方', '沖田', '山南', '原田'], '芹沢を倒す']],
       note: { 芹沢: '寝込み・刀は枕元', 平山: '寝込み・刀は枕元', 平間: '寝込み・中の間', 土方: '隊長・式台の前', 沖田: '式台の前', 山南: '北の庭', 原田: '北の庭' },
       rules: ['芹沢側は寝込み：はじめの巡は3手遅れ、刀を取るまで素手', '酒に酔っていて、3巡のあいだ攻め・守り−1、1巡に2歩まで、足音が大きい', '襖・障子ははじめ閉まっている：通れるが見えず斬れない。通ると開いて1手遅れ、音が雨でも響く', '暗い家の中では誰も走れない（庭と縁側は走れる）', '雨で足音が半分しか届かない', '土砂降りで庭はぬかるみ：走れず、一歩ごとに1手遅れ、守り−2', '文机につまずくと1手遅れる', '襖・障子の敷居の上では上段に構えられない'] },
     { k: 'duel', t: '決闘', date: '慶応三年　秋の夕暮れ', map: 'b1.jpg?v=149', pos: '50% 84%/150%',
@@ -29,13 +29,13 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
     { k: 'sumiya', t: '刀は玄関に', date: '島原 角屋　冬の夜（作り話）', map: 'b15.jpg?v=470', pos: '60% 55%/150%',
       story: '島原の揚屋・角屋。客は玄関で刀を預けるのが決まりだ。奥の松の間で、志士たちが軍資金を出す豪商・丹波屋と密談している。そこへ新選組が「見回り」と称して、刀を持ったまま上がり込んできた。',
       sides: [['tosa', '志士　豪商を逃がす', ['丹波屋', '桂', '武市', '半次郎', '新兵衛'], '丹波屋を庭の裏木戸から逃がす／新選組を2人倒す'],
-        ['mima', '新選組　豪商を捕らえる', ['永倉', '斎藤', '原田', '藤堂'], '丹波屋を倒す／志士を2人倒す／8巡逃がさない']],
+        ['mima', '新選組　豪商を捕らえる', ['永倉', '斎藤', '原田', '藤堂'], '丹波屋を倒す／志士を2人倒す']],
       note: { 丹波屋: '刀を持たない。裏木戸から北の通りへ出れば勝ち', 桂: '松の間。刀は帳場', 武市: '松の間。刀は帳場', 半次郎: '松の間。刀は帳場', 新兵衛: '松の間。刀は帳場', 永倉: '表の門口から', 斎藤: '表の門口から', 原田: '表の門口から', 藤堂: '裏へ回って、少し遅れて来る' },
       rules: ['志士の刀は、帳場の刀掛けにある（となりで「刀を取る」）', '刀のない者は素手で戦う', '藤堂は裏の通りから、少し遅れて裏木戸に来る', '二階へは上がれない'] },
     { k: 'honma', t: '本間精一郎暗殺', date: '文久二年閏八月二十日　夜', map: 'b5.jpg?v=472', pos: '50% 20%/150%',
       story: '越後の浪士・本間精一郎は、仲間から裏切り者と疑われていた。先斗町の茶屋を出て細い通りを南へ歩く本間を、土佐と薩摩の刺客が路地と中庭に潜んで待ち受ける。',
-      sides: [['tosa', '本間　生き延びる', ['本間'], '四条通か西の路地の端へ逃げる／刺客を2人倒す／8巡生き延びる'],
-        ['mima', '刺客　本間を討つ', ['新兵衛', '以蔵', '刺客一', '刺客二', '刺客三', '刺客四'], '8巡以内に本間を倒す']],
+      sides: [['tosa', '本間　生き延びる', ['本間'], '四条通か西の路地の端へ逃げる／刺客を2人倒す'],
+        ['mima', '刺客　本間を討つ', ['新兵衛', '以蔵', '刺客一', '刺客二', '刺客三', '刺客四'], '本間を倒す']],
       note: { 本間: '酒が少し入っている', 新兵衛: '西の中庭に潜む', 以蔵: '茶屋のあいだの抜け道に潜む', 刺客一: '西の路地', 刺客二: '西の路地', 刺客三: '四条の口', 刺客四: '四条の口' },
       rules: ['本間は2巡のあいだ酔っている（1巡に2歩まで）', '北へは戻れない', '刺客は本間が近づくまで物陰で待つ', '家の中には入れない'] },
     { k: 'brawl', t: '乱戦', date: '慶応三年　夜明け', map: 'b1.jpg?v=149', pos: '50% 86%/125%',
@@ -58,7 +58,7 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
       return `<tr><td>${face(u)}</td><td class="n">${m}</td><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td class="nt">${x.note[m] || ''}</td></tr>`; }).join('')}</table><div class="win">勝ち：${win}</div>`;
     const arg = x.k === 'omiya' ? '' : `,undefined,'${x.k}'`;
     box.className = 'scard';
-    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn}</b></div><div class="smap" style="background:url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
+    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || "∞"}</b></div><div class="smap" style="background:url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
       <p>${x.story}</p>${x.sides.map(table).join('')}<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}</ul></div>
       <div class="sfoot"><div class="duelai">${scAIHTML()}</div><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="scStart('${side}','${x.k}')">${name}<small class="scai-s">${SCAI === 'claude' ? '相手は Claude' : 'この側で遊ぶ'}</small></button>`).join('')}</div>
       <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;

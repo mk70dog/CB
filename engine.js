@@ -425,7 +425,7 @@ const ENG = (() => {
         H('刺客 四', 'mima', at(37, 7), at(20, 7), 5, 3, 7, 2, { short: '刺客四', pic: null })
       ];
       U.forEach((u, k) => { u.id = k; });
-      return { kind, obs: [], units: U, items: [], turn: 1, maxTurn: Math.round(8 * KF(4)), seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: U[0].i } }; /* v430：盤が k 倍なので巡も k 倍 */
+      return { kind, obs: [], units: U, items: [], turn: 1, maxTurn: 0, /* v489：逃げる場面は巡の制限なし */ seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: U[0].i } }; /* v430：盤が k 倍なので巡も k 倍 */
     }
     if (kind === 'brawl') { // 乱戦：河原町通。新選組2人と浪人3人が出会う
       const r = 35, at = (rr, c) => rc(0, rr, c);
@@ -455,7 +455,7 @@ const ENG = (() => {
       ];
       U.forEach((u, k) => { u.id = k; });
       const items = [[520, 1450, '桂の刀'], [575, 1450, '武市の刀'], [520, 1510, '半次郎の刀'], [575, 1510, '新兵衛の刀']].map(([x, y, w]) => ({ fl: FL, i: at(x, y), what: w + '（帳場の刀掛け）' }));
-      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: FL, i: U[0].i }, maxTurn: 8 };
+      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: FL, i: U[0].i }, maxTurn: 0 };
     }
     if (kind === 'yagi') { // 芹沢鴨暗殺：雨の夜、八木邸の奥の間。寝込みを刺客が襲う（1マス＝半畳）
       XOBS.clear();
@@ -472,7 +472,7 @@ const ENG = (() => {
       const items = [{ fl: 3, i: ro(3, 309), what: '芹沢の刀（枕元）' }, { fl: 3, i: ro(3, 311), what: '平山の刀（枕元）' }, { fl: 3, i: ro(3, 370), what: '平間の刀（枕元）' }];
       const terr = {}; for (let i = 0; i < N; i++) if (HXI[3][i].area === 'garden' && HXI[3][i].walk && HXI[3][i].name !== '門') terr[i] = 'mud'; // 土砂降りで庭はぬかるみ
       for (const u of U) delete terr[u.i];
-      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 3, i: U[0].i }, terr, tfl: 3, rain: true, dark: true, maxTurn: 7 };
+      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 3, i: U[0].i }, terr, tfl: 3, rain: true, dark: true, maxTurn: 0 };
     }
     XOBS.clear(); const free = new Set();
     const pickNear = (fl, area, nearPred, n = 1) => { const out = []; for (let i = 0; i < N && out.length < n; i++) { const h = HXI[fl][i]; if (h.name === area && h.walk && !free.has(fl * N + i) && nearPred(i)) { free.add(fl * N + i); out.push(i); } } return out; };
@@ -510,7 +510,7 @@ const ENG = (() => {
     { const gp = omiyaGate(); if (gp != null && !TEST_NEAR_STAIRS) { const w = U[6]; w.i = gp; w.dir = angVert(gp, STAIR.flights[0].foot[0]); } } /* v434：渡辺は始めから裏木戸の内側で見張る（ダルマさん：見張りを置く） */
     const items = [{ fl: 1, i: toko, what: '龍馬の刀（床の間）' }, { fl: 1, i: byobu, what: '中岡の刀（屏風の陰）' }];
     cutRoof();
-    return { kind, units: U, items, turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
+    return { kind, units: U, items, turn: 1, maxTurn: 0, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
   }
   const kiCap = u => u.armed ? 3 : 0; // v223：反応をなくし、気の上限は全員3
   const alive = u => !u.out;
@@ -878,7 +878,7 @@ const ENG = (() => {
       if (h.broken) return st.over = { win: 'mima', why: '本間が崩れて、とどめを刺された' };
       if (honmaExit(h.i)) return st.over = { win: 'tosa', why: HXI[h.fl][h.i].name === '四条通' ? '本間が四条通へ逃げ切った' : '本間が路地から逃げ切った' };
       if (U.filter(u => u.side === 'mima' && (u.out || u.broken)).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
-      if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; return null; }
+      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; if (!st.maxTurn && st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
     if (st.kind === 'brawl') { const down = sd => U.filter(u => u.side === sd).every(u => u.out || u.broken);
       if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '両方とも崩れた' };
       if (down('tosa')) return st.over = { win: 'mima', why: '浪人が全員倒れるか逃げ出した' };
@@ -889,18 +889,19 @@ const ENG = (() => {
       if (isExit(m.fl, m.i)) return st.over = { win: 'tosa', why: '豪商を裏木戸から逃がした' };
       if (U.filter(u => u.side === 'tosa' && !u.merchant && u.out).length >= 2) return st.over = { win: 'mima', why: '志士を2人倒した' };
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '新選組が2人倒れて、引き上げた' };
-      if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}巡、豪商を逃がさなかった（屯所から加勢が来た）` }; return null; }
+      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}巡、豪商を逃がさなかった（屯所から加勢が来た）` }; if (!st.maxTurn && st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
     if (st.kind === 'yagi') { const se = U[0];
       if (se.out) return st.over = { win: 'mima', why: '芹沢鴨を討ち取った' };
       if (EXITS[se.fl].size ? EXITS[se.fl].has(se.i) : HXI[se.fl][se.i].area === 'street') return st.over = { win: 'tosa', why: '芹沢が門から逃げ切った' };
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
-      if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; return null; }
+      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; if (!st.maxTurn && st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
     const onEx = isExit(ryoma.fl, ryoma.i); if (!onEx) ryoma.exitT = null; else if (ryoma.exitT == null) ryoma.exitT = st.tick || 0;
     const esc = onEx && (st.tick || 0) > ryoma.exitT; /* v436：脱出マスに着いて、次の1手で盤の外へ出たら逃げ切り（その1手の間に斬られたら逃げられない） */
     if (esc) return st.over = { win: 'tosa', why: '龍馬が逃げ切った' };
     if (U.filter(u => u.side === 'mima').every(u => u.out || u.broken)) return st.over = { win: 'tosa', why: '見廻組が総崩れ' };
-    if (st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡守り切った` };
+    if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡守り切った` };
+    if (!st.maxTurn && st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; /* v489：制限なしでも、終わらない対局の止め */
     return null;
   }
 
@@ -1178,7 +1179,7 @@ const ENG = (() => {
         const r0 = (st.kind === 'yagi' && alive(st.units[0]) ? { v: st.units[0], fl: st.units[0].fl, i: st.units[0].i } : null) || (st.kind === 'omiya' && alive(st.units[0]) && isRoof(st, st.units[0].fl, st.units[0].i) ? { v: st.units[0], fl: 1, i: st.units[0].i } : null) /* v264：屋根の瓦を踏む音で、龍馬の居場所は分かる */ || known.find(k => k.v.id === 0) || known.filter(k => k.fl === (st.kind === 'yagi' ? 3 : 1) && !k.v.fist && !/屋根/.test(HXI[k.fl][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
         // 二階で龍馬の近くまで来たら、味方がもう1人来るまで間合いの外（3〜4マス）で待って、そろってから斬り込む
         const mates = st.units.filter(w => w !== u && w.side === 'mima' && alive(w) && !w.broken && w.fl === r0.fl && dist(w.i, r0.i) <= 5).length;
-        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 1 && st.turn < st.maxTurn - 1 && !isRoof(st, r0.fl, r0.i)) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
+        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 1 && (!st.maxTurn || st.turn < st.maxTurn - 1) && !isRoof(st, r0.fl, r0.i)) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
         else if (st.kind === 'yagi' && s.fl === r0.fl && dist(s.i, r0.i) <= 6) { // 八木邸：刺客は芹沢を囲む。まわりのマスを手分けして受け持つ（逃げ道をふさぐ）
           const ring = []; for (let d = 0; d < 6; d++) { const j = NB[r0.i * 6 + d]; if (j >= 0 && HXI[r0.fl][j].walk) ring.push(j); }
           const mates = st.units.filter(w => w.side === 'mima' && alive(w) && !w.broken && w.fl === r0.fl).sort((a, b) => dist(a.i, r0.i) - dist(b.i, r0.i) || a.id - b.id), taken = new Set(); let mine = -1;
