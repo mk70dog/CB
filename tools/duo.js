@@ -28,7 +28,7 @@ for (const [t, mv] of moves.entries()) { if (st.over) break; const plans = {};
   if (t === moves.length - 1) used = st.units.filter(u => u.side === me).map(u => u.short + ':' + plans[u.id].map(a => a.c + (a.s ? ':' + a.s : '') + (a.t || '')).join(',')).join(' | ');
   last = E.resolveTurn(st, plans, { react: () => null }); }
 if (process.env.DUMP) { const V = new Set(E.visibleTo(st, me)), d = JSON.parse(JSON.stringify(st)); // 見えない相手は hidden にして位置を消す（vs_draw・vs_try は最後に見た所を使う）
-  for (const u of d.units) if (u.side !== me && !u.out && !V.has(u.id)) { const l = (d.last || {})[me + u.id]; u.hidden = true; u.i = l ? l.i : 0; u.fl = l ? l.fl : u.fl; u.plan = []; }
+  for (const u of d.units) if (u.side === me) u.hidden = false; else if (!u.out && !V.has(u.id)) { const l = (d.last || {})[me + u.id]; u.hidden = true; u.i = l ? l.i : 0; u.fl = l ? l.fl : u.fl; u.plan = []; }
   for (const k of Object.keys(d.last || {})) if (!k.startsWith(me)) delete d.last[k];
   fs.writeFileSync(process.env.DUMP, JSON.stringify({ claude: me, st: d })); }
 const H = u => E.HXI[u.fl][u.i], mineN = st.units.filter(u => u.side === me).flatMap(u => [u.name, u.short]);
