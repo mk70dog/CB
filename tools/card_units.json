@@ -783,5 +783,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs26": {
+  "name": "毛内有之助",
+  "short": "毛内",
+  "side": "gr",
+  "atk": 5,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
