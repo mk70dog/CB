@@ -34,7 +34,7 @@ function newGame(me, seed, kind, cfg) {
 function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i }; E.markGone(st); }
 
 // ---------- 配置（開始前） ----------
-function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago) return;
+function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago || (G.coop && G.mine && !G.mine.includes(u.id))) return; /* v566：協力では自分の受け持ちの駒だけ */
   if (i === u.i) { u.dir = (u.dir + 1) % 6; render(); return; }
   if (!st.deploy || !st.deploy[G.me]) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
   if (!st.deploy[G.me].includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
