@@ -86,11 +86,24 @@ function edgeSVG(st, fl) { const L = edgeList(fl); if (!L.length) return '';
     if (!open) sh += `<line ${xy}/>`;
     s += open ? `<line ${xy} stroke="#f0c75e" stroke-width="1.2" stroke-dasharray="2 3" opacity=".5"/>` /* v444：開いた所は金の細い点線（C） */ : `<line ${xy} stroke="${col[e.t] || col.wall}" stroke-width="${lw[e.t] || 2.2}" opacity=".95"/>`; }
   return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity=".22" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity=".35" stroke-width="7">${sh}</g>${s}</g>`; }
-function terrainSVG(st, fl, labels) {
-  if (!st.terr || fl !== (st.tfl ?? 2) || !labels) return ''; let s = '<g pointer-events="none">';
-  for (const k in st.terr) { const i = +k, t = st.terr[k], x = E.cx(i), y = E.cy(i);
-    if (labels) { const [ch, edge, fill] = TERR[t]; s += `<path d="${hexPath(i, .9)}" fill="${fill}" fill-opacity=".34" stroke="${edge}" stroke-width="1.2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${ch.length > 1 ? 9 : 12}" font-weight="900" fill="${edge}" stroke="#fff" stroke-width="2.4" paint-order="stroke">${ch}</text>`; } }
-  return s + '</g>';
+function terrainSVG(st, fl, labels) { // v488：同じ地形のまとまりは、斜線＋点線の囲み＋札（見本B）。マスごとの字はやめた
+  if (!st || !st.terr || fl !== (st.tfl ?? 2) || !labels) return '';
+  const T = st.terr, keys = Object.keys(T).map(Number); let s = '<defs>', g = '', b = '';
+  for (const t of new Set(Object.values(T))) s += `<pattern id="th_${t}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${TERR[t][2]}" stroke-width="2" opacity=".55"/></pattern>`;
+  for (const i of keys) { const t = T[i], edge = TERR[t][1]; g += `<path d="${hexPath(i, 1)}" fill="url(#th_${t})"/>`;
+    for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (j < 0 || T[j] === t) continue;
+      const x1 = E.cx(i), y1 = E.cy(i), x2 = E.cx(j), y2 = E.cy(j), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, L = Math.hypot(x2 - x1, y2 - y1), R = L / Math.sqrt(3), px = -(y2 - y1) / L * R / 2, py = (x2 - x1) / L * R / 2;
+      g += `<line x1="${(mx + px).toFixed(1)}" y1="${(my + py).toFixed(1)}" x2="${(mx - px).toFixed(1)}" y2="${(my - py).toFixed(1)}" stroke="${edge}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="5 3"/>`; } }
+  const seen = new Set(); for (const i0 of keys) { if (seen.has(i0)) continue; const t = T[i0], comp = [], q = [i0]; seen.add(i0);
+    while (q.length) { const i = q.pop(); comp.push(i); for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (j >= 0 && T[j] === t && !seen.has(j)) { seen.add(j); q.push(j); } } }
+    const inner = comp.filter(i => [0, 1, 2, 3, 4, 5].every(d => { const j = E.NB[i * 6 + d]; return j < 0 || T[j] === t; })), pool = inner.length ? inner : comp; // 札は囲みのきわを避ける
+    const mx = comp.reduce((a, i) => a + E.cx(i), 0) / comp.length, my = comp.reduce((a, i) => a + E.cy(i), 0) / comp.length;
+    let best = pool[0], bd = 1e9; for (const i of pool) { const dd = Math.hypot(E.cx(i) - mx, E.cy(i) - my); if (dd < bd) { bd = dd; best = i; } }
+    const picks = [best], n = Math.max(1, Math.round(comp.length / 70));
+    while (picks.length < n) { let b2 = -1, bd2 = -1; for (const i of pool) { const m = Math.min(...picks.map(p => E.dist(p, i))); if (m > bd2) { bd2 = m; b2 = i; } } if (bd2 < 6) break; picks.push(b2); }
+    const [ch, edge] = TERR[t], lab = TERR[t][3].split('：')[0] + ' ' + ch, w = lab.length * 9 + 14;
+    for (const p of picks) { const x = E.cx(p), y = E.cy(p); b += `<rect x="${(x - w / 2).toFixed(1)}" y="${y - 10}" width="${w}" height="20" rx="10" fill="#fff8ec" stroke="${edge}" stroke-width="1.6" opacity=".95"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="12" font-weight="900" fill="${edge}">${lab}</text>`; } }
+  return s + '</defs><g pointer-events="none">' + g + b + '</g>';
 }
 
 // ---------- 盤 ----------
