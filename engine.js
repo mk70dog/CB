@@ -339,7 +339,8 @@ const ENG = (() => {
     toyama: { name: '富山弥兵衛', short: '富山', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs29' } }, // v497：薩摩の人、御陵衛士。油小路を逃れた
     miyabe: { name: '宮部鼎蔵', short: '宮部', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs30' } }, // v498：肥後勤王党。池田屋で倒れる
     yoshida: { name: '吉田稔麿', short: '稔麿', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs31' } }, // v498：松下村塾四天王。池田屋で倒れる
-    mochizuki: { name: '望月亀弥太', short: '望月', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs32' } } // v499：土佐、勝の海軍塾。池田屋で倒れる
+    mochizuki: { name: '望月亀弥太', short: '望月', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs32' } }, // v499：土佐、勝の海軍塾。池田屋で倒れる
+    kitazoe: { name: '北添佶摩', short: '北添', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs33' } } // v500：土佐勤王党。池田屋で倒れる
   };
   const xyI = (x, y) => { const r = Math.round((y - 28.5) / (S * 1.5)), c = Math.round((x - 22.5 - (r % 2 ? 18 : 0)) / 36); return r * COLS + c; }; // v477：盤の座標 → マス
   // 決闘の盤。a・b は東と西の人を置く中心

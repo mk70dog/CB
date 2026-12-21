@@ -874,5 +874,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs33": {
+  "name": "北添佶摩",
+  "short": "北添",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
