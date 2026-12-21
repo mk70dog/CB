@@ -319,10 +319,10 @@ const ENG = (() => {
     yakuro: { name: '斎藤弥九郎', short: '弥九郎', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'rs15' } }, // v232：神道無念流・練兵館を開く。「力の斎藤」
     yoshimura: { name: '吉村貫一郎', short: '吉村', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs16' } }, // v232：北辰一刀流・神道流、新選組の撃剣師範
     tani: { name: '谷三十郎', short: '谷', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs17' } }, // v232：直心流・種田流槍術、新選組七番組長
-    shimada: { name: '島田魁', short: '島田', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs18', tr: ['kairiki'] } }, // v234：心形刀流、新選組二番組伍長。怪力の巨漢
+    shimada: { name: '島田魁', short: '島田', a: 5, d: 6, m: 9, rx: 2, o: { pic: 'rs18', tr: ['kairiki'] } }, // v234：心形刀流、新選組二番組伍長。怪力の巨漢
     oishi: { name: '大石鍬次郎', short: '大石', a: 7, d: 4, m: 8, rx: 2, o: { pic: 'rs19', tr: ['hitokiri'] } }, // v234：「人斬り鍬次郎」、新選組の監察
     niimi: { name: '新見錦', short: '新見', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs20' } }, // v236：神道無念流免許皆伝、壬生浪士組の局長の一人（芹沢派）
-    matsubara: { name: '松原忠司', short: '松原', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs21' } }, // v237：関口流柔術、新選組四番組長「今弁慶」
+    matsubara: { name: '松原忠司', short: '松原', a: 5, d: 6, m: 8, rx: 2, o: { pic: 'rs21' } }, // v237：関口流柔術、新選組四番組長「今弁慶」
     hattori: { name: '服部武雄', short: '服部', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'rs22' } }, // v237：二刀流、御陵衛士。油小路で奮戦
     ito: { name: '伊東甲子太郎', short: '伊東', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs23' } }, // v240：御陵衛士の盟主。指揮
     todo: { name: '藤堂平助', short: '藤堂', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs24', tr: ['shodachi'] } }, // v240：魁先生
@@ -333,15 +333,15 @@ const ENG = (() => {
     takahashi: { name: '高橋安次郎', short: '高橋', a: 4, d: 4, m: 5, rx: 2 },
     doi: { name: '土肥仲蔵', short: '土肥', a: 3, d: 3, m: 5, rx: 2 },
     sakurai: { name: '桜井大三郎', short: '桜井', a: 3, d: 3, m: 5, rx: 2 },
-    monai: { name: '毛内有之助', short: '毛内', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs26' } }, // v494：御陵衛士。新選組の文学師範。油小路で討死
-    suzuki: { name: '鈴木三樹三郎', short: '鈴木', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs27' } }, // v495：伊東の弟。九番組長、御陵衛士。油小路を逃れた
+    monai: { name: '毛内有之助', short: '毛内', a: 4, d: 5, m: 8, rx: 2, o: { pic: 'rs26' } }, // v494：御陵衛士。新選組の文学師範。油小路で討死
+    suzuki: { name: '鈴木三樹三郎', short: '鈴木', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs27' } }, // v495：伊東の弟。九番組長、御陵衛士。油小路を逃れた
     kano: { name: '加納鷲雄', short: '加納', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs28' } }, // v496：北辰一刀流、御陵衛士。油小路を逃れた
-    toyama: { name: '富山弥兵衛', short: '富山', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs29' } }, // v497：薩摩の人、御陵衛士。油小路を逃れた
-    miyabe: { name: '宮部鼎蔵', short: '宮部', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs30' } }, // v498：肥後勤王党。池田屋で倒れる
-    yoshida: { name: '吉田稔麿', short: '稔麿', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs31' } }, // v498：松下村塾四天王。池田屋で倒れる
-    mochizuki: { name: '望月亀弥太', short: '望月', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs32' } }, // v499：土佐、勝の海軍塾。池田屋で倒れる
-    kitazoe: { name: '北添佶摩', short: '北添', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs33' } }, // v500：土佐勤王党。池田屋で倒れる
-    miyoshi: { name: '三吉慎蔵', short: '三吉', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs34', tr: ['yari'] } }, // v501：長府藩士、宝蔵院流の槍。寺田屋で龍馬と戦う
+    toyama: { name: '富山弥兵衛', short: '富山', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs29' } }, // v497：薩摩の人、御陵衛士。油小路を逃れた
+    miyabe: { name: '宮部鼎蔵', short: '宮部', a: 5, d: 6, m: 9, rx: 2, o: { pic: 'rs30' } }, // v498：肥後勤王党。池田屋で倒れる
+    yoshida: { name: '吉田稔麿', short: '稔麿', a: 6, d: 4, m: 8, rx: 2, o: { pic: 'rs31' } }, // v498：松下村塾四天王。池田屋で倒れる
+    mochizuki: { name: '望月亀弥太', short: '望月', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs32' } }, // v499：土佐、勝の海軍塾。池田屋で倒れる
+    kitazoe: { name: '北添佶摩', short: '北添', a: 5, d: 4, m: 8, rx: 2, o: { pic: 'rs33' } }, // v500：土佐勤王党。池田屋で倒れる
+    miyoshi: { name: '三吉慎蔵', short: '三吉', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs34', tr: ['yari'] } }, // v501：長府藩士、宝蔵院流の槍。寺田屋で龍馬と戦う
     oryo: { name: 'お龍', short: 'お龍', a: 1, d: 3, m: 8, rx: 2, o: { pic: 'rs35', armed: false, stance: 'なし', fist: true } } // v501：寺田屋の養女、楢崎龍。戦わない人（素手）
   };
   const xyI = (x, y) => { const r = Math.round((y - 28.5) / (S * 1.5)), c = Math.round((x - 22.5 - (r % 2 ? 18 : 0)) / 36); return r * COLS + c; }; // v477：盤の座標 → マス
