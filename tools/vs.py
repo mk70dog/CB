@@ -3,6 +3,7 @@
 #   python3 tools/vs.py put '<札JSON>' ['ひとこと']   札を確かめて logs 枝の vs/<対局>/tNN_c.json に置く（アプリが取りに来る）
 #   python3 tools/vs.py try '<案1>' ['<案2>' ...]    札を出す前に、相手のいろいろな手とぶつけて試す（tools/vs_try.js。v482）
 #   python3 tools/vs.py try auto                     プログラムが案を作って試し、上位5つを出す（v483）
+#   python3 tools/vs.py order '<作戦JSON>' ['ひとこと']  v549「アプリAI＋クロード」の作戦を置く（{"本間":{"go":"BE12"}}。命令は orders.js）
 #   python3 tools/vs.py draw ['<札の案>']            盤を絵にする（/tmp/vs/board.png。見える所・相手から見える所・案で動いたあと）
 import subprocess, sys, os, json, re
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,12 +26,18 @@ elif len(sys.argv) > 1 and sys.argv[1] == 'try':
             if not os.path.exists(p) or p.endswith(f'_t{t}_s.json'): open(p, 'w').write(sh(f'git show origin/logs:{f}'))
     open('/tmp/vs/book.json', 'w').write(sh('node tools/vs_book.js /tmp/vs/all'))
     r = subprocess.run(['node', R + '/tools/vs_try.js', loc] + sys.argv[2:], capture_output=True, text=True, env=dict(os.environ, VS_BOOK='/tmp/vs/book.json')); print(r.stdout, r.stderr[-800:])
-elif len(sys.argv) > 1 and sys.argv[1] == 'put':
-    plans = json.loads(sys.argv[2]); say = sys.argv[3] if len(sys.argv) > 3 else ''
-    r = subprocess.run(['node', R + '/tools/vs_show.js', loc, json.dumps(plans)], capture_output=True, text=True); print(r.stdout, r.stderr)
-    if r.returncode: sys.exit('札がルールに合わないので、置きませんでした')
+elif len(sys.argv) > 1 and sys.argv[1] in ('put', 'order'):
+    # v549：order＝「アプリAI＋クロード」の作戦（{"駒の名": 命令}）。書かない駒は前の命令のまま
+    isord = sys.argv[1] == 'order'; plans = json.loads(sys.argv[2]); say = sys.argv[3] if len(sys.argv) > 3 else ''
+    if isord:
+        chk = "global.MAPDATA=require('./mapdata_node.js');const E=require('./engine.js');const O=require('./orders.js')(E);const b=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));const bad=O.check(b.st,b.claude,JSON.parse(process.argv[2]));if(bad.length){console.log(bad.join('\\n'));process.exit(1)}console.log('作戦は正しい')"
+        r = subprocess.run(['node', '-e', chk, loc, json.dumps(plans)], capture_output=True, text=True, cwd=R); print(r.stdout, r.stderr[-500:])
+        if r.returncode: sys.exit('作戦にまちがいがあるので、置きませんでした')
+    else:
+        r = subprocess.run(['node', R + '/tools/vs_show.js', loc, json.dumps(plans)], capture_output=True, text=True); print(r.stdout, r.stderr)
+        if r.returncode: sys.exit('札がルールに合わないので、置きませんでした')
     if cfile in files: sys.exit('この巡の札はもう置いてあります')
-    body = json.dumps({'gid': gid, 'turn': int(t), 'plans': plans, 'say': say}, ensure_ascii=False); open('/tmp/vs/c.json', 'w').write(body)
+    body = json.dumps({'gid': gid, 'turn': int(t), ('orders' if isord else 'plans'): plans, 'say': say}, ensure_ascii=False); open('/tmp/vs/c.json', 'w').write(body)
     blob = sh('git hash-object -w /tmp/vs/c.json').strip(); env = 'GIT_INDEX_FILE=/tmp/vs/idx'
     sh(f'{env} git read-tree origin/logs && {env} git update-index --add --cacheinfo 100644,{blob},{cfile}')
     tree = sh(f'{env} git write-tree').strip(); cm = sh(f'git commit-tree {tree} -p origin/logs -m "Claude の札 {gid} {t}巡目"').strip()
@@ -39,3 +46,7 @@ elif len(sys.argv) > 1 and sys.argv[1] == 'put':
 else:
     print(f'{last}' + ('（この巡はもう答えた）' if cfile in files else ''))
     print(sh(f'node tools/vs_show.js {loc}'))
+    try:
+        sj = json.load(open(loc)).get('strat')
+        if sj: print('== アプリAI＋クロード：作戦を決める巡（' + sj.get('why', '') + '）。いまの作戦：' + json.dumps(sj.get('orders', {}), ensure_ascii=False) + '\n   出すのは python3 tools/vs.py order \'{"駒の名":命令}\' \'ひとこと\'（書かない駒は前の命令のまま）')
+    except Exception as e: pass

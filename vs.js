@@ -1,6 +1,7 @@
 // v449：ダルマさんと Claude の対戦（決闘）。札の受け渡しは GitHub の logs 枝（log.js の lgPut・lgH・LGR を使う）
 //  決定 → 盤のようす（さいころの種・ダルマさんの札は入れない）を logs/vs/<対局>/tNN_s.json に置く → チャットで「手番」
 //  → Claude が tools/vs.py で読み、札を tNN_c.json に置く → アプリが取りに来て、両方の札を同時に開いて解決
+const ORD = ORDmake(E); // v549
 const VS = {
   on: () => G && G.st && G.st.kind === 'duel' && G.vs,
   path: (t, x) => `vs/${G.vs.gid}/t${String(t).padStart(2, '0')}_${x}.json`,
@@ -11,6 +12,8 @@ const VS = {
     G.vs = { gid: `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`, cfg, side: G.me === 'tosa' ? 'mima' : 'tosa' }; },
   // 決定を押したとき（commit から）
   async send(hp) { const st = G.st, t = st.turn, mine = {}; st.units.forEach(u => { if (u.side === G.me) mine[u.id] = hp ? hp[u.id] || [] : G.plans[u.id]; }); // v465：協力では2人の札（hp）をまとめて
+    // v549：「アプリAI＋クロード」— 止まる所（はじめ・新しい敵・傷・3巡）でなければ、クロードに聞かずに作戦どおりアプリの AI が札を出す
+    let why = ''; if (G.vs.strat) { why = ORD.stopWhy(st, G.vs.side, G.vs.mem); if (!why) { G.vs.mine = mine; G.vs.turn = t; G.phase = 'vswait'; G.vs.t0 = Date.now(); return VS.got({ orders: {}, keep: true }); } }
     const salt = Math.random().toString(36).slice(2), h = await VS.hash(JSON.stringify(mine) + salt);
     const prev = G.vs.mine && G.vs.turn === t - 1 ? { turn: t - 1, plans: G.vs.mine, pos: G.vs.pos || {} } : null; /* v482：前の巡にダルマさんが出した札（もう開いた札）と、その巡の始めの場所。Claude がくせを覚えるため */
     G.vs.pos = {}; st.units.forEach(u => { if (u.side === G.me && !u.out) G.vs.pos[u.id] = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance }; });
@@ -19,9 +22,9 @@ const VS = {
     // v463：Claude の側から見えていないダルマさんの駒は隠す（場所・傷・遅れ・気を出さない）。覚えているのは Claude の側の「最後に見た所」だけ。記録も送らない
     { const vis = new Set(E.visibleTo(st, G.vs.side)); s.units = s.units.map(u => u.side === G.me && !u.out && !vis.has(u.id) ? Object.assign(u, { hidden: true, fl: -1, i: -1, life: u.mor, wounds: 0, delay: 0, ki: 0, misue: null, mis: null, stance: '?' }) : u);
       s.last = Object.fromEntries(Object.entries(s.last || {}).filter(([k]) => k.startsWith(G.vs.side))); s.log = []; }
-    const body = { gid: G.vs.gid, kind: st.kind, coop: !!G.net, turn: t, prev, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
+    const body = { gid: G.vs.gid, kind: st.kind, coop: !!G.net, turn: t, prev, strat: G.vs.strat ? { why, orders: G.vs.orders || {} } : undefined, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
     if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
-    try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = '送りました。チャットで「手番」と送ってください。'; }
+    try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = (G.vs.strat ? '送りました（' + why + '）。チャットで「作戦」と送ってください。' : '送りました。チャットで「手番」と送ってください。'); }
     catch (e) { G.vs.msg = /422|sha/.test(e.message) ? 'この巡はもう送ってあります。チャットで「手番」と送ってください。' : '⚠ 送れませんでした：' + e.message; }
     sysLog && sysLog('操作', `Claude との対戦：${t}巡目を送った ${G.vs.gid}`); G.vs.n = 0; render(); VS.poll(); },
   timer: null,
@@ -35,8 +38,14 @@ const VS = {
   tick() { const el = document.getElementById('vsel'); if (el) el.textContent = Math.round((Date.now() - G.vs.t0) / 1000) + '秒'; },
   got(j) { if (G.phase !== 'vswait') return; clearTimeout(VS.timer); const st = G.st, plans = {}, bad = [];
     for (const u of st.units) { if (u.side === G.me) { plans[u.id] = (G.vs.mine[u.id] || []).slice(); continue; }
+      if (G.vs.strat) { plans[u.id] = null; continue; }
       let p = (j.plans || {})[u.id] || []; const ok = p.every((a, k) => E.canAdd(st, u, p.slice(0, k), a)) && E.applyPlan(st, u, p).ok;
       if (!ok) { bad.push(u.short || u.name); p = E.aiPlan(st, u, AIR); } plans[u.id] = p; }
+    if (G.vs.strat) { // 作戦を足して（書き換えるまで続く）、作戦どおりに札を作る
+      if (!j.keep) { G.vs.orders = Object.assign({}, G.vs.orders || {}, j.orders || {}); G.vs.mem = ORD.memo(st, G.vs.side); }
+      const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa', fixed = {};
+      for (const u of st.units) if (u.side !== G.me) { const o = (G.vs.orders || {})[u.short] || (G.vs.orders || {})[u.name];
+        plans[u.id] = u.out || u.life <= 0 ? [] : ORD.plan(st, u, o, v => smart(v) ? E.aiSmart(st, v, AIR, { fixed }) : E.aiPlan(st, v, AIR)); fixed[u.id] = plans[u.id]; } }
     if (G.net && G.vs.room) { const cp = {}; st.units.forEach(u => { if (u.side !== G.me) cp[u.id] = plans[u.id]; }); if (j.say) G.vs.say = j.say;
       G.vs.msg = (bad.length ? `⚠ ${bad.join('・')}の札がルールに合わないので、AI の手にした。` : '') + 'Claude の札を部屋に置きました。相方の iPad とそろえています…'; render();
       sysLog && sysLog('操作', `Claude の札を受け取った ${st.turn}巡目（協力）` + (bad.length ? '（合わない札あり）' : '')); NET.claudePut(st.turn, cp, j.say).catch(e => { G.vs.msg = '⚠ 部屋に置けませんでした：' + e.message; render(); }); return; }
@@ -44,7 +53,7 @@ const VS = {
     sysLog && sysLog('操作', `Claude の札を受け取った ${st.turn}巡目` + (bad.length ? '（合わない札あり）' : ''));
     G.phase = 'plan'; revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react: () => null }); startPlay(res); }); },
   giveUp() { if (!confirm('この巡は Claude を待たずに、AI に札を決めさせますか？')) return; clearTimeout(VS.timer); VS.got({ plans: {} , ai: true }); },
-  html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 Claude の手番を待っています（${v.turn}巡目）</div>
+  html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 Claude の${v.strat ? '作戦' : '手番'}を待っています（${v.turn}巡目）</div>
     <p class="vsm">${v.msg || ''}</p><p class="vst">待ち時間 <b id="vsel">0秒</b>　アプリに戻った時と、1分ごとに見に行きます（10分で止まる）</p><p class="vst">この巡で見に行った回数 ${v.n || 0}${v.rate ? '　GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p>
     <button class="big" onclick="VS.check()">⟳ いま確かめる</button><button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button></div>`; },
 };

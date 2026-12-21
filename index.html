@@ -612,7 +612,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
         <div class="row2"><b>相手</b><div class="seg2 sm" id="coop-opp"></div></div>
         <div class="split"><div class="pl"><h4>あなた</h4><div class="fc" id="coop-h"></div></div><div class="pl"><h4>相方</h4><div class="fc" id="coop-g"></div></div></div>
         <p class="tnote">顔を押すと、受け持ちを入れ替えます。</p>
-        <p class="tnote" id="coop-cn" style="display:none;color:#f0c75e">Claude の札は、部屋を作った方の iPad が GitHub で受け取り、相方の iPad へも送ります（「手番」は部屋を作った方がチャットで送る）。</p>
+        <p class="tnote" id="coop-cn" style="display:none;color:#f0c75e">クロードの札（作戦）は、部屋を作った方の iPad が GitHub で受け取り、相方の iPad へも送ります（「手番」「作戦」は部屋を作った方がチャットで送る）。</p>
       </div>
       <div class="step"><i>3</i>部屋を作って、出た番号を相手に伝える</div>
       <button class="big go" onclick="netMake()">部屋を作る</button>
@@ -655,7 +655,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 <p><b>足音</b>：見えていない相手が動くと、近くにいれば足音で分かる（すり足1・後ろへ2・階段2・走る4マス。階をまたぐと1短い）。聞こえた場所に足あとの印が出る（誰の足音かは分からない）。雨の夜は半分しか届かず、酔った人の足音は2倍、襖を開ける音は4マス。</p>
 <button class="big" onclick="$('#help').style.display='none'">閉じる</button></div></div>
 <script>/* アプリ更新：?v=番号 で開くと、プログラムも新しく読み直す（古いものがキャッシュに残らないように） */
-(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','medit.js','engine.js','bio.js','app.js','net.js','log.js','vs.js','scen.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
+(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','medit.js','engine.js','bio.js','app.js','net.js','log.js','orders.js','vs.js','scen.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
 <script>netKeyInit();$("#appv").textContent="v"+APPV;appCheck();</script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(r){ if (r.active) r.active.postMessage('fill'); }).catch(function(){});</script>
 </body></html>

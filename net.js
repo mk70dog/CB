@@ -65,7 +65,7 @@ const NET = (() => {
     await fbReq('PUT', `/g/${room}/sum/${t}/${slot}`, sum); const all = await fbReq('GET', `/g/${room}/sum/${t}`) || {}, o = Object.entries(all).find(([k]) => k !== slot);
     if (o && o[1] !== sum) { G.netWarn = `T${t} の結果が2台でずれました。新しく部屋を作り直してください`; sysLog('エラー', `ずれ T${t} ${sum} / ${o[1]}`); render(); } } catch (e) {} }
   // v465：協力で相手が Claude。部屋を作った方（h）だけが GitHub で Claude とやりとりし、Claude の札を部屋（turns/<t>/claude）に置く
-  function vsInit() { if (!coop || !coop.claude) return; if (slot === 'h') { if (!G.vs || G.vs.room !== room) { VS.start(coop.cfg || null); G.vs.gid = 'r' + room + '-' + G.vs.gid; G.vs.room = room; G.vs.kind = coop.kind; } } else G.vs = null; }
+  function vsInit() { if (!coop || !coop.claude) return; if (slot === 'h') { if (!G.vs || G.vs.room !== room) { VS.start(coop.cfg || null); G.vs.gid = 'r' + room + '-' + G.vs.gid; G.vs.room = room; G.vs.kind = coop.kind; } G.vs.strat = !!coop.strat; } else G.vs = null; }
   async function claudePut(t, plans, say) { await fbReq('PUT', `/g/${room}/turns/${t}/claude`, { p: JSON.stringify(plans), say: say || '' }); sysLog('通信', `T${t} Claude の札を部屋に置いた`); check(); }
   function start(seed, mySide, kind, mine, judge, cfg) { newGame(mySide, seed, kind, cfg); G.net = true; if (G.phase === 'setup' && !G.st.deploy) { G.phase = 'plan'; noteSeen(G.st); } // v245：2台では向き決めはしない（相手に伝わらないため） G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
@@ -160,7 +160,7 @@ function coopDraw() {
   $('#coop-kind').innerHTML = seg(COOPK, COOP.kind, 'coopKind'); $('#coop-side').innerHTML = seg([['tosa', sideName(COOP.kind, 'tosa')], ['mima', sideName(COOP.kind, 'mima')]], COOP.side, 'coopSide');
   const f = u => `<span class="f" onclick="coopFlip(${u.id})">${face(u)}${u.short}</span>`;
   $('#coop-duel').style.display = COOP.kind === 'duel' ? '' : 'none'; if (COOP.kind === 'duel' && !$('#coop-duel .dsel')) duelDraw();
-  $('#coop-opp').innerHTML = seg([['ai', 'AI'], ['claude', '🤖 Claude']], COOP.opp || 'ai', 'coopOpp'); $('#coop-cn').style.display = COOP.opp === 'claude' ? '' : 'none';
+  $('#coop-opp').innerHTML = seg([['ai', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']], COOP.opp || 'ai', 'coopOpp'); $('#coop-cn').style.display = COOP.opp === 'claude' || COOP.opp === 'strat' ? '' : 'none';
   $('#coop-h').innerHTML = us.filter(u => COOP.h.includes(u.id)).map(f).join(''); $('#coop-g').innerHTML = us.filter(u => !COOP.h.includes(u.id)).map(f).join('');
 }
 function coopOpp(k) { COOP.opp = k; coopDraw(); }
@@ -170,11 +170,11 @@ function coopFlip(id) { const us = coopUnits(), h = COOP.h.includes(id) ? COOP.h
   if (!h.length || h.length === us.length) { $('#netinfo').textContent = '2人とも、少なくとも1人は受け持ってください。'; return; } COOP.h = h; $('#netinfo').textContent = ''; coopDraw(); }
 async function netCreateCoop() {
   if (!netKeyFromInput()) return;
-  const us = coopUnits(), co = Object.assign({ kind: COOP.kind, h: COOP.h.slice(), g: us.map(u => u.id).filter(id => !COOP.h.includes(id)) }, COOP.kind === 'duel' ? { cfg: duelCfg() } : {}, COOP.opp === 'claude' ? { claude: true } : {});
+  const us = coopUnits(), co = Object.assign({ kind: COOP.kind, h: COOP.h.slice(), g: us.map(u => u.id).filter(id => !COOP.h.includes(id)) }, COOP.kind === 'duel' ? { cfg: duelCfg() } : {}, COOP.opp === 'claude' ? { claude: true } : COOP.opp === 'strat' ? { claude: true, strat: true } : {});
   if (us.length < 2 || !co.g.length) { $('#netinfo').textContent = '協力では、2人の側に2人以上入れて、1人ずつは受け持ってください'; return; }
   if (COOP.kind === 'duel' && !duelReady()) { $('#netinfo').textContent = '東と西に、1人以上ずつ入れてください'; return; }
   try { const r = await NET.create(COOP.side, co), kn = (COOPK.find(x => x[0] === COOP.kind) || [, ''])[1];
-    netWait(r, `協力・${kn}　2人で <b style="color:#f0c75e">${sideName(COOP.kind, COOP.side)}</b>　相手は${co.claude ? ' 🤖 Claude' : 'AI'}`, () => NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge, co.cfg)); }
+    netWait(r, `協力・${kn}　2人で <b style="color:#f0c75e">${sideName(COOP.kind, COOP.side)}</b>　相手は${co.strat ? 'アプリAI＋クロード' : co.claude ? ' 🤖 クロード' : 'アプリAI'}`, () => NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge, co.cfg)); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 async function netJoin() {

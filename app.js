@@ -893,7 +893,7 @@ function saveGame() {
   try {
     if (G.st.over) { localStorage.removeItem(key); return false; }
     const plans = {}, react = {}; G.st.units.filter(u => u.side === G.me).forEach(u => { plans[u.id] = G.plans[u.id]; react[u.id] = G.react[u.id]; });
-    localStorage.setItem(key, JSON.stringify({ v: SAVEV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds, net, vs: G.vs ? { gid: G.vs.gid, cfg: G.vs.cfg, side: G.vs.side, room: G.vs.room, kind: G.vs.kind, turn: G.vs.turn, mine: G.vs.mine, pos: G.vs.pos, wait: G.phase === 'vswait' } : null, at: Date.now() })); // v455：Claude との対戦も保存（更新のあとふつうの AI になっていた）
+    localStorage.setItem(key, JSON.stringify({ v: SAVEV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds, net, vs: G.vs ? { gid: G.vs.gid, cfg: G.vs.cfg, side: G.vs.side, room: G.vs.room, kind: G.vs.kind, turn: G.vs.turn, mine: G.vs.mine, pos: G.vs.pos, strat: G.vs.strat, orders: G.vs.orders, mem: G.vs.mem, wait: G.phase === 'vswait' } : null, at: Date.now() })); // v455：Claude との対戦も保存（更新のあとふつうの AI になっていた）
     return true;
   } catch (e) { return false; }
 }
@@ -905,7 +905,7 @@ function resumeGame() {
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
-    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
+    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos, strat: d.vs.strat, orders: d.vs.orders, mem: d.vs.mem } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
     if (d.net) { NET.resume(d.net); sysLog('通信', `部屋 ${d.net.room} の続きから（T${G.st.turn}）`); }
     render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
@@ -1287,19 +1287,19 @@ function duelHTML() {
     <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m - 2 /* v502：胆は札と同じ（実際の胆＝m−2） */}</small></div>`).join('')}</div>
 `;
 }
-function duelAIHTML() { return `<div class="dai"><span>相手の AI</span>${[['normal', 'ふつう'], ['mix', '読ませない'], ['claude', 'Claude']].map(([k, t]) => `<button class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'よく読んで、得な手を選ぶ', mix: '手を混ぜて、くせを読ませない', claude: 'チャットで Claude が指す' })[DUELC.ai || 'normal']}</small></div>`; } // v451：「相手の AI」は、いつも見える下のボタンの上に置く
+function duelAIHTML() { if (DUELC.ai === 'mix') DUELC.ai = 'normal'; /* v549：「読ませない」はやめた */ return `<div class="dai"><span>相手</span>${[['normal', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。決定のたびにチャットで「手番」' })[DUELC.ai || 'normal']}</small></div>`; } // v549：アプリAI・アプリAI＋クロード・クロード
 // v452：顔の一覧の高さを、枠の中に残っている高さに合わせる（iPad では上が大きく出て、一覧が枠の外へ押し出されていた）。最低 110px
 function duelFit() { document.querySelectorAll('.duelpick .pool').forEach(p => { const b = p.closest('.sbody'); if (!b || !b.clientHeight) return;
   p.style.height = ''; const top = p.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop, cs = getComputedStyle(b), pad = parseFloat(cs.paddingBottom) || 0;
   p.style.height = Math.max(110, Math.floor(b.clientHeight - top - pad - 4)) + 'px'; }); }
 addEventListener('resize', () => setTimeout(duelFit, 50));
 function duelDraw() { requestAnimationFrame(duelFit); document.querySelectorAll('#pk-duel .duelai').forEach(el => { el.innerHTML = duelAIHTML(); }); /* v523：シナリオの札の「相手」の段は書き換えない（Claude を選んでも AI のままだった） */ document.querySelectorAll('.duelpick').forEach(el => { el.innerHTML = duelHTML(); }); try { localStorage.setItem('cb_duel', JSON.stringify(DUELC)); } catch (e) {} if (typeof COOP !== 'undefined' && COOP.mode === 'coop' && COOP.kind === 'duel') coopDraw(); }
-function duelAI(k) { DUELC.ai = k; duelDraw(); document.querySelectorAll('#pk-duel .sfoot .sides button small').forEach((el, n) => { if (/は/.test(el.textContent)) el.textContent = el.textContent.slice(0, 2) + (k === 'claude' ? ' Claude' : 'AI'); }); }
+function duelAI(k) { DUELC.ai = k; duelDraw(); document.querySelectorAll('#pk-duel .sfoot .sides button small').forEach((el, n) => { if (/は/.test(el.textContent)) el.textContent = el.textContent.slice(0, 2) + (k === 'claude' ? ' クロード' : k === 'strat' ? ' AI＋クロード' : 'AI'); }); }
 function duelCur(sd) { DUELC.cur = sd; duelDraw(); }
 function duelMap(m) { DUELC.map = m; duelDraw(); }
 function duelPick(k) { for (const sd of ['tosa', 'mima']) { const n = DUELC[sd].indexOf(k); if (n >= 0) { DUELC[sd].splice(n, 1); return duelDraw(); } }
   const L = DUELC[DUELC.cur]; if (L.length >= 5) return; L.push(k); duelDraw(); }
-function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人以上ずつ入れてください'); newGame(sd, undefined, 'duel', duelCfg()); G.vs = null; if (DUELC.ai === 'claude') VS.start(duelCfg()); }
+function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人以上ずつ入れてください'); newGame(sd, undefined, 'duel', duelCfg()); G.vs = null; if (DUELC.ai === 'claude' || DUELC.ai === 'strat') { VS.start(duelCfg()); G.vs.strat = DUELC.ai === 'strat'; } }
 
 // v332：見据える。計画のその時点で見えている敵（いま見据えている相手を先に、近い順）
 function misueFoes(u, plan) { const st = G.st, s = E.applyPlan(st, u, plan), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
