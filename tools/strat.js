@@ -11,7 +11,7 @@
 // 止まる所（クロードが次の作戦を決める所）：3巡たった・新しい敵が見えた・自分の側が傷を負った・倒れた・勝負がついた。
 // OPP=相手の作戦.json を付けると、相手もその作戦で動く（作戦どうしの対局）。
 // 毎回、最初から同じ種でやり直す（手の記録はいらない）。出力は短い盤のようす。
-global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'); const fs = require('fs');
+global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'); const fs = require('fs'); const ORD = require('../orders.js')(E);
 const [, , kind = 'honma', me = 'tosa', file = '/tmp/strat.json', seedArg = '7', capArg = '40'] = process.argv;
 const plan = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
 const id = s => { const m = String(s).match(/^([A-Z]+)(\d+)$/); if (!m) return +s; let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * E.COLS + (+m[2] - 1); };
@@ -43,6 +43,7 @@ const AI = (u, fixed) => smart(u) ? E.aiSmart(st, u, RR, { fixed }) : E.aiPlan(s
 function orderPlan(u, o, fixed) { fixed = fixed || {};
   const V = vis(), near = foes().some(v => V.has(v.id) && v.fl === u.fl && E.dist(u.i, v.i) <= 2);
   if (!o || o === 'ai' || (near && o.fight !== false)) return AI(u, fixed);
+  if (o.cut) return ORD.plan(st, u, o, v => AI(v, fixed)); // v564：先回り（orders.js）
   if (o.go || o.hold) { const tgt = id(o.go || o.hold); const p = u.i === tgt ? [] : walk(u, (f, i) => i === tgt);
     if (o.face) faceTo(u, p, id(o.face)); else { const f = foes().map(where).filter(Boolean)[0]; if (f && E.applyPlan(st, u, p).i === tgt) faceTo(u, p, f.i); }
     return p; }
@@ -50,7 +51,7 @@ function orderPlan(u, o, fixed) { fixed = fixed || {};
     const p = walk(u, (f, i) => f === w.fl && E.dist(i, w.i) <= (w.seen ? 1 : 0)); return faceTo(u, p, w.i); }
   if (o.flee) { const tgt = id(o.flee), bad = foes().map(where).filter(Boolean); return walk(u, (f, i) => i === tgt, i => bad.some(b => E.dist(i, b.i) <= 2)); }
   return E.aiPlan(st, u, RR); }
-const cap = +capArg; let newSeen = new Set(), lastStop = 0, log = [], seen0 = new Set(vis()), hurt0 = st.units.filter(u => u.side === me).map(u => u.life).join(), reason = '';
+const cap = +capArg; let vis0 = [], newSeen = new Set(), lastStop = 0, log = [], seen0 = new Set(vis()), hurt0 = st.units.filter(u => u.side === me).map(u => u.life).join(), reason = '';
 const decisionAt = t => ({ o: Object.assign({}, ...plan.filter(d => d.at <= t).map(d => d.o)) }); // 命令は、書き換えるまで続く
 const lastAt = plan.length ? plan[plan.length - 1].at : 1;
 while (!st.over && st.turn <= cap) { const t = st.turn;
@@ -59,9 +60,10 @@ while (!st.over && st.turn <= cap) { const t = st.turn;
     if (!plan.length) { reason = 'はじめ'; break; }
     if (nw.length) { reason = '新しく見えた：' + nw.map(x => st.units[x].short).join('・'); break; }
     if (hurt !== hurt0) { reason = '自分の側が傷を負った'; break; }
-    if (t - lastAt >= 3) { reason = '3巡たった'; break; } }
+    { const V = vis(), lost = vis0.filter(x => !V.has(x) && !st.units[x].out); if (lost.length) { reason = '見えなくなった：' + lost.map(x => st.units[x].short).join('・'); break; } }
+    if (t - lastAt >= (vis0.length ? 2 : 3)) { reason = (vis0.length ? 2 : 3) + '巡たった'; break; } }
   if (t === lastAt) { seen0 = new Set([...vis(), ...st.units.filter(v => v.side !== me && st.last[me + v.id]).map(v => v.id)]); // 一度でも見た敵は「新しく見えた」にしない
-    hurt0 = st.units.filter(u => u.side === me).map(u => u.life).join(); }
+    hurt0 = st.units.filter(u => u.side === me).map(u => u.life).join(); vis0 = [...vis()].filter(x => st.units[x].side !== me); }
   const d = decisionAt(t), O = (d && d.o) || {}, plans = {}, fixed = {};
   const OO = OPP ? Object.assign({}, ...OPP.filter(d => d.at <= t).map(d => d.o)) : null;
   cur = me === 'tosa' ? 'mima' : 'tosa'; RR = AIR;

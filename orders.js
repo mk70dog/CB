@@ -1,6 +1,6 @@
 // v549：「アプリAI＋クロード」— クロードは作戦（駒ごとの命令）だけ決め、細かい札はアプリの AI が出す。
 // 画面（app.js / vs.js）と tools/strat.js の両方で使う。
-// 命令： "ai" ・ {"go":"X15"} ・ {"hold":"X15","face":"Y16"} ・ {"hunt":"本間"} ・ {"flee":"BB17"}（"fight":false で斬り合いを止める）
+// 命令： "ai" ・ {"go":"X15"} ・ {"hold":"X15","face":"Y16"} ・ {"hunt":"本間"} ・ {"cut":"芹沢"}（先回り）・ {"flee":"BB17"}（"fight":false で斬り合いを止める）
 (function (root) {
   function make(E) {
     const MV = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'tl' }, { c: 'tr' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'about' }];
@@ -29,15 +29,24 @@
         return p; }
       if (o.hunt) { const v = st.units.find(x => x.side !== side && (x.short === o.hunt || x.name === o.hunt)); const w = v && alive(v) ? where(v) : null; if (!w) return ai(u);
         return faceTo(st, u, walk(st, u, (f, i) => f === w.fl && E.dist(i, w.i) <= (w.seen ? 1 : 0)), w.i); }
+      if (o.cut) { // v564：先回り。相手が出口へ向かう道すじの上で、自分が先に着けそうなマスへ行き、相手の方を向いて待つ
+        const v = st.units.find(x => x.side !== side && (x.short === o.cut || x.name === o.cut)); const w = v && alive(v) ? where(v) : null; if (!w) return ai(u);
+        const P = E.bfs(st, Object.assign({}, v, { fl: w.fl, i: w.i }), (f, i) => exitAt(st, f, i)); if (!P || !P.length) return ai(u);
+        let tgt = P[P.length - 1]; for (let k = 1; k < P.length; k++) { const c = P[k]; if (c[0] === u.fl && E.dist(u.i, c[1]) * 0.9 <= k) { tgt = c; break; } }
+        const p = u.fl === tgt[0] && u.i === tgt[1] ? [] : walk(st, u, (f, i) => f === tgt[0] && i === tgt[1]); return faceTo(st, u, p, w.i); }
       if (o.flee) { const tgt = id(o.flee), bad = foes.map(where).filter(Boolean); return walk(st, u, (f, i) => i === tgt, i => bad.some(b => E.dist(i, b.i) <= 2)); }
       return ai(u); }
+    // 逃げる側の出口（場面ごと）
+    function exitAt(st, f, i) { const h = E.HXI[f] && E.HXI[f][i]; if (!h || !h.walk) return false; if (E.isExit(f, i)) return true;
+      if (st.kind === 'yagi') return h.area === 'street'; if (st.kind === 'honma') return h.name === '四条通' || (h.name === '路地' && (i % E.COLS === 0 || i % E.COLS === (MAPDATA['f' + (f + 1)].hex.cols - 1)));
+      return h.area === 'exit'; }
     // 命令が正しいか（駒の名・マスの名）。まちがいの文を返す
     function check(st, side, orders) { const bad = []; const ok = c => /^[A-Z]+\d+$/.test(c) && id(c) >= 0 && id(c) < E.N;
       for (const [k, o] of Object.entries(orders || {})) { const u = st.units.find(x => x.side === side && (x.short === k || x.name === k)); if (!u) { bad.push(`${k}：この側にいない`); continue; }
         if (o === 'ai' || o == null) continue; if (typeof o !== 'object') { bad.push(`${k}：命令が分からない`); continue; }
         for (const f of ['go', 'hold', 'face', 'flee']) if (o[f] != null && !ok(o[f])) bad.push(`${k}：${f} のマス ${o[f]} がない`);
-        if (o.hunt != null && !st.units.some(x => x.side !== side && (x.short === o.hunt || x.name === o.hunt))) bad.push(`${k}：追う相手 ${o.hunt} がいない`);
-        if (!['go', 'hold', 'hunt', 'flee'].some(f => o[f] != null)) bad.push(`${k}：命令が分からない`); }
+        if ((o.hunt || o.cut) != null && !st.units.some(x => x.side !== side && (x.short === (o.hunt || o.cut) || x.name === (o.hunt || o.cut)))) bad.push(`${k}：相手 ${o.hunt || o.cut} がいない`);
+        if (!['go', 'hold', 'hunt', 'flee', 'cut'].some(f => o[f] != null)) bad.push(`${k}：命令が分からない`); }
       return bad; }
     // 止まる所（クロードに作戦を聞く巡か）。mem は前に聞いたときの覚え
     function stopWhy(st, side, mem) { if (!mem) return 'はじめ';
@@ -46,9 +55,11 @@
       const nw = seen.filter(x => !mem.seen.includes(x));
       if (nw.length) return '新しく見えた：' + nw.map(x => st.units[x].short).join('・');
       if (hurt !== mem.hurt) return '自分の側が傷を負った';
-      if (st.turn - mem.t >= 3) return '3巡たった';
+      const vis = new Set(E.visibleTo(st, side)), lost = (mem.vis || []).filter(x => !vis.has(x) && !st.units[x].out);
+      if (lost.length) return '見えなくなった：' + lost.map(x => st.units[x].short).join('・');
+      if (st.turn - mem.t >= (mem.vis && mem.vis.length ? 2 : 3)) return (mem.vis && mem.vis.length ? 2 : 3) + '巡たった';
       return ''; }
-    function memo(st, side) { return { t: st.turn, hurt: st.units.filter(u => u.side === side).map(u => u.life + (u.out ? 'x' : '')).join(), seen: st.units.filter(v => v.side !== side && (st.last || {})[side + v.id]).map(v => v.id) }; }
+    function memo(st, side) { return { t: st.turn, hurt: st.units.filter(u => u.side === side).map(u => u.life + (u.out ? 'x' : '')).join(), seen: st.units.filter(v => v.side !== side && (st.last || {})[side + v.id]).map(v => v.id), vis: [...E.visibleTo(st, side)].filter(x => st.units[x].side !== side) }; }
     return { plan, check, stopWhy, memo, id, walk, faceTo };
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = make; else root.ORDmake = make;
