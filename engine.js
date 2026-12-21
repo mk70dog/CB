@@ -333,7 +333,8 @@ const ENG = (() => {
     takahashi: { name: '高橋安次郎', short: '高橋', a: 4, d: 4, m: 5, rx: 2 },
     doi: { name: '土肥仲蔵', short: '土肥', a: 3, d: 3, m: 5, rx: 2 },
     sakurai: { name: '桜井大三郎', short: '桜井', a: 3, d: 3, m: 5, rx: 2 },
-    monai: { name: '毛内有之助', short: '毛内', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs26' } } // v494：御陵衛士。新選組の文学師範。油小路で討死
+    monai: { name: '毛内有之助', short: '毛内', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs26' } }, // v494：御陵衛士。新選組の文学師範。油小路で討死
+    suzuki: { name: '鈴木三樹三郎', short: '鈴木', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs27' } } // v495：伊東の弟。九番組長、御陵衛士。油小路を逃れた
   };
   const xyI = (x, y) => { const r = Math.round((y - 28.5) / (S * 1.5)), c = Math.round((x - 22.5 - (r % 2 ? 18 : 0)) / 36); return r * COLS + c; }; // v477：盤の座標 → マス
   // 決闘の盤。a・b は東と西の人を置く中心

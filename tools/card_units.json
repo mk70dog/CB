@@ -796,5 +796,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs27": {
+  "name": "鈴木三樹三郎",
+  "short": "鈴木",
+  "side": "gr",
+  "atk": 6,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
