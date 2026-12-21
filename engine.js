@@ -1033,6 +1033,7 @@ const ENG = (() => {
         if (t) { out.push({ c: 'misue', v: t.id }); continue; } }
       if (a.c === 'stance') stc = a.s; out.push(a); }
     return out; }
+  let _ygate = null; const YAGI_GATE = () => _ygate || (_ygate = (() => { const o = []; if (HXI[3]) for (let i = 0; i < N; i++) if (HXI[3][i] && HXI[3][i].name === '門' && HXI[3][i].walk) o.push(i); return o; })());
   function aiPlan0(st, u, R) { useOpen(st);
     if (!alive(u)) return [];
     if (u.kago) return [1, 2, 3, 4, 5].map(() => ({ c: 'wait' }));
@@ -1151,6 +1152,11 @@ const ENG = (() => {
       if (!goal && st.kind === 'omiya' && u.side === 'mima' && (st.__strat || {}).flankN && s.fl === 1) { const n1 = st.units[1]; // 作戦会議：中岡が正面の相手と向き合っていれば、横から当たる
         const front = alive(n1) && n1.fl === 1 && st.units.some(w => w !== u && w.side === 'mima' && alive(w) && w.fl === 1 && dist(w.i, n1.i) === 1 && zoneOf(n1, w.i) === '正面');
         if (front && dist(s.i, n1.i) <= 4 && !(dist(s.i, n1.i) === 1 && zoneOf(n1, s.i) !== '正面')) goal = [(fl, i) => fl === 1 && dist(i, n1.i) === 1 && zoneOf(n1, i) !== '正面' && !occupied(st, fl, i, u)]; }
+      if (!goal && st.kind === 'yagi' && u.side === 'mima' && alive(st.units[0])) { // v528：芹沢が奥の間を出たら、門にいちばん近い刺客が門へ回って見張る（逃げ道をふさぐ）
+        const se = st.units[0], G = YAGI_GATE(), post = G.length ? G.slice().sort((x, y) => dist(x, se.i) - dist(y, se.i))[0] : -1;
+        if (post >= 0 && se.fl === 3 && HXI[3][se.i].name !== '奥の間') { const ms = st.units.filter(w => w.side === 'mima' && alive(w) && w.fl === 3).sort((a, b) => dist(a.i, post) - dist(b.i, post) || a.id - b.id);
+          if (ms[0] === u && s.fl === 3 && dist(se.i, s.i) > 2) { if (s.i !== post) goal = [(fl, i) => fl === 3 && i === post && !occupied(st, fl, i, u), (fl, i) => fl === 3 && dist(i, post) <= 1 && !occupied(st, fl, i, u)];
+            else { const want = angVert(post, se.i); if (want >= 0 && want !== s.dir) { const rel = (want - s.dir + 6) % 6; if (add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) continue; } if (u.ki < kiCap(u) && add({ c: 'stance', s: s.stance === 'なし' ? '中段' : s.stance })) continue; add({ c: 'wait' }); continue; } } } }
       if (goal) {} else
       if (u.side === 'mima') { // 龍馬を見た・聞いた所へ。分からなければ、見つけた土佐の者の所、それもなければ龍馬の部屋（ryomaHint）
         const r0 = (st.kind === 'yagi' && alive(st.units[0]) ? { v: st.units[0], fl: st.units[0].fl, i: st.units[0].i } : null) || (st.kind === 'omiya' && alive(st.units[0]) && isRoof(st, st.units[0].fl, st.units[0].i) ? { v: st.units[0], fl: 1, i: st.units[0].i } : null) /* v264：屋根の瓦を踏む音で、龍馬の居場所は分かる */ || known.find(k => k.v.id === 0) || known.filter(k => k.fl === (st.kind === 'yagi' ? 3 : 1) && !k.v.fist && !/屋根/.test(HXI[k.fl][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
