@@ -428,7 +428,7 @@ const ENG = (() => {
       const goal = at(40, 7), // v330：新しい先斗町の盤に合わせて置き直し
         H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, Object.assign({ allround: true }, o));
       const U = [
-        H('本間精一郎', 'tosa', at(1, 7), goal, 6, 5, 9, 2, { short: '本間', pic: null, drunk: 2 }),
+        H('本間精一郎', 'tosa', at(1, 7), goal, 6, 5, 9, 2, { short: '本間', pic: 'rs36', drunk: 2 }),
         H(R0('shinbei').name, 'mima', at(26, 4), at(26, 7), R0('shinbei').a, R0('shinbei').d, R0('shinbei').m, 1, Object.assign({ short: R0('shinbei').short }, R0('shinbei').o)),
         H(R0('izo').name, 'mima', 28 * COLS + 14, 28 * COLS + 10, /* v472：新しい絵で茶屋三と四のあいだが家になったので、茶屋二と三のあいだの抜け道に潜む */ R0('izo').a, R0('izo').d, R0('izo').m, 1, Object.assign({ short: R0('izo').short, lead: 1 }, R0('izo').o)),
         H('刺客 一', 'mima', at(14, 3), at(14, 7), 5, 4, 7, 2, { short: '刺客一', pic: null }),

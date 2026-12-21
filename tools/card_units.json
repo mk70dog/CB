@@ -913,5 +913,18 @@
   "fist": true,
   "sp": [],
   "kago": false
+ },
+ "rs36": {
+  "name": "本間精一郎",
+  "short": "本間",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 7,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
