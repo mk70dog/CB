@@ -532,10 +532,12 @@ function lanesHTML() {
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
 }
 // 前へ・後ろへは、右か左かを小さな札で見せる
+// v509：初太刀（半次郎・藤堂）。まだ一太刀も振っていない間、攻めの札の左下に「初太刀 攻＋2」（見本A）
+const hatsuBadge = (a, u) => u && (u.tr || []).includes('shodachi') && !u.firstCut && E.CARDS[a.c] && E.CARDS[a.c].k === 'atk' ? `<em class="hatsu${E.CARDS[a.c].x ? ' sp' : ''}">初太刀<b>攻＋2</b></em>` : '';
 const sideBadge = a => (a.c === 'fwd' || a.c === 'back' || (a.c === 'fumi' && a.s)) ? `<i class="sdb">${a.s === 'l' ? '左' : '右'}</i>` : '';
 function cardBtn(c, a, label) {
   const ok = E.canAdd(G.st, G.st.units[G.sel], G.plans[G.sel], a);
-  return `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" data-a='${JSON.stringify(a)}' data-l="${label}" onclick='if (!this.classList.contains("off")) addCard(${JSON.stringify(a)}, this)' aria-label="${label}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}</button>`;
+  return `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" data-a='${JSON.stringify(a)}' data-l="${label}" onclick='if (!this.classList.contains("off")) addCard(${JSON.stringify(a)}, this)' aria-label="${label}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}${hatsuBadge(a, G.st.units[G.sel])}</button>`;
 }
 function bottomButtons(u) {
   let tags = '';
