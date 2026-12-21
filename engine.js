@@ -303,20 +303,20 @@ const ENG = (() => {
     serizawa: { name: '芹沢鴨', short: '芹沢', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'yg00' } },
     nagakura: { name: '永倉新八', short: '永倉', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs00', sp: ['mikiri'] } },
     saito: { name: '斎藤一', short: '斎藤', a: 7, d: 4, m: 9, rx: 1, o: { pic: 'rs01', sp: ['nukiuchi'] } },
-    kogoro: { name: '桂小五郎', short: '桂', a: 7, d: 5, m: 7, rx: 1, o: { pic: 'rs02' } },
+    kogoro: { name: '桂小五郎', short: '桂', a: 7, d: 5, m: 8, rx: 1, o: { pic: 'rs02' } },
     takechi: { name: '武市半平太', short: '武市', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs03' } },
     izo: { name: '岡田以蔵', short: '以蔵', a: 7, d: 3, m: 8, rx: 1, o: { pic: 'rs04', tr: ['hitokiri'] } },
     shinbei: { name: '田中新兵衛', short: '新兵衛', a: 6, d: 4, m: 10, rx: 1, o: { pic: 'rs05', tr: ['hitokiri'] } },
     gensai: { name: '河上彦斎', short: '彦斎', a: 7, d: 3, m: 9, rx: 1, o: { pic: 'rs06', sp: ['nukiuchi'] } },
     hanjiro: { name: '中村半次郎', short: '半次郎', a: 7, d: 4, m: 10, rx: 1, o: { pic: 'rs07', tr: ['shodachi'] } },
-    otani: { name: '男谷精一郎', short: '男谷', a: 8, d: 6, m: 9, rx: 1, o: { pic: 'rs08', sp: ['mikiri'] } },
+    otani: { name: '男谷精一郎', short: '男谷', a: 8, d: 6, m: 7, rx: 1, o: { pic: 'rs08', sp: ['mikiri'] } },
     sakakibara: { name: '榊原鍵吉', short: '榊原', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs09', sp: ['kabuto'], tr: ['kairiki'] } },
     tesshu: { name: '山岡鉄舟', short: '鉄舟', a: 7, d: 6, m: 10, rx: 2, o: { pic: 'rs10' } },
     iba: { name: '伊庭八郎', short: '伊庭', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs11' } },
     kondo: { name: '近藤勇', short: '近藤', a: 6, d: 5, m: 10, rx: 1, o: { pic: 'rs12' } },
     inoue: { name: '井上源三郎', short: '井上', a: 5, d: 5, m: 9, rx: 2, o: { pic: 'rs13' } }, // v228：天然理心流免許、六番組長。温厚で頑固
     deishu: { name: '高橋泥舟', short: '泥舟', a: 6, d: 6, m: 9, rx: 2, o: { pic: 'rs14' } }, // v230：自得院流の槍の名手（海内無双）、講武所槍術師範。鉄舟の義兄
-    yakuro: { name: '斎藤弥九郎', short: '弥九郎', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'rs15' } }, // v232：神道無念流・練兵館を開く。「力の斎藤」
+    yakuro: { name: '斎藤弥九郎', short: '弥九郎', a: 7, d: 5, m: 7, rx: 2, o: { pic: 'rs15' } }, // v232：神道無念流・練兵館を開く。「力の斎藤」
     yoshimura: { name: '吉村貫一郎', short: '吉村', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs16' } }, // v232：北辰一刀流・神道流、新選組の撃剣師範
     tani: { name: '谷三十郎', short: '谷', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs17' } }, // v232：直心流・種田流槍術、新選組七番組長
     shimada: { name: '島田魁', short: '島田', a: 5, d: 6, m: 9, rx: 2, o: { pic: 'rs18', tr: ['kairiki'] } }, // v234：心形刀流、新選組二番組伍長。怪力の巨漢
