@@ -809,5 +809,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs28": {
+  "name": "加納鷲雄",
+  "short": "加納",
+  "side": "gr",
+  "atk": 6,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
