@@ -5,8 +5,8 @@ sys.argv = [sys.argv[0], sys.argv[1] if len(sys.argv) > 1 else os.path.abspath(o
 src = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), 'build_cards_ac.py')).read().split('# 札：')[0]
 exec(src)
 OUT2 = OUT if not OUT.endswith('.sp_tmp') else R
-SP = [('tanzutsu', '短筒', '', 1, 1, None), ('nukiuchi', '抜き打ち', '', 1, 1, (4, 7)), ('sandan', '三段突き', '', 2, 3, (2, 0)), ('katate', '片手打ち', '', 1, 2, (2, 1)),
-      ('kodachi', '小太刀', '', 2, 2, (1, 7)), ('mikiri', '見切り', '', 1, 1, (2, 5)), ('kabuto', '兜割り', '', 2, 3, (1, 3))]
+SP = [('tanzutsu', '短筒', '', 1, 1, None), ('nukiuchi', '抜き打ち', '', 1, 1, (4, 7)), ('sandan', '三段突き', '', 2, 3, (2, 0)), ('katate', '片手打ち', '', 1, 4, (2, 1)),
+      ('kodachi', '小太刀', '', 2, 1, (1, 7)), ('mikiri', '見切り', '', 1, 1, (2, 5)), ('kabuto', '兜割り', '', 2, 3, (1, 3))]
 GS = G + 'special_cards.jpg'; GSI = Image.open(GS).convert('RGB') if os.path.exists(GS) else None
 def scell(i):  # 枠線のない絵なので、人物を中心に 3:4 で切り出す
   w, h = GSI.size; c, r = i % 4, i // 4; cw = w / 4; ch = cw * 4 / 3; cy = h * (.27 if r == 0 else .745)
