@@ -225,7 +225,7 @@ function counterSVG(u, view, opts = {}) {
   if (opts.sel) s += `<circle class="selring" r="${(17 / CS).toFixed(2)}" fill="none" stroke="#14100b" stroke-width="${(3.6 / CS).toFixed(2)}" stroke-opacity=".55"/><circle r="${(17 / CS).toFixed(2)}" fill="none" stroke="#e3b341" stroke-width="${(2.2 / CS).toFixed(2)}"/>`;
   s += cntName2(u.name, view.out ? '#d8d8d8' : '#efe2c2');
   if (!view.out) s += cntNums2(u, view);
-  if (!view.out && G.phase === 'plan' && view === u && u.ishukuW != null) s += '<g transform="translate(12.2 -10.2)"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#111" stroke="#f0c75e" stroke-width=".9"/><g transform="translate(-1.6 0.6) rotate(-25) scale(.95)"><path d="M0 -3.4 C2.3 -0.7 2.6 0.9 2.6 1.5 A2.6 2.6 0 0 1 -2.6 1.5 C-2.6 0.9 -2.3 -0.7 0 -3.4z" fill="#4fb0ff" stroke="#d8f0ff" stroke-width=".35"/></g><g transform="translate(2.6 -1.8) rotate(-25) scale(.62)"><path d="M0 -3.4 C2.3 -0.7 2.6 0.9 2.6 1.5 A2.6 2.6 0 0 1 -2.6 1.5 C-2.6 0.9 -2.3 -0.7 0 -3.4z" fill="#4fb0ff" stroke="#d8f0ff" stroke-width=".35"/></g></g>'; // v485：萎縮の印（黒い四角・金の縁・青い汗）
+  if (!view.out && G.phase === 'plan' && view === u && (u.ishukuW != null || u.ishukuNo != null)) s += '<g transform="translate(12.2 -10.2)"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#111" stroke="#f0c75e" stroke-width=".9"/><g transform="translate(-1.6 0.6) rotate(-25) scale(.95)"><path d="M0 -3.4 C2.3 -0.7 2.6 0.9 2.6 1.5 A2.6 2.6 0 0 1 -2.6 1.5 C-2.6 0.9 -2.3 -0.7 0 -3.4z" fill="#4fb0ff" stroke="#d8f0ff" stroke-width=".35"/></g><g transform="translate(2.6 -1.8) rotate(-25) scale(.62)"><path d="M0 -3.4 C2.3 -0.7 2.6 0.9 2.6 1.5 A2.6 2.6 0 0 1 -2.6 1.5 C-2.6 0.9 -2.3 -0.7 0 -3.4z" fill="#4fb0ff" stroke="#d8f0ff" stroke-width=".35"/></g>' + (u.ishukuW == null ? `<line x1="-4.6" y1="4.6" x2="4.6" y2="-4.6" stroke="#e0322a" stroke-width="1.5" stroke-linecap="round"/>` : '') + '</g>'; /* v515：人斬りは萎縮しない印（斜め線） */ // v485：萎縮の印（黒い四角・金の縁・青い汗）
   s += '</g>';
   if (view.out) s += `<path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#a3201a" stroke-width="3"/>`;
   if (!view.armed && !view.out) s += '<g transform="translate(-15.5 12.5)"><circle r="4.6" fill="#fff6d6" stroke="#14100b" stroke-width=".8"/><path d="M-2.2 2.2 L2.2 -2.2 M-2.4 .6 L-.6 2.4" stroke="#14100b" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M-3.2 -3.2 L3.2 3.2" stroke="#a3201a" stroke-width="1.3" stroke-linecap="round"/></g>'; // 刀なし
@@ -442,7 +442,7 @@ function swordHint(u) {
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
   if (u.delay) parts.push(`遅れ${u.delay}`); if (u.life < u.mor && !u.out) parts.push(`胆${u.life}/${u.mor}`); if (u.broken) parts.push('崩れ'); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}巡）`); if (u.out) parts.push('倒れた');
-  if (G.phase === 'plan' && !u.out && u.ishukuW != null) { const w = G.st.units[u.ishukuW]; parts.push(`萎縮（${w.short || w.name}の前。動き出しが遅れ1）`); }
+  if (G.phase === 'plan' && !u.out && u.ishukuW != null) { const w = G.st.units[u.ishukuW]; parts.push(`萎縮（${w.short || w.name}の前。動き出しが遅れ1）`); } if (G.phase === 'plan' && !u.out && u.ishukuW == null && u.ishukuNo != null) { const w = G.st.units[u.ishukuNo]; parts.push(`人斬り（${w.short || w.name}の前でも萎縮しない）`); }
   return parts.join('・');
 }
 function renderPanel() {

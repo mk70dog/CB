@@ -701,7 +701,7 @@ const ENG = (() => {
     if (!st.over) moveKago(st, say, frames);
     st.turn++; checkOver(st);
     if (!st.over) for (const u of command(st)) say(`${u.name}は指揮が届かず、次の動き出しが遅れる`, 5, 'info');
-    for (const u of U) { const w = st.over ? null : ishukuBy(st, u); u.ishukuW = w ? w.id : null; if (w) { u.delay += 1; say(`${u.name}は${w.name}の剣気に萎縮した（次の巡の動き出しが遅れ1）`, 5, 'info'); } else if (!st.over && u.tr && u.tr.includes('hitokiri')) { const w2 = ishukuBy(st, Object.assign({}, u, { tr: [] })); if (w2) say(`${u.name}は人斬り。${w2.name}の剣気にも萎縮しない`, 5, 'info'); } } // v256：萎縮は巡のはじめ、どの動作も1手遅れる
+    for (const u of U) { const w = st.over ? null : ishukuBy(st, u); u.ishukuW = w ? w.id : null; u.ishukuNo = null; if (w) { u.delay += 1; say(`${u.name}は${w.name}の剣気に萎縮した（次の巡の動き出しが遅れ1）`, 5, 'info'); } else if (!st.over && u.tr && u.tr.includes('hitokiri')) { const w2 = ishukuBy(st, Object.assign({}, u, { tr: [] })); if (w2) { u.ishukuNo = w2.id; say(`${u.name}は人斬り。${w2.name}の剣気にも萎縮しない`, 5, 'info'); } } } // v256：萎縮は巡のはじめ、どの動作も1手遅れる
     st.log.push(...ev.map(e => Object.assign({ turn: st.turn - 1 }, e)));
     return { ev, frames };
   }
