@@ -434,7 +434,7 @@ const ENG = (() => {
         H('平井収二郎', 'mima', at(14, 3), at(14, 7), 5, 4, 7, 2, { short: '平井', pic: 'rs37' }),
         H('島村衛吉', 'mima', at(15, 3), at(15, 7), 6, 4, 8, 2, { short: '島村', pic: 'rs38' }),
         H('弘瀬健太', 'mima', at(36, 7), at(20, 7), 5, 3, 7, 2, { short: '弘瀬', pic: 'rs39' }),
-        H('刺客 四', 'mima', at(37, 7), at(20, 7), 5, 3, 7, 2, { short: '刺客四', pic: null })
+        H('田辺豪次郎', 'mima', at(37, 7), at(20, 7), 5, 3, 7, 2, { short: '田辺', pic: 'rs40' })
       ];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [], units: U, items: [], turn: 1, maxTurn: 0, /* v489：逃げる場面は巡の制限なし */ seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: U[0].i } }; /* v430：盤が k 倍なので巡も k 倍 */
