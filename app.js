@@ -940,13 +940,10 @@ function drawBook() {
     else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = bookA(c, x), d = E.CARDS[c];
       return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${E.spOf(a)}</small></button>`; }).join('')}</div>`).join('');
   } else {
-    const xo = [...E.XOBS];
-    const groups = [['omiya', 'tosa'], ['omiya', 'mima'], ['sakurada', 'tosa'], ['sakurada', 'mima'], ['yagi', 'tosa'], ['yagi', 'mima']].map(([k, sd]) => [sideName(k, sd), E.scenario(k).units.filter(u => u.side === sd), COLOR[sd]]);
-    { const seen = new Set(groups.flatMap(g => g[1].map(u => u.name))), ks = Object.keys(E.ROSTER).filter(k => !seen.has(E.ROSTER[k].name)), rs = [];
-      for (let n = 0; n < ks.length; n += 10) rs.push(...E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units);
-      rs.sort((a, b) => ks.indexOf(a.key) - ks.indexOf(b.key)); if (rs.length) groups.push(['剣客（決闘で選べる人）', rs, '#7a2a20']); }
-    E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k));
-    h = `<p class="bnote">顔を押すと剣客札が開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（命の残り。かすり−2・軽傷−4・重傷−6、0で倒れる）。気は全員3までためられる</p>` + groups.map(([gn, us, col]) => `<h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td></tr></table><small>${[u.lead ? '指揮' : '', u.fist ? '素手（刀を持たない）' : !u.armed ? '刀は手元にない（取りに行く）' : ''].filter(Boolean).join('・') || '　'}</small></div></div>`).join('')}</div>`).join('');
+    // v545：剣客札は藩・組ごと（案B：上の札で組を選ぶ）。場面に出ない人も札の数値で並べる
+    const m = bookPeople(), sel = BOOK.org || 0, [gn, col] = BOOK_ORGS[sel], us = BOOK_ORGS[sel][2].map(n => m.get(n)).filter(Boolean);
+    const chips = BOOK_ORGS.map(([g, c, ns], k) => { const n = ns.filter(x => m.has(x)).length; return n ? `<button class="borg" style="padding:6px 12px;border-radius:16px;border:2px solid ${c};background:${k === sel ? c : 'transparent'};color:${k === sel ? '#fff' : '#f0e6cc'};font-size:15px;width:auto;height:auto;display:inline-block" onclick="BOOK.org=${k};drawBook()">${g.replace(/（.*）/, '')} ${n}</button>` : ''; }).join('');
+    h = `<div class="borgs">${chips}</div><p class="bnote">顔を押すと剣客札が開きます。攻＝斬る強さ　守＝受ける強さ　胆＝肝の太さ（命の残り。かすり−2・軽傷−4・重傷−6、0で倒れる）</p><h4>${gn}</h4><div class="bchars">${us.map(u => `<div class="bch" style="border-color:${col}" ${cardOf(u) ? `onclick="showPCard('${cardOf(u)}')"` : ''}>${face(u)}<div><b>${u.name}</b><table><tr><th>攻</th><th>守</th><th>胆</th></tr><tr><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td></tr></table><small>${u.lead ? '指揮' : u.fist ? '素手（刀を持たない）' : '　'}</small></div></div>`).join('')}</div>`;
   }
   el.innerHTML = `<div class="bbox">${tabs}<div class="bbody">${h}</div></div>`;
 }
@@ -1322,3 +1319,28 @@ function showScen() { const src = $('#pk-' + G.st.kind); if (!src) return; let p
   card.querySelectorAll('.xx,.tback').forEach(b => { b.removeAttribute('onclick'); b.onclick = () => { pop.style.display = 'none'; }; });
   const tb = card.querySelector('.tback'); if (tb) tb.textContent = '閉じる';
   pop.appendChild(card); pop.style.display = 'flex'; }
+
+// v545：剣客札の藩・組（カード帳の剣客札の札）。名前はここに書いた順に並ぶ
+const BOOK_ORGS = [
+  ['新選組', '#3a5a8a', ['近藤勇', '土方歳三', '沖田総司', '永倉新八', '斎藤一', '原田左之助', '山南敬助', '井上源三郎', '吉村貫一郎', '谷三十郎', '島田魁', '大石鍬次郎', '松原忠司']],
+  ['壬生浪士組（芹沢派）', '#6a5a9a', ['芹沢鴨', '新見錦', '平山五郎', '平間重助']],
+  ['御陵衛士', '#4a7a5a', ['伊東甲子太郎', '藤堂平助', '服部武雄', '篠原泰之進', '毛内有之助', '鈴木三樹三郎', '加納鷲雄', '富山弥兵衛']],
+  ['京都見廻組', '#3a6a8a', ['佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎']],
+  ['土佐', '#a04a30', ['坂本龍馬', '中岡慎太郎', '山田藤吉', '武市半平太', '岡田以蔵', '望月亀弥太', '北添佶摩', '平井収二郎', '島村衛吉', '弘瀬健太', '田辺豪次郎', 'お龍']],
+  ['長州', '#9a7a3a', ['桂小五郎', '吉田稔麿', '三吉慎蔵']],
+  ['薩摩', '#8a4a5a', ['中村半次郎', '田中新兵衛', '有村次左衛門']],
+  ['肥後', '#7a7a4a', ['河上彦斎', '宮部鼎蔵']],
+  ['水戸浪士', '#5a5a8a', ['関鉄之介', '森五六郎', '黒沢忠三郎', '稲田重蔵', '広岡子之次郎']],
+  ['彦根藩（井伊家）', '#8a3030', ['井伊直弼', '河西忠左衛門', '永田太郎兵衛', '日下部三郎右衛門', '小河原秀之丞', '加田九郎太', '沢村軍六', '越石源次郎']],
+  ['幕臣・剣術家', '#6a6a6a', ['男谷精一郎', '榊原鍵吉', '山岡鉄舟', '高橋泥舟', '伊庭八郎', '斎藤弥九郎']],
+  ['そのほか', '#5a5a5a', ['本間精一郎', '井口新助', '峰吉']]];
+// 場面に出ない人（札の数値）
+const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['om10', '井口新助', 1, 1, 4], ['om11', '峰吉', 1, 1, 4]];
+let BOOK_PPL = null;
+function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
+  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
+    const ks = Object.keys(E.ROSTER).filter(k => !m.has(E.ROSTER[k].name));
+    for (let n = 0; n < ks.length; n += 10) for (const u of E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units) if (!m.has(u.name)) m.set(u.name, u);
+  } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }
+  for (const [pic, name, atk, def, mor] of BOOK_EXTRA) if (!m.has(name)) m.set(name, { name, short: name, pic, atk, def, mor });
+  return BOOK_PPL = m; }
