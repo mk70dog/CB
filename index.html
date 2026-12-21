@@ -122,8 +122,6 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 .hcard{padding:0;border:0;background:none;width:64px;height:93px;position:relative;transition:transform .15s;min-height:0}.hcard img{width:100%;height:100%;border-radius:5px;box-shadow:0 2px 4px rgba(0,0,0,.35)}
 .hcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.hcard:hover{transform:translateY(-6px) scale(1.16);z-index:5}.hcard:not(.off):active{transform:translateY(-6px) scale(1.06)}.hcard.off{opacity:.28;cursor:default}.hcard.off:hover{opacity:.6}
 #jpop .jkai,.jkai{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.jkai .ja{background:#3a1512;border:1px solid #c4281e;border-radius:4px;padding:2px 10px}.jkai .jk{background:#17130e;border:1px solid #f0c75e;color:#f0c75e;border-radius:4px;padding:2px 10px}
-.hcard em.kai{position:absolute;left:4%;bottom:4%;width:50%;white-space:nowrap;background:#17130e;border:1px solid #f0c75e;border-radius:3px;color:#f0c75e;font-style:normal;font:900 7px/1.15 'Reggae One',serif;text-align:center;padding:1px 0;pointer-events:none}.hcard em.kai b{display:block;font-size:8.5px}
-.hcard em.hatsu{position:absolute;left:4%;bottom:4%;width:40%;background:#c4281e;border:1px solid #fff0c8;border-radius:3px;color:#fff;font-style:normal;font:900 7px/1.15 'Reggae One',serif;text-align:center;padding:1px 0;pointer-events:none}.hcard em.hatsu b{display:block;font-size:8.5px}.hcard em.hatsu.sp{bottom:17%}
 .hcard i{position:absolute;right:2px;bottom:2px;background:#a3201a;color:#fff;font-style:normal;font-size:11px;padding:0 4px;border-radius:3px}
 .flycard{position:fixed;z-index:50;border-radius:6px;box-shadow:0 8px 18px rgba(0,0,0,.45);transition:all .36s cubic-bezier(.2,.8,.2,1);transform:rotate(-8deg);pointer-events:none}
 .lanes{display:flex;flex-direction:column;gap:5px;margin:8px 0}.lane{display:flex;align-items:center;gap:6px}.lane>b{width:42px;font-size:13px}.lane.foe>b{color:#a3201a}
@@ -150,7 +148,6 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 .stairrow button{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px;border:2px solid #c98a00;border-radius:3px;background:#fffaf0;color:#5a3a00;font-weight:900;font-size:14px;line-height:1.15}
 .stairrow button small{font-weight:400;font-size:10px}
 .stairrow button.on{background:#a3201a;border-color:#a3201a;color:#fff}
-#saki{position:fixed;z-index:60;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:28px;padding:10px 8px;background:#14100bee;border-top:5px solid #c8261a;border-bottom:5px solid #c8261a;color:#f5ead2;animation:sakiin .22s ease-out}#saki b{font-size:min(84px,11vw);letter-spacing:.2em;font-weight:900;white-space:nowrap}#saki.tate{flex-direction:column;gap:2px}#saki.tate span{text-align:center}#saki.tate br{display:none}#saki span{font-size:min(26px,3.4vw);font-weight:900;line-height:1.4}@keyframes sakiin{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
 .judge{border:3px solid #a3201a;border-radius:6px;background:#fffaf0;padding:8px;margin:6px 0}
 .jh{font-weight:900;color:#a3201a;font-size:15px;margin-bottom:4px}
 .jb{border:1px solid #cdbf9f;border-radius:4px;padding:8px;margin:6px 0;background:#f6ecd6}.jb.good{background:#eaf5e6;border-color:#6aa65a}.jb.bad{background:#fbe6e2;border-color:#c0503a}
@@ -643,16 +640,16 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
 <p><b>待つ・息を整える</b>：「待つ」（1手）は何もしない札で、ほかの札を1手遅らせたいときに使う。「息を整える」（2手）は胆が2以下のときだけ使え、胆を3にする（1巡に1回）。敵のすぐそばでもできるが、その2手は無防備。</p>
 <p><b>遅れ</b>：斬られる・受けられるなどで付き、行動が後ろへずれる。遅れて札のない手に斬られると守り−1。巡の終わりに半分になる。</p>
 <p><b>構えと気</b>：気をためるのは「見据える」（構えのタブ）。見えている相手を1人選び、1回ごとに気が1たまる（上限3）。気はその相手を打つときだけ攻撃に足し、打ったら0。相手が見えなくなる・ほかの相手を打つ・走る・振り返ると0になる。見据えている相手には、自分の駒を選んでいるとき小さな目の印が付く。技は構えで決まる（上段＝面・袈裟、中段＝胴・小手・突き、下段＝逆袈裟・突き）。</p>
-<p><b>受け</b>：受けは上下2枚。受け止める（上）＝面・袈裟・胴、払う（下）＝逆袈裟・小手・突き。相手の構えを見て選ぶ（上段＝面・袈裟、八相＝袈裟・小手、中段＝胴・小手・突き、下段＝逆袈裟・突き）。受けは出したその手だけ効く。止めればダイスなしではずれ、攻め手に遅れ2（見切りは3。見切りはどの技も止める）。</p>
-<p><b>刀の届く所</b>：1マス先の2マス（左前・右前）と、真正面の2マス先の1マス。2マス先は間のマスが空いていて、襖・壁ごしでないこと。1マスは80cmなので、2マス先（1.6m）がちょうど一足一刀の間合い。1マス先の相手を斬る（抜き打ち・兜割り・応じ技も）と、近すぎて攻め−1（返し・小太刀の人は別。小太刀は近間で攻め＋1）。槍は2マス先の3マスと3マス先の2マスまで、片手打ちは2マス先の3マスに届く。</p>
+<p><b>受け</b>：受けは上下2枚。受け止める（上）＝面・袈裟・胴、払う（下）＝逆袈裟・小手・突き。相手の構えを見て選ぶ（上段＝面・袈裟、八相＝袈裟・小手、中段＝胴・小手・突き、下段＝逆袈裟・突き）。受けは出したその手だけ効く（二刀受けは2手）。止めればダイスなしではずれ、攻め手に遅れ2（見切りは3）。</p>
+<p><b>特別札</b>：その人だけの札。短筒（龍馬）・抜き打ち（斎藤・彦斎）・三段突き（沖田）・片手打ち（今井）・小太刀（佐々木・桂早之助・桂小五郎）・見切り（永倉・男谷）・兜割り（榊原）・力押し（榊原・島田：受け止められても相手も遅れ2）・初太刀（半次郎・藤堂：攻め＋2・1ゲーム1回）・二刀受け（服部・河西・永田：受けて小刀で斬り返す）・小天狗（伊庭：1手の斬り）・槍突き（原田・三吉）。人斬り（以蔵・新兵衛・大石）は萎縮しない。</p>
+<p><b>刀の届く所</b>：1マス先の2マス（左前・右前）と、真正面の2マス先の1マス。2マス先は間のマスが空いていて、襖・壁ごしでないこと。1マスは80cmなので、2マス先（1.6m）がちょうど一足一刀の間合い。1マス先の相手を斬ると、近すぎて攻め−1（突き・三段突き・小太刀の札は別。小太刀の人は1マス先で攻め＋1）。槍突きは2マス先の3マスと3マス先の2マスまで、片手打ちは2マス先の3マスに届く。届く所は札の左上の六角に出る（赤＝ふつう、だいだい＝攻め−1）。</p>
 <p><b>間合いと踏み込む</b>：「踏み込む」（攻めのタブ）は、敵に近いほうの左前か右前へ一歩出るだけの札（斬らない）。すぐあとに攻めの札を置くと、その攻めは時1になり攻め＋1（踏み込む＋攻め＝時2）。ただし中段で構える相手は守り＋1。出せる技は構えで決まるので、相手は構えを見て受けを選べる。</p>
-<p><b>決闘の見え方</b>：背中側も見えるが、真後ろの60°だけは見えない。樽・大八車・柳の向こうも見えない。見えない所から出たそのマスに打つと不意打ち（受けが効かず、攻め＋1）。</p>
 <p><b>判定</b>：さいころは1つで、出目は小さいほど良い。攻め＝攻撃＋気＋構えの相性（＋相手が構えていなければ2、背後から2、挟み撃ち1）−出目、守り＝守備＋修正−出目。差（攻め−守り）が1〜2はかすり、3〜5は軽傷、6以上は重傷。攻める側の1は会心（一段上げる。重傷なら致命傷で胆−8）、守る側の1は紙一重（一段下げる）。挟み撃ちは、相手をはさんで反対側（120°以上）に、刀を持った味方が接しているとき。結果札で当たった場所が決まる。当たると胆が減る（かすり−2・軽傷−4・重傷−6）。</p>
 <p><b>胆力</b>：命の残り。剣客札の胆（4〜8）から始まり、0になると倒れる。胆7・8の人だけが重傷ひとつに耐える。</p>
 <p><b>階段</b>：一階の坪庭にある黄色い「上り口」から、ふつうの「前へ」で一段ずつ上り下りする（階段のマスは二階の盤にある）。階段の上にいる間は守り−2、振り返る・後ろへは時間＋1、足音は2。</p>
 <p><b>移動</b>：盤のマスをタップすると、選んでいる人がそこまで行く移動の実行札（向きを変える・前へ・後ろへ）が自動で並ぶ。時間が足りない分は入らない。</p>
 <p><b>視界</b>：味方の誰からも見えないマスはいつも灰色で、そこにいる敵は見えない。「視界」ボタンで、選んだ人だけの視界も薄く重ねて出せる。「視線を測る」を押してから盤をタップすると、選んだ人からの視線（緑＝通る、赤＝さえぎられる）と距離が出る。「線を消す ×」で消える。</p>
-<p><b>見えない敵</b>：見えるのは正面の180°だけ（隣のマスは後ろでも気配で分かる）。壁・戸・障子の向こうも見えない。最後に見た場所に「？」が残る。</p>
+<p><b>見えない敵</b>：見えるのは正面の180°だけ（すぐそばの6マスは、後ろでも気配で分かる）。壁・戸・障子、樽・大八車・柳の向こうも見えない。最後に見た場所に「？」が残る。見えない所から出たそのマスに打つと不意打ち（受けが効かず、攻め＋1）。</p>
 <p><b>足音</b>：見えていない相手が動くと、近くにいれば足音で分かる（すり足1・後ろへ2・階段2・走る4マス。階をまたぐと1短い）。聞こえた場所に足あとの印が出る（誰の足音かは分からない）。雨の夜は半分しか届かず、酔った人の足音は2倍、襖を開ける音は4マス。</p>
 <button class="big" onclick="$('#help').style.display='none'">閉じる</button></div></div>
 <script>/* アプリ更新：?v=番号 で開くと、プログラムも新しく読み直す（古いものがキャッシュに残らないように） */

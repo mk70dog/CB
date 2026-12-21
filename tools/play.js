@@ -37,6 +37,6 @@ if (last) { console.log('-- 前の巡の自分の札: ' + rej.join(' | ')); cons
 const vis = new Set(E.visibleTo(st, me));
 console.log('-- 駒');
 for (const u of st.units) { const mine = u.side === me; if (!mine && !vis.has(u.id) && !u.out) { const l = st.last[me + u.id]; console.log(`  ${u.id} ${u.short} 見えない${l ? '（最後に見た所 ' + l.fl + '階' + E.idOf(l.i) + '）' : ''}`); continue; }
-  console.log(`  ${u.id} ${u.short}${mine ? '*' : ''} ${u.out ? '倒れた' : `${u.fl}階 ${E.idOf(u.i)} ${H(u).name} 向き${u.dir} ${u.stance}${u.armed ? '' : ' 刀なし'} 胆${u.life}/${u.mor} 遅れ${u.delay || 0} 気${u.ki || 0}${u.broken ? ' 崩れ' : ''}`}`); }
+  console.log(`  ${u.id} ${u.short}${mine ? '*' : ''} ${u.out ? '倒れた' : `${u.fl}階 ${E.idOf(u.i)} ${H(u).name} 向き${u.dir} ${u.stance}${u.armed ? '' : ' 刀なし'} 胆${u.life}/${u.mor} 遅れ${u.delay || 0} 気${u.ki || 0}`}`); }
 const mine = st.units.filter(u => u.side === me && !u.out);
 for (const u of mine) { const foes = st.units.filter(v => v.side !== me && !v.out && vis.has(v.id) && v.fl === u.fl).map(v => `${v.short}:${E.dist(u.i, v.i)}マス/${E.zoneOf(v, u.i)}`); if (foes.length) console.log(`  ${u.short} から：${foes.join(' ')}`); }

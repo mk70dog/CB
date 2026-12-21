@@ -61,7 +61,7 @@ const NET = (() => {
   // 2台の版をくらべる（ちがうと結果がずれる）。v201
   async function verCheck() { try { await fbReq('PUT', `/g/${room}/ver/${slot}`, APPV); const v = await fbReq('GET', `/g/${room}/ver`) || {}, o = Object.entries(v).find(([k]) => k !== slot); if (o && +o[1] !== APPV) { G.netWarn = `相手は v${o[1]}、こちらは v${APPV} です。2台とも「更新」で同じ版にしてください`; sysLog('エラー', G.netWarn); render(); } else if (G.netWarn && G.netWarn.startsWith('相手は v')) { G.netWarn = ''; render(); } } catch (e) {} }
   // 解いたあとの盤のようすを2台でくらべる（ずれたらすぐ分かるように）。v201
-  async function sumCheck(t) { try { const sum = (await sha(JSON.stringify(G.st.units.map(u => [u.fl, u.i, u.dir, u.wounds, u.out ? 1 : 0, u.broken ? 1 : 0])))).slice(0, 12);
+  async function sumCheck(t) { try { const sum = (await sha(JSON.stringify(G.st.units.map(u => [u.fl, u.i, u.dir, u.wounds, u.out ? 1 : 0])))).slice(0, 12);
     await fbReq('PUT', `/g/${room}/sum/${t}/${slot}`, sum); const all = await fbReq('GET', `/g/${room}/sum/${t}`) || {}, o = Object.entries(all).find(([k]) => k !== slot);
     if (o && o[1] !== sum) { G.netWarn = `T${t} の結果が2台でずれました。新しく部屋を作り直してください`; sysLog('エラー', `ずれ T${t} ${sum} / ${o[1]}`); render(); } } catch (e) {} }
   // v465：協力で相手が Claude。部屋を作った方（h）だけが GitHub で Claude とやりとりし、Claude の札を部屋（turns/<t>/claude）に置く
