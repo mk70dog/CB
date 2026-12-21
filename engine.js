@@ -1006,7 +1006,7 @@ const ENG = (() => {
   //   見張り（刺客一・二・三・四）は持ち場を離れない。本間が北の路地より南へ下りたら、2人は南の路地の口へ移る。
   let HONMA_PLAN = true;
   const L2I = t => { const m = /^([A-Z]+)(\d+)$/.exec(t); let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * COLS + (+m[2] - 1); };
-  const HPOST = () => ({ 1: L2I('AK7'), 2: L2I('U7'), 3: L2I('V7'), 4: L2I('AK3'), 6: L2I('BD12') }); // v530：北の路地は以蔵と刺客一、南の路地は新兵衛（後ろに刺客二）
+  const HPOST = () => ({ 1: L2I('AK7'), 2: L2I('U7'), 3: L2I('T7'), 4: L2I('V7'), 6: L2I('BD12') }); // v544：島村（4）は南の路地で新兵衛のうしろに詰まったので、北の路地に3人横並び（平井 T7・以蔵 U7・島村 V7）。 // v530：北の路地は以蔵と刺客一、南の路地は新兵衛（後ろに刺客二）
   function walkTo(st, u, post) { const plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; }; let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
       const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), gf = (fl, i) => fl === 4 && i === post, path = bfsAv(st, sim, gf, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, gf), nx = path && path.length > 1 ? path[1] : null; if (!nx) break;
@@ -1030,13 +1030,15 @@ const ENG = (() => {
       return strikePlan(st, u, h); }
     if (honmaRiver(st, u)) return null;
     const post = P[u.id] != null ? P[u.id] : -1;
+    if (seen && (u.id === 1 && dist(u.i, h.i) <= 8 && Math.floor(h.i / COLS) > Math.floor(L2I('AK9') / COLS) || u.id === 4 && dist(u.i, h.i) <= 6 && Math.floor(h.i / COLS) > Math.floor(L2I('V7') / COLS))) { // v544：追う。新兵衛は南の路地の口より南へ抜けた本間を（路地は空けない）、島村は北の路地より南へ抜けた本間を
+      const w = walkTo(st, u, h.i); if (w.length) return w; }
     if (post < 0) return null;
     if (seen && u.i === post && dist(u.i, h.i) <= 4) { // 本間が4マス以内：にらまずに受けて、踏み込んできたら返して斬る
       const t = ({ 上段: '面', 八相: '袈裟', 中段: '胴', 下段: '逆袈裟' })[u.stance] || '胴', plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
       if (Math.abs(relA(u.i, u.dir, h.i)) > 60.5) { const want = angVert(u.i, h.i), rel = (want - u.dir + 6) % 6; add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' }); }
       add({ c: 'block' }); add({ c: 'cut', t }); add({ c: 'parry' }); add({ c: 'cut', t }); return plan; }
     if (u.i !== post) { const w = walkTo(st, u, post); if (w.length) return w; }
-    const look = u.id === 2 ? L2I('U9') : u.id === 3 ? L2I('V9') : u.id === 1 || u.id === 4 ? L2I('AK9') : hk ? hk.i : -1; // 持ち場では路地の口（本間の来る方）を向く
+    const look = u.id === 2 ? L2I('U9') : u.id === 3 ? L2I('T9') : u.id === 4 ? L2I('V9') : u.id === 1 ? L2I('AK9') : hk ? hk.i : -1; // 持ち場では路地の口（本間の来る方）を向く
     if (look >= 0 && Math.abs(relA(u.i, u.dir, look)) > 30.5) { const want = angVert(u.i, look), rel = (want - u.dir + 6) % 6; return [{ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' }, { c: 'stance', s: u.id === 1 ? '上段' : u.stance === 'なし' ? '中段' : u.stance }, { c: 'wait' }]; }
     return [{ c: 'stance', s: u.id === 1 ? '上段' : u.stance === 'なし' ? '中段' : u.stance }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]; }
   function aiHonma(st, u, R) {
@@ -1062,8 +1064,16 @@ const ENG = (() => {
       const foes = st.units.filter(v => v.side !== u.side && alive(v) && (sees(me, v) || dist(v.i, s.i) <= 2));
       if (foes.length) u.__alert = true;
       const adj = foes.filter(v => dist(v.i, s.i) === 1);
-      const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), goalFn = (fl, i) => fl === 4 && honmaExit(i) && (u.__alert || HXI[fl][i].name === '四条通');
-      const path = bfsAv(st, sim, goalFn, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, goalFn);
+      if (u.__route == null) u.__route = R() < .5 ? 'river' : 'street'; // v544：道を選ぶ（河原へ回る／通りを行く）
+      const WPS = [L2I('X20'), L2I('BB17')]; u.__stage = u.__stage || 0; // 河原の道：茶屋二の坪庭→河原（X20）→河原の南（BB17）→四条通
+      while (u.__route === 'river' && u.__stage < 2 && dist(s.i, WPS[u.__stage]) <= 1) u.__stage++;
+      const WP = WPS[Math.min(u.__stage, 1)], toRiver = u.__route === 'river' && u.__stage < 2 && !foes.some(v => dist(v.i, s.i) <= 2);
+      const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), goalFn = toRiver ? (fl, i) => fl === 4 && i === WP : (fl, i) => fl === 4 && honmaExit(i) && (u.__alert || HXI[fl][i].name === '四条通') && (u.__route !== 'river' || HXI[fl][i].name === '四条通');
+      const occ = new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i)), danger = new Set(occ); // v544：見えている刺客（と最後に見た所）の2マス以内をよける
+      const known = st.units.filter(v => v.side !== u.side && alive(v)).map(v => sees(me, v) ? v.i : (st.last['tosa' + v.id] || {}).i).filter(i => i != null && i >= 0);
+      if (known.length) for (let i = 0; i < N; i++) if (i !== s.i && known.some(k => dist(k, i) <= 2)) danger.add(4 * N + i);
+      if (u.__stage < 1 && known.some(k => dist(k, WP) <= 2)) u.__route = 'street';
+      const path = (known.length && bfsAv(st, sim, goalFn, danger)) || bfsAv(st, sim, goalFn, occ) || bfs(st, sim, goalFn);
       const nx = path && path.length > 1 ? path[1] : null;
       if (adj.length && (!nx || adj.some(v => dist(v.i, nx[1]) <= 1)) ) { if (plan.length) break; return aiDuel(st, u, R); }
       if (!nx) break;
