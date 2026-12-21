@@ -9,7 +9,7 @@ def box(src, out, cx, cy, S):  # 手で決める（槍が頭の上にある絵�
   left = int(min(max(0, cx - S / 2), W - S)); top = int(min(max(0, cy - S / 2), H - S))
   im.crop((left, top, left + int(S), top + int(S))).resize((150, 150), Image.LANCZOS).save(out, quality=90)
 # 手で決めた絵（tools/face_fit.py の下の MANUAL にある絵の名前なら、その箱を使う）
-MANUAL = {'tani': (905, 570, 820), 'oishi': (835, 480, 800), 'harada': (876, 740, 760), 'honma': (850, 570, 900), 'hirai': (860, 530, 1000), 'shimamura': (850, 520, 1040), 'hirose': (820, 470, 920), 'tanabe': (860, 500, 950)}
+MANUAL = {'tani': (905, 570, 820), 'oishi': (835, 480, 800), 'harada': (876, 740, 760), 'honma': (850, 570, 900), 'hirai': (860, 530, 1000), 'shimamura': (850, 520, 1040), 'hirose': (820, 470, 920), 'tanabe': (850, 570, 1020), 'doi': (860, 500, 950)}
 def fit(src, out, zoom=1.0, dx=0.0, dy=0.0, dbg=False):
   for k, b in MANUAL.items():
     if src.split('/')[-1].startswith(k + '_'): return box(src, out, *b)

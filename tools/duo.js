@@ -27,7 +27,10 @@ for (const [t, mv] of moves.entries()) { if (st.over) break; const plans = {};
   for (const u of st.units) plans[u.id] = u.out ? [] : expand(u, ((mv[u.side] || {})[u.id]) || []);
   if (t === moves.length - 1) used = st.units.filter(u => u.side === me).map(u => u.short + ':' + plans[u.id].map(a => a.c + (a.s ? ':' + a.s : '') + (a.t || '')).join(',')).join(' | ');
   last = E.resolveTurn(st, plans, { react: () => null }); }
-if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, JSON.stringify({ claude: me, st }));
+if (process.env.DUMP) { const V = new Set(E.visibleTo(st, me)), d = JSON.parse(JSON.stringify(st)); // 見えない相手は hidden にして位置を消す（vs_draw・vs_try は最後に見た所を使う）
+  for (const u of d.units) if (u.side !== me && !u.out && !V.has(u.id)) { const l = (d.last || {})[me + u.id]; u.hidden = true; u.i = l ? l.i : 0; u.fl = l ? l.fl : u.fl; u.plan = []; }
+  for (const k of Object.keys(d.last || {})) if (!k.startsWith(me)) delete d.last[k];
+  fs.writeFileSync(process.env.DUMP, JSON.stringify({ claude: me, st: d })); }
 const H = u => E.HXI[u.fl][u.i], mineN = st.units.filter(u => u.side === me).flatMap(u => [u.name, u.short]);
 console.log(`== ${kind} 自分=${me} 巡${st.turn}${st.over ? ' 終わり：' + st.over.why + '（' + st.over.win + '）' : ''}`);
 if (last) { console.log('-- 前の巡の自分の札: ' + used); console.log('-- 前の巡のできごと（自分の駒が出てくるものだけ）');
