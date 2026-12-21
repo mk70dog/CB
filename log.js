@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 524; // 版の番号（version.json と合わせる）
+const APPV = 525; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -114,10 +114,35 @@ async function appUpdate() {
   const kept = inGame && saveGame(); // ゲームの途中なら、保存できたら聞かずに更新して、続きから
   if (!kept && inGame && !G.st.over && !confirmOK()) return;
   TUPBUSY = true; tupPaint(true); await appCheck(); sysLog('操作', `アプリを更新 v${APPV}→v${NEWV || '?'}`);
-  // iPad に保存した絵は消さない（?v= で新しい物を取る。sw.js）
   if (kept) try { sessionStorage.setItem('cb_resume', '1'); } catch (e) {}
-  tupPaint(true); await new Promise(r => setTimeout(r, 60)); // 押したことが見えるように、ひと呼吸おいてから読み直す
+  try { await updFiles(); } catch (e) { sysLog('エラー', '更新：' + (e && e.message)); }
   location.replace(location.pathname + '?v=' + (NEWV || APPV) + '-' + Date.now().toString(36));
 }
+// v525：変わった物だけ取り直す。files.json（パス→[指紋, 大きさ]）と、iPad に保存した物の指紋を比べる。進み具合はまん中の窓（見本B）
+async function updFiles() {
+  if (location.protocol === 'file:' || !window.caches || !(crypto && crypto.subtle)) return;
+  const man = await (await fetch('files.json?t=' + Date.now(), { cache: 'no-store' })).json();
+  const c = await caches.open('cb-2'), base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  let have = {}; try { have = JSON.parse(localStorage.getItem('cb_have') || '{}'); } catch (e) {}
+  const hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12);
+  const box = updBox(), ps = Object.keys(man), need = [];
+  let k = 0;
+  for (const p of ps) { k++; if (have[p] === man[p][0]) continue;
+    const r = await c.match(base + p); if (r) { const h = await hex(await r.clone().arrayBuffer()); if (h === man[p][0]) { have[p] = h; continue; } }
+    need.push(p); if (k % 10 === 0) box.set(`保存した物を確かめています… ${k} / ${ps.length}`, k / ps.length, '', ''); }
+  const total = need.reduce((a, p) => a + man[p][1], 0); let got = 0, n = 0;
+  const mb = x => (x / 1048576).toFixed(1);
+  box.set(need.length ? '変わった物だけ取り直します' : '変わった物はありません', 0, `0 / ${need.length} ファイル`, `0 / ${mb(total)} MB`);
+  for (const p of need) { box.cur(p);
+    const r = await fetch(p + '?u=' + man[p][0], { cache: 'reload' }); if (!r.ok) throw new Error(p + ' ' + r.status);
+    await c.put(base + p, r); have[p] = man[p][0]; got += man[p][1]; n++;
+    box.set('変わった物だけ取り直します', total ? got / total : 1, `${n} / ${need.length} ファイル`, `${mb(got)} / ${mb(total)} MB`); }
+  for (const q of await c.keys()) { const u = q.url; if (!u.startsWith(base)) continue; const p = u.slice(base.length); if (p && !man[p] && !/^logs\//.test(p)) { await c.delete(q); delete have[p]; } } // なくなった物は消す
+  try { localStorage.setItem('cb_have', JSON.stringify(have)); } catch (e) {}
+  box.set('できました。読み直します', 1, `${need.length} ファイルを取り直しました`, `${mb(total)} MB`); await new Promise(r => setTimeout(r, 400)); }
+function updBox() { let d = document.getElementById('updbox'); if (!d) { d = document.createElement('div'); d.id = 'updbox'; document.body.appendChild(d); }
+  d.innerHTML = `<div><h3>⟳ アプリを更新しています</h3><p>v${APPV} → v${NEWV || APPV}　変わった物だけ取り直します</p><div class="ub"><i></i></div><div class="un"><span class="u1"></span><span class="u2"></span></div><small class="u3"></small></div>`;
+  const q = s => d.querySelector(s);
+  return { set(t, f, a, b) { q('p').textContent = `v${APPV} → v${NEWV || APPV}　${t}`; q('.ub i').style.width = Math.round(Math.min(1, f) * 100) + '%'; q('.u1').textContent = a; q('.u2').textContent = b; }, cur(p) { q('.u3').textContent = 'いま：' + p; } }; }
 function confirmOK() { return window.confirm('今のゲームは終わります。アプリを更新しますか？'); }
 setInterval(appCheck, 10 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) appCheck(); });
