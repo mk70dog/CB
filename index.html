@@ -597,16 +597,16 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     <div class="tabs2" id="net-tab"><button class="on" onclick="netTab('make')">1台目：部屋を作る</button><button onclick="netTab('join')">2台目：部屋に入る</button></div>
     <div id="net-make">
       <div class="step"><i>1</i>遊び方</div>
-      <div class="seg2" id="net-mode"><button class="on" onclick="netMode('vs')">対戦（1人ずつ別の側）</button><button onclick="netMode('coop')">協力（2人で同じ側・相手は AI か Claude）</button></div>
+      <div class="seg2" id="net-mode"><button class="on" onclick="netMode('vs')">対戦（1人ずつ別の側）</button><button onclick="netMode('coop')">協力（2人で同じ側・相手はAI）</button></div>
       <div id="net-vs">
         <div class="step"><i>2</i>シナリオと、あなたの側</div>
-        <div class="seg2" id="net-kind"></div>
+        <div class="seg2" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))" id="net-kind"></div>
         <div id="net-duel" style="display:none"><div class="duelpick"></div></div>
         <div class="seg2" id="vs-side" style="margin-top:6px"></div>
       </div>
       <div id="net-coop" style="display:none">
         <div class="step"><i>2</i>シナリオと、2人で持つ側</div>
-        <div class="row2"><b>シナリオ</b><div class="seg2 sm" id="coop-kind"></div></div>
+        <div class="row2"><b>シナリオ</b><div class="seg2 sm" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))" id="coop-kind"></div></div>
         <div id="coop-duel" style="display:none"><div class="duelpick"></div></div>
         <div class="row2"><b>持つ側</b><div class="seg2 sm" id="coop-side"></div></div>
         <div class="row2"><b>相手</b><div class="seg2 sm" id="coop-opp"></div></div>

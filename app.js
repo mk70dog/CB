@@ -24,7 +24,7 @@ function newGame(me, seed, kind, cfg) {
   const mine = st.units.filter(u => u.side === me);
   const first = mine.find(u => !u.kago) || mine[0]; G.sel = first.id; G.floor = first.fl;
   // 配置を選ぶ場面（桜田門）は、相手の駒を先に置いてから、自分の駒を置く
-  if (st.deploy) { G.phase = 'setup'; E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', AIR); G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); }
+  if (st.deploy) { G.phase = 'setup'; E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', E.rng((st.seed * 31 + 7) >>> 0)); /* v567：種から決める（2台の協力で、AI の側の配置が両方の端末で同じになるように） */ G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); }
   else { G.phase = 'setup'; G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); } // v245：配置のない場面も、始める前に向きだけ変えられる（場所は変えない）
   $('#title').style.display = 'none'; $('#game').style.display = '';
   fitZoom(); render();
@@ -42,7 +42,7 @@ function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !=
   u.i = i; render(); }
 function turnUnit(k) { const u = G.st.units[G.sel]; if (!u || u.kago) return; u.dir = (u.dir + k + 6) % 6; render(); }
 function resetSetup() { G.st.units.forEach(u => { if (u.side === G.me) Object.assign(u, G.start[u.id]); }); render(); }
-function deployDone() { const st = G.st; st.deployed = true; E.command(st); noteSeen(st); G.phase = 'plan'; G.terrOn = false; G.msg = null; G.scrollTo = true; render(); }
+function deployDone(synced) { if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.command(st); noteSeen(st); G.phase = 'plan'; G.terrOn = false; G.msg = null; G.scrollTo = true; render(); }
 const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.id);
 
 // ---------- 地形 ----------

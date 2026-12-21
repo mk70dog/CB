@@ -1,0 +1,63 @@
+import asyncio, json
+from playwright.async_api import async_playwright
+STORE={}
+def get(path):
+    cur=STORE
+    for k in [p for p in path.split('/') if p]:
+        if not isinstance(cur,dict) or k not in cur: return None
+        cur=cur[k]
+    return cur
+def put(path,val):
+    ks=[p for p in path.split('/') if p]; cur=STORE
+    for k in ks[:-1]: cur=cur.setdefault(k,{})
+    if val is None: cur.pop(ks[-1],None)
+    else: cur[ks[-1]]=val
+MOCK="""window.fbReq=async(m,p,b)=>{const r=await window.pyFb(m,p,JSON.stringify(b===undefined?null:b));return JSON.parse(r)};window.fbRoom=()=>'x'.repeat(24);window.netKeyFromInput=()=>true;"""
+async def main():
+  async with async_playwright() as pw:
+    b=await pw.chromium.launch(); pages=[]; errs=[]
+    for k in range(2):
+        pg=await b.new_page(viewport={'width':1180,'height':820}); pg.on('pageerror',lambda e:errs.append(str(e)))
+        await pg.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(body='',content_type='text/css'))
+        async def fb(m,p,body):
+            if m=='GET': return json.dumps(get(p))
+            if m=='DELETE': put(p,None); return 'null'
+            put(p,json.loads(body)); return 'null'
+        await pg.expose_function('pyFb',fb)
+        await pg.goto('file:///home/claude/cb/index.html'); await pg.wait_for_timeout(1800); await pg.evaluate(MOCK); pages.append(pg)
+    A,B=pages
+    import sys
+    kind=sys.argv[1] if len(sys.argv)>1 else 'honma'; side=sys.argv[2] if len(sys.argv)>2 else 'tosa'; mode=sys.argv[3] if len(sys.argv)>3 else 'vs'
+    print('kinds',await A.evaluate("netKinds().map(x=>x[0]).join(',')"))
+    import os
+    if os.environ.get('DUEL2'):
+        for pg in (A,B): await pg.evaluate("DUELC.tosa=Object.keys(E.ROSTER).slice(0,2);DUELC.mima=Object.keys(E.ROSTER).slice(2,4);0")
+    if os.environ.get('STRAT'): await A.evaluate("localStorage.setItem('cb_repo_token','x');window.lgPut=async()=>{window.PUTN=(window.PUTN||0)+1};0")
+    if mode=='vs': await A.evaluate(f"COOP.mode='vs';COOP.vsKind='{kind}';netCreate('{side}')")
+    else: await A.evaluate(f"COOP.mode='coop';COOP.kind='{kind}';COOP.side='{side}';COOP.opp='{'strat' if os.environ.get('STRAT') else 'ai'}';COOP.h=coopUnits().slice(0,1).map(u=>u.id);netCreateCoop()")
+    await A.wait_for_timeout(800); room=await A.evaluate("NET.room")
+    await B.evaluate(f"$('#roomcode').value='{room}';netJoin()"); await B.wait_for_timeout(3500)
+    for n,pg in (('A',A),('B',B)): print(n,await pg.evaluate("G.st.kind+' '+G.me+' '+G.phase+' deploy='+!!(G.st.deploy&&G.st.deploy[G.me])+' mine='+(G.mine||'')"))
+    # each: rotate first own unit (and move into zone if deploy) then done
+    for pg in (A,B):
+        if pg is B and os.environ.get('RELOAD'):  # 1台目が配置を送って待つ間に読み直す
+            await A.wait_for_timeout(400); await A.evaluate("saveGame()"); await A.reload(); await A.wait_for_timeout(1800); await A.evaluate(MOCK); await A.evaluate("resumeGame()"); await A.wait_for_timeout(500); print('reloaded',await A.evaluate("G.phase+' '+!!G.setupWait"))
+        await pg.evaluate("""(()=>{const st=G.st;const us=st.units.filter(u=>myU(u)&&!u.kago);const Z=st.deploy&&st.deploy[G.me];
+          for(const u of us){G.sel=u.id; if(Z){const c=Z.find(i=>!st.units.some(v=>v.i===i));if(c!=null)setupTap(c);} u.dir=(u.dir+1)%6;}
+          deployDone()})()""")
+    print('A wait',await A.evaluate("G.phase+' '+!!G.setupWait"))
+    for k in range(8): await A.evaluate("NET.check()"); await B.evaluate("NET.check()"); await A.wait_for_timeout(300)
+    for n,pg in (('A',A),('B',B)): print(n,'after setup',await pg.evaluate("G.phase+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir).join(',')"))
+    for t in range(2):
+        await A.evaluate("autoAll();commit()"); await B.evaluate("autoAll();commit()")
+        for k in range(10):
+            await A.evaluate("NET.check()"); await B.evaluate("NET.check()"); await A.wait_for_timeout(300)
+            if os.environ.get('STRAT') and await A.evaluate("G.phase==='vswait'&&!!G.vs.mine"): print('T',t+1,'クロード待ち'); await A.evaluate(os.environ['STRAT'] if t==0 else "VS.got({orders:{}})")
+        for pg in (A,B):
+            for _ in range(120):
+                if await pg.evaluate(f"(G.st.turn>{t+1}&&G.phase!=='play')||!!G.st.over"): break
+                await pg.evaluate("typeof skipPlay==='function'&&skipPlay()"); await pg.evaluate("NET.check()"); await pg.wait_for_timeout(200)
+    a=await A.evaluate("G.st.turn+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir+(u.out?'x':'')).join(',')"); bb=await B.evaluate("G.st.turn+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir+(u.out?'x':'')).join(',')")
+    print('same' if a==bb else 'DIFF', a[:160]); print('warn',await A.evaluate("G.netWarn||''"),await B.evaluate("G.netWarn||''"),errs[:3])
+    await b.close()
+asyncio.run(main())

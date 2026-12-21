@@ -43,7 +43,7 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
       sides: [['tosa', '浪人　数で囲む', ['黒木', '赤松', '柴田'], '相手を全員倒すか退ける'], ['mima', '新選組　二人で斬り抜ける', ['沖田', '永倉'], '相手を全員倒すか退ける']],
       note: {},
       rules: ['浪人は数で囲み、背後を狙う', '挟み撃ちは攻め＋1', '新選組の二人は強い', '胆力が尽きると逃げ出す'] }
-  ];
+  ]; window.SCN = S; // v567：場面の一覧（2台で遊ぶ窓もここから作る）
   for (const x of S) {
     if (x.k === 'duel') { // v213：決闘は、盤と人物を選ぶ
       const box = document.querySelector('#pk-duel>div'); box.className = 'scard';

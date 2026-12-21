@@ -67,11 +67,25 @@ const NET = (() => {
   // v465：協力で相手が Claude。部屋を作った方（h）だけが GitHub で Claude とやりとりし、Claude の札を部屋（turns/<t>/claude）に置く
   function vsInit() { if (!coop || !coop.claude) return; if (slot === 'h') { if (!G.vs || G.vs.room !== room) { VS.start(coop.cfg || null); G.vs.gid = 'r' + room + '-' + G.vs.gid; G.vs.room = room; G.vs.kind = coop.kind; } G.vs.strat = !!coop.strat; } else G.vs = null; }
   async function claudePut(t, plans, say) { await fbReq('PUT', `/g/${room}/turns/${t}/claude`, { p: JSON.stringify(plans), say: say || '' }); sysLog('通信', `T${t} Claude の札を部屋に置いた`); check(); }
-  function start(seed, mySide, kind, mine, judge, cfg) { newGame(mySide, seed, kind, cfg); G.net = true; /* v566：置き場所を選べる側だけ配置する。置いた場所は1巡目の計画といっしょに送る */ if (G.phase === 'setup' && !(G.st.deploy && G.st.deploy[mySide])) { G.phase = 'plan'; noteSeen(G.st); } // v245：2台では向き決めはしない（相手に伝わらないため） G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
+  // v567：どの場面でも、2台とも始める前に配置（置ける所がある側）か向きを決め、それを部屋（setup/<slot>）に置く。全員そろったら両方の端末で同じ形にして始める
+  function start(seed, mySide, kind, mine, judge, cfg) { newGame(mySide, seed, kind, cfg); G.net = true; G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     vsInit(); listen(); verCheck(); render(); }
+  let mySetup = null;
+  async function setupSend() { const pos = {}; G.st.units.filter(u => u.side === side && (!coop || G.mine.includes(u.id))).forEach(u => { pos[u.id] = { i: u.i, dir: u.dir }; });
+    mySetup = pos; G.setupWait = true; G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の${G.st.deploy ? '配置' : '向き'}を待っています`; render();
+    try { await fbReq('PUT', `/g/${room}/setup/${slot}`, pos); sysLog('通信', '配置を送った'); } catch (e) { sysLog('エラー', 'setup ' + e.message); } check(); }
+  async function setupCheck() { const all = await fbReq('GET', `/g/${room}/setup`) || {}, need = coop ? ['h', 'g'] : ['tosa', 'mima'];
+    if (mySetup && !all[slot]) { await fbReq('PUT', `/g/${room}/setup/${slot}`, mySetup); return; }
+    if (!need.every(k => all[k])) return;
+    const st = G.st, want = []; for (const k of need) for (const [id, v] of Object.entries(all[k])) if (st.units[id] && v) want.push([+id, v]); want.sort((a, b) => a[0] - b[0]);
+    const mv = new Set(want.map(w => w[0])), occ = new Set(st.units.filter(u => !mv.has(u.id)).map(u => u.fl * E.N + u.i)); let bump = '';
+    for (const [id, v] of want) { const u = st.units[id], Z = st.deploy && st.deploy[u.side], s0 = G.start && G.start[id]; let c = (Z && Z.includes(v.i)) || (s0 && s0.i === v.i) ? v.i : s0 ? s0.i : u.i;
+      if (occ.has(u.fl * E.N + c) && Z) { const c0 = c, f = Z.filter(x => !occ.has(u.fl * E.N + x)).sort((a, b) => E.dist(a, c0) - E.dist(b, c0) || a - b)[0]; if (f != null) { c = f; bump += (bump ? '・' : '') + u.short; } } // 協力の2人が同じマスに置いたら、あとの駒を近い空きへ（両方の端末で同じ）
+      occ.add(u.fl * E.N + c); u.i = c; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; }
+    G.setupWait = false; mySetup = null; G.netMsg = `部屋 ${room}`; sysLog('通信', '両方の配置がそろった'); deployDone(true); if (bump) { G.msg = `相方と同じマスに置いたので、${bump}を近くの空きマスへずらしました`; render(); } }
   async function send() {
-    const t = G.st.turn, mine = {}; G.st.units.filter(u => u.side === side && (!coop || G.mine.includes(u.id))).forEach(u => { mine[u.id] = { plan: G.plans[u.id], react: G.react[u.id] }; if (t === 1 && G.st.deploy && G.st.deploy[side]) mine[u.id].pos = { i: u.i, dir: u.dir }; }); // v566：1巡目は置いた場所も送る
+    const t = G.st.turn, mine = {}; G.st.units.filter(u => u.side === side && (!coop || G.mine.includes(u.id))).forEach(u => { mine[u.id] = { plan: G.plans[u.id], react: G.react[u.id] }; });
     salt = Math.random().toString(36).slice(2); myPayload = JSON.stringify(mine);
     G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; render();
     try { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送った`); }
@@ -89,6 +103,7 @@ const NET = (() => {
   async function check() {
     if (busy || !room) return; busy = true;
     try {
+      if (G.setupWait) { await setupCheck(); return; }
       if (G.phase === 'play' && G.playT != null && !coop) { const o = slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); } } // v210：相手が振ったサイコロ・めくった結果札
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`);
       // 決定を送れていなかったら送り直す（v201）
@@ -102,29 +117,32 @@ const NET = (() => {
         if (slot === 'h') { if (!(G.vs && G.vs.turn === t && G.vs.mine)) { myPayload = null; VS.send(hp); } }
         else if (G.phase !== 'wait' || !/Claude/.test(G.netMsg || '')) { G.phase = 'wait'; G.netMsg = `部屋 ${room}：Claude の札を待っています（部屋を作った方がチャットで「手番」）`; render(); }
         return; }
+      if (cur.reveal && cur.reveal[A] && cur.reveal[B] && coop && !coop.claude && !cur.ai && doneT !== t) { // v567：相手（AI）の札は、部屋を作った方だけが考えて部屋に置く（2台で別々に考えると、札がちがって盤がずれた）
+        if (slot === 'h') { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => !['omiya', 'yagi'].includes(G.st.kind) || u.side === 'tosa', ap = {};
+          for (const u of G.st.units) if (u.side !== side) ap[u.id] = smart(u) ? E.aiSmart(G.st, u, R) : E.aiPlan(G.st, u, R);
+          await fbReq('PUT', `/g/${room}/turns/${t}/ai`, { p: JSON.stringify(ap) }); setTimeout(check, 50); }
+        return; }
       if (cur.reveal && cur.reveal[A] && cur.reveal[B] && (G.phase === 'wait' || G.phase === 'plan' || G.phase === 'vswait') && doneT !== t) { G.phase = 'wait'; doneT = t; // 同じターンを2度解かない（v200：見せている間に次の確かめが来て、2ターン進んでいた）。両方の中身が出そろっていれば、読みこみ直したあと（計画中）でも解く
         const ro = cur.reveal[other]; if (await sha(ro.p + ro.s) !== cur.commit[other]) { G.netMsg = '相手の計画が改ざんされています'; sysLog('エラー', '改ざん T' + t); render(); return; }
         const all = Object.assign({}, JSON.parse(cur.reveal[A].p), JSON.parse(cur.reveal[B].p));
-        if (t === 1) for (const [k, v] of Object.entries(all)) { const u = G.st.units[k], Z = u && G.st.deploy && G.st.deploy[u.side]; if (v.pos && Z && Z.includes(v.pos.i)) { u.i = v.pos.i; u.dir = v.pos.dir; } } // v566：相手が選んだ置き場所を、解く前に両方の端末でそろえる
         const plans = {}, react = {}; G.st.units.forEach(u => { plans[u.id] = (all[u.id] || {}).plan || []; react[u.id] = (all[u.id] || {}).react || 'keep'; });
-        // 協力：相手の側は AI。両方の端末で同じ種から同じ計画を作る
+        // 協力：相手の側は AI。部屋を作った方が置いた札（turns/<t>/ai）を両方で使う
         const ai = u => coop && u.side !== side;
         if (coop && coop.claude) { const cp = JSON.parse(cur.claude.p || '{}'); if (t === 1 && cp.__pos) for (const [k, v] of Object.entries(cp.__pos)) { const u = G.st.units[k]; if (u) { u.i = v.i; u.dir = v.dir; } } /* v566 */ for (const u of G.st.units) if (ai(u)) plans[u.id] = cp[u.id] || []; G.vsSay = cur.claude.say || ''; if (G.vs) { G.vs.mine = null; G.vs.say = G.vsSay; } }
-        else if (coop) { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => !['omiya', 'yagi'].includes(G.st.kind) || u.side === 'tosa';
-          for (const u of G.st.units) if (ai(u)) plans[u.id] = smart(u) ? E.aiSmart(G.st, u, R) : E.aiPlan(G.st, u, R); }
+        else if (coop) { const ap = JSON.parse(cur.ai.p || '{}'); for (const u of G.st.units) if (ai(u)) plans[u.id] = ap[u.id] || []; }
         myPayload = null; G.mateDone = false; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
         G.playT = t; G.rollRemote = {}; revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: () => null }); sumCheck(t); startPlay(res); });
       }
     } catch (e) { sysLog('エラー', 'check ' + e.message); } finally { busy = false; }
   }
   // 途中保存と、更新後のつなぎ直し（v199）
-  function snapshot() { return room ? { room, side, slot, coop, mine: G.mine || null, payload: myPayload, salt, wait: G.phase === 'wait' } : null; }
-  function resume(n) { room = n.room; side = n.side; slot = n.slot; coop = n.coop || null; myPayload = n.payload || null; salt = n.salt || null;
+  function snapshot() { return room ? { room, side, slot, coop, mine: G.mine || null, payload: myPayload, salt, wait: G.phase === 'wait', setup: G.setupWait ? mySetup : null } : null; }
+  function resume(n) { room = n.room; side = n.side; slot = n.slot; coop = n.coop || null; myPayload = n.payload || null; salt = n.salt || null; mySetup = n.setup || null; if (mySetup) { G.setupWait = true; G.phase = 'wait'; }
     G.net = true; G.mateDone = false; if (coop) { G.coop = coop; G.mine = (n.mine || []).slice(); }
     G.netMsg = `部屋 ${room}`; if (myPayload && n.wait) { G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; }
     vsInit(); listen(); verCheck(); check(); }
   function rolledMine(key) { if (!room || coop || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/roll/${slot}/${key}`, true).catch(e => sysLog('エラー', 'roll ' + e.message)); }
-  return { rolledMine, claudePut, create, join, start, send, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
+  return { rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
 // ---- 2台で遊ぶの窓（v194：1台目＝部屋を作る、2台目＝部屋に入る）----
@@ -132,9 +150,11 @@ let NETWAIT = null;
 function openNet() { $('#pk-net').style.display = 'flex'; netMode(COOP.mode); vsKind(COOP.vsKind || 'omiya'); netTab(NETWAIT ? 'make' : ($('#net-join').style.display === '' ? 'join' : 'make')); try { syncStat(); } catch (e) {} }
 function netTab(t) { document.querySelectorAll('#net-tab button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (t === 'join')));
   $('#net-make').style.display = t === 'make' && !NETWAIT ? '' : 'none'; $('#net-wait').style.display = t === 'make' && NETWAIT ? '' : 'none'; $('#net-join').style.display = t === 'join' ? '' : 'none'; $('#netinfo').textContent = ''; }
-function vsKind(k) { COOP.vsKind = k; $('#net-kind').innerHTML = [['omiya', '近江屋事件'], ['duel', '決闘']].map(([x, n]) => `<button class="${x === k ? 'on' : ''}" onclick="vsKind('${x}')">${n}</button>`).join('');
+function vsKind(k) { COOP.vsKind = k; $('#net-kind').innerHTML = netKinds().map(([x, n]) => `<button class="${x === k ? 'on' : ''}" onclick="vsKind('${x}')">${n}</button>`).join('');
   $('#net-duel').style.display = k === 'duel' ? '' : 'none'; if (k === 'duel') duelDraw(); vsSide(COOP.vsSide || 'tosa'); }
-function vsSide(s) { COOP.vsSide = s; const dk = COOP.vsKind === 'duel'; $('#vs-side').innerHTML = (dk ? [['tosa', '東で遊ぶ'], ['mima', '西で遊ぶ']] : [['tosa', '土佐（龍馬を守る）'], ['mima', '見廻組（龍馬を討つ）']]).map(([k, n]) => `<button class="${k === s ? 'on' : ''}" onclick="vsSide('${k}')">${n}</button>`).join(''); }
+// v567：2台で選べる場面＝題の「シナリオ」の一覧にあるものすべて（scen.js の SCN の順）。新しい場面も、一覧に足せば2台で選べる
+function netKinds() { const L = (window.SCN || []).filter(x => document.querySelector(`.sclist [onclick*="pk-${x.k}'"]`)).map(x => [x.k, x.t]); return L.length ? L : [['omiya', '近江屋事件'], ['duel', '決闘']]; }
+function vsSide(s) { COOP.vsSide = s; const k = COOP.vsKind || 'omiya'; $('#vs-side').innerHTML = [['tosa', sideName(k, 'tosa')], ['mima', sideName(k, 'mima')]].map(([k, n]) => `<button class="${k === s ? 'on' : ''}" onclick="vsSide('${k}')">${n}</button>`).join(''); }
 function netMake() { if (COOP.mode === 'coop') netCreateCoop(); else netCreate(COOP.vsSide || 'tosa'); }
 // 部屋を作ったら番号を大きく出し、相手が入るまで待ってから始める
 function netWait(r, what, go) { NETWAIT = { room: r.room, go };
@@ -145,20 +165,21 @@ function netCancel() { if (NETWAIT) fbReq('DELETE', '/g/' + NETWAIT.room).catch(
 async function netCreate(mySide) {
   if (!netKeyFromInput()) return;
   const dk = COOP.vsKind === 'duel', cfg = dk ? duelCfg() : null; if (dk && !duelReady()) { $('#netinfo').textContent = '東と西に、1人以上ずつ入れてください'; return; }
-  try { const r = await NET.create(mySide, null, dk ? { kind: 'duel', cfg } : null), other = mySide === 'tosa' ? '見廻組' : '土佐';
-    netWait(r, dk ? `対戦・決闘（${E.DUEL_MAPS[cfg.map].t}）　あなたは <b style="color:#f0c75e">${mySide === 'tosa' ? '東' : '西'}</b>　${duelNames(cfg)}` : `対戦・近江屋事件　あなたは <b style="color:#f0c75e">${mySide === 'tosa' ? '土佐' : '見廻組'}</b>　相手は${other}`, () => NET.start(r.seed, mySide, r.kind, undefined, r.judge, r.cfg)); }
+  const kd = COOP.vsKind || 'omiya', kn = (netKinds().find(x => x[0] === kd) || [, ''])[1];
+  try { const r = await NET.create(mySide, null, { kind: kd, cfg }), other = sideName(kd, mySide === 'tosa' ? 'mima' : 'tosa');
+    netWait(r, dk ? `対戦・決闘（${E.DUEL_MAPS[cfg.map].t}）　あなたは <b style="color:#f0c75e">${mySide === 'tosa' ? '東' : '西'}</b>　${duelNames(cfg)}` : `対戦・${kn}　あなたは <b style="color:#f0c75e">${sideName(kd, mySide)}</b>　相手は${other}`, () => NET.start(r.seed, mySide, r.kind, undefined, r.judge, r.cfg)); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 // ---- 協力プレーの部屋づくり ----
 const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null };
-const COOPK = [['omiya', '近江屋事件'], ['yagi', '芹沢鴨暗殺'], ['duel', '決闘']]; // v214：乱戦はやめた
+const COOPK = { find: f => netKinds().find(f) }; // v567：場面の一覧は netKinds() から（題の「シナリオ」に並ぶものすべて。これから足す場面も）
 function netMode(m) { COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
   $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none'; if (m === 'coop') coopDraw(); else vsSide(COOP.vsSide || 'tosa'); }
 function coopUnits() { return E.scenario(COOP.kind, COOP.kind === 'duel' ? duelCfg() : undefined).units.filter(u => u.side === COOP.side && !u.kago); }
 function coopDraw() {
   const us = coopUnits(); if (!COOP.h || !COOP.h.every(id => us.some(u => u.id === id))) COOP.h = us.slice(0, Math.max(1, Math.floor(us.length / 2))).map(u => u.id);
   const seg = (list, cur, fn) => list.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')">${n}</button>`).join('');
-  $('#coop-kind').innerHTML = seg(COOPK, COOP.kind, 'coopKind'); $('#coop-side').innerHTML = seg([['tosa', sideName(COOP.kind, 'tosa')], ['mima', sideName(COOP.kind, 'mima')]], COOP.side, 'coopSide');
+  $('#coop-kind').innerHTML = seg(netKinds(), COOP.kind, 'coopKind'); $('#coop-side').innerHTML = seg([['tosa', sideName(COOP.kind, 'tosa')], ['mima', sideName(COOP.kind, 'mima')]], COOP.side, 'coopSide');
   const f = u => `<span class="f" onclick="coopFlip(${u.id})">${face(u)}${u.short}</span>`;
   $('#coop-duel').style.display = COOP.kind === 'duel' ? '' : 'none'; if (COOP.kind === 'duel' && !$('#coop-duel .dsel')) duelDraw();
   $('#coop-opp').innerHTML = seg([['ai', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']], COOP.opp || 'ai', 'coopOpp'); $('#coop-cn').style.display = COOP.opp === 'claude' || COOP.opp === 'strat' ? '' : 'none';
@@ -172,6 +193,7 @@ function coopFlip(id) { const us = coopUnits(), h = COOP.h.includes(id) ? COOP.h
 async function netCreateCoop() {
   if (!netKeyFromInput()) return;
   const us = coopUnits(), co = Object.assign({ kind: COOP.kind, h: COOP.h.slice(), g: us.map(u => u.id).filter(id => !COOP.h.includes(id)) }, COOP.kind === 'duel' ? { cfg: duelCfg() } : {}, COOP.opp === 'claude' ? { claude: true } : COOP.opp === 'strat' ? { claude: true, strat: true } : {});
+  if (us.length < 2 && COOP.kind !== 'duel') { $('#netinfo').textContent = `${sideName(COOP.kind, COOP.side)}は1人だけなので、2人では持てません。もう一方の側を選ぶか、対戦にしてください`; return; }
   if (us.length < 2 || !co.g.length) { $('#netinfo').textContent = '協力では、2人の側に2人以上入れて、1人ずつは受け持ってください'; return; }
   if (COOP.kind === 'duel' && !duelReady()) { $('#netinfo').textContent = '東と西に、1人以上ずつ入れてください'; return; }
   try { const r = await NET.create(COOP.side, co), kn = (COOPK.find(x => x[0] === COOP.kind) || [, ''])[1];
