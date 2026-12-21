@@ -433,7 +433,7 @@ const ENG = (() => {
         H(R0('izo').name, 'mima', 28 * COLS + 14, 28 * COLS + 10, /* v472：新しい絵で茶屋三と四のあいだが家になったので、茶屋二と三のあいだの抜け道に潜む */ R0('izo').a, R0('izo').d, R0('izo').m, 1, Object.assign({ short: R0('izo').short, lead: 1 }, R0('izo').o)),
         H('平井収二郎', 'mima', at(14, 3), at(14, 7), 5, 4, 7, 2, { short: '平井', pic: 'rs37' }),
         H('島村衛吉', 'mima', at(15, 3), at(15, 7), 6, 4, 8, 2, { short: '島村', pic: 'rs38' }),
-        H('刺客 三', 'mima', at(36, 7), at(20, 7), 5, 4, 7, 2, { short: '刺客三', pic: null }),
+        H('弘瀬健太', 'mima', at(36, 7), at(20, 7), 5, 3, 7, 2, { short: '弘瀬', pic: 'rs39' }),
         H('刺客 四', 'mima', at(37, 7), at(20, 7), 5, 3, 7, 2, { short: '刺客四', pic: null })
       ];
       U.forEach((u, k) => { u.id = k; });
