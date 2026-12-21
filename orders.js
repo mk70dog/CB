@@ -45,6 +45,7 @@
       const bad = [], taken = new Set(st.units.map(u => u.i));
       for (const [k, v] of Object.entries(pl || {})) { const u = st.units.find(x => x.side === side && (x.short === k || x.name === k)); const c = id(typeof v === 'string' ? v : v.at);
         if (!u) { bad.push(`${k}：この側にいない`); continue; } if (!Z.includes(c)) { bad.push(`${k}：${typeof v === 'string' ? v : v.at} には置けない`); continue; }
+        if (u.stay) { bad.push(`${k}：置き場所は決まっている`); continue; }
         if (taken.has(c) && u.i !== c) { bad.push(`${k}：そこには駒がいる`); continue; }
         taken.delete(u.i); u.i = c; taken.add(c); const f = typeof v === 'object' && v.face ? id(v.face) : null;
         if (f != null) { const d = E.angVert(c, f); if (d != null) u.dir = d; } }

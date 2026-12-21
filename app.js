@@ -5,7 +5,7 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
+const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
 const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -22,7 +22,7 @@ function newGame(me, seed, kind, cfg) {
   G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: true, panelOpen: true };
   st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
   const mine = st.units.filter(u => u.side === me);
-  const first = mine.find(u => !u.kago) || mine[0]; G.sel = first.id; G.floor = first.fl;
+  const first = mine.find(u => !u.kago && !(u.stay && st.deploy && st.deploy[me])) || mine[0]; G.sel = first.id; G.floor = first.fl;
   // 配置を選ぶ場面（桜田門）は、相手の駒を先に置いてから、自分の駒を置く
   if (st.deploy) { G.phase = 'setup'; E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', E.rng((st.seed * 31 + 7) >>> 0)); /* v567：種から決める（2台の協力で、AI の側の配置が両方の端末で同じになるように） */ G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); }
   else { G.phase = 'setup'; G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); } // v245：配置のない場面も、始める前に向きだけ変えられる（場所は変えない）
@@ -34,7 +34,7 @@ function newGame(me, seed, kind, cfg) {
 function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i }; E.markGone(st); }
 
 // ---------- 配置（開始前） ----------
-function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago || (G.coop && G.mine && !G.mine.includes(u.id))) return; /* v566：協力では自分の受け持ちの駒だけ */
+function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago || u.stay || (G.coop && G.mine && !G.mine.includes(u.id))) return; /* v566：協力では自分の受け持ちの駒だけ */
   if (i === u.i) { u.dir = (u.dir + 1) % 6; render(); return; }
   if (!st.deploy || !st.deploy[G.me]) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
   if (!st.deploy[G.me].includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
@@ -338,7 +338,7 @@ function render() { try { syncMini(); } catch (e) {}
   if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
   const segU = G.losSeg && !frame && G.phase === 'plan' && st.units[G.sel] ? segState(st.units[G.sel], G.plans[G.sel] || [], G.losSeg) : null; // v460：手の番号の視界では、その手の場所から見えない敵の駒も消す
-  for (const u of st.units) { const v = view(u.id); if (!onFl(v.fl, v.i, fl)) continue; if (segU && u.side !== G.me && !v.out && !E.canSee(segU, v.fl, v.i)) continue;
+  for (const u of st.units) { const v = view(u.id); if (v.esc || !onFl(v.fl, v.i, fl)) continue; /* v568：逃げ切った駒は盤に出さない */ if (segU && u.side !== G.me && !v.out && !E.canSee(segU, v.fl, v.i)) continue;
     if (u.side !== G.me && ((G.phase === 'setup' && st.deploy) || (!(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !v.out && !st.over))) continue; // v293：倒れた敵の駒は、見えていなくても出す
     s += counterSVG(u, v, { sel: (G.phase === 'plan' || G.phase === 'setup') && u.id === G.sel }); }
   { const me = st.units[G.sel]; if (G.phase === 'plan' && me && myU(me) && !me.out) { const pl = G.plans[G.sel] || [], last = pl.filter(x => x.c === 'misue').pop(), tid = last ? last.v : me.mis, t = tid != null ? st.units[tid] : null;
@@ -457,7 +457,7 @@ function renderPanel() {
   let h = `<div class="head"><b>${st.turn}巡目${st.maxTurn ? ' / ' + st.maxTurn : ''}</b><span class="hn">${st.kind === 'duel' ? '決闘　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m)).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
-  if (u.out) { h += `<p>${u.name}は倒れている。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
+  if (u.out) { h += `<p>${u.name}は${u.esc ? '逃げ切った' : '倒れている'}。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
   h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.life}/${u.mor}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">剣客札</button>` : ''}</div>`;
   // タイムライン
   let tl = '<div class="tl">'; let used = 0;
@@ -1120,7 +1120,7 @@ function fillMini() {
   const ab = (u.sp || []).filter(k => E.CARDS[k]).map(k => `<div class="mab"><u class="k">札</u><em>${E.CARDS[k].n}</em>　${SPD_TIP[k] || ''}</div>`).join('') + (u.tr || []).filter(k => TR_TIP[k]).map(k => `<div class="mab"><u class="t">性質</u><em>${TR_TIP[k][0]}</em>　${TR_TIP[k][1]}</div>`).join('');
   MINI.el.className = 'cmp';
   MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="mfc"><img src="pt/${key}.jpg?v=524" alt="" draggable="false">${u.short || ''}</div><div class="mnm">${u.name}</div>
-    <div class="mst"><b>攻${u.atk + u.mods.atk}</b><b>守${u.def + u.mods.def}</b><b>胆${life}/${u.mor}</b><i>${u.out ? '倒れた' : u.armed ? u.stance : '刀なし'}</i></div>${ab}
+    <div class="mst"><b>攻${u.atk + u.mods.atk}</b><b>守${u.def + u.mods.def}</b><b>胆${life}/${u.mor}</b><i>${u.esc ? '逃げ切った' : u.out ? '倒れた' : u.armed ? u.stance : '刀なし'}</i></div>${ab}
     <div class="mlf">${Array.from({ length: u.mor }, (_, k) => `<span class="${k >= life ? 'x' : ''}">${k + 1}</span>`).join('')}</div><button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
 }
 // カーソルを駒に合わせると剣客札が出て、外すと消える（指は今まで通りタップ）
@@ -1275,7 +1275,7 @@ const DUELC = { map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa', a
 try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map]) DUELC.map = 'kawara'; } catch (e) {}
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
-const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=524`; };
+const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; if (o.pic === null) return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#efe6d0"/><text x="30" y="41" font-size="32" text-anchor="middle" font-family="serif" fill="#241c12">${r.short[0]}</text></svg>`).replace(/'/g, '%27'); return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=524`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
@@ -1319,7 +1319,7 @@ function showScen() { const src = $('#pk-' + G.st.kind); if (!src) return; let p
 
 // v545：剣客札の藩・組（カード帳の剣客札の札）。名前はここに書いた順に並ぶ
 const BOOK_ORGS = [
-  ['新選組', '#3a5a8a', ['近藤勇', '土方歳三', '沖田総司', '永倉新八', '斎藤一', '原田左之助', '山南敬助', '井上源三郎', '吉村貫一郎', '谷三十郎', '島田魁', '大石鍬次郎', '松原忠司']],
+  ['新選組', '#3a5a8a', ['近藤勇', '土方歳三', '沖田総司', '永倉新八', '斎藤一', '原田左之助', '山南敬助', '井上源三郎', '吉村貫一郎', '谷三十郎', '島田魁', '大石鍬次郎', '松原忠司', '山崎烝']],
   ['壬生浪士組（芹沢派）', '#6a5a9a', ['芹沢鴨', '新見錦', '平山五郎', '平間重助']],
   ['御陵衛士', '#4a7a5a', ['伊東甲子太郎', '藤堂平助', '服部武雄', '篠原泰之進', '毛内有之助', '鈴木三樹三郎', '加納鷲雄', '富山弥兵衛']],
   ['京都見廻組', '#3a6a8a', ['佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎']],
@@ -1330,12 +1330,12 @@ const BOOK_ORGS = [
   ['水戸浪士', '#5a5a8a', ['関鉄之介', '森五六郎', '黒沢忠三郎', '稲田重蔵', '広岡子之次郎']],
   ['彦根藩（井伊家）', '#8a3030', ['井伊直弼', '河西忠左衛門', '永田太郎兵衛', '日下部三郎右衛門', '小河原秀之丞', '加田九郎太', '沢村軍六', '越石源次郎']],
   ['幕臣・剣術家', '#6a6a6a', ['男谷精一郎', '榊原鍵吉', '山岡鉄舟', '高橋泥舟', '伊庭八郎', '斎藤弥九郎']],
-  ['そのほか', '#5a5a5a', ['本間精一郎', '井口新助', '峰吉']]];
+  ['そのほか', '#5a5a5a', ['本間精一郎', '大高忠兵衛', '井口新助', '峰吉']]];
 // 場面に出ない人（札の数値）
 const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
 let BOOK_PPL = null;
 function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
-  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
+  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'ikedaya']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
     const ks = Object.keys(E.ROSTER).filter(k => !m.has(E.ROSTER[k].name));
     for (let n = 0; n < ks.length; n += 10) for (const u of E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units) if (!m.has(u.name)) m.set(u.name, u);
   } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }
