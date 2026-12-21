@@ -926,5 +926,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs37": {
+  "name": "平井収二郎",
+  "short": "平井",
+  "side": "mima",
+  "atk": 5,
+  "def": 4,
+  "mor": 5,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
