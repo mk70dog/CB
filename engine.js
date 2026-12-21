@@ -336,7 +336,7 @@ const ENG = (() => {
     miyabe: { name: '宮部鼎蔵', short: '宮部', a: 5, d: 6, m: 9, rx: 2, o: { pic: 'rs30' } }, // v498：肥後勤王党。池田屋で倒れる
     yoshida: { name: '吉田稔麿', short: '稔麿', a: 6, d: 4, m: 8, rx: 2, o: { pic: 'rs31' } }, // v498：松下村塾四天王。池田屋で倒れる
     mochizuki: { name: '望月亀弥太', short: '望月', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs32' } }, // v499：土佐、勝の海軍塾。池田屋で倒れる
-    yamazaki: { name: '山崎烝', short: '山崎', a: 5, d: 5, m: 9, rx: 2, o: { pic: null } }, // v568：新選組の監察。池田屋の夜（絵はまだ）
+    yamazaki: { name: '山崎烝', short: '山崎', a: 5, d: 5, m: 9, rx: 2, o: { pic: 'rs41' } }, // v568：新選組の監察。池田屋の夜
     otaka: { name: '大高忠兵衛', short: '大高', a: 6, d: 4, m: 8, rx: 2, o: { pic: null } }, // v568：播磨の志士。池田屋の夜（絵はまだ）
     kitazoe: { name: '北添佶摩', short: '北添', a: 5, d: 4, m: 8, rx: 2, o: { pic: 'rs33' } }, // v500：土佐勤王党。池田屋で倒れる
     miyoshi: { name: '三吉慎蔵', short: '三吉', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs34', tr: ['yari'] } }, // v501：長府藩士、宝蔵院流の槍。寺田屋で龍馬と戦う
