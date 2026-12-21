@@ -835,5 +835,31 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs30": {
+  "name": "宮部鼎蔵",
+  "short": "宮部",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 7,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs31": {
+  "name": "吉田稔麿",
+  "short": "吉田",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
