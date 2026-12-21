@@ -574,7 +574,7 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
     <button class="it" onclick="$('#pk-list').style.display='flex'"><i></i><span><b>シナリオ</b><small>近江屋・芹沢・決闘・桜田門・本間</small></span></button>
     <button class="it" onclick="openNet()"><i></i><span><b>二台で</b><small>2台の iPad で遊ぶ</small></span></button>
     <button class="it off" id="resume" onclick="resumeGame()"><i></i><span><b>続きから</b><small>保存なし</small></span></button>
-    <div class="pills"><button onclick="showSettings()">⚙ 設定</button><button onclick="showBook()">札と剣客</button><button class="tup" onclick="appUpdate()"><b>⟳ アプリ更新</b><small class="tupv"></small></button><button onclick="showMapEdit()">盤の編集</button></div>
+    <div class="pills"><button onclick="showSettings()">⚙ 設定</button><button onclick="showBook()">札と剣客</button><button class="tup" onclick="appUpdate()"><b>⟳ アプリ更新</b><small class="tupv"></small></button></div>
   </div>
   <div class="tpop" id="pk-list" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-list').style.display='none'">✕</button><h3>シナリオ</h3>
     <div class="sclist"><button onclick="$('#pk-omiya').style.display='flex'"><b>近江屋事件</b><small>土佐 対 見廻組</small></button><button onclick="$('#pk-yagi').style.display='flex'"><b>芹沢鴨暗殺</b><small>刺客 対 芹沢</small></button><button onclick="$('#pk-duel').style.display='flex';setTimeout(duelFit,30)"><b>決闘</b><small>盤と人物を選ぶ</small></button><button onclick="$('#pk-sakurada').style.display='flex'"><b>桜田門外の変</b><small>浪士 対 行列</small></button><button onclick="$('#pk-honma').style.display='flex'"><b>本間精一郎暗殺</b><small>刺客 対 本間</small></button><button onclick="$('#pk-sumiya').style.display='flex'"><b>刀は玄関に</b><small>島原 角屋（作り話）</small></button></div>
@@ -587,10 +587,8 @@ body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a32
   <div class="tpop" id="pk-sumiya" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-brawl" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-set" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-set').style.display='none'">✕</button><h3>設定</h3>
-    <div class="setrow"><b>ボタン列の位置</b><div id="set-bar"></div></div>
-    <div class="setrow"><b>再生の速さ</b><div id="set-speed"></div></div>
-    <div class="setrow"><b>判定（ためし）</b><div id="set-judge"></div></div>
     <div class="setrow"><b>2台で遊ぶ</b><div><button onclick="$('#pk-set').style.display='none';showSync()">同期の方法</button></div></div>
+    <div class="setrow"><b>盤の編集</b><div><button onclick="$('#pk-set').style.display='none';showMapEdit()">盤を編集する</button></div></div>
     <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>
     <div class="setrow"><b>アプリ</b><div><button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button></div></div>
     <button class="tback" onclick="$('#pk-set').style.display='none'">戻る</button></div></div>

@@ -387,8 +387,6 @@ function render() { try { syncMini(); } catch (e) {}
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
       + (st.terr || edgeList(G.floor).length ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
-      + bar('speed', SPDS[SPDI][0], 'cycleSpeed()', 'tbspeed')
-      + bar('pos', '位置・' + BARPOS[BARI][1], 'cycleBar()', 'tbpos')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
       + ($('#pk-' + st.kind) && st.kind !== 'duel' ? bar('scen', 'シナリオ', 'showScen()') : '') + bar('gear', '設定', 'showSettings()') + bar('tora', '目録', 'showTora()') + bar('book', '札', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
@@ -402,7 +400,7 @@ const BAR_ICONS = { scen: '<path d="M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7z"/><pa
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>', log: '<path d="M7 3h10l2 4v14H5V7zM9 11h6M9 15h6"/>' };
 // ボタン列の位置：右・下・左・上（端末に覚える）。行動パネルは右のまま
 const BARPOS = [['bar-right', '右'], ['bar-bottom', '下'], ['bar-left', '左'], ['bar-top', '上']];
-let BARI = 0; try { const v = +localStorage.getItem('cb_bar'); if (BARPOS[v]) BARI = v; } catch (e) {}
+let BARI = 1; // v546：ボタン列はいつも下（変える設定はやめた）
 function applyBar() { BARPOS.forEach(([c], k) => document.body.classList.toggle(c, k === BARI)); }
 function cycleBar() { BARI = (BARI + 1) % BARPOS.length; try { localStorage.setItem('cb_bar', BARI); } catch (e) {} applyBar(); G.scrollTo = true; render(); }
 applyBar();
@@ -648,7 +646,7 @@ function commit() { G.losSeg = 0;
 }
 // 再生の速さ（ゆっくりほど、カードを開く間を長くする）。端末に覚える
 const SPDS = [['はやい', 1], ['ふつう', 1.6], ['ゆっくり', 2.3], ['とてもゆっくり', 3.2]];
-let SPDI = (() => { try { const r = localStorage.getItem('cb_speed'), v = r == null ? NaN : +r; return v >= 0 && v < SPDS.length ? v : 1; } catch (e) { return 1; } })();
+let SPDI = 1; // v546：再生の速さはいつも「ふつう」
 const SPD = () => SPDS[SPDI][1];
 function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
 function revealThen(plans, go) {
@@ -866,14 +864,13 @@ function endPlay() { G.waitRoll = null; G.autoPend = false; G.everSeen = null; G
 // 設定の窓（最初の画面）。選んだものは端末に覚える
 function showSettings() {
   const row = (id, names, cur, call) => { $('#set-' + id).innerHTML = names.map((n, k) => `<button class="${k === cur ? 'on' : ''}" onclick="${call}(${k})">${n}</button>`).join(''); };
-  row('bar', BARPOS.map(b => b[1]), BARI, 'setBar'); row('speed', SPDS.map(s => s[0]), SPDI, 'setSpeed'); row('judge', JUDGES, JUDGEI, 'setJudge');
   const ps = $('#pk-set'); if (ps.parentNode !== document.body) document.body.appendChild(ps); // ゲーム中のバーからも開けるように、タイトルの外に出す
   // v194：ゲーム中も「同期の方法」を出す
   ps.style.display = 'flex';
 }
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
 function setBar(k) { BARI = k; try { localStorage.setItem('cb_bar', k); } catch (e) {} applyBar(); showSettings(); }
-const JUDGES = ['サイコロ', '結果札だけ']; let JUDGEI = 0; try { JUDGEI = +localStorage.getItem('cb_judge') || 0; } catch (e) {}
+const JUDGES = ['サイコロ', '結果札だけ']; let JUDGEI = 0; // v546：判定はいつもサイコロ（結果札だけはやめた）
 function setJudge(k) { JUDGEI = k; try { localStorage.setItem('cb_judge', k); } catch (e) {} if (G && G.st && !G.net) G.st.judge = k ? 'card' : 'dice'; showSettings(); }
 function setSpeed(k) { SPDI = k; try { localStorage.setItem('cb_speed', k); } catch (e) {} showSettings(); }
 
