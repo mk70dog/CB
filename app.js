@@ -424,7 +424,7 @@ const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 }
 const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri']); // v337：届く範囲の図入りの札
 function cardImg(a) { if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=337' : 'cards/s_' + a.c + '.jpg?v=153'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stairs: 24, stairs2: 25, lunge: 27, oji: 28, seme: 23, sider: 29, sidel: 30, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, wait: 20, thrust: 8, block: 9, parry: 10, dodge: 11, retreat: 12 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=149';
-  if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=' + (a.t === '面' ? 510 : 341);
+  if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=' + (a.t === '面' ? 511 : 341);
   if (['thrust', 'lunge', 'block', 'parry', 'dodge', 'oji'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=348';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=' + (n === 33 ? 333 : n === 34 ? 356 : [13, 31, 32].includes(n) ? 342 : n === 20 ? 467 : 149); }
 // 味方の計画どうしが、同じ手に同じマスになる所（最初の1つずつ）
