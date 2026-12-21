@@ -47,7 +47,7 @@ function orderPlan(u, o, fixed) {
   if (o.flee) { const tgt = id(o.flee), bad = foes().map(where).filter(Boolean); return walk(u, (f, i) => i === tgt, i => bad.some(b => E.dist(i, b.i) <= 2)); }
   return E.aiPlan(st, u, MYR); }
 const cap = +capArg; let newSeen = new Set(), lastStop = 0, log = [], seen0 = new Set(vis()), hurt0 = st.units.filter(u => u.side === me).map(u => u.life).join(), reason = '';
-const decisionAt = t => plan.filter(d => d.at <= t).pop();
+const decisionAt = t => ({ o: Object.assign({}, ...plan.filter(d => d.at <= t).map(d => d.o)) }); // 命令は、書き換えるまで続く
 const lastAt = plan.length ? plan[plan.length - 1].at : 1;
 while (!st.over && st.turn <= cap) { const t = st.turn;
   // 止まる所（最後の作戦より後だけ）
