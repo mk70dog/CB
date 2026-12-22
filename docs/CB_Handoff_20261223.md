@@ -17,7 +17,7 @@
 3. **旧八木邸の絵をきれいにするか**（返事待ち）：家の中だけなら Gemini に1枚（1マス約100点＝今の2.4倍）、盤ぜんぶは4枚。画風の見本は新八木邸の絵（art/yagi2_gemini_src.jpg）がよい。1マスの細かさ：旧八木42点・新八木144点。元の絵から入れ直すだけ（1.26倍）では見た目が変わらない。
    - 近江屋の2枚は、元の絵から作り直すと家の中が約1.9倍細かい（`python3 tools/omiya_hires.py`→/tmp/hi）。差は拡大したとき少し分かるくらい。入れるかは**返事待ち**（重さ 1.4→3.5MB）。
 4. **寺田屋・油小路のシナリオ**（止めてある。「続き」と言われたら）：`src/wip/engine_teradaya_abura.js`＝v616 の engine.js に場面 teradaya・abura を足したもの（そのまま engine.js と置き換えられる。10局ずつ流してエラーなし）。人・勝ち負け・出口は engine の中の注記。残り：寺田屋のつり合い（強い AI どうしだと止まる）、油小路の駕籠を盤に描く、scen.js の札、app.js の SIDE_NAME2、index.html の一覧と #pk-、bookPeople、tools/net2_test.py、作戦で指して確かめる、捕り方の顔（村瀬主水・木田半蔵・奥野伝八・沼田権六・佐川庄助・留吉・弥市＝作った名前）。試しの道具は src/wip/sm.js。
-5. **似ている顔の5人の描き直し**（三吉 rs34・平井 rs37・越石 sk13・加田 sk11・蒲池 rs56）：Gemini の制限が解けるのを待っている。頼む文は tools/irai_redo.py とアーティファクト（https://claude.ai/artifact/AP1sL9AeXQJiewpFMYV1JU ）。届いたら tools/put_batch.py で入れ、DONE に足してページを作り直す。
+5. **似ている顔の5人の描き直し**（三吉 rs34・平井 rs37・越石 sk13・加田 sk11・蒲池 rs56）：Gemini の制限が解けるのを待っている。頼む文は tools/irai_redo.py とアーティファクト（https://claude.ai/artifact/51uZvfMM2wgi8y9LcsfhQy ）。届いたら tools/put_batch.py で入れ、DONE に足してページを作り直す。
 6. **一覧の「芹沢鴨暗殺」の説明を「八木邸・前からの広い盤」にする変更**（src/wip/v614_label.patch）：いつの間にか作業場所にあった、出していない変更（v614 は欠番）。出すかは返事待ち。
 
 ### ほかの返事待ち
