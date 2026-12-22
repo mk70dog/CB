@@ -27,6 +27,7 @@ R = [ # 札, 名前, いまの絵, 似ている相手, 髪とかぶり物, 顔, 
  '青いひげの剃りあとを消す。ひげはなし。顔を、あごの丸い、たまごのような形にする。眉はうすく、左右の間が広く離れている。左の眉のまん中に、刀傷で毛のない切れ目がある。目は細く、目じりが下がる。鼻は小さく低い。右のほおに深いえくぼ。両方の耳たぶが大きい',
  'まゆを寄せない。口もとだけで静かに笑う、落ち着きはらった表情'),
 ]
+DONE = ['武市半平太']
 def text(p):
   k, n, a, like, h, f, e = p
   return f'''添付した絵は、{n}という人物の絵です。別の人物と顔が似てしまったので、同じ絵のまま、頭（顔と髪）だけを別人に見えるように描き直してください。
@@ -50,7 +51,7 @@ if __name__ == '__main__':
   for i, p in enumerate(R, 1):
     im = Image.open(f'art/{p[2]}_color_src.jpg').convert('RGB'); im.save(f'{out}/{i}_{p[1]}.jpg', quality=92)
     IMG[p[0]] = b(Image.open(f'pt/{"p" + str(int(p[0][2:])) if p[0].startswith("om") else p[0]}.jpg').convert('RGB'), 88); IMG['a' + p[0]] = b(im.resize((1200, 1600), Image.LANCZOS), 88)
-    D.append(dict(g='似ている顔の描き直し', k=p[0], n=p[1], t=text(p), c=0, s=p[3])); md += [f'## {i}. {p[1]}（似ている相手：{p[3]}）', '', f'添付：art/{p[2]}_color_src.jpg', '', '```', text(p), '```', '']
+    D.append(dict(g='似ている顔の描き直し', k=p[0], n=p[1], t=text(p), c=int(p[1] in DONE), s=p[3])); md += [f'## {i}. {p[1]}（似ている相手：{p[3]}）', '', f'添付：art/{p[2]}_color_src.jpg', '', '```', text(p), '```', '']
   h = open('tools/irai_page.html', encoding='utf-8').read()
   def r(a, c):
     global h; assert a in h, a; h = h.replace(a, c)
