@@ -732,21 +732,34 @@ function rcBand(d, k) {
 }
 const rcFlipMs = () => Math.round(1700 * Math.min(SPD(), 1.6));
 const RCI = ['頭', '利き腕', '胴', '脚', '肩', '背', '刀', '鴨居'];
-function rcFace(d) { const n = RCI.indexOf(d.part); return `<div class="rcf">${n >= 0 ? `<img class="rci" src="rcard/r${n}.jpg?v=149" alt="">` : ''}<b class="rcp">${d.part}</b><span class="rcs r${d.res}">${d.res}</span><span class="rct">${d.txt}</span><span class="rce">${d.wnd ? `傷＋${d.wnd}　` : ''}遅れ${d.dl}</span></div>`; }
+// v612：結果札（かすり・軽傷・重傷の3つの山、各18枚）。紙で作る札と同じ形。k＝山の中の札（engine の DECKS）、o＝{ no: 右上の字, d: めくった判定（当たった行だけ濃く見せる） }
+const RK_LV = ['かすり', '軽傷', '重傷'], RK_HP = { はずれ: 0, かすり: 2, 軽傷: 4, 重傷: 6 }, RK_NM = { 狙: '狙いどおり', 腕: '利き腕' };
+const RK_AIM = [['面', '頭', ['面']], ['袈裟', '肩', ['袈裟']], ['小手', '利き腕', ['小手']], ['胴・突<br>短筒', '胴', ['胴', '突き', '短筒']], ['逆袈裟', '脚', ['逆袈裟']]];
+function rkCard(t, k, o = {}) {
+  const row = p => E.RESULTS.find(x => x[0] === p)[2 + t], mn = v => String(v).replace('-', '−'), d = o.d;
+  const effs = x => { const e = x[3] || {}, L = []; if (e.atk) L.push('攻め' + mn(e.atk)); if (e.def) L.push('守り' + mn(e.def)); if (e.norun) L.push('走れない'); return L; };
+  const tx = x => x[2].replace('（走れない）', ''), line = x => [`胆−${RK_HP[x[0]]}`, `遅れ${x[1]}`, ...effs(x)].join('・');
+  const hd = `<div class="kfh"><span>${RK_LV[t]}</span><i>${o.no || ''}</i></div>`;
+  if (k === '狙') return `<div class="kf rk${t} ${d ? 'pick' : ''}">${hd}<div class="kfn big">狙いどおり</div><table>${RK_AIM.map(([nm, p, T]) => { const x = row(p); return `<tr class="${d && T.includes(d.tech) ? 'on' : ''}"><th>${nm}</th><td><u>${p}</u>　${tx(x)}<s>${line(x)}</s></td></tr>`; }).join('')}</table></div>`;
+  const p = k === '腕' ? '利き腕' : k, x = row(p), self = x[3] && x[3].self, two = { 背: '後ろから斬られたとき', 鴨居: '家の中で上段なら', 刀: '刀で受けた' }[p], alt = two && d && d.part !== p;
+  const chips = [RK_HP[x[0]] ? `<b>胆−${RK_HP[x[0]]}</b>` : '<b>傷なし</b>', `<b>${self ? '斬った側 ' : ''}遅れ${x[1]}</b>`, ...effs(x).map(e => `<b class="e">${e}</b>`)].join('');
+  return `<div class="kf rk${t} ${two ? 'two' : ''} ${d ? (alt ? 'alt' : 'main') : ''}">${hd}<div class="kfb"><div class="kfi" style="background-image:url(rcard/r${RCI.indexOf(p)}.jpg?v=149)"></div><div class="kfn">${p}${two ? `<small>${two}</small>` : ''}</div><p>${tx(x)}</p><div class="kfv">${chips}</div></div>${two ? `<div class="kfa"><small>${p === '刀' ? '短筒なら' : 'それ以外なら'}</small>胴に当たる　${line(row('胴'))}</div>` : ''}</div>`; }
+const rkBack = t => `<span class="kfbk rk${t}"><b>${RK_LV[t]}</b></span>`; // 山ごとに色と字のちがう裏
+function rcFace(d) { return `<div class="rcf">${rkCard(d.rc.t, d.rc.k, { no: `${d.rc.n}／18`, d })}${d.over ? '<em class="kfover">会心　致命傷　胆−8</em>' : ''}</div>`; }
 function rcFlip(d) {
   const old = document.getElementById('rcflip'); if (old) old.remove();
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'rcflip';
   o.style.cssText = `left:${bw.left}px;top:${bw.top}px;width:${bw.width}px;height:${bw.height}px`;
-  o.innerHTML = `<div class="rcfw"><div class="rcfi"><img class="rcbk" src="cards/back.jpg?v=154">${rcFace(d)}</div></div>`;
+  o.innerHTML = `<div class="rcfw"><div class="rcfi"><div class="rcbk">${rkBack(d.rc.t)}</div>${rcFace(d)}</div></div>`;
   o.onclick = () => { o.remove(); render(); }; document.body.appendChild(o);
-  setTimeout(() => { if (o.isConnected) { o.classList.add('out'); setTimeout(() => { o.remove(); if (G && G.phase === 'play') render(); }, 420); } }, rcFlipMs() - 400);
+  setTimeout(() => { if (o.isConnected) { o.classList.add('out'); setTimeout(() => { o.remove(); if (G && G.phase === 'play') render(); }, 420); } }, Math.max(2600, rcFlipMs() * 1.5) - 400);
 }
 // v466：結果札は、盤の上に伏せた3枚から1枚えらぶ（中身は前から決まっている。演出だけ）
 function rcPick(k, s) { if (G.rolling || document.getElementById('rsel')) return; const e = G.judge && G.judge[k] && G.judge[k].d; if (!e) return;
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'rsel';
   o.style.cssText = 'inset:0';
   const nm = id => (G.st.units[id] || {}).short || '', ph = bw.width < 700 ? .8 : 1;
-  o.innerHTML = `<div class="t">結果札を 1 枚えらぶ</div><div class="s">${nm(e.att)}の${e.tech || ''} → ${nm(e.tgt)}${e.diff > 0 ? `（${danOf(e.diff)}の段）` : ''}</div><div class="fan">${[-1, 0, 1].map(x => `<div class="c" data-x="${x}" style="--x:${x * 165 * ph}px;--y:${Math.abs(x) * 18}px;--r:${x * 14}deg"></div>`).join('')}</div><div class="s">押した札がめくれます</div>`;
+  o.innerHTML = `<div class="t">${danOf(e.diff)}の山から 1 枚えらぶ</div><div class="s">${nm(e.att)}の${e.tech || ''} → ${nm(e.tgt)}</div><div class="fan">${[-1, 0, 1].map(x => `<div class="c" data-x="${x}" style="--x:${x * 165 * ph}px;--y:${Math.abs(x) * 18}px;--r:${x * 14}deg">${rkBack(e.tier ?? 0)}</div>`).join('')}</div><div class="s">押した札がめくれます</div>`;
   o.querySelectorAll('.c').forEach(c => c.onclick = ev => { ev.stopPropagation(); if (o.classList.contains('go')) return; o.classList.add('go'); c.classList.add('pick'); setTimeout(() => { o.remove(); rollDie(k, s); }, 420); });
   document.body.appendChild(o); }
 function rcGone() { const o = document.getElementById('rcflip'); if (o) o.remove(); }
@@ -800,15 +813,6 @@ function jcard(id, key, base = 0, nx = 0) { const n = G.playFrame && G.playFrame
 function janim(key) { G.jT = G.jT || {}; if (G.jT[key] == null) G.jT[key] = performance.now(); return (performance.now() - G.jT[key]) / 1000; }
 function judgeScroll(L) { const bw = $('#boardwrap'), x = (E.cx(L.a) + E.cx(L.b)) / 2, y = (E.cy(L.a) + E.cy(L.b)) / 2, w = bw.clientWidth, pw = Math.min(640, innerWidth * .92) * .8 + 70;
   bw.scrollLeft = x * G.zoom - Math.max(w * .2, (w - pw) / 2); bw.scrollTop = y * G.zoom - bw.clientHeight / 2; }
-// ---- 結果札式の判定：攻めと守りの合計（サイコロなし）と、めくる結果札 ----
-const CELLN = { 狙: '狙い', 腕: '利き腕' };
-function rcMini(c, tier) { const T = ['かすり', '軽傷', '重傷'];
-  return `<div class="rcm"><div class="rcmh"><b>${c.n}</b><span>勢い <i>${c.v >= 0 ? '＋' : '−'}${Math.abs(c.v)}</i></span></div>${T.map((t, j) => `<div class="rcmr ${j === tier ? 'on' : ''}"><em>${t}</em><span>${CELLN[c.loc[j]] || c.loc[j]}</span></div>`).join('')}</div>`; }
-function rcRows(e, k) { const d = e.d, U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, ok = rolled(k, 'a'), nx = nextDie(), turn = nx && nx.k === k;
-  const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
-  const btn = !ok ? (mine(d.att) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rcPick(${k},'a')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${turn ? '相手がめくっています…' : '相手'}</span>`) : '';
-  return `<div class="jr"><em>攻め</em><b class="tot">${d.am}</b><div class="ml">${jcard(d.att)}<b>${nm(d.att)}</b>　${mods(d.aM)}</div></div><div class="jr"><em>守り</em><b class="tot">${d.dm}</b><div class="ml">${jcard(d.tgt)}<b>${nm(d.tgt)}</b>　${mods(d.dM)}</div></div>
-    <div class="jr rcrow"><em>差</em><b class="tot">${d.am - d.dm}</b><span class="op">＋ 結果札の勢い</span><span class="dbox" id="dice-${k}a">${ok ? rcMini(d.rc, d.diff > 0 ? (d.tier ?? 0) : -1) : '<span class="rcback"></span>'}</span>${btn}</div>`; }
 function judgeHTML() {
   const U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, nx = nextDie();
   const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
@@ -819,10 +823,10 @@ function judgeHTML() {
   return G.judge.map((e, k) => { const d = e.d;
     if (d && d.type === 'atk' && d.mode !== 'card') return atkPop(e, k, nx);
     if (d && d.type === 'atk') { const hit = d.res !== 'はずれ', done = rolled(k, 'a') && rolled(k, 'd');
-      const cm = d.mode === 'card', locLine = d.rc && d.diff > 0 ? `<div class="jn rcl">結果札 ${d.rc.n}：${danOf(d.diff)}の段は「${CELLN[d.rc.loc[d.tier ?? 0]] || d.rc.loc[d.tier ?? 0]}」→ ${d.part}</div>` : '';
-      const top = cm ? rcRows(e, k) : row(e, k, 'a') + row(e, k, 'd');
+const cm = false, locLine = '';
+      const top = row(e, k, 'a') + row(e, k, 'd');
       return `<div class="jb ${done ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jt">⚔ <b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div>${top}
-        ${done ? `<div class="jd">${cm ? `${d.am}−${d.dm}${d.rc.v >= 0 ? '＋' : '−'}${Math.abs(d.rc.v)}＝` : ''}差 <b>${d.diff}</b> → ${d.diff > 0 ? `<span class="hit">${danOf(d.diff)}の段</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
+        ${done ? `<div class="jd">差 <b>${d.diff}</b> → ${d.diff > 0 ? `<span class="hit">${danOf(d.diff)}の段</span>` : '<span class="miss">はずれ（しのいだ）</span>'}</div>
         ${locLine}${d.diff > 0 ? rcBand(d, k) + (hit ? `<div class="jn">${nm(d.tgt)}：${d.life !== undefined ? `胆−${(({ かすり: 2, 軽傷: 4, 重傷: 6 })[d.res] || 0) + (d.over || 0)}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・` : ''}遅れ${d.dl}</div>` : `<div class="jn">${d.dl ? `${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`) : ''}` : ''}
         <small>${RES_NOTE}</small></div>`; }
     if (!judgeDiceDone()) return ''; // 後の出来事はサイコロを振り終えてから見せる
@@ -861,8 +865,8 @@ function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name
   const at = d.one ? d.am - FACE(d.aD[0]) : d.aD[0] + d.aD[1] + d.am, dt = d.one ? d.dm - FACE(d.dD[0]) : d.dD[0] + d.dD[1] + d.dm, dn = x => x > 0 ? danOf(x) : 'はずれ';
   const step = d.over ? '　→　会心で致命傷' : d.one && (d.crit || d.guardC) && dn(d.diff0) !== dn(d.diff) ? `　→　<s>${dn(d.diff0)}</s>　→　${d.crit && !d.guardC ? '会心で一段上げ' : !d.crit && d.guardC ? '紙一重で一段下げ' : ''}` : '';
   const cOk = rolled(k, 'c'), cTurn = nx && nx.k === k && nx.s === 'c';
-  const card = d.diff <= 0 ? '' : !cOk ? `<div class="jpback"><span class="rcback"></span><div>結果札（${danOf(d.diff)}の段）。当たった所は、めくるまで分からない</div>${mine(d.att) ? `<button class="rollbtn ${cTurn ? '' : 'wait'}" ${cTurn ? `onclick="rcPick(${k},'c')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${cTurn ? '相手がめくります…' : ''}</span>`}</div>`
-    : `<div class="jpline">結果札：<b>${d.part}</b>・<b class="${d.res === 'はずれ' ? 'ok' : 'ng'}">${d.res}</b>　${d.txt || ''}${hit ? `　→ ${nm(d.tgt)}：${d.life !== undefined ? `胆−${(({ かすり: 2, 軽傷: 4, 重傷: 6 })[d.res] || 0) + (d.over || 0)}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・` : ''}遅れ${d.dl}` : d.dl ? `　→ ${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`;
+  const card = d.diff <= 0 ? '' : !cOk ? `<div class="jpback">${rkBack(d.tier ?? 0)}<div>${danOf(d.diff)}の山から1枚めくる。当たった所は、めくるまで分からない</div>${mine(d.att) ? `<button class="rollbtn ${cTurn ? '' : 'wait'}" ${cTurn ? `onclick="rcPick(${k},'c')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${cTurn ? '相手がめくります…' : ''}</span>`}</div>`
+    : `<div class="jpline">${danOf(d.diff)}の札「${RK_NM[d.rc.k] || d.rc.k}」：<b>${d.part}</b>・<b class="${d.res === 'はずれ' ? 'ok' : 'ng'}">${d.res}</b>　${d.txt || ''}${hit ? `　→ ${nm(d.tgt)}：${d.life !== undefined ? `胆−${(({ かすり: 2, 軽傷: 4, 重傷: 6 })[d.res] || 0) + (d.over || 0)}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・` : ''}遅れ${d.dl}` : d.dl ? `　→ ${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`;
   const res = !done ? '' : `<div class="jpr">攻め <span>${at}</span>　守り <span>${dt}</span>　<b>差は${kanN(d.one ? (d.diff0 ?? at - dt) : (d.diff ?? at - dt))}</b>${step}　→　${d.diff > 0 ? `<em>${danOf(d.diff)}の段</em>` : '<em class="ok">はずれ（しのいだ）</em>'}</div>${(d.tr || []).filter(t => t[4]).map(t => `<div class="jtnote">◆ ${t[4]}</div>`).join('')}<div class="jpn">${RES_NOTE}</div>${card}`;
   const fin = done && (d.diff <= 0 || cOk);
   return `<div class="jpa ${fin ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${col('a')}<div class="jpvs${janim('v' + k) < 1.8 ? ' drop" style="--dl:' + (0 - janim('v' + k)).toFixed(2) + 's' : ''}">対</div>${col('d')}${fin ? jstamp(k, hit) : ''}</div>${res}</div>`; }
@@ -1250,8 +1254,8 @@ function toraHTML(t) {
   const sg = v => v > 0 ? `<b class="p">＋${v}</b>` : v < 0 ? `<b class="m">−${-v}</b>` : '±0';
   const tb = (head, rows) => `<table class="tora"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
   if (t === 'judge') return `<div class="tflow"><span>攻め　攻 ＋ 修正 − 出目</span><i>−</i><span>守り　守 ＋ 修正 − 出目</span><i>＝</i><span>差</span></div>`
-    + tb(['差', '段', '結果'], [['0以下', 'はずれ', 'しのいだ'], ['1〜2', 'かすり', '遅れだけ'], ['3〜5', '軽傷', '傷＋1'], ['6以上', '重傷', '傷＋2（2で倒れる）']])
-    + `<p class="tn">さいころは1つ。出目は小さいほど良い。攻める側の1は会心（段を1つ上げる。重傷なら致命傷で胆−8）、守る側の1は紙一重（段を1つ下げる）。両方1なら打ち消し。段が決まったら結果札を引いて、当たった所を決める（技に合った所が出やすい）。「刀」は段を1つ下げ、「鴨居」は屋内の上段で外れになる。</p>`
+    + tb(['差', '段', '結果'], [['0以下', 'はずれ', 'しのいだ'], ['1〜2', 'かすり', '胆−2'], ['3〜5', '軽傷', '胆−4'], ['6以上', '重傷', '胆−6（胆が0で倒れる）']])
+    + `<p class="tn">さいころは1つ。出目は小さいほど良い。攻める側の1は会心（段を1つ上げる。重傷なら致命傷で胆−8）、守る側の1は紙一重（段を1つ下げる）。両方1なら打ち消し。段が決まったら、その段の結果札の山から1枚めくって、当たった所を決める（狙いどおりが出やすい）。</p>`
     + tb(['差', '当たる', '軽傷以上', '一太刀で倒す'], [[-2, '22%', '8%', '3%'], [0, '42%', '22%', '8%'], [2, '69%', '42%', '17%'], [4, '86%', '69%', '31%'], [6, '94%', '83%', '58%']].map(r => [r[0] > 0 ? '＋' + r[0] : r[0], r[1], r[2], r[3]]))
     + `<p class="tn">差は（攻＋攻めの修正）−（守＋守りの修正）。サイコロを振る前の見込み。</p>`;
   if (t === 'mods') return `<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（見据えるたびに＋1、その相手だけ）', '＋気'], ['後ろから', sg(2)], ['横から', sg(1)], ['挟み撃ち（反対側に味方）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない・崩れ', sg(2)], ['構えの相性（勝ち／負け）', '＋1／−1'], ['踏み込むのすぐあとの攻め', sg(1)], ['突き', sg(-1)], ['酒に酔っている', sg(-1)], ['雪の山の上から', sg(2)], ['凍った足場', sg(-2)]])
@@ -1264,18 +1268,11 @@ function toraHTML(t) {
     return tb(['受けの実行札', ...T, '止められた側'], G2.map(g => [E.CARDS[g].n + (g === 'mikiri' ? '（特技）' : ''), ...T.map(x => E.STOPS[g].includes(x) ? '<b class="p">止める</b>' : '<span class="m">−</span>'), g === 'mikiri' ? '遅れ3・気0' : '遅れ2・気0']))
       + `<p class="tn">受けは同じ手に来た技だけを止める（斬るは2手目に合わせる）。受けが効くのは正面（左右30°）から来た斬りだけ。横・後ろからは受けられず、勝負になる。相手の構えを見て選ぶ：上段は受け止める、下段は払う、八相・中段は読み。見切り（特技）はどの技も止める。</p>`
       ; }
-  if (t === 'rcard') { const R = E.RESULTS, D = E.DECK, T = ['かすり', '軽傷', '重傷'], ORD = ['狙', '胴', '脚', '腕', '肩', '頭', '背', '鴨居', '刀'];
-    const cnt = j => { const c = {}; D.forEach(x => c[x.loc[j]] = (c[x.loc[j]] || 0) + 1); return c; }, C = [0, 1, 2].map(cnt);
-    const vc = {}; D.forEach(x => vc[x.v] = (vc[x.v] || 0) + 1); const vk = Object.keys(vc).map(Number).sort((a, b) => a - b);
-    const cell = x => { if (!x) return ''; const [res, dl, txt, eff = {}] = x, e = []; if (eff.atk) e.push(`攻め${eff.atk}`); if (eff.def) e.push(`守り${eff.def}`); if (eff.norun) e.push('走れない'); if (eff.drop) e.push('刀を落とす');
-      return `<b>${res}</b> ${txt}<br><small>${eff.self ? `斬った側が遅れ${eff.self}` : `遅れ${dl}`}${e.length ? '・' + e.join('・') : ''}</small>`; };
-    return `<p class="tn">当たったら結果札（36枚の山）を1枚めくり、その段の欄で当たった所を決める。「結果札だけ」の判定では、サイコロの代わりに結果札の「勢い」を差に足して段を決める（設定で切り替え）。</p>`
-      + tb(['欄の字', '当たる所'], [['狙い', '技の所（面→頭、袈裟→肩、小手→利き腕、胴・逆袈裟・突き→胴）'], ['背', '後ろから斬ったときだけ背。ほかは胴'], ['鴨居', '屋内で上段から斬ったときだけ鴨居（小太刀は除く）。ほかは狙い'], ['刀', '刀で受けられて、段が1つ下がる'], ['胴・脚・利き腕・肩・頭', 'そのまま']])
-      + `<h5>山の中身（36枚の、段ごとの欄の数）</h5>` + tb(['段', ...ORD.map(x => CELLN[x] || x)], T.map((t, j) => [t, ...ORD.map(x => C[j][x] || '−')]))
-      + `<h5>勢い（36枚の数。サイコロ2つ−サイコロ2つと同じ散らばり）</h5>` + tb(vk.map(v => (v > 0 ? '＋' : '') + v), [vk.map(v => vc[v])])
-      + `<h5>傷の表（当たった所と段で中身が決まる）</h5><table class="tora rct"><tr><th>所</th><th>かすりの段</th><th>軽傷の段</th><th>重傷の段</th></tr>${R.map((x, k) => `<tr><td><img src="rcard/r${k}.jpg?v=149" alt="">${x[0]}</td><td>${cell(x[2])}</td><td>${cell(x[3])}</td><td>${cell(x[4])}</td></tr>`).join('')}</table>`
-      + `<p class="tn">「刀」「鴨居」の行は、段が下がったときの中身。軽傷は傷＋1、重傷は傷＋2、傷2で倒れる。</p>`; }
-  if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '受けが効く'], ['横', sg(1), '受けは効かない'], ['後ろ', sg(2), '結果札に「背」。背を守る地形では＋0']])
+  if (t === 'rcard') { const ORD = ['狙', '刀', '胴', '脚', '肩', '腕', '頭', '背', '鴨居'], C = E.DECKS.map(D => ORD.map(k => D.filter(x => x === k).length));
+    return `<p class="tn">いつものとおり、さいころの差で段（かすり・軽傷・重傷）を決める。決まったら、その段の山からだけ1枚めくる。山は18枚ずつで、混ぜない。めくった札は、対局が終わるまで山に戻さない。</p>`
+      + tb(['山', ...ORD.map(k => RK_NM[k] || k), '計'], RK_LV.map((n, t) => [n, ...C[t].map(v => v || '−'), 18]))
+      + RK_LV.map((n, t) => `<h5>${n}の山</h5><div class="kfg">${ORD.map((k, j) => C[t][j] ? rkCard(t, k, { no: `×${C[t][j]}枚` }) : '').join('')}</div>`).join(''); }
+  if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '受けが効く'], ['横', sg(1), '受けは効かない'], ['後ろ', sg(2), '結果札の「背」が効く。背を守る地形では＋0']])
     + tb(['こと', '決まり'], [['閉まった襖・障子', '開けると遅れ1（通ったあとは開いたまま）'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1'], ['続けて後ろへ', '1枚目は時1、2枚目からは時2']])
     + tb(['足音（聞こえるマス）', ''], [['すり足（前へ）・刀を取る', '1'], ['後ろへ・踏み込む・階段', '2'], ['走る・襖を開ける', '4'], ['雨', '半分']]);
   return tb(['胆（命の残り）', '中身'], [['はじめ', '剣客札の胆（4〜8）'], ['かすり', '胆−2'], ['軽傷', '胆−4（傷の効き目もつく：攻−1・走れないなど）'], ['重傷', '胆−6'], ['0', '倒れる'], ['胆7・8の人', '重傷ひとつには耐える']])

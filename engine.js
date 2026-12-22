@@ -159,16 +159,12 @@ const ENG = (() => {
   // ---- 乱数（同じ種なら同じ結果） ----
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const d6 = R => 1 + Math.floor(R() * 6);
-  // ---- 結果札の山（36枚）。勢い（2d6−2d6 の散らばり）と、段ごとの当たる所 [かすり, 軽傷, 重傷] ----
-  // 狙＝技の所（面→頭・袈裟→肩・小手→利き腕・胴/逆袈裟/突き→胴）、背＝後ろからだけ（ほかは胴）、鴨居＝屋内の上段だけ（ほかは狙）
-  const DECK = (() => { const R = rng(1867), sh = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
-    const CNT = [{ 狙: 14, 刀: 5, 胴: 4, 脚: 4, 腕: 3, 肩: 3, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 18, 刀: 3, 胴: 5, 脚: 3, 腕: 2, 肩: 2, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 22, 刀: 2, 胴: 5, 脚: 2, 腕: 1, 肩: 2, 背: 1, 鴨居: 1 }];
-    const cols = CNT.map(c => sh(Object.entries(c).flatMap(([k, n]) => Array(n).fill(k))));
-    const dist = []; for (let a = 2; a <= 12; a++) for (let b = 2; b <= 12; b++) { const w = (6 - Math.abs(a - 7)) * (6 - Math.abs(b - 7)); for (let k = 0; k < w; k++) dist.push(a - b); } dist.sort((x, y) => x - y);
-    const vs = sh(Array.from({ length: 36 }, (_, k) => dist[Math.floor((k + .5) / 36 * dist.length)]));
-    return Array.from({ length: 36 }, (_, k) => ({ n: k + 1, v: vs[k], loc: [cols[0][k], cols[1][k], cols[2][k]] })); })();
+  // ---- 結果札（v612・ダルマさん 2026-12-22：紙で作る形をアプリでも同じに）。かすり・軽傷・重傷の3つの山（各18枚）。段が決まったら、その段の山から1枚だけめくる。山は混ぜない ----
+  // 狙＝狙いどおり（面→頭・袈裟→肩・小手→利き腕・胴/突き/短筒→胴・逆袈裟→脚）、背＝後ろから斬ったとき（それ以外は胴）、鴨居＝家の中で上段から斬ったとき（それ以外は胴）
+  const DECKS = [{ 狙: 7, 刀: 2, 胴: 1, 脚: 2, 肩: 2, 腕: 1, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 9, 刀: 1, 胴: 2, 脚: 1, 肩: 1, 腕: 1, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 11, 刀: 1, 胴: 1, 脚: 1, 肩: 1, 腕: 1, 背: 1, 鴨居: 1 }].map(c => Object.entries(c).flatMap(([k, n]) => Array(n).fill(k)));
+  // めくった札は対局が終わるまで戻さない（st.rcUsed）。山が尽きたら切り直す。x は 0〜1 の乱数
+  function drawCard(st, x, t) { const U = st.rcUsed || (st.rcUsed = [[], [], []]), D = DECKS[t]; if (U[t].length >= D.length) U[t] = []; const left = D.map((_, i) => i).filter(i => !U[t].includes(i)), i = left[Math.min(left.length - 1, Math.floor(x * left.length))]; U[t].push(i); return { t, n: i + 1, k: D[i] }; }
   const spOf = a => a.c === 'cut' && a.t === '小手' ? 2 : CARDS[a.c].sp; // v341：小手は速2（ほかの斬りは速3）
-  const drawCard = R => DECK[Math.floor(R() * DECK.length)];
 
   // ---- カード ----
   const CARDS = {
@@ -859,19 +855,19 @@ const ENG = (() => {
     if (aM.some(x => x[0] === '槍が狭い所でつかえる')) trL.push(['a', '槍', '狭くてつかえる 攻め−1', '槍が狭い所でつかえる']);
     if (yari && dist(u.i, v.i) >= 2) trL.push(['a', '槍', `${dist(u.i, v.i)}マス先の相手に届いた`, null, `槍：間に${dist(u.i, v.i) - 1}マスあけた所から突いた`]);
     if (dM.some(x => x[0] === '二の太刀がない')) trL.push(['d', '初太刀', '二の太刀がない 守り−1', '二の太刀がない']);
-    const rc = drawCard(R), cm = st.judge === 'card'; // 結果札式：サイコロは振らず、めくったカードの勢いを差に足す
-    const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff0 = cm ? am - dm + rc.v : ar + am - (dr + dm), crit = st.crit && one && !cm && a1 === 6 /* 小さいほど良い目で1＝会心（一段上げる） */, guardC = st.crit && one && !cm && d1 === 6 /* 守る側の1＝紙一重（一段下げる） */, t0 = diff0 <= 0 ? -1 : diff0 <= 2 ? 0 : diff0 <= 5 ? 1 : 2, t1 = Math.max(-1, Math.min(2, t0 + (crit ? 1 : 0) - (guardC ? 1 : 0))), diff = t1 === t0 ? diff0 : [0, 1, 3, 6][t1 + 1];
+    const rcX = R(); // v612：どの札をめくるか（段が決まってから、その段の山で使う）
+    const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = a1 + a2, dr = d1 + d2, diff0 = ar + am - (dr + dm), crit = st.crit && one && a1 === 6 /* 小さいほど良い目で1＝会心（一段上げる） */, guardC = st.crit && one && d1 === 6 /* 守る側の1＝紙一重（一段下げる） */, t0 = diff0 <= 0 ? -1 : diff0 <= 2 ? 0 : diff0 <= 5 ? 1 : 2, t1 = Math.max(-1, Math.min(2, t0 + (crit ? 1 : 0) - (guardC ? 1 : 0))), diff = t1 === t0 ? diff0 : [0, 1, 3, 6][t1 + 1];
     const kiUsed = u.mis === v.id ? u.ki : 0; u.ki = 0; if (u.mis !== v.id) u.mis = null; // v332：ほかの相手を打つと見据えは消える
     return () => {
       if (!alive(v)) return; const first = a.c === 'shodachi'; u.firstCut = true;
       
-      const D = { type: 'atk', att: u.id, tgt: v.id, far: dist(u.i, v.i), tech, card: CARDS[a.c].x ? CARDS[a.c].n : null, ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: cm ? 'card' : 'dice', one, crit: !!crit, guardC: !!guardC, diff0, rc: { n: rc.n, v: rc.v, loc: rc.loc }, tr: trL };
+      const D = { type: 'atk', att: u.id, tgt: v.id, far: dist(u.i, v.i), tech, card: CARDS[a.c].x ? CARDS[a.c].n : null, ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: 'dice', one, crit: !!crit, guardC: !!guardC, diff0, tr: trL };
       if (diff <= 0 && first) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀はかわされた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); }
       if (diff <= 0) { say(`${u.name}の${a.c === 'sandan' ? `${nth}本目の` : ''}${tech}を${v.name}がしのいだ（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); if (a.c === 'thrust') u.delay += 1; if (a.c === 'sandan' && nth < 3) { const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); } return; }
       // 結果札
       // 結果札の、その段の欄で当たる所を決める
-      const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, cell = rc.loc[tier], aim = TECH_PART[tech] || '胴';
-      const part = cell === '狙' ? aim : cell === '腕' ? '利き腕' : cell === '背' ? (behind ? '背' : '胴') : cell === '鴨居' ? (!u.kodachi && u.stance === '上段' && !outdoor(u.fl, u.i) ? '鴨居' : aim) : cell;
+      const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, rc = D.rc = drawCard(st, rcX, tier), cell = rc.k, aim = TECH_PART[tech] || '胴';
+      const part = cell === '狙' ? aim : cell === '腕' ? '利き腕' : cell === '背' ? (behind ? '背' : '胴') : cell === '鴨居' ? (!u.kodachi && u.stance === '上段' && !outdoor(u.fl, u.i) ? '鴨居' : '胴') : cell;
       const card = RESULTS.find(x => x[0] === part) || RESULTS[2]; D.tier = tier; D.cell = cell;
       const row = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4]; const [res, dl, txt, eff = {}] = row;
       say(`${u.name}の${tech}が${v.name}に当たった「${card[0]}」${res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
@@ -896,13 +892,13 @@ const ENG = (() => {
     const aM = [['短筒', 5]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
     P0(aM, '傷', u.mods.atk); P0(aM, '遠い（4マス以上）', -1, dist(u.i, v.i) >= 4); P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '傷', v.mods.def); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
-    const rc = drawCard(R), cm = st.judge === 'card';
-    const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = cm ? 0 : a1 + a2, dr = cm ? 0 : d1 + d2, diff = cm ? am - dm + rc.v : ar + am - (dr + dm), tech = '短筒';
+    const rcX = R();
+    const one = st.dice === 1, a1 = d6(R), a2 = one ? 0 : d6(R), d1 = d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = a1 + a2, dr = d1 + d2, diff = ar + am - (dr + dm), tech = '短筒';
     return () => {
       if (!alive(v) || !alive(u)) return; say(`銃声が響いた（${u.name}の短筒、のこり${2 - u.spUsed.tanzutsu}発）`, seg, 'info');
-      const D = { type: 'atk', att: u.id, tgt: v.id, tech, card: '短筒', ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: cm ? 'card' : 'dice', one, rc: { n: rc.n, v: rc.v, loc: rc.loc } };
+      const D = { type: 'atk', att: u.id, tgt: v.id, tech, card: '短筒', ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: 'dice', one };
       if (diff <= 0) { say(`${u.name}の短筒は${v.name}をそれた（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); u.delay += 1; return; }
-      const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, cl = rc.loc[tier], pt = cl === '腕' ? '利き腕' : ['狙', '刀', '背', '鴨居'].includes(cl) ? '胴' : cl; // 弾は刀で受けられない
+      const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, rc = D.rc = drawCard(st, rcX, tier), cl = rc.k, pt = cl === '腕' ? '利き腕' : ['狙', '刀', '背', '鴨居'].includes(cl) ? '胴' : cl; // 弾は刀で受けられない
       const card = RESULTS.find(x => x[0] === pt) || RESULTS[2]; D.tier = tier; D.cell = cl;
       const [res, dl, txt0, eff = {}] = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4], txt = res === 'かすり' ? '弾がかすめる' : txt0;
       say(`${u.name}の短筒が${v.name}に当たった「${card[0]}」${res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
@@ -1499,6 +1495,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
