@@ -76,8 +76,8 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
       return `<tr><td>${face(u)}</td><td class="n">${m}</td><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td class="nt">${x.note[m] || ''}</td></tr>`; }).join('')}</table><div class="win">勝ち：${win}</div>`;
     const arg = x.k === 'omiya' ? '' : `,undefined,'${x.k}'`;
     box.className = 'scard';
-    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || "∞"}</b></div><div class="smap" style="background:url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
-      <p>${x.story}</p>${x.sides.map(table).join('')}<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}</ul></div>
+    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || ENG.TURN_MAX}</b></div><div class="smap" style="background:url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
+      <p>${x.story}</p>${x.sides.map(table).join('')}<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}${sc.maxTurn ? '' : `<li>${ENG.TURN_MAX}巡が終わっても決着がつかなければ、引き分け</li>`}</ul></div>
       <div class="sfoot"><div class="duelai">${scAIHTML()}</div><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="scStart('${side}','${x.k}')">${name}<small class="scai-s">${SCAI === 'claude' ? '相手は Claude' : 'この側で遊ぶ'}</small></button>`).join('')}</div>
       <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;
   }

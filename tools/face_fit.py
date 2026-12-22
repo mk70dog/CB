@@ -9,7 +9,7 @@ def box(src, out, cx, cy, S):  # 手で決める（槍が頭の上にある絵�
   left = int(min(max(0, cx - S / 2), W - S)); top = int(min(max(0, cy - S / 2), H - S))
   im.crop((left, top, left + int(S), top + int(S))).resize((150, 150), Image.LANCZOS).save(out, quality=90)
 # 手で決めた絵（tools/face_fit.py の下の MANUAL にある絵の名前なら、その箱を使う）
-MANUAL = {'mutsu': (878, 677, 585), 'kasai': (862, 483, 665), 'yamanami': (875, 498, 690), 'minekichi': (867, 675, 625), 'nakai': (870, 500, 705), 'hikoroku': (863, 432, 675), 'serizawa': (867, 672, 720), 'kumabe': (859, 607, 585), 'sugano': (862, 498, 665), 'kunieda': (883, 440, 705), 'otaka': (868, 661, 599), 'yamazaki': (859, 481, 687), 'tani': (905, 570, 820), 'oishi': (835, 480, 800), 'harada': (876, 740, 760), 'honma': (850, 570, 900), 'hirai': (860, 530, 1000), 'shimamura': (850, 520, 1040), 'hirose': (820, 470, 920), 'tanabe': (850, 570, 1020), 'doi': (860, 500, 950), 'takahashi': (845, 640, 960)}
+MANUAL = {'miyagawa': (862, 662, 560), 'miura': (868, 490, 640), 'mutsu': (878, 677, 585), 'kasai': (862, 483, 665), 'yamanami': (875, 498, 690), 'minekichi': (867, 675, 625), 'nakai': (870, 500, 705), 'hikoroku': (863, 432, 675), 'serizawa': (867, 672, 720), 'kumabe': (859, 607, 585), 'sugano': (862, 498, 665), 'kunieda': (883, 440, 705), 'otaka': (868, 661, 599), 'yamazaki': (859, 481, 687), 'tani': (905, 570, 820), 'oishi': (835, 480, 800), 'harada': (876, 740, 760), 'honma': (850, 570, 900), 'hirai': (860, 530, 1000), 'shimamura': (850, 520, 1040), 'hirose': (820, 470, 920), 'tanabe': (850, 570, 1020), 'doi': (860, 500, 950), 'takahashi': (845, 640, 960)}
 def fit(src, out, zoom=1.0, dx=0.0, dy=0.0, dbg=False):
   for k, b in MANUAL.items():
     if src.split('/')[-1].startswith(k + '_'): return box(src, out, *b)

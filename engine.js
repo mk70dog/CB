@@ -344,7 +344,7 @@ const ENG = (() => {
     hikoroku: { name: '後家鞘の彦六', short: '彦六', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs46', sp: ['nukiuchi'] } }, // v573：小説「花屋町の襲撃」の居合の達人（のちの土居通夫）
     nakai: { name: '中井庄五郎', short: '中井', a: 6, d: 4, m: 8, rx: 1, o: { pic: 'rs47', sp: ['nukiuchi'] } }, // v573：十津川郷士。天満屋で討死
     mutsu: { name: '陸奥陽之助', short: '陸奥', a: 4, d: 4, m: 9, rx: 2, o: { pic: 'rs48' } }, // v573：海援隊。のちの陸奥宗光
-    miura: { name: '三浦休太郎', short: '三浦', a: 3, d: 4, m: 7, rx: 2, o: { pic: null } }, // v573：紀州藩の公用人。絵はまだ
+    miura: { name: '三浦休太郎', short: '三浦', a: 3, d: 4, m: 7, rx: 2, o: { pic: 'rs49' } }, // v573：紀州藩の公用人
     kitazoe: { name: '北添佶摩', short: '北添', a: 5, d: 4, m: 8, rx: 2, o: { pic: 'rs33' } }, // v500：土佐勤王党。池田屋で倒れる
     miyoshi: { name: '三吉慎蔵', short: '三吉', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs34', tr: ['yari'] } }, // v501：長府藩士、宝蔵院流の槍。寺田屋で龍馬と戦う
     oryo: { name: 'お龍', short: 'お龍', a: 1, d: 3, m: 8, rx: 2, o: { pic: 'rs35', armed: false, stance: 'なし', fist: true } } // v501：寺田屋の養女、楢崎龍。戦わない人（素手）
@@ -496,7 +496,7 @@ const ENG = (() => {
       const ros = (k, sd, fl, at, look, o = {}) => { const r = ROSTER[k]; return put(r.name, r.short, sd, fl, at, look, r.a, r.d, r.m, sd === 'tosa' ? 2 : 1, Object.assign({}, r.o, o)); };
       const D = HAN_D, U = [
         ros('miura', 'tosa', 12, 'R15', 'R12', { lead: 1, delay: D }), ros('saito', 'tosa', 12, 'S12', 'S10', { delay: D }), ros('oishi', 'tosa', 12, 'Q12', 'Q10', { delay: D }),
-        put('宮川信吉', '宮川', 'tosa', 12, 'X12', 'X10', 5, 4, 8, 2, { delay: D }), put('梅戸勝之進', '梅戸', 'tosa', 12, 'L12', 'L10', 5, 5, 8, 2, { delay: D }),
+        put('宮川信吉', '宮川', 'tosa', 12, 'X12', 'X10', 5, 4, 8, 2, { delay: D, pic: 'rs50' }), put('梅戸勝之進', '梅戸', 'tosa', 12, 'L12', 'L10', 5, 5, 8, 2, { delay: D }),
         ros('mutsu', 'mima', 10, 'AC9', 'AA9', { lead: 1 }), ros('hikoroku', 'mima', 10, 'AC7', 'AA7'), ros('nakai', 'mima', 10, 'AC6', 'AA6'),
         put('沢村惣之丞', '惣之丞', 'mima', 10, 'G5', 'I5', 5, 4, 8, 2), put('岩村精一郎', '岩村', 'mima', 10, 'G6', 'I6', 5, 4, 7, 2), put('大江卓', '大江', 'mima', 10, 'AC10', 'AA10', 4, 4, 7, 2)
       ];
@@ -917,6 +917,7 @@ const ENG = (() => {
     if (ws.length) say(`指揮役の${v.name}が倒れ、${ws.map(w => w.short || w.name).join('・')}が動揺した（胆−1）`, seg, 'info');
     for (const w of ws) w.life = Math.max(1, w.life - 1); }
   const DMG = { かすり: 2, 軽傷: 4, 重傷: 6 }; // v223：胆はライフ。かすり−2・軽傷−4・重傷−6、0で倒れる
+  const TURN_MAX = 18; // v587：巡の制限のない場面も、18巡で決着がつかなければ引き分け（ダルマさん 2026-12-22。前は99巡）
   function checkOver(st) {
     if (st.over) return st.over; const U = st.units, ryoma = U[0];
     if (st.kind === 'duel') { const side = sd => U.filter(u => u.side === sd), down = sd => side(sd).every(u => u.out), nm = sd => side(sd).length === 1 ? side(sd)[0].name : (sd === 'tosa' ? '東' : '西') + 'が全員';
@@ -932,7 +933,7 @@ const ENG = (() => {
       if (h.out) return st.over = { win: 'mima', why: '本間精一郎を討ち取った' };
       if (honmaExit(h.i)) return st.over = { win: 'tosa', why: HXI[h.fl][h.i].name === '四条通' ? '本間が四条通へ逃げ切った' : '本間が路地から逃げ切った' };
       if (U.filter(u => u.side === 'mima' && (u.out)).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
-      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; if (!st.maxTurn && st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
+      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; if (!st.maxTurn && st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (st.kind === 'brawl') { const down = sd => U.filter(u => u.side === sd).every(u => u.out);
       if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '両方とも倒れた' };
       if (down('tosa')) return st.over = { win: 'mima', why: '浪人が全員倒れるか逃げ出した' };
@@ -943,34 +944,34 @@ const ENG = (() => {
       if (isExit(m.fl, m.i)) return st.over = { win: 'tosa', why: '豪商を裏木戸から逃がした' };
       if (U.filter(u => u.side === 'tosa' && !u.merchant && u.out).length >= 2) return st.over = { win: 'mima', why: '志士を2人倒した' };
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '新選組が2人倒れて、引き上げた' };
-      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}巡、豪商を逃がさなかった（屯所から加勢が来た）` }; if (!st.maxTurn && st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
+      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}巡、豪商を逃がさなかった（屯所から加勢が来た）` }; if (!st.maxTurn && st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (st.kind === 'sanjo') { const dn = sd => U.filter(u => u.side === sd && u.out).length, su = U[0], iu = U.find(u => u.short === '井上');
       if (su.out && iu.out) return st.over = { win: 'draw', why: '菅野と井上が相打ち' };
       if (su.out) return st.over = { win: 'mima', why: '菅野平兵衛を討ち取った' }; if (iu.out) return st.over = { win: 'tosa', why: '井上源三郎を討ち取った' };
       if (dn('tosa') >= 3) return st.over = { win: 'mima', why: '肥後の浪士を3人倒した' }; if (dn('mima') >= 3) return st.over = { win: 'tosa', why: '新選組を3人倒した' };
-      if (st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
+      if (st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (st.kind === 'hanaya') { const m = U[0], d = U.filter(u => u.side === 'mima' && u.out).length;
       if (m.out) return st.over = { win: 'mima', why: '三浦休太郎を討ち取った' };
       if (isExit(m.fl, m.i)) return st.over = { win: 'tosa', why: '三浦が夜の町へ逃げ切った' };
       if (d >= HAN_L) return st.over = { win: 'tosa', why: `海援隊が${d}人倒れて、引き上げた` };
-      if (st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
+      if (st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (st.kind === 'ikedaya') { const T = U.filter(u => u.side === 'tosa'), e = T.filter(u => u.esc).length, d = T.filter(u => u.out && !u.esc).length;
       if (e >= st.need) return st.over = { win: 'tosa', why: `志士が${e}人逃げ切った` };
       if (T.length - d < st.need) return st.over = { win: 'mima', why: `志士を${d}人討ち取った` };
       if (U.filter(u => u.side === 'mima' && u.out).length >= 3) return st.over = { win: 'tosa', why: '新選組が3人倒れて、囲みがくずれた' };
-      if (st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
+      if (st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (st.kind === 'yagi') { const se = U[0];
       if (se.out) return st.over = { win: 'mima', why: '芹沢鴨を討ち取った' };
       if (EXITS[se.fl].size ? EXITS[se.fl].has(se.i) : HXI[se.fl][se.i].area === 'street') return st.over = { win: 'tosa', why: '芹沢が門から逃げ切った' };
       if (U.filter(u => u.side === 'mima' && u.out).length >= 2) return st.over = { win: 'tosa', why: '刺客が2人倒れて、引き上げた' };
-      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; if (!st.maxTurn && st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
+      if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡生き延びた（騒ぎで人が集まった）` }; if (!st.maxTurn && st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (ryoma.out) return st.over = { win: 'mima', why: '龍馬が倒れた' };
     const onEx = isExit(ryoma.fl, ryoma.i); if (!onEx) ryoma.exitT = null; else if (ryoma.exitT == null) ryoma.exitT = st.tick || 0;
     const esc = onEx && (st.tick || 0) > ryoma.exitT; /* v436：脱出マスに着いて、次の1手で盤の外へ出たら逃げ切り（その1手の間に斬られたら逃げられない） */
     if (esc) return st.over = { win: 'tosa', why: '龍馬が逃げ切った' };
     if (U.filter(u => u.side === 'mima').every(u => u.out)) return st.over = { win: 'tosa', why: '見廻組が全員倒れた' };
     if (st.maxTurn && st.turn > st.maxTurn) return st.over = { win: 'tosa', why: `${st.maxTurn}巡守り切った` };
-    if (!st.maxTurn && st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; /* v489：制限なしでも、終わらない対局の止め */
+    if (!st.maxTurn && st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; /* v489：制限なしでも、終わらない対局の止め */
     return null;
   }
 
@@ -1498,6 +1499,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
