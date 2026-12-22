@@ -174,7 +174,7 @@ const ENG = (() => {
   const CARDS = {
     fwd: { n: '前へ', t: 1, sp: 3, k: 'move', d: '正面の角の左前か右前のマスへ1つ（すり足・気を保つ）' },
     run: { n: '走る', t: 1, sp: 4, k: 'move', d: '正面の角の方へまっすぐ2マス（左前・右前と1つずつ。味方がいれば避ける順で）。気は0' },
-    back: { n: '後ろへ', t: 1, sp: 4, k: 'move', d: '向きを変えずに、左後ろか右後ろへ1マス下がる' },
+    back: { n: '後ろへ', t: 1, sp: 4, k: 'move', d: '向きを変えずに、左後ろか右後ろへ1マス下がる。続けて置くと、2枚目からは2手かかる' },
     tr: { n: '右を向く', t: 1, sp: 3, k: 'turn', d: '右へ60°' },
     tl: { n: '左を向く', t: 1, sp: 3, k: 'turn', d: '左へ60°' },
     about: { n: '振り返る', t: 2, sp: 4, k: 'turn', d: '180°。気は0' },
@@ -653,7 +653,7 @@ const ENG = (() => {
     for (const w of st.units) { if (w.side === u.side || !alive(w) || w.kago || w.fist || !w.armed || w.fl !== u.fl || dist(w.i, u.i) > 2 || (dist(w.i, u.i) === 1 ? !cutOK(u.fl, w.i, u.i) : !(los(u.fl, w.i, u.i) && !xobsBlocks(u.fl, w.i, u.i))) || !frontArc(w, u)) continue; // v484：萎縮は2マス（一足一刀の間合い）まで。2マス先は間に壁や物がないこと
       if (frontArc(u, w) && nerve(u) > nerve(w)) continue; return w; }
     return null; }
-  const cT = (plan, k) => CARDS[plan[k].c].k === 'atk' && k > 0 && plan[k - 1].c === 'fumi' ? 1 : CARDS[plan[k].c].t; // v350：踏み込むのすぐあとの攻めは時1
+  const cT = (plan, k) => CARDS[plan[k].c].k === 'atk' && k > 0 && plan[k - 1].c === 'fumi' ? 1 : plan[k].c === 'back' && k > 0 && plan[k - 1].c === 'back' ? 2 : CARDS[plan[k].c].t; // v350：踏み込むのすぐあとの攻めは時1。v585：後ろへを続けると、2枚目からは時2
   const planTime = plan => plan.reduce((t, a, k) => t + cT(plan, k), 0);
   function canAdd(st, u, plan, a) {
     if (u.out) return false; if (!CARDS[a.c]) return false; /* v522：やめた札は CARDS から消した */ if (u.kago && a.c !== 'wait') return false; if (a.c === 'iki' && (!(u.life > 0 && u.life <= 2) || plan.some(x => x.c === 'iki'))) return false; /* v518：息を整えるは胆2以下だけ・1巡に1回 */ if (a.c === 'tanzutsu' && st.rain) return false;
@@ -675,6 +675,13 @@ const ENG = (() => {
   function sees(u, v) { return alive(u) && alive(v) && canSee(u, v.fl, v.i); }
   const NOISE = { fwd: 1, fumi: 2, back: 2, run: 4, stairs: 4, stairs2: 1, about: 0, take: 1, stepr: 1, stepl: 1 };
   function visibleTo(st, side) { useOpen(st); const vis = new Set(); for (const v of st.units) if (v.side !== side && alive(v) && st.units.some(u => u.side === side && sees(u, v))) vis.add(v.id); return vis; }
+
+  // v585：背を向けて動く。3マス以内に「自分の正面180°の外にいて、相手からは見えている」敵がいると、前へ・横に移動・走るのたびに1手遅れる
+  const BACK_D = 3, BACK_M = ['fwd', 'stepl', 'stepr', 'run'];
+  const backFoe = (st, u, list) => (list || st.units).find(v => v.side !== u.side && alive(v) && !v.kago && v.fl === u.fl && dist(v.i, u.i) <= BACK_D && !inArc(u, v.i, 90.5) && inArc(v, u.i, 90.5) && canSee(v, u.fl, u.i)) || null;
+  // 計画の中で、背を向けて動くことになる札（いま味方から見えている敵だけで数える）。画面の注意書きに使う
+  function backWarn(st, u, plan) { const vis = visibleTo(st, u.side), L = st.units.filter(v => vis.has(v.id)); if (!L.length) return null;
+    for (let k = 0; k < plan.length; k++) { if (!BACK_M.includes(plan[k].c)) continue; const s = applyPlan(st, u, plan, k), v = backFoe(st, Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), L); if (v) return v; } return null; }
 
   // 最後に見た（聞いた）マスが味方から見えて、そこに相手がいなければ「？」を消す。AI の記憶は残すので、印だけ付ける
   function markGone(st) { useOpen(st); for (const side of ['tosa', 'mima']) for (const v of st.units) { const l = st.last[side + v.id];
@@ -761,7 +768,8 @@ const ENG = (() => {
     st.log.push(...ev.map(e => Object.assign({ turn: st.turn - 1 }, e)));
     return { ev, frames };
   }
-  function doAction(st, u, a, seg, say, R) { doAction0(st, u, a, seg, say, R);
+  function doAction(st, u, a, seg, say, R) { const bv = BACK_M.includes(a.c) && !u.kago ? backFoe(st, u) : null, b0 = posOf(u);
+    doAction0(st, u, a, seg, say, R); if (bv && posOf(u) !== b0 && alive(u)) { u.delay += 1; say(`${u.name}は敵に背を向けて動いた（1手遅れ）`, seg, 'info'); }
     if (u.stance === '上段' && lowC(u.fl, u.i, u)) { u.stance = '八相'; say(`${u.name}は鴨居が低く、上段から八相に構えた`, seg); } else if (u.stance === '八相' && !lowC(u.fl, u.i, u)) { u.stance = '上段'; say(`${u.name}は鴨居の下を出て、八相から上段に構えた`, seg); } }
   // 追い斬り：となりの敵に背を向けて離れると、その敵がすぐ一太刀斬れる（敵の方を向いたまま下がれば斬られない）。倒れたら動けない
   function doAction0(st, u, a, seg, say, R) {
@@ -1488,6 +1496,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
