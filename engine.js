@@ -873,7 +873,7 @@ const ENG = (() => {
       const part = cell === '狙' ? aim : cell === '腕' ? '利き腕' : cell === '背' ? (behind ? '背' : '胴') : cell === '鴨居' ? (!u.kodachi && u.stance === '上段' && !outdoor(u.fl, u.i) ? '鴨居' : '胴') : cell;
       const card = RESULTS.find(x => x[0] === part) || RESULTS[2]; D.tier = tier; D.cell = cell;
       const row = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4]; const [res, dl, txt, eff = {}] = row;
-      say(`${u.name}の${tech}が${v.name}に当たった「${card[0]}」${res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
+      say(`${u.name}の${tech}が${v.name}に当たった「${card[0]}」${RNM[res] || res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
       if (eff.self) { u.delay += eff.self; return; }
       v.delay += dl; if (res === 'はずれ') return;
       const over = res === '重傷' && crit && !guardC && diff0 > 5 ? 2 : 0; D.over = over; if (over) say(`会心。${v.name}は致命傷（胆−2 増えて −8）`, seg, 'heavy'); // v279：重傷で会心なら致命傷
@@ -904,7 +904,7 @@ const ENG = (() => {
       const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, rc = D.rc = drawCard(st, rcX, tier), cl = rc.k, pt = cl === '腕' ? '利き腕' : ['狙', '刀', '背', '鴨居'].includes(cl) ? '胴' : cl; // 弾は刀で受けられない
       const card = RESULTS.find(x => x[0] === pt) || RESULTS[2]; D.tier = tier; D.cell = cl;
       const [res, dl, txt0, eff = {}] = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4], txt = res === 'かすり' ? '弾がかすめる' : txt0;
-      say(`${u.name}の短筒が${v.name}に当たった「${card[0]}」${res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
+      say(`${u.name}の短筒が${v.name}に当たった「${card[0]}」${RNM[res] || res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
       v.delay += dl; v.life = Math.max(0, v.life - DMG[res]); D.life = v.life; if (res === 'かすり' && v.life > 0) return;
       v.ki = 0; if (res !== 'かすり') v.wounds += res === '重傷' ? 2 : 1;
       if (eff.atk) v.mods.atk += eff.atk; if (eff.def) v.mods.def += eff.def; if (eff.norun) v.norun = true;
@@ -915,6 +915,7 @@ const ENG = (() => {
   function leaderDown(st, v, seg, say, R) { if (!v.lead || !st.leaderMorale) return; const ws = st.units.filter(w => w !== v && w.side === v.side && alive(w) && canSee(w, v.fl, v.i));
     if (ws.length) say(`指揮役の${v.name}が倒れ、${ws.map(w => w.short || w.name).join('・')}が動揺した（胆−1）`, seg, 'info');
     for (const w of ws) w.life = Math.max(1, w.life - 1); }
+  const RNM = { はずれ: 'はずれ', かすり: '皮一枚', 軽傷: '肉まで', 重傷: '骨まで' }; // v618（ダルマさん 2026-12-23）：当たり具合の呼び名。中の名前（かすり・軽傷・重傷）はそのまま
   const DMG = { かすり: 2, 軽傷: 4, 重傷: 6 }; // v223：胆はライフ。かすり−2・軽傷−4・重傷−6、0で倒れる
   const TURN_MAX = 20; // v589：どの場面も決闘も、20巡で決着がつかなければ引き分け（ダルマさん 2026-12-22。前は99巡）
   function checkOver(st) {
@@ -1540,6 +1541,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
