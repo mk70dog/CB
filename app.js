@@ -79,13 +79,25 @@ function edgeList(fl) { if (EDGE_C[fl]) return EDGE_C[fl]; const md = MAPDATA['f
   return EDGE_C[fl] = out; }
 // v422：地形の表示は「影と光」（見本3）。壁・襖のきわに黒い影、その上に細い光の線（壁＝クリーム、襖・障子＝薄い青、戸＝だいだい、窓＝灰）
 function edgeSVG(st, fl) { const L = edgeList(fl); if (!L.length) return '';
-  const S = E.S || 20.78, col = { wall: '#faf0d7', shoji: '#46aaff', door: '#ff8c1e', window: '#c8ccd4' }, lw = { wall: 2.2, shoji: 3.5, door: 4.5, window: 2 }; // v424：襖・障子と戸は濃く太く（見本A）
+  const S = E.S || 20.78, PL = EDGE_PAL;
   let sh = '', s = '';
   for (const e of L) { const x = E.cx(e.i), y = E.cy(e.i), p = [-30, 30].map(t => { const r = (e.d * 60 + t) * Math.PI / 180; return [x + S * Math.cos(r), y + S * Math.sin(r)]; });
     const open = e.t !== 'wall' && E.isOpen && E.isOpen(fl, e.i, e.j), xy = `x1="${p[0][0].toFixed(1)}" y1="${p[0][1].toFixed(1)}" x2="${p[1][0].toFixed(1)}" y2="${p[1][1].toFixed(1)}"`;
     if (!open) sh += `<line ${xy}/>`;
-    s += open ? `<line ${xy} stroke="#f0c75e" stroke-width="1.2" stroke-dasharray="2 3" opacity=".5"/>` /* v444：開いた所は金の細い点線（C） */ : `<line ${xy} stroke="${col[e.t] || col.wall}" stroke-width="${lw[e.t] || 2.2}" opacity=".95"/>`; }
-  return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity=".22" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity=".35" stroke-width="7">${sh}</g>${s}</g>`; }
+    s += open ? `<line ${xy} stroke="#f0c75e" stroke-width="1.2" stroke-dasharray="2 3" opacity=".5"/>` /* v444：開いた所は金の細い点線（C） */ : `<line ${xy} stroke="${PL[e.t][0]}" stroke-width="${PL[e.t][1]}" opacity="${PL[e.t][2]}"/>`; }
+  return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity="${.22 * PL.sh}" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity="${.35 * PL.sh}" stroke-width="7">${sh}</g>${s}</g>`; }
+// v611：入れないマス（屋根・塀の中・川など）。境目に線を引き、中に斜線。向こうが見えない物（屋根など）は壁と同じ線、見える物（川・井戸など）は灰色の点線
+const blockAt = (fl, i) => { const h = i >= 0 && E.inFl(fl, i) ? E.HXI[fl][i] : null; return h && !h.walk && h.area !== 'void' ? h : null; };
+const BLOCK_C = {};
+const EDGE_PAL = { wall: ['#cdbf9c', 2, .85], shoji: ['#86a9c4', 3, .9], door: ['#d98b4a', 3.8, .95], window: ['#a5a8ad', 1.8, .8], low: ['#8d949e', 1.7, .75], sh: .7, hatch: ['#cdbf9c', .26] }; // 見本のア「くすんだ砂色」（ダルマさん 2026-12-22）。[色, 太さ, 濃さ]。sh＝まわりの影の濃さ
+function hasBlock(fl) { if (BLOCK_C[fl] == null) { let y = false; for (let i = 0; i < E.N && !y; i++) y = !!blockAt(fl, i); BLOCK_C[fl] = y; } return BLOCK_C[fl]; }
+function blockSVG(fl) { if (!hasBlock(fl)) return ''; const S = E.S, PL = EDGE_PAL, done = new Set(edgeList(fl).map(e => e.i + ',' + e.j)); let sh = '', w = '', o = '', f = '';
+  for (let i = 0; i < E.N; i++) { const h = blockAt(fl, i); if (!h) continue; f += hexPath(i);
+    for (let d = 0; d < 6; d++) { const j = E.NB[i * 6 + d]; if (j < 0 || !E.inFl(fl, j) || !E.HXI[fl][j].walk || done.has(i + ',' + j) || done.has(j + ',' + i)) continue;
+      const x = E.cx(i), y = E.cy(i), p = [-30, 30].map(t => { const r = (d * 60 + t) * Math.PI / 180; return (x + S * Math.cos(r)).toFixed(1) + ' ' + (y + S * Math.sin(r)).toFixed(1); }), l = `M${p[0]}L${p[1]}`;
+      if (h.tall) { w += l; sh += l; } else o += l; } }
+  const hatch = `<defs><pattern id="nogo" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="${PL.hatch[0]}" stroke-width="1.6" opacity="${PL.hatch[1]}"/></pattern></defs><path d="${f}" fill="url(#nogo)"/>`;
+  return `<g pointer-events="none" fill="none" stroke-linecap="round">${hatch}<path d="${sh}" stroke="#000" stroke-opacity="${.22 * PL.sh}" stroke-width="12"/><path d="${sh}" stroke="#000" stroke-opacity="${.35 * PL.sh}" stroke-width="7"/><path d="${w}" stroke="${PL.wall[0]}" stroke-width="${PL.wall[1]}" opacity="${PL.wall[2]}"/><path d="${o}" stroke="#000" stroke-opacity="${.4 * PL.sh}" stroke-width="5"/><path d="${o}" stroke="${PL.low[0]}" stroke-width="${PL.low[1]}" opacity="${PL.low[2]}" stroke-dasharray="6 5"/></g>`; }
 function terrainSVG(st, fl, labels) { // v488：同じ地形のまとまりは、斜線＋点線の囲み＋札（見本B）。マスごとの字はやめた
   if (!st || !st.terr || fl !== (st.tfl ?? 2) || !labels) return '';
   const T = st.terr, keys = Object.keys(T).map(Number); let s = '<defs>', g = '', b = '';
@@ -265,7 +277,7 @@ function render() { try { syncMini(); } catch (e) {}
   s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
-  if (G.terrOn) s += edgeSVG(st, fl);
+  if (G.terrOn) s += blockSVG(fl) + edgeSVG(st, fl);
   { let ex = ''; const hx = E.F[fl].hex; if (!['duel', 'brawl'].includes(st.kind)) for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && (st.kind === 'honma' ? fl === 4 && E.honmaExit(i) : E.isExit(fl, i))) { /* v581：本間の逃げ口（四条通・西の路地の端）にも出す */ /* v452：決闘・乱戦は脱出を使わないので出さない */
       const r = Math.floor(i / E.COLS), c = i % E.COLS, dd = [[c, 180], [hx.cols - 1 - c, 0], [r, 270], [hx.rows - 1 - r, 90]].sort((a, b) => a[0] - b[0])[0][1], x = E.cx(i), y = E.cy(i); /* 矢印は、いちばん近い盤の端の向き */
       ex += `<path d="${hexPath(i, .9)}" fill="#120e0a" fill-opacity=".8" stroke="#e8c440" stroke-width="1.8"/><text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}">${st.kind === 'sakurada' ? '行先' : '脱出'}</text>`
@@ -386,7 +398,7 @@ function render() { try { syncMini(); } catch (e) {}
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
-      + (st.terr || edgeList(G.floor).length ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
+      + (st.terr || edgeList(G.floor).length || hasBlock(G.floor) ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
       + ($('#pk-' + st.kind) && st.kind !== 'duel' ? bar('scen', 'シナリオ', 'showScen()') : '') + bar('gear', '設定', 'showSettings()') + bar('tora', '目録', 'showTora()') + bar('book', '札', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
