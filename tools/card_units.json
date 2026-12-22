@@ -1112,5 +1112,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs51": {
+  "name": "梅戸勝之進",
+  "short": "梅戸",
+  "side": "mima",
+  "atk": 5,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }

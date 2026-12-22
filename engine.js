@@ -496,7 +496,7 @@ const ENG = (() => {
       const ros = (k, sd, fl, at, look, o = {}) => { const r = ROSTER[k]; return put(r.name, r.short, sd, fl, at, look, r.a, r.d, r.m, sd === 'tosa' ? 2 : 1, Object.assign({}, r.o, o)); };
       const D = HAN_D, U = [
         ros('miura', 'tosa', 12, 'R15', 'R12', { lead: 1, delay: D }), ros('saito', 'tosa', 12, 'S12', 'S10', { delay: D }), ros('oishi', 'tosa', 12, 'Q12', 'Q10', { delay: D }),
-        put('宮川信吉', '宮川', 'tosa', 12, 'X12', 'X10', 5, 4, 8, 2, { delay: D, pic: 'rs50' }), put('梅戸勝之進', '梅戸', 'tosa', 12, 'L12', 'L10', 5, 5, 8, 2, { delay: D }),
+        put('宮川信吉', '宮川', 'tosa', 12, 'X12', 'X10', 5, 4, 8, 2, { delay: D, pic: 'rs50' }), put('梅戸勝之進', '梅戸', 'tosa', 12, 'L12', 'L10', 5, 5, 8, 2, { delay: D, pic: 'rs51' }),
         ros('mutsu', 'mima', 10, 'AC9', 'AA9', { lead: 1 }), ros('hikoroku', 'mima', 10, 'AC7', 'AA7'), ros('nakai', 'mima', 10, 'AC6', 'AA6'),
         put('沢村惣之丞', '惣之丞', 'mima', 10, 'G5', 'I5', 5, 4, 8, 2), put('岩村精一郎', '岩村', 'mima', 10, 'G6', 'I6', 5, 4, 7, 2), put('大江卓', '大江', 'mima', 10, 'AC10', 'AA10', 4, 4, 7, 2)
       ];
