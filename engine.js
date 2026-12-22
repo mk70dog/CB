@@ -125,7 +125,7 @@ const ENG = (() => {
   const okey = (fl, a, b) => fl + ':' + Math.min(a, b) + ':' + Math.max(a, b);
   let OPEN = new Set(), OPENS = '';
   let DARKF = -1; /* v573：灯が消えた階（花屋町）。その階では2マス先までしか見えない */
-  function useOpen(st) { DARKF = st && st.kind === 'hanaya' && st.turn >= (st.dark || 99) ? 12 : -1; const k = st && st.open ? st.open.join(',') : ''; if (k === OPENS) return; OPENS = k; OPEN = new Set(k ? k.split(',') : []); losCache.forEach(m => m.clear()); }
+  function useOpen(st) { DARKF = st && st.kind === 'hanaya' && st.turn >= (st.lamp || 99) ? 12 : -1; const k = st && st.open ? st.open.join(',') : ''; if (k === OPENS) return; OPENS = k; OPEN = new Set(k ? k.split(',') : []); losCache.forEach(m => m.clear()); }
   const isOpen = (fl, i, j) => OPEN.has(okey(fl, i, j));
   const cutOK = (fl, i, j) => { const d = dirTo(i, j); return d >= 0 && (!!CUT[fl][i * 6 + d] || (!!SHO[fl][i * 6 + d] && isOpen(fl, i, j))); };
   function openShoji(st, fl, i, j) { const d = dirTo(i, j); if (d < 0 || !SHO[fl][i * 6 + d]) return false; const k = okey(fl, i, j);
@@ -503,7 +503,7 @@ const ENG = (() => {
       U.forEach((u, k) => { u.id = k; });
       const ZT = [], ZM = []; for (let i = 0; i < N; i++) { const h = HXI[12][i], g = HXI[10][i], r = Math.floor(i / COLS), q = i % COLS;
         if (h.walk && inFl(12, i) && h.area === 'tatami') ZT.push(i); if (g.walk && inFl(10, i) && ((g.name === '浜通り' && r >= 28 && r <= 29 && q >= 3 && q <= 15) || (g.name === '裏庭' && r <= 6))) ZM.push(i); }
-      return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 12, i: c('R15') }, maxTurn: 0, dark: HAN_K, deploy: { tosa: ZT, mima: ZM } };
+      return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 12, i: c('R15') }, maxTurn: 0, lamp: HAN_K, deploy: { tosa: ZT, mima: ZM } };
     }
     if (kind === 'ikedaya') { // v568：池田屋の夜（元治元年六月五日）。二階で密会する志士5人が、斬り込みを抜けて通りの端へ逃げる。司馬遼太郎「池田屋異聞」から、山崎と大高の因縁を借りた
       XOBS.clear(); const c = t => { for (let i = 0; i < N; i++) if (idOf(i) === t) return i; };
@@ -751,7 +751,7 @@ const ENG = (() => {
     // 巡の終わり：遅れは半分に
     for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info'); }
     if (!st.over) moveKago(st, say, frames);
-    if (st.kind === 'hanaya' && !st.over && st.turn === st.dark - 1) say('行灯が吹き消された。二階は暗闇で、2マス先までしか見えない', 5, 'info'); // v573
+    if (st.kind === 'hanaya' && !st.over && st.turn === st.lamp - 1) say('行灯が吹き消された。二階は暗闇で、2マス先までしか見えない', 5, 'info'); // v573
     { // v550：千日手。盤の形（場所・向き・構え・命）が前の巡とまったく同じなら数える。3巡同じなら、AI は前と同じ札をやめて動く（repFix）
       const sig = U.map(u => u.out ? 'x' : `${u.fl},${u.i},${u.dir},${u.stance},${u.life},${u.armed ? 1 : 0}`).join('|');
       st.rep = sig === st.repSig ? (st.rep || 0) + 1 : 0; st.repSig = sig; st.lastPl = {}; for (const u of U) st.lastPl[u.id] = JSON.stringify(plans[u.id] || []); }
