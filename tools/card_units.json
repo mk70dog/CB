@@ -991,5 +991,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs42": {
+  "name": "大高忠兵衛",
+  "short": "大高",
+  "side": "tosa",
+  "atk": 6,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
