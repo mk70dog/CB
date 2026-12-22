@@ -1004,5 +1004,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs43": {
+  "name": "国枝大二郎",
+  "short": "国枝",
+  "side": "mima",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
