@@ -118,7 +118,7 @@ const NET = (() => {
         else if (G.phase !== 'wait' || !/Claude/.test(G.netMsg || '')) { G.phase = 'wait'; G.netMsg = `部屋 ${room}：Claude の札を待っています（部屋を作った方がチャットで「手番」）`; render(); }
         return; }
       if (cur.reveal && cur.reveal[A] && cur.reveal[B] && coop && !coop.claude && !cur.ai && doneT !== t) { // v567：相手（AI）の札は、部屋を作った方だけが考えて部屋に置く（2台で別々に考えると、札がちがって盤がずれた）
-        if (slot === 'h') { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => !['omiya', 'yagi'].includes(G.st.kind) || u.side === 'tosa', ap = {};
+        if (slot === 'h') { const R = E.rng((G.st.seed + t * 7919) >>> 0), smart = u => !['omiya', 'yagi', 'yagi2'].includes(G.st.kind) || u.side === 'tosa', ap = {};
           for (const u of G.st.units) if (u.side !== side) ap[u.id] = smart(u) ? E.aiSmart(G.st, u, R) : E.aiPlan(G.st, u, R);
           await fbReq('PUT', `/g/${room}/turns/${t}/ai`, { p: JSON.stringify(ap) }); setTimeout(check, 50); }
         return; }

@@ -9,7 +9,7 @@ const moves = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : 
 const id = s => { const m = String(s).match(/^([A-Z]+)(\d+)$/); if (!m) return +s; let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * E.COLS + (+m[2] - 1); };
 const st = E.scenario(kind, process.env.CFG ? JSON.parse(process.env.CFG) : undefined); st.seed = +seedArg; const R = E.rng(+seedArg * 31 + 7), AIR = E.rng(+seedArg * 17 + 3);
 if (st.deploy && !st.deployed) st.deployed = true;
-const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa';
+const smart = u => !['omiya', 'yagi', 'yagi2'].includes(st.kind) || u.side === 'tosa';
 const MV = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'tl' }, { c: 'tr' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'about' }];
 function expand(u, list) { const plan = [];
   for (const a of list) {

@@ -5,7 +5,7 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
+const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
 const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -272,7 +272,7 @@ function render() { try { syncMini(); } catch (e) {}
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 14 ? 'b18.jpg?v=479' : fl === 13 ? 'b17.jpg?v=479' : fl === 12 ? 'b10.jpg?v=477' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=472' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=479' : fl === 13 ? 'b17.jpg?v=479' : fl === 12 ? 'b10.jpg?v=477' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=472' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
   let s = '';
   s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
@@ -650,7 +650,7 @@ function commit() { G.losSeg = 0;
   const st = G.st;
   if (G.vs) return VS.send(); // v449：Claude との対戦（v463：決闘のほかのシナリオも）
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
-  const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa';
+  const smart = u => !['omiya', 'yagi', 'yagi2'].includes(st.kind) || u.side === 'tosa';
   { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）
     for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, Object.assign({ fixed }, st.kind === 'duel' && DUELC.ai === 'mix' ? { nash: 1, ns: 8, depth: 1, n: 20, mx: 25 } : {})) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } } // v280：決闘の「読ませない」AI は、手の混ぜ方を求める fixed[u.id] = G.plans[u.id]; } }
   const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
@@ -902,7 +902,7 @@ function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = '
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 2; // 保存の形を変えたら SAVEV を上げる
-const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺' };
+const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）' };
 const NETK = 'cb_netgame'; // 2台の対戦の途中（v199：更新しても同じ部屋で続けられる）
 function saveGame() {
   if (!G) return false;

@@ -45,7 +45,7 @@ const VS = {
       if (!j.keep) { const o = Object.assign({}, j.orders || {}), pl = o['配置']; delete o['配置'];
         if (pl && st.turn === 1) ORD.place(st, G.vs.side, pl); // v565：はじめの巡だけ、クロードが自分の駒を置き直せる（八木邸の刺客など）
         G.vs.orders = Object.assign({}, G.vs.orders || {}, o); G.vs.mem = ORD.memo(st, G.vs.side); }
-      const smart = u => !['omiya', 'yagi'].includes(st.kind) || u.side === 'tosa', fixed = {};
+      const smart = u => !['omiya', 'yagi', 'yagi2'].includes(st.kind) || u.side === 'tosa', fixed = {};
       for (const u of st.units) if (u.side !== G.me) { const o = (G.vs.orders || {})[u.short] || (G.vs.orders || {})[u.name];
         plans[u.id] = u.out || u.life <= 0 ? [] : ORD.plan(st, u, o, v => smart(v) ? E.aiSmart(st, v, AIR, { fixed }) : E.aiPlan(st, v, AIR)); fixed[u.id] = plans[u.id]; } }
     if (G.net && G.vs.room) { const cp = {}; st.units.forEach(u => { if (u.side !== G.me) cp[u.id] = plans[u.id]; }); if (st.turn === 1 && st.deploy && st.deploy[G.vs.side]) { cp.__pos = {}; st.units.forEach(u => { if (u.side === G.vs.side) cp.__pos[u.id] = { i: u.i, dir: u.dir }; }); } /* v566：クロードが置き直した場所も相方へ */ if (j.say) G.vs.say = j.say;
