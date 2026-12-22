@@ -5,7 +5,8 @@ L=json.load(open(sys.argv[1]))
 s=open('tools/face_fit.py').read()
 import re
 for f,n,k,cx,cy,sz in L:
-    im=Image.open(U+f+'-image.jpg').convert('RGB'); assert im.size==(1728,2304),im.size
+    import glob; im=Image.open(glob.glob(U+f+'-image.*')[0]).convert('RGB'); assert abs(im.size[0]*4-im.size[1]*3)<8,im.size
+    if im.size!=(1728,2304): im=im.resize((1728,2304),Image.LANCZOS)  # 小さい絵は広げて、箱の座標をそろえる
     im.save(f'art/{n}_color_src.jpg',quality=92)
     s=re.sub(rf"'{n}_color': \([^)]*\), ",'',s); s=s.replace("MANUAL = {",f"MANUAL = {{'{n}_color': ({cx}, {cy}, {sz}), ",1)
 open('tools/face_fit.py','w').write(s)
