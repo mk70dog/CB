@@ -1085,7 +1085,7 @@ const ENG = (() => {
     return plan;
   }
   // v324：本間精一郎の場面。本間は四条通へ向かう（刺客をよけ、ふさがれたら斬り合う）。刺客は本間が近づくまで物陰で待つ
-  const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; if (EXITS[4].size) return EXITS[4].has(i); return h.walk && (h.name === '四条通' || (h.name === '路地' && (c === 0 || c === F[4].hex.cols - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
+  const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; if (EXITS[4].size) return EXITS[4].has(i); return h.walk && ((h.name === '四条通' && r === 56) /* v581：通りの幅の3マス（BE10〜12）だけ。その先（BF）へは行かずに終わる */ || (h.name === '路地' && (c === 0 || c === F[4].hex.cols - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
   let _hriver = null; const HRIVER = () => _hriver != null ? _hriver : (_hriver = (() => { const r = 'BB'.length && (2 * 26 + 2 - 1), c = 14; let best = -1; for (let i = 0; i < N; i++) { const h = HXI[4] && HXI[4][i]; if (!h || !h.walk || h.name !== '河原') continue; const rr = Math.floor(i / COLS), cc = i % COLS; if (best < 0 || Math.abs(rr - 53) * 2 + Math.abs(cc - 14) < Math.abs(Math.floor(best / COLS) - 53) * 2 + Math.abs(best % COLS - 14)) best = i; } return best; })());
   const honmaRiver = (st, u) => { const h = st.units[0]; if (st.kind !== 'honma' || u.side !== 'mima' || u.id !== 5 || !alive(u) || !alive(h) || HRIVER() < 0) return false;
     if (st.units.some(w => w.side === 'mima' && alive(w) && sees(w, h))) return false; return dist(u.i, h.i) > 3; }; // v529：本間を誰も見ていないとき
@@ -1094,7 +1094,7 @@ const ENG = (() => {
   //   見張り（刺客一・二・三・四）は持ち場を離れない。本間が北の路地より南へ下りたら、2人は南の路地の口へ移る。
   let HONMA_PLAN = true;
   const L2I = t => { const m = /^([A-Z]+)(\d+)$/.exec(t); let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * COLS + (+m[2] - 1); };
-  const HPOST = () => ({ 1: L2I('AK7'), 2: L2I('U7'), 3: L2I('T7'), 4: L2I('V7'), 6: L2I('BD12') }); // v544：島村（4）は南の路地で新兵衛のうしろに詰まったので、北の路地に3人横並び（平井 T7・以蔵 U7・島村 V7）。 // v530：北の路地は以蔵と刺客一、南の路地は新兵衛（後ろに刺客二）
+  const HPOST = () => ({ 1: L2I('AK7'), 2: L2I('U7'), 3: L2I('T7'), 4: L2I('V7'), 5: L2I('AL7'), 6: L2I('BD12') }); // v544：島村（4）は南の路地で新兵衛のうしろに詰まったので、北の路地に3人横並び（平井 T7・以蔵 U7・島村 V7）。 // v530：北の路地は以蔵と刺客一、南の路地は新兵衛。v581：南の路地が2マス幅になったので、弘瀬（5）が新兵衛と並んで AL7 をふさぐ
   function walkTo(st, u, post) { const plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; }; let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
       const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), gf = (fl, i) => fl === 4 && i === post, path = bfsAv(st, sim, gf, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, gf), nx = path && path.length > 1 ? path[1] : null; if (!nx) break;
@@ -1126,7 +1126,7 @@ const ENG = (() => {
       if (Math.abs(relA(u.i, u.dir, h.i)) > 60.5) { const want = angVert(u.i, h.i), rel = (want - u.dir + 6) % 6; add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' }); }
       add({ c: 'block' }); add({ c: 'cut', t }); add({ c: 'parry' }); add({ c: 'cut', t }); return plan; }
     if (u.i !== post) { const w = walkTo(st, u, post); if (w.length) return w; }
-    const look = u.id === 2 ? L2I('U9') : u.id === 3 ? L2I('T9') : u.id === 4 ? L2I('V9') : u.id === 1 ? L2I('AK9') : hk ? hk.i : -1; // 持ち場では路地の口（本間の来る方）を向く
+    const look = u.id === 2 ? L2I('U9') : u.id === 3 ? L2I('T9') : u.id === 4 ? L2I('V9') : u.id === 5 ? L2I('AL9') : u.id === 1 ? L2I('AK9') : hk ? hk.i : -1; // 持ち場では路地の口（本間の来る方）を向く
     if (look >= 0 && Math.abs(relA(u.i, u.dir, look)) > 30.5) { const want = angVert(u.i, look), rel = (want - u.dir + 6) % 6; return [{ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' }, { c: 'stance', s: u.id === 1 ? '上段' : u.stance === 'なし' ? '中段' : u.stance }, { c: 'wait' }]; }
     return [{ c: 'stance', s: u.id === 1 ? '上段' : u.stance === 'なし' ? '中段' : u.stance }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]; }
   function aiHonma(st, u, R) {
@@ -1488,6 +1488,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { bfsAv, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECK, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
