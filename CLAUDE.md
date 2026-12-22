@@ -70,6 +70,13 @@
 - 出す前に、案を2〜4つ作って `python3 tools/vs.py try '<案1>' '<案2>' ...` で試す（相手の手 50通りほど×さいころ3回。傷を負う・横や背後を取られる・相手に当てる割合と、いちばん悪い相手の手が出る）。点のいちばん良い案か、いちばん悪い手でも崩れない案を選ぶ。
 - 対局が終わったら、ログを見て負けた・勝った理由を確かめ、対戦メモの「対局の記録」と「心得」を書き足して push する。
 
+## ダルマさんが「盤を見て」と言ったとき（v586）
+題の「設定→盤の編集」で直した盤を「Claude に送る」で送った、という合図。自分で盤の点検を始めない。
+1. `git fetch origin logs:refs/remotes/origin/logs` して、`git ls-tree -r --name-only origin/logs logs/ | grep _map/map.json | sort | tail -1` のいちばん新しい map.json を取り出す（ふつうの git fetch では logs 枝が古いままのことがある）。
+2. いまの盤（mapdata_node.js）とちがう階・マス・壁を見て、駒のはじめの場所・AI の持ち場・脱出マスが「入れない」になっていないか確かめる。
+3. `node tools/put_map.js map.json f5` で本体に入れ、入れた盤を src/maps/ に残す。つり合いを確かめて push。
+- 本体のその階の盤を変えると、iPad に残っている編集は消える（medit.js の meSig）。まだ送っていない編集がありそうなら、先に送ってもらう。
+
 ## ダルマさんが「ログを見て」と言ったとき
 ゲームの「🤖 システムログ（Claude に送る）」で、`logs` 枝の `logs/日時_v版/` に log.txt（ログ）・save.json（ゲームの状態）・shot1.jpg…（スクリーンショット）が入る（aslsk アプリと同じ作り）。
 リポジトリ直下で `python3 tools/readlog.py`（新しい 1 件。`3` で 3 件）。画像とゲームの状態は /tmp/cb_logs/日時_v版/ に出るので、画像は Read で見る。

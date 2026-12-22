@@ -1073,5 +1073,18 @@
    "nukiuchi"
   ],
   "kago": false
+ },
+ "rs48": {
+  "name": "陸奥陽之助",
+  "short": "陸奥",
+  "side": "tosa",
+  "atk": 4,
+  "def": 4,
+  "mor": 7,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
