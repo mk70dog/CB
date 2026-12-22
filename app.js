@@ -5,7 +5,7 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
+const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
 const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -1019,7 +1019,7 @@ function hexInfo(st, fl, i) {
   const t = fl === (st.tfl ?? 2) && st.terr ? TERRI[st.terr[i]] : null;
   if (t) { const k = st.terr[i], rows = [[t[3], t[1], t[2]]]; if (k !== 'deep') rows.unshift(['移動', 'ふつうに通れる', '']); rows.push(['見通し', 'さえぎらない', '']);
     return { title: t[0], img: ['deep', 'ice', 'mud', 'high'].includes(k) ? k : null, rows, short: [t[0], t[1], t[2]] }; }
-  const title = fl === 2 ? 'ふつうの地面' : h.name, rows = [['移動', 'ふつうに通れる', ''], ['効果', 'なし', '']];
+  const title = fl === 2 ? 'ふつうの地面' : st.kind === 'hanaya' ? h.name.replace('（龍馬の部屋）', '').replace('浜通り', '表の通り') : h.name, rows = [['移動', 'ふつうに通れる', ''], ['効果', 'なし', '']];
   if (h.area === 'stairs') rows[1] = ['注意', '階段の上は守り−2。振り返る・後ろへは時間＋1', 'bad'];
   const low = fl !== 2 && E.lowC(fl, i);
   if (low) rows.push(['構え', /天井が低い/.test(h.name) ? '天井が低く、上段は八相になる（小太刀は平気）' : '鴨居の下：上段は八相になる（小太刀は平気）', 'bad']);
@@ -1319,23 +1319,24 @@ function showScen() { const src = $('#pk-' + G.st.kind); if (!src) return; let p
 
 // v545：剣客札の藩・組（カード帳の剣客札の札）。名前はここに書いた順に並ぶ
 const BOOK_ORGS = [
-  ['新選組', '#3a5a8a', ['近藤勇', '土方歳三', '沖田総司', '永倉新八', '斎藤一', '原田左之助', '山南敬助', '井上源三郎', '吉村貫一郎', '谷三十郎', '島田魁', '大石鍬次郎', '松原忠司', '山崎烝', '国枝大二郎']],
+  ['新選組', '#3a5a8a', ['近藤勇', '土方歳三', '沖田総司', '永倉新八', '斎藤一', '原田左之助', '山南敬助', '井上源三郎', '吉村貫一郎', '谷三十郎', '島田魁', '大石鍬次郎', '松原忠司', '山崎烝', '国枝大二郎', '宮川信吉', '梅戸勝之進']],
   ['壬生浪士組（芹沢派）', '#6a5a9a', ['芹沢鴨', '新見錦', '平山五郎', '平間重助']],
   ['御陵衛士', '#4a7a5a', ['伊東甲子太郎', '藤堂平助', '服部武雄', '篠原泰之進', '毛内有之助', '鈴木三樹三郎', '加納鷲雄', '富山弥兵衛']],
   ['京都見廻組', '#3a6a8a', ['佐々木只三郎', '今井信郎', '桂早之助', '渡辺篤', '高橋安次郎', '土肥仲蔵', '桜井大三郎']],
   ['土佐', '#a04a30', ['坂本龍馬', '中岡慎太郎', '山田藤吉', '武市半平太', '岡田以蔵', '望月亀弥太', '北添佶摩', '平井収二郎', '島村衛吉', '弘瀬健太', '田辺豪次郎', 'お龍']],
+  ['海援隊・陸援隊', '#2a7a8a', ['陸奥陽之助', '後家鞘の彦六', '中井庄五郎', '沢村惣之丞', '岩村精一郎', '大江卓']],
   ['長州', '#9a7a3a', ['桂小五郎', '吉田稔麿', '三吉慎蔵']],
   ['薩摩', '#8a4a5a', ['中村半次郎', '田中新兵衛', '有村次左衛門']],
   ['肥後', '#7a7a4a', ['河上彦斎', '宮部鼎蔵', '菅野平兵衛', '隈部小平太', '田尻源内', '蒲池弥一郎']],
   ['水戸浪士', '#5a5a8a', ['関鉄之介', '森五六郎', '黒沢忠三郎', '稲田重蔵', '広岡子之次郎']],
   ['彦根藩（井伊家）', '#8a3030', ['井伊直弼', '河西忠左衛門', '永田太郎兵衛', '日下部三郎右衛門', '小河原秀之丞', '加田九郎太', '沢村軍六', '越石源次郎']],
   ['幕臣・剣術家', '#6a6a6a', ['男谷精一郎', '榊原鍵吉', '山岡鉄舟', '高橋泥舟', '伊庭八郎', '斎藤弥九郎']],
-  ['そのほか', '#5a5a5a', ['本間精一郎', '大高忠兵衛', '井口新助', '峰吉']]];
+  ['そのほか', '#5a5a5a', ['本間精一郎', '大高忠兵衛', '三浦休太郎', '井口新助', '峰吉']]];
 // 場面に出ない人（札の数値）
 const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
 let BOOK_PPL = null;
 function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
-  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'ikedaya', 'sanjo']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
+  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'ikedaya', 'sanjo', 'hanaya']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
     const ks = Object.keys(E.ROSTER).filter(k => !m.has(E.ROSTER[k].name));
     for (let n = 0; n < ks.length; n += 10) for (const u of E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units) if (!m.has(u.name)) m.set(u.name, u);
   } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }

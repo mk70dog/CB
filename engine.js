@@ -57,7 +57,7 @@ const ENG = (() => {
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
   const YCLUTTER = new Map([[ro(3, 287), '文机'], [ro(3, 306), '文机']]); // 八木邸：芹沢は文机につまずいた
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : null;
-  const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : st.kind === 'honma' ? (sd === 'tosa' ? '本間' : '刺客') : ['sumiya', 'ikedaya'].includes(st.kind) ? (sd === 'tosa' ? '志士' : '新選組') : st.kind === 'sanjo' ? (sd === 'tosa' ? '肥後の浪士' : '新選組') : sd === 'tosa' ? '土佐側' : '見廻組';
+  const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : st.kind === 'yagi' ? (sd === 'tosa' ? '芹沢側' : '刺客') : st.kind === 'honma' ? (sd === 'tosa' ? '本間' : '刺客') : ['sumiya', 'ikedaya'].includes(st.kind) ? (sd === 'tosa' ? '志士' : '新選組') : st.kind === 'sanjo' ? (sd === 'tosa' ? '肥後の浪士' : '新選組') : st.kind === 'hanaya' ? (sd === 'tosa' ? '三浦方' : '海援隊') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段：階段のマスは二階の盤に置き、ふつうに歩いて上り下りする（v158）。v288：階段を2か所に（つながったマスの組ごとに1本）
   //   奥の階段：一階は北から入り、二階の南の口に出る（v289）。表の階段（坪庭の西）：一階は西から入り、二階は東へ出る（v291）。
   const mkStair = (LO, HI, btFn) => { if (!F[LO] || !F[HI]) return { lo: LO, hi: HI, flights: [], cells: [], foot: [], top: [], bot: -1, f0: { cells: [], bot: -1, foot: [], top: [] } }; const all = []; for (let i = 0; i < N; i++) if (HXI[LO][i].area === 'stairs' && HXI[HI][i].area === 'stairs') all.push(i); /* v477：階段は階の組ごと（近江屋 0・1、寺田屋 10・12） */
@@ -124,7 +124,8 @@ const ENG = (() => {
     return m; });
   const okey = (fl, a, b) => fl + ':' + Math.min(a, b) + ':' + Math.max(a, b);
   let OPEN = new Set(), OPENS = '';
-  function useOpen(st) { const k = st && st.open ? st.open.join(',') : ''; if (k === OPENS) return; OPENS = k; OPEN = new Set(k ? k.split(',') : []); losCache.forEach(m => m.clear()); }
+  let DARKF = -1; /* v573：灯が消えた階（花屋町）。その階では2マス先までしか見えない */
+  function useOpen(st) { DARKF = st && st.kind === 'hanaya' && st.turn >= (st.dark || 99) ? 12 : -1; const k = st && st.open ? st.open.join(',') : ''; if (k === OPENS) return; OPENS = k; OPEN = new Set(k ? k.split(',') : []); losCache.forEach(m => m.clear()); }
   const isOpen = (fl, i, j) => OPEN.has(okey(fl, i, j));
   const cutOK = (fl, i, j) => { const d = dirTo(i, j); return d >= 0 && (!!CUT[fl][i * 6 + d] || (!!SHO[fl][i * 6 + d] && isOpen(fl, i, j))); };
   function openShoji(st, fl, i, j) { const d = dirTo(i, j); if (d < 0 || !SHO[fl][i * 6 + d]) return false; const k = okey(fl, i, j);
@@ -273,7 +274,7 @@ const ENG = (() => {
     return out; }
   // 開始前の配置（AI の側）：浪士は隊長の近くに集まって駕籠を向き、護衛は駕籠のまわりで外を向く
   function deploy(st, side, R) {
-    if (!st.deploy || !st.deploy[side] || ['yagi', 'ikedaya', 'sanjo'].includes(st.kind)) return; const kago = st.units.find(u => u.kago), Z = st.deploy[side]; // v565：八木邸の AI の刺客は、はじめの置き場所（北2人・南2人）のまま
+    if (!st.deploy || !st.deploy[side] || ['yagi', 'ikedaya', 'sanjo', 'hanaya'].includes(st.kind)) return; const kago = st.units.find(u => u.kago), Z = st.deploy[side]; // v565：八木邸の AI の刺客は、はじめの置き場所（北2人・南2人）のまま
     const mine = st.units.filter(u => u.side === side && !u.kago).sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
     const taken = new Set(st.units.filter(u => u.side !== side || u.kago).map(u => u.i));
     for (const u of mine) {
@@ -340,6 +341,10 @@ const ENG = (() => {
     otaka: { name: '大高忠兵衛', short: '大高', a: 6, d: 4, m: 8, rx: 2, o: { pic: 'rs42' } }, // v568：播磨の志士。池田屋の夜
     kunieda: { name: '国枝大二郎', short: '国枝', a: 5, d: 4, m: 8, rx: 2, o: { pic: 'rs43' } }, // v570：小説「三条磧乱刃」の新入り隊士（作り話の人）
     sugano: { name: '菅野平兵衛', short: '菅野', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs44' } }, // v570：同じ小説の肥後の浪士（作り話の人）
+    hikoroku: { name: '後家鞘の彦六', short: '彦六', a: 7, d: 5, m: 9, rx: 1, o: { pic: null, sp: ['nukiuchi'] } }, // v573：小説「花屋町の襲撃」の居合の達人（のちの土居通夫）。絵はまだ
+    nakai: { name: '中井庄五郎', short: '中井', a: 6, d: 4, m: 8, rx: 1, o: { pic: null, sp: ['nukiuchi'] } }, // v573：十津川郷士。天満屋で討死。絵はまだ
+    mutsu: { name: '陸奥陽之助', short: '陸奥', a: 4, d: 4, m: 9, rx: 2, o: { pic: null } }, // v573：海援隊。のちの陸奥宗光。絵はまだ
+    miura: { name: '三浦休太郎', short: '三浦', a: 3, d: 4, m: 7, rx: 2, o: { pic: null } }, // v573：紀州藩の公用人。絵はまだ
     kitazoe: { name: '北添佶摩', short: '北添', a: 5, d: 4, m: 8, rx: 2, o: { pic: 'rs33' } }, // v500：土佐勤王党。池田屋で倒れる
     miyoshi: { name: '三吉慎蔵', short: '三吉', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs34', tr: ['yari'] } }, // v501：長府藩士、宝蔵院流の槍。寺田屋で龍馬と戦う
     oryo: { name: 'お龍', short: 'お龍', a: 1, d: 3, m: 8, rx: 2, o: { pic: 'rs35', armed: false, stance: 'なし', fist: true } } // v501：寺田屋の養女、楢崎龍。戦わない人（素手）
@@ -366,7 +371,7 @@ const ENG = (() => {
   const bfsOK = (fl, a, b) => { if (a === b) return true; const seen = new Set([a]), q = [a]; while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || seen.has(j) || !mvOK(fl, i, d)) continue; if (j === b) return true; seen.add(j); q.push(j); } } return false; };
   for (const k in DUEL_MAPS) if (DUEL_MAPS[k].flb == null) pullIn(DUEL_MAPS[k]);
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
-  const ENVN = (k, d) => +((typeof process !== 'undefined' && process.env && process.env[k]) || d), IKE_H = ENVN('IKE_H', 40), IKE_N = ENVN('IKE_N', 2), SAN_H = ENVN('SAN_H', 20), SAN_D = ENVN('SAN_D', 5); // v568：池田屋（土方の着く遅れ・逃げ切る人数）
+  const ENVN = (k, d) => +((typeof process !== 'undefined' && process.env && process.env[k]) || d), IKE_H = ENVN('IKE_H', 40), IKE_N = ENVN('IKE_N', 2), SAN_H = ENVN('SAN_H', 20), HAN_D = ENVN('HAN_D', 2), HAN_K = ENVN('HAN_K', 4), HAN_L = ENVN('HAN_L', 3), SAN_D = ENVN('SAN_D', 5); // v568：池田屋（土方の着く遅れ・逃げ切る人数）
   function scenario(kind = 'omiya', cfg) { const s = scenario0(kind, cfg); if (s.dice == null) s.dice = 1; if (s.crit == null) s.crit = true; return s; } // v266：ふつうはさいころ1つ・出目は小さいほど良い・1は会心／紙一重
   function scenario0(kind = 'omiya', cfg) {
     const P = (name, side, fl, i, dir, a, d, m, rx, opt = {}) => Object.assign({ name, side, fl, i, dir, atk: a, def: d, mor: m - 2, life: m - 2, rx, stance: '中段', armed: true, ki: 0, delay: 0, wounds: 0, out: false, mods: { atk: 0, def: 0 }, norun: false, lead: 0, rxUsed: false }, opt);
@@ -484,6 +489,21 @@ const ENG = (() => {
       const ZT = [], ZM = []; for (let i = 0; i < N; i++) { const h = HXI[4][i], r = Math.floor(i / COLS), q = i % COLS; if (!h.walk || !inFl(4, i)) continue;
         if (h.name === '河原' && r >= 30 && r <= 36 && q >= 19) ZT.push(i); if ((h.name === '先斗町通' && r >= 5 && r <= 17 && q <= 10) || (h.name === '河原' && r >= 6 && r <= 15 && q >= 20)) ZM.push(i); }
       return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('M16') }, maxTurn: 0, deploy: { tosa: ZT, mima: ZM } };
+    }
+    if (kind === 'hanaya') { // v573：花屋町の襲撃（天満屋事件・慶応三年十二月七日）。二階の酒宴に、龍馬の仇討ちの海援隊・陸援隊が斬り込む。盤は寺田屋（一階 f11・二階 f13）を借りる
+      XOBS.clear(); const c = t => { for (let i = 0; i < N; i++) if (idOf(i) === t) return i; };
+      const put = (nm, sh, sd, fl, at, look, a, d, m, rx, o = {}) => P(nm, sd, fl, c(at), angDir(c(at), c(look)), a, d, m, rx, Object.assign({ short: sh, pic: null }, o));
+      const ros = (k, sd, fl, at, look, o = {}) => { const r = ROSTER[k]; return put(r.name, r.short, sd, fl, at, look, r.a, r.d, r.m, sd === 'tosa' ? 2 : 1, Object.assign({}, r.o, o)); };
+      const D = HAN_D, U = [
+        ros('miura', 'tosa', 12, 'R15', 'R12', { lead: 1, delay: D }), ros('saito', 'tosa', 12, 'S12', 'S10', { delay: D }), ros('oishi', 'tosa', 12, 'Q12', 'Q10', { delay: D }),
+        put('宮川信吉', '宮川', 'tosa', 12, 'X12', 'X10', 5, 4, 8, 2, { delay: D }), put('梅戸勝之進', '梅戸', 'tosa', 12, 'L12', 'L10', 5, 5, 8, 2, { delay: D }),
+        ros('mutsu', 'mima', 10, 'AC9', 'AA9', { lead: 1 }), ros('hikoroku', 'mima', 10, 'AC7', 'AA7'), ros('nakai', 'mima', 10, 'AC6', 'AA6'),
+        put('沢村惣之丞', '惣之丞', 'mima', 10, 'G5', 'I5', 5, 4, 8, 2), put('岩村精一郎', '岩村', 'mima', 10, 'G6', 'I6', 5, 4, 7, 2), put('大江卓', '大江', 'mima', 10, 'AC10', 'AA10', 4, 4, 7, 2)
+      ];
+      U.forEach((u, k) => { u.id = k; });
+      const ZT = [], ZM = []; for (let i = 0; i < N; i++) { const h = HXI[12][i], g = HXI[10][i], r = Math.floor(i / COLS), q = i % COLS;
+        if (h.walk && inFl(12, i) && h.area === 'tatami') ZT.push(i); if (g.walk && inFl(10, i) && ((g.name === '浜通り' && r >= 28 && r <= 29 && q >= 3 && q <= 15) || (g.name === '裏庭' && r <= 6))) ZM.push(i); }
+      return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 12, i: c('R15') }, maxTurn: 0, dark: HAN_K, deploy: { tosa: ZT, mima: ZM } };
     }
     if (kind === 'ikedaya') { // v568：池田屋の夜（元治元年六月五日）。二階で密会する志士5人が、斬り込みを抜けて通りの端へ逃げる。司馬遼太郎「池田屋異聞」から、山崎と大高の因縁を借りた
       XOBS.clear(); const c = t => { for (let i = 0; i < N; i++) if (idOf(i) === t) return i; };
@@ -651,7 +671,7 @@ const ENG = (() => {
   // ---- 視線 ----
   // 視野：正面180°（隣のマスは気配で分かる）
   function inArc(u, i, half = 90.5) { if (i === u.i) return true; const a = Math.atan2(cy(i) - cy(u.i), cx(i) - cx(u.i)) * 180 / Math.PI, f = FA(u.dir); let d = Math.abs(((a - f) % 360 + 540) % 360 - 180); return d <= half; }
-  function canSee(u, fl, i) { return u.fl === fl && los(fl, u.i, i) && !xobsBlocks(fl, u.i, i) && (dist(u.i, i) <= 1 || inArc(u, i, 90.5)); } // v461：どの場面も前の180°（決闘などの「まわり300°」をやめた）
+  function canSee(u, fl, i) { return u.fl === fl && (fl !== DARKF || dist(u.i, i) <= 2) && los(fl, u.i, i) && !xobsBlocks(fl, u.i, i) && (dist(u.i, i) <= 1 || inArc(u, i, 90.5)); } // v461：どの場面も前の180°（決闘などの「まわり300°」をやめた）
   function sees(u, v) { return alive(u) && alive(v) && canSee(u, v.fl, v.i); }
   const NOISE = { fwd: 1, fumi: 2, back: 2, run: 4, stairs: 4, stairs2: 1, about: 0, take: 1, stepr: 1, stepl: 1 };
   function visibleTo(st, side) { useOpen(st); const vis = new Set(); for (const v of st.units) if (v.side !== side && alive(v) && st.units.some(u => u.side === side && sees(u, v))) vis.add(v.id); return vis; }
@@ -731,6 +751,7 @@ const ENG = (() => {
     // 巡の終わり：遅れは半分に
     for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info'); }
     if (!st.over) moveKago(st, say, frames);
+    if (st.kind === 'hanaya' && !st.over && st.turn === st.dark - 1) say('行灯が吹き消された。二階は暗闇で、2マス先までしか見えない', 5, 'info'); // v573
     { // v550：千日手。盤の形（場所・向き・構え・命）が前の巡とまったく同じなら数える。3巡同じなら、AI は前と同じ札をやめて動く（repFix）
       const sig = U.map(u => u.out ? 'x' : `${u.fl},${u.i},${u.dir},${u.stance},${u.life},${u.armed ? 1 : 0}`).join('|');
       st.rep = sig === st.repSig ? (st.rep || 0) + 1 : 0; st.repSig = sig; st.lastPl = {}; for (const u of U) st.lastPl[u.id] = JSON.stringify(plans[u.id] || []); }
@@ -920,6 +941,11 @@ const ENG = (() => {
       if (su.out) return st.over = { win: 'mima', why: '菅野平兵衛を討ち取った' }; if (iu.out) return st.over = { win: 'tosa', why: '井上源三郎を討ち取った' };
       if (dn('tosa') >= 3) return st.over = { win: 'mima', why: '肥後の浪士を3人倒した' }; if (dn('mima') >= 3) return st.over = { win: 'tosa', why: '新選組を3人倒した' };
       if (st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
+    if (st.kind === 'hanaya') { const m = U[0], d = U.filter(u => u.side === 'mima' && u.out).length;
+      if (m.out) return st.over = { win: 'mima', why: '三浦休太郎を討ち取った' };
+      if (isExit(m.fl, m.i)) return st.over = { win: 'tosa', why: '三浦が夜の町へ逃げ切った' };
+      if (d >= HAN_L) return st.over = { win: 'tosa', why: `海援隊が${d}人倒れて、引き上げた` };
+      if (st.turn > 99) return st.over = { win: 'draw', why: '99巡で決着つかず' }; return null; }
     if (st.kind === 'ikedaya') { const T = U.filter(u => u.side === 'tosa'), e = T.filter(u => u.esc).length, d = T.filter(u => u.out && !u.esc).length;
       if (e >= st.need) return st.over = { win: 'tosa', why: `志士が${e}人逃げ切った` };
       if (T.length - d < st.need) return st.over = { win: 'mima', why: `志士を${d}人討ち取った` };
@@ -979,10 +1005,14 @@ const ENG = (() => {
   const EXITS = F.map((f, fl) => { const s = new Set(); for (let i = 0; i < N; i++) if (HXI[fl][i].walk && HXI[fl][i].area === 'exit' && inFl(fl, i)) s.add(i); return s; });
   const EDGE0 = (() => { const s = new Set(), h = F[0].hex; for (let i = 0; i < N; i++) { if (!inFl(0, i) || !HXI[0][i].walk) continue; const r = Math.floor(i / COLS), c = i % COLS; if (r === 0 || c === 0 || r === h.rows - 1 || c === h.cols - 1) s.add(i); } return s; })();
   if (EXITS[13] && !EXITS[13].size) for (let i = 0; i < N; i++) { const h = HXI[13][i], q = i % COLS; if (h.walk && inFl(13, i) && ((h.name === '裏の通り' && (q <= 2 || q >= 17)) || (h.name === '三条通' && Math.floor(i / COLS) <= 38 && (q <= 0 || q >= 19)))) EXITS[13].add(i); } // v568：池田屋の逃げ口＝裏の通りと三条通の、東西の端
-  let _ikD = null; const ikD = (fl, i) => { if (!_ikD) { const V = [], rev = new Map(), D = new Map(), q = []; for (const f of [13, 14]) for (let j = 0; j < N; j++) if (HXI[f][j] && HXI[f][j].walk) V.push([f, j]);
+  if (EXITS[10] && !EXITS[10].size) for (let i = 0; i < N; i++) { const h = HXI[10][i], q = i % COLS, r = Math.floor(i / COLS); if (h.walk && inFl(10, i) && h.name === '浜通り' && r <= 30 && (q <= 0 || q >= 19)) EXITS[10].add(i); } // v573：花屋町の逃げ口＝表の通りの東西の端
+  const mkD = (f1, fs) => { let _ikD = null; return (fl, i) => { if (!_ikD) { const V = [], rev = new Map(), D = new Map(), q = []; for (const f of fs) for (let j = 0; j < N; j++) if (HXI[f][j] && HXI[f][j].walk) V.push([f, j]);
       for (const [f, j] of V) for (let d = 0; d < 6; d++) { const t = stepTo(f, j, d); if (!t) continue; const k = t[0] * N + t[1]; if (!rev.has(k)) rev.set(k, []); rev.get(k).push(f * N + j); }
-      for (const j of EXITS[13]) { D.set(13 * N + j, 0); q.push(13 * N + j); } for (let h = 0; h < q.length; h++) for (const p of rev.get(q[h]) || []) if (!D.has(p)) { D.set(p, D.get(q[h]) + 1); q.push(p); } _ikD = D; }
-    const v = _ikD.get(fl * N + i); return v == null ? 60 : v; }; // 池田屋：逃げ口までの歩数
+      for (const j of EXITS[f1]) { D.set(f1 * N + j, 0); q.push(f1 * N + j); } for (let h = 0; h < q.length; h++) for (const p of rev.get(q[h]) || []) if (!D.has(p)) { D.set(p, D.get(q[h]) + 1); q.push(p); } _ikD = D; }
+    const v = _ikD.get(fl * N + i); return v == null ? 60 : v; }; };
+  const HAST = [[14 * COLS + 8, 13 * COLS + 8], [21 * COLS + 7, 22 * COLS + 8]]; /* 花屋町の階段：[一階の口, 二階の口] */
+  const haG = (f1, a, f2, b) => f1 === f2 ? dist(a, b) : 1 + Math.min(...HAST.map(([lo, up]) => f1 === 10 ? dist(a, lo) + dist(up, b) : dist(a, up) + dist(lo, b))); // 階段を通る、おおよその歩数
+  const ikD = mkD(13, [13, 14]), haD = mkD(10, [10, 12]); // 池田屋・花屋町：逃げ口までの歩数
   const isExit = (fl, i) => EXITS[fl].size ? EXITS[fl].has(i) : fl === 0 && EDGE0.has(i);
   const OMIYA_LOOK = (typeof process !== 'undefined' && process.env && process.env.OMIYA_LOOK) || 'auto'; // v490：auto＝はじめは裏口、見廻組が二階へ上がったら奥の階段の下 // v303：見廻組の見張りの場所（gate＝裏口・foot＝奥の階段の上り口・bot＝奥の階段のいちばん下の段）
   function bfsAv(st, u, goalFn, avoid) { // v303：bfs と同じ。ただし avoid（fl*N+i の集まり）のマスは通らない
@@ -1207,6 +1237,23 @@ const ENG = (() => {
           else if (st.turn > 9 && !T.length) { const P = u.side === 'mima' ? [12 * COLS + 15, 21 * COLS + 21, 32 * COLS + 21, 22 * COLS + 15, 20 * COLS + 9] : [10 * COLS + 9, 20 * COLS + 9, 24 * COLS + 9, 12 * COLS + 15, 21 * COLS + 21], t = P[(Math.floor(st.turn / 6) + u.id) % 5]; ikGoal = [1, 2, 3].map(r => (fl, i) => dist(i, t) <= r && !occupied(st, fl, i, u)); if (dist(s.i, t) <= 1) { add({ c: 'tr' }) || add({ c: 'wait' }); continue; } } // 見失って長いときは、手分けして探す
           else if (u.id === 0) { add({ c: 'wait' }); continue; }
           else { const t = u.side === 'tosa' ? st.units[0].i : dist(s.i, st.ryomaHint.i) > 2 ? st.ryomaHint.i : 25 * COLS + 21; ikGoal = [1, 2, 3].map(r => (fl, i) => dist(i, t) <= r && !occupied(st, fl, i, u)); } } }
+      if (st.kind === 'hanaya') { // v573：三浦は敵をよけて表の通りの端へ。護衛は三浦に近い敵へ向かう。海援隊は三浦をねらい、道をふさぐ護衛と斬り合う
+        const live = known.filter(k => !k.gone), near = live.filter(k => k.fl === s.fl && dist(k.i, s.i) === 1 && cutOK(s.fl, s.i, k.i)), mi = st.units[0], dK = k => haG(s.fl, s.i, k.fl, k.i), fr = (fl, i) => !occupied(st, fl, i, u);
+        if (u.id === 0) { const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), pals = st.units.filter(w => w !== u && w.side === 'tosa' && alive(w));
+          const occ = new Set(pals.filter(w => w.fl === s.fl && dist(w.i, s.i) <= 3).map(w => w.fl * N + w.i)), bad = new Set(occ); for (const k of live) for (let j = 0; j < N; j++) if (dist(j, k.i) <= 2) bad.add(k.fl * N + j);
+          const path = live.length || st.turn > 5 ? bfsAv(st, sim, (fl, i) => isExit(fl, i), bad) : null, nx = path && path[1];
+          if (nx && (!near.length || near.every(k => nx[0] !== k.fl || dist(k.i, nx[1]) > 1)) && fr(...nx)) { const d = dirTo(s.i, nx[1]), sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
+            if (nx[0] !== s.fl) { if (add({ c: 'fwd', s: sd || 'l' })) continue; }
+            if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) continue; }
+            else { if (path.length > 2 && path[2][0] === s.fl) { const n = canAdd(st, u, plan, { c: 'run' }) && stepSim(st, u, s, { c: 'run' }); if (n && n.i === path[2][1] && add({ c: 'run', s: sd })) continue; } if (add({ c: 'fwd', s: sd })) continue; } }
+          if (!near.length) { const p = pals.filter(w => w.fl === s.fl).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0]; if (p && dist(p.i, s.i) > 2) ikGoal = [(fl, i) => fl === p.fl && dist(i, p.i) <= 2 && fr(fl, i)]; else { add({ c: 'wait' }); continue; } } }
+        else if (!near.length) { const mk = live.find(k => k.v === mi), crowd = k => 3 * st.units.filter(w => w !== u && w.side === u.side && alive(w) && w.fl === k.fl && dist(w.i, k.i) <= 1).length;
+          const wt = k => u.side === 'mima' ? dK(k) - (k.v === mi ? 7 : 0) + crowd(k) : dK(k) + (alive(mi) ? (k.fl !== mi.fl ? 12 : 0) + dist(k.i, mi.i) : 0) * .6 + crowd(k), T = live.slice().sort((a, b) => wt(a) - wt(b));
+          const seenBy = T.length && visibleTo(st, u.side).has(T[0].v.id);
+          if (T.length && (u.side === 'mima' || T[0].v.fl === mi.fl || dK(T[0]) <= 8)) ikGoal = (seenBy ? [1, 2, 3] : [0, 1, 2, 3]).map(r => (fl, i) => fl === T[0].fl && dist(i, T[0].i) <= r && fr(fl, i));
+          else if (u.side === 'tosa') { if (mi.fl !== s.fl || dist(mi.i, s.i) > 3) ikGoal = [2, 3, 4].map(r => (fl, i) => fl === mi.fl && dist(i, mi.i) <= r && fr(fl, i)); else { add({ c: 'wait' }); continue; } }
+          else { const P = [[12, 17 * COLS + 13], [12, 11 * COLS + 13], [12, 23 * COLS + 13], [10, 17 * COLS + 13], [10, 23 * COLS + 13], [10, 11 * COLS + 13]], t = st.turn <= 7 ? P[u.id % 3] : P[(Math.floor(st.turn / 5) + u.id) % 6]; // まだ見えないときは、二階の3つの間へ手分けして上がり、あとは家じゅうを探す
+            if (s.fl === t[0] && dist(s.i, t[1]) <= 1) { add({ c: 'tr' }) || add({ c: 'wait' }); continue; } ikGoal = [1, 2, 3].map(r => (fl, i) => fl === t[0] && dist(i, t[1]) <= r && fr(fl, i)); } } }
       if (st.kind === 'ikedaya') { // v568：志士は、敵をよけて通りの端へ走る（道をふさがれたら斬り合う）。新選組は近い志士を追い、裏木戸の番は持ち場を守る
         const step = path => { const [nf, ni] = path[1], d = dirTo(s.i, ni); if (nf !== s.fl && add({ c: 'fwd', s: d === s.dir ? 'l' : 'r' })) return true;
           const sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
@@ -1364,6 +1411,8 @@ const ENG = (() => {
         for (const w of ms) if (dist(w.i, se.i) <= 3 && st.units.some(g => g.side === 'tosa' && g.id !== 0 && alive(g) && g.fl === se.fl && dist(g.i, w.i) < dist(se.i, w.i) && dist(g.i, se.i) <= 2)) v += sg * 6; } }
     if (st.kind === 'sanjo') for (const [w, sg] of [[st.units[0], -1], [st.units.find(x => x.short === '井上'), 1]]) { const g = (sd === 'mima' ? 1 : -1) * sg; v -= g * ((w.mor - w.life) / 2 * 8 + (w.out ? 40 : 0));
         const ds = st.units.filter(m => m.side !== w.side && alive(m)).map(m => Math.min(dist(m.i, w.i), 20)); if (ds.length) v += g * ds.reduce((a, b) => a + b, 0) / ds.length * .8; }
+    if (st.kind === 'hanaya') { const w = st.units[0], g = sd === 'tosa' ? 1 : -1, M = st.units.filter(m => m.side === 'mima' && alive(m)); v -= g * ((w.mor - w.life) / 2 * 9 + (w.out ? 60 : 0));
+      if (alive(w)) { v -= g * Math.min(haD(w.fl, w.i), 50) * .7; const ds = M.map(m => Math.min(haG(m.fl, m.i, w.fl, w.i), 30)); if (ds.length) v += g * (Math.min(...ds.map(x => Math.min(x, 14))) * 2.5 + ds.reduce((a, b) => a + b, 0) / ds.length * 1.6); } }
     if (st.kind === 'ikedaya') { const g = sd === 'tosa' ? 1 : -1, M = st.units.filter(w => w.side === 'mima' && alive(w)); for (const w of st.units) if (w.side === 'tosa') { if (w.esc) { v += g * 85; continue; } if (w.out) continue; v -= g * Math.min(ikD(w.fl, w.i), 50) * 1.6;
         const ds = M.filter(m => m.fl === w.fl).map(m => dist(m.i, w.i)); v += g * Math.min(ds.length ? Math.min(...ds) : 8, 8) * .8; } }
     if (st.over) v += st.over.win === sd ? 200 : st.over.win === 'draw' ? 0 : -200;
