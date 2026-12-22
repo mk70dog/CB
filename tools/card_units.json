@@ -1164,5 +1164,31 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs55": {
+  "name": "田尻源内",
+  "short": "田尻",
+  "side": "tosa",
+  "atk": 5,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs56": {
+  "name": "蒲池弥一郎",
+  "short": "蒲池",
+  "side": "tosa",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }

@@ -483,7 +483,7 @@ const ENG = (() => {
       XOBS.clear(); const c = t => { for (let i = 0; i < N; i++) if (idOf(i) === t) return i; };
       const ros = (k, sd, at, look, o = {}) => { const r = ROSTER[k]; return P(r.name, sd, 4, c(at), angDir(c(at), c(look)), r.a, r.d, r.m, sd === 'tosa' ? 2 : 1, Object.assign({ short: r.short }, r.o, o)); };
       const H = (nm, sh, at, a, d, m, pic = null) => P(nm, 'tosa', 4, c(at), angDir(c(at), c('S22')), a, d, m, 2, { short: sh, pic, delay: SAN_D });
-      const U = [ros('sugano', 'tosa', 'M16', 'M13', { stay: true, lead: 1 }), H('隈部小平太', '隈部', 'AF21', 6, 4, 8, 'rs45'), H('田尻源内', '田尻', 'AG22', 5, 5, 8), H('蒲池弥一郎', '蒲池', 'AF23', 5, 4, 8),
+      const U = [ros('sugano', 'tosa', 'M16', 'M13', { stay: true, lead: 1 }), H('隈部小平太', '隈部', 'AF21', 6, 4, 8, 'rs45'), H('田尻源内', '田尻', 'AG22', 5, 5, 8, 'rs55'), H('蒲池弥一郎', '蒲池', 'AF23', 5, 4, 8, 'rs56'),
         ros('inoue', 'mima', 'J10', 'J13', { lead: 1 }), ros('kunieda', 'mima', 'L10', 'L13'), ros('okita', 'mima', 'AK1', 'AK5', { stay: true, delay: SAN_H }), ros('harada', 'mima', 'AK2', 'AK6', { stay: true, delay: SAN_H })];
       U.forEach((u, k) => { u.id = k; });
       const ZT = [], ZM = []; for (let i = 0; i < N; i++) { const h = HXI[4][i], r = Math.floor(i / COLS), q = i % COLS; if (!h.walk || !inFl(4, i)) continue;
