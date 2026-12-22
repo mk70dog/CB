@@ -744,8 +744,14 @@ function rkCard(t, k, o = {}) {
   const p = k === '腕' ? '利き腕' : k, x = row(p), self = x[3] && x[3].self, two = { 背: '後ろから斬られたとき', 鴨居: '家の中で上段なら', 刀: '刀で受けた' }[p], alt = two && d && d.part !== p;
   const chips = [RK_HP[x[0]] ? `<b>胆−${RK_HP[x[0]]}</b>` : '<b>傷なし</b>', `<b>${self ? '斬った側 ' : ''}遅れ${x[1]}</b>`, ...effs(x).map(e => `<b class="e">${e}</b>`)].join('');
   return `<div class="kf rk${t} ${two ? 'two' : ''} ${d ? (alt ? 'alt' : 'main') : ''}">${hd}<div class="kfb"><div class="kfi" style="background-image:url(rcard/r${RCI.indexOf(p)}.jpg?v=149)"></div><div class="kfn">${p}${two ? `<small>${two}</small>` : ''}</div><p>${tx(x)}</p><div class="kfv">${chips}</div></div>${two ? `<div class="kfa"><small>${p === '刀' ? '短筒なら' : 'それ以外なら'}</small>胴に当たる　${line(row('胴'))}</div>` : ''}</div>`; }
+// v615（ダルマさん 2026-12-23：ア３＋カ）：めくった札（盤の上で見せる）。当たった所の絵を大きく。山の札（紙の形）は rkCard
+function rkHit(t, k, d, no) { const p = d.part, x = E.RESULTS.find(r => r[0] === p)[2 + t], e = x[3] || {}, mn = v => String(v).replace('-', '−'), z = k === '腕' ? '利き腕' : k;
+  const why = k === '狙' ? `狙いどおり・${d.tech}` : z !== p ? `「${z}」の札 → 胴に当たる` : { 背: '後ろから斬った', 鴨居: '家の中で上段', 刀: '刀で受けた' }[p] || (E.TECH_PART[d.tech] === p ? `狙いどおり・${d.tech}` : `狙いは${E.TECH_PART[d.tech] || '胴'}、それて${p}`);
+  const hp = RK_HP[x[0]], chips = [`${e.self ? '斬った側 ' : ''}遅れ${x[1]}`].map(v => `<b>${v}</b>`).concat([e.atk && '攻め' + mn(e.atk), e.def && '守り' + mn(e.def), e.norun && '走れない'].filter(Boolean).map(v => `<b class="e">${v}</b>`)).join('');
+  const RS = x[0], low = RS !== RK_LV[t];
+  return `<div class="kf hit rk${t} "><div class="kfh"><span>${RK_LV[t]}${low ? `<u>→ ${RS}</u>` : ''}</span><i>${no}</i></div><div class="kfi" style="background-image:url(rcard/r${RCI.indexOf(p)}.jpg?v=149)"></div><div class="kfw">${why}</div><div class="kfn">${p}<q>${hp ? `胆−${hp}` : '傷なし'}</q></div><p style="--n:${x[2].replace('（走れない）', '').length}">${x[2].replace('（走れない）', '')}</p><div class="kfv">${chips}</div></div>`; }
 const rkBack = t => `<span class="kfbk rk${t}"><b>${RK_LV[t]}</b></span>`; // 山ごとに色と字のちがう裏
-function rcFace(d) { return `<div class="rcf">${rkCard(d.rc.t, d.rc.k, { no: `${d.rc.n}／18`, d })}${d.over ? '<em class="kfover">会心　致命傷　胆−8</em>' : ''}</div>`; }
+function rcFace(d) { return `<div class="rcf">${rkHit(d.rc.t, d.rc.k, d, `${d.rc.n}／18`)}${d.over ? '<em class="kfover">会心　致命傷　胆−8</em>' : ''}</div>`; }
 function rcFlip(d) {
   const old = document.getElementById('rcflip'); if (old) old.remove();
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'rcflip';
