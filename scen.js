@@ -23,7 +23,7 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
     { k: 'sakurada', t: '桜田門外の変', date: '万延元年三月三日　雪の朝', map: 'b3.jpg?v=325', pos: '50% 62%/110%',
       story: '彦根藩邸の門を出た井伊大老の行列が、雪の広場を渡って桜田門の橋へ向かう。橋の口の左右で、水戸・薩摩の浪士が待ち受ける。雪の中、護衛の刀は柄袋に包まれている。',
       sides: [['tosa', '浪士　駕籠を襲う', ['関', '森', '有村'], '駕籠の井伊を討つ'],
-        ['mima', '井伊家の行列　駕籠を守る', ['井伊', '河西', '永田', '日下部', '小河原'], '桜田門に入る／8巡守る／浪士を全員倒すか退ける']],
+        ['mima', '井伊家の行列　駕籠を守る', ['井伊', '河西', '永田', '日下部', '小河原'], '桜田門に入る／浪士を全員倒すか退ける']],
       note: { 関: '隊長', 井伊: '駕籠の中', 河西: '隊長', 日下部: '柄袋', 小河原: '柄袋' },
       rules: ['始める前に自分の駒の配置を決める', '指揮役（関・河西）が倒れると、それを見た味方は胆−1', '駕籠は護衛が2マス以内で浪士がすぐそばにいなければ、1巡に3歩まで北へ進む（橋を渡って桜田門に入れば行列の勝ち）', '井伊は守り＋4。すぐそばの護衛が身代わりに受ける', '雪で誰も走れない', '深い雪や濠ぎわなど、有利な場所と不利な場所がある', '隊長から離れると動き出しが1遅れる'] },
     { k: 'sumiya', t: '刀は玄関に', date: '島原 角屋　冬の夜（作り話）', map: 'b15.jpg?v=470', pos: '60% 55%/150%',
@@ -66,7 +66,7 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
     if (x.k === 'duel') { // v213：決闘は、盤と人物を選ぶ
       const box = document.querySelector('#pk-duel>div'); box.className = 'scard';
       box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-duel').style.display='none'">✕</button><div class="sbody"><h3 style="margin:4px 0 6px;font:400 26px 'Reggae One',serif;color:#f0c75e">決闘　盤と人物を選ぶ</h3>
-        <p class="dlead">東と西に1〜5人。全員倒れたら負け（10巡で引き分け）。</p><div class="duelpick"></div></div>
+        <p class="dlead">東と西に1〜5人。全員倒れたら負け（20巡で引き分け）。</p><div class="duelpick"></div></div>
         <div class="sfoot"><div class="duelai">${duelAIHTML()}</div><div class="sides"><button style="background:${BLUE}" onclick="duelStartSolo('tosa')">東で遊ぶ<small>西は${DUELC.ai === 'claude' ? ' クロード' : DUELC.ai === 'strat' ? ' AI＋クロード' : 'AI'}</small></button><button style="background:${RED}" onclick="duelStartSolo('mima')">西で遊ぶ<small>東は${DUELC.ai === 'claude' ? ' クロード' : DUELC.ai === 'strat' ? ' AI＋クロード' : 'AI'}</small></button></div>
         <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div>`;
       duelDraw(); continue; }

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>似顔絵の依頼書</title>
+<meta name="claude:search" content="幕末の剣客の似顔絵を1人ずつ Gemini に頼むための依頼書。人を選んで頼む文をコピーし、描けた人に印を付ける道具。白・墨・朱の画面で、画風の見本の絵といまの白黒の絵が見える。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161514);--ink:light-dark(#1b1918,#f3efe9);--red:light-dark(#a8261c,#c8392d);--soft:light-dark(#f1efec,#262422);--mut:light-dark(#5f5a55,#b5aea6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;line-height:1.15;margin:0}
+button{font:700 16px/1.2 inherit;font-family:inherit;min-height:48px;border-radius:6px;border:2px solid var(--ink);background:none;color:var(--ink);padding:8px 18px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.w{max-width:1100px;margin:auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:#a8261c;color:#fff;padding:20px 0}header .w{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{font-size:34px;flex:1 1 240px}#cnt{font-weight:700;font-size:18px}
+.bar{height:10px;background:#0003;border-radius:5px;flex:1 1 220px;overflow:hidden}.bar i{display:block;height:100%;background:#fff;width:0}
+.top{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:28px;padding-block:24px}
+.top figure{margin:0}.top img{width:100%;display:block;background:#fff;border-radius:6px}figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+#nm{font-size:44px}#gr{color:var(--red);font-weight:700}
+.head{display:flex;gap:16px;align-items:center}.head img{width:84px;border-radius:6px;background:#fff}
+.btn{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}#copy{background:#a8261c;border-color:#a8261c;color:#fff;font-size:19px;min-height:56px;flex:1 1 220px}
+#tx{white-space:pre-wrap;background:var(--soft);border-radius:6px;padding:16px;margin:0;font:inherit;font-size:15px;user-select:text;-webkit-user-select:text}
+@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}.top figure{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;order:2}#nm{font-size:36px}}
+</style>
+<header><div class="w"><h1>似顔絵の依頼書</h1><div class="bar"><i id="bar"></i></div><span id="cnt"></span></div></header>
+<main class="w"><section class="top">
+<figure><img src="img/sample.jpg" alt="画風の見本。色ありの大高忠兵衛"><figcaption><b>添付する画像（全員同じ）</b><br>長押しして写真に保存。もう保存してあれば、同じ画像を使えます。1人ごとに新しいチャットで、文といっしょに送ります。</figcaption></figure>
+<div><div class="head"><img id="pic" alt=""><div><div id="gr"></div><h2 id="nm"></h2></div></div>
+<div class="btn"><button id="copy">頼む文をコピー</button><button id="done"></button><button id="next">次の人へ</button></div>
+<pre id="tx"></pre></div></section>
+<style>
+#list h3{font-size:24px;margin:26px 0 10px}#list div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#list button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px;border-color:transparent;background:var(--soft);min-height:64px}
+#list button img,#list button b{width:42px;height:52px;object-fit:cover;object-position:50% 0;border-radius:4px;background:#fff;flex:none}#list button b{display:grid;place-items:center;font-size:12px;color:#5f5a55}
+#list button.on{border-color:var(--red)}#list button.ok{opacity:.55}#list button.ok span::after{content:"　済";color:var(--red)}
+footer{color:var(--mut);font-size:14px;padding:28px 0 40px}
+</style>
+<section id="list"></section><footer>「済」の印は、この端末だけに残ります。色ありの絵がもうある人は、ここに出していません。</footer></main>
+<script>{
+const D=/*DATA*/[], $=i=>document.getElementById(i), KEY='cb-irai-done';
+let ok=new Set(), cur=0;
+try{ok=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...ok]))}catch(e){}};
+const nextOf=i=>{for(let k=1;k<=D.length;k++){const j=(i+k)%D.length;if(!ok.has(D[j].n))return j}return i};
+function draw(){const p=D[cur];$('nm').textContent=p.n;$('gr').textContent=p.g;$('tx').textContent=p.t;
+ $('pic').hidden=!p.k;if(p.k){$('pic').src='img/'+p.k+'.jpg';$('pic').alt='いまの白黒の絵'}
+ $('done').textContent=ok.has(p.n)?'済を取り消す':'描けた（済）';$('copy').textContent='頼む文をコピー';
+ $('cnt').textContent='済 '+ok.size+'／'+D.length+'人';$('bar').style.width=100*ok.size/D.length+'%';
+ const gs=[...new Set(D.map(d=>d.g))];
+ $('list').innerHTML=gs.map(g=>`<h3>${g}</h3><div>`+D.map((d,i)=>d.g!==g?'':`<button data-i="${i}" class="${i===cur?'on ':''}${ok.has(d.n)?'ok':''}">${d.k?`<img src="img/${d.k}.jpg" alt="">`:'<b>新しい人</b>'}<span>${d.n}</span></button>`).join('')+'</div>').join('')}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;draw();scrollTo({top:0})});
+$('next').onclick=()=>{cur=nextOf(cur);draw()};
+$('done').onclick=()=>{const n=D[cur].n;if(ok.has(n))ok.delete(n);else{ok.add(n);cur=nextOf(cur)}save();draw()};
+$('copy').onclick=async()=>{let good=false;try{await navigator.clipboard.writeText(D[cur].t);good=true}catch(e){const r=document.createRange();r.selectNodeContents($('tx'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{good=document.execCommand('copy')}catch(_){}}
+ $('copy').textContent=good?'コピーしました':'下の文を選びました。「コピー」を押してください'};
+cur=ok.has(D[0].n)?nextOf(0):0;draw();
+}</script></body></html>

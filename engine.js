@@ -390,7 +390,7 @@ const ENG = (() => {
         keys.forEach((k, n) => { const R0 = ROSTER[k]; U.push(P(R0.name, sd, f2, at[n], angDir(at[n], foe), R0.a, R0.d, R0.m, R0.rx, Object.assign({ short: R0.short, key: k }, R0.o || {}))); }); }
       U.forEach((u, k) => { u.id = k; if (u.kodachi === undefined && (u.sp || []).includes('kodachi')) u.kodachi = true; });
       if (terr) for (const u of U) delete terr[u.i];
-      return Object.assign({ kind, map: c.map, cfg: c, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl, i: M.b } }, terr ? { terr, tfl: fl } : {});
+      return Object.assign({ kind, map: c.map, cfg: c, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 0, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl, i: M.b } }, terr ? { terr, tfl: fl } : {});
     }
     if (kind === 'sakurada') { // 桜田門外の変：雪の朝、浪士が井伊大老の駕籠を襲う
       const at = (rr, c) => rc(2, rr, c); XOBS.clear(); Object.entries({}).forEach(([i, k]) => XOBS.set(+i, k));
@@ -431,7 +431,7 @@ const ENG = (() => {
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
       const kago = V.find(u => u.kago), zone = (a, b) => { const out = []; for (let i = 0; i < N; i++) { const h = HXI[2][i], d = dist(i, kago.i); if (h.walk && !XOBS.has(i) && i !== kago.i && i !== GOAL && d >= a && d <= b) out.push(i); } return out; };
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 8, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, leaderMorale: true, command: true, deploy: { tosa: zone(Math.round(4 * KF(2)), Math.round(13 * KF(2))).filter(i => HXI[2][i].name === '雪の広場' && cy(i) <= KF(2) * (OY + 27 * 1.5 * S)), mima: zone(1, Math.round(4 * KF(2))).filter(i => HXI[2][i].name === '雪の広場') } }; // v325：浪士は広場の北側（橋の口の左右）に、護衛は駕籠のまわりに
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: V, items: [], turn: 1, maxTurn: 0, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 2, i: kago.i }, goal: GOAL, terr, stalls, leaderMorale: true, command: true, deploy: { tosa: zone(Math.round(4 * KF(2)), Math.round(13 * KF(2))).filter(i => HXI[2][i].name === '雪の広場' && cy(i) <= KF(2) * (OY + 27 * 1.5 * S)), mima: zone(1, Math.round(4 * KF(2))).filter(i => HXI[2][i].name === '雪の広場') } }; // v325：浪士は広場の北側（橋の口の左右）に、護衛は駕籠のまわりに
     }
     if (kind === 'honma') { // v324：本間精一郎の暗殺（文久二年閏八月二十日 夜、木屋町・先斗町）。本間ひとりを刺客が待ち伏せる
       XOBS.clear(); const at = (rr, c) => rc(4, rr, c), R0 = k => ROSTER[k];
@@ -460,7 +460,7 @@ const ENG = (() => {
         P('永倉新八', 'mima', 0, at(r + 1, 14), 3, 6, 5, 9, 1, { short: '永倉', pic: 'rs00', sp: ['mikiri'] })
       ];
       U.forEach((u, k) => { u.id = k; });
-      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 10, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: U[0].i }, maxTurn: 15 };
+      return { kind, obs: [...XOBS].map(([i, k]) => ({ i, k })), units: U, items: [], turn: 1, maxTurn: 0, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 0, i: U[0].i }, maxTurn: 15 };
     }
     const SUMIYA_D = +((typeof process !== 'undefined' && process.env && process.env.SUMIYA_D) || 7);
     if (kind === 'sumiya') { // v470：島原 角屋「刀は玄関に」（作り話）。志士が豪商と密談しているところへ、新選組が見回りと称して刀を持ったまま上がり込む
@@ -917,18 +917,18 @@ const ENG = (() => {
     if (ws.length) say(`指揮役の${v.name}が倒れ、${ws.map(w => w.short || w.name).join('・')}が動揺した（胆−1）`, seg, 'info');
     for (const w of ws) w.life = Math.max(1, w.life - 1); }
   const DMG = { かすり: 2, 軽傷: 4, 重傷: 6 }; // v223：胆はライフ。かすり−2・軽傷−4・重傷−6、0で倒れる
-  const TURN_MAX = 18; // v587：巡の制限のない場面も、18巡で決着がつかなければ引き分け（ダルマさん 2026-12-22。前は99巡）
+  const TURN_MAX = 20; // v589：どの場面も決闘も、20巡で決着がつかなければ引き分け（ダルマさん 2026-12-22。前は99巡）
   function checkOver(st) {
     if (st.over) return st.over; const U = st.units, ryoma = U[0];
     if (st.kind === 'duel') { const side = sd => U.filter(u => u.side === sd), down = sd => side(sd).every(u => u.out), nm = sd => side(sd).length === 1 ? side(sd)[0].name : (sd === 'tosa' ? '東' : '西') + 'が全員';
       if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '相打ち' };
       if (down('tosa')) return st.over = { win: 'mima', why: `${nm('tosa')}倒れた` }; if (down('mima')) return st.over = { win: 'tosa', why: `${nm('mima')}倒れた` };
-      if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}巡で決着つかず` }; return null; }
+      if (st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (st.kind === 'sakurada') { const ii = U.find(u => u.kago), ronin = U.filter(u => u.side === 'tosa');
       if (ii.out) return st.over = { win: 'tosa', why: '井伊大老を討ち取った' };
       if (st.goal != null && atGoal(st, ii.i)) return st.over = { win: 'mima', why: '駕籠が桜田門にたどり着いた' };
       if (ronin.every(u => u.out)) return st.over = { win: 'mima', why: '浪士が全員倒れるか逃げ出した' };
-      if (st.turn > st.maxTurn) return st.over = { win: 'mima', why: `${st.maxTurn}巡、駕籠を守り切った（門の番兵が駆けつけた）` }; return null; }
+      if (st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (st.kind === 'honma') { const h = U[0];
       if (h.out) return st.over = { win: 'mima', why: '本間精一郎を討ち取った' };
       if (honmaExit(h.i)) return st.over = { win: 'tosa', why: HXI[h.fl][h.i].name === '四条通' ? '本間が四条通へ逃げ切った' : '本間が路地から逃げ切った' };
@@ -938,7 +938,7 @@ const ENG = (() => {
       if (down('tosa') && down('mima')) return st.over = { win: 'draw', why: '両方とも倒れた' };
       if (down('tosa')) return st.over = { win: 'mima', why: '浪人が全員倒れるか逃げ出した' };
       if (down('mima')) return st.over = { win: 'tosa', why: '新選組が全員倒れるか逃げ出した' };
-      if (st.turn > st.maxTurn) return st.over = { win: 'draw', why: `${st.maxTurn}巡で決着つかず` }; return null; }
+      if (st.turn > TURN_MAX) return st.over = { win: 'draw', why: `${TURN_MAX}巡で決着つかず` }; return null; }
     if (st.kind === 'sumiya') { const m = U[0];
       if (m.out) return st.over = { win: 'mima', why: '豪商の丹波屋を討ち取った' };
       if (isExit(m.fl, m.i)) return st.over = { win: 'tosa', why: '豪商を裏木戸から逃がした' };
