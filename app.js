@@ -1140,7 +1140,7 @@ function cardRows(a, u) {
   const techs = Object.keys(E.TECH), rows = [];
   if (a.c === 'cut' || a.c === 'thrust') {
     const t = a.c === 'thrust' ? '突き' : a.t;
-    const stopBy = x => Object.keys(E.STOPS).filter(k => E.STOPS[k].includes(x)).map(k => E.CARDS[k].n).join('・');
+    const stopBy = x => Object.keys(E.STOPS).filter(k => E.CARDS[k] && E.STOPS[k].includes(x)).map(k => E.CARDS[k].n).join('・');
     rows.push(['届く所', a.c === 'thrust' ? '1マス先の2マス（左前・右前）と、真正面の2マス先' + ((u.tr || []).includes('yari') ? '。槍突きは2マス先の3マスと3マス先の2マスまで' : '') : '1マス先の2マス（左前・右前）と、真正面の2マス先。' + (['小手', '胴'].includes(a.t) ? '1マス先は近間で攻め＋1' : '1マス先は近すぎで攻め−1')]);
     rows.push(['当たる所', PART_TIP[t]], ['止められる', stopBy(t)]);
     const VS = { '上段': '中段の相手に＋1、下段の相手に−1', '八相': '中段の相手に＋1、下段の相手に−1', '中段': '下段の相手に＋1、上段・八相の相手に−1', '下段': '上段・八相の相手に＋1、中段の相手に−1' };
@@ -1161,7 +1161,7 @@ function cardRows(a, u) {
 // 手札の詳細は要点だけ（長い説明は「札と剣客」の一覧）
 const PART_SHORT = { '短筒': '胴', '面': '頭', '袈裟': '肩', '逆袈裟': '胴', '胴': '胴', '小手': '利き腕', '突き': '胴' };
 function tipLines(a, u, off) {
-  const c = E.CARDS[a.c], L = [], stops = t => Object.keys(E.STOPS).filter(k => E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).join('・');
+  const c = E.CARDS[a.c], L = [], stops = t => Object.keys(E.STOPS).filter(k => E.CARDS[k] && E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).join('・');
   if (a.c === 'thrust' && a.y) { L.push(['槍で突く。1マス先・2マス先の3マス・3マス先の2マスに届く。攻め−1（狭い所はさらに−1）。外すと遅れ1']); if (off) L.push(['今は置けません', 1]); return L; }
   if (c.x) { L.push([c.d]); if (c.uses) L.push([`のこり ${c.uses - ((u.spUsed || {})[a.c] || 0)} 回`, 1]); if (off) L.push(['今は置けません', 1]); return L; }
   if (a.c === 'cut' || a.c === 'thrust') {
