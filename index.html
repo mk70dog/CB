@@ -520,7 +520,8 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 
 /* v253→v254：判定の画面は右に寄せて大きめ。二人がその手に出していた札が落ちて返り、ぶつかる。終わると判 */
 #jpop{justify-content:flex-end;padding-right:60px;background:rgba(0,0,0,.18)}
-#jpop .jpw{zoom:.93;max-height:calc(96vh / .93)}
+#jpop .jpw{zoom:.85;max-height:calc(96vh / .85);width:auto;min-width:300px;max-width:min(560px,calc(92vw / .85));padding:10px 12px} /* v616：小さく。幅は文の長さに合わせる（見本イ） */
+#jpop .jpw .go{min-height:0;padding:9px 0;font-size:18px}#jpop .jpt{font-size:15px}#jpop .jb{padding:8px 10px}
 #jpop .jpc{position:relative}
 #jpop .jpm{clear:both}
 #jpop .jc3{float:right;position:relative;width:92px;height:128px;margin:0 0 8px 8px;perspective:420px}
@@ -588,7 +589,7 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 #panel .fplus{flex-basis:calc(66% - 6px);font-size:12px;line-height:1.3;color:#e3b341;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}#panel .fplus b{font-size:26px;line-height:1}#panel .fplus small{color:#c9cdd4;font-size:10.5px}
 #panel .fbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;border:2px solid #e3b341;border-radius:10px;padding:6px 3px}/* v352：踏み込む＋攻め */
 .mispick{display:block;width:100%;margin:6px 0 0;padding:9px 10px;border-radius:10px;border:2px solid #f0c75e;background:#28201a;color:#f0c75e;font-weight:700;font-size:15px;text-align:left}
-@media (orientation:portrait){#jpop{justify-content:center;align-items:flex-end;padding:0 0 12px}#jpop .jpw{max-height:calc(56vh / .93)}} /* v446：たてのときは判定の窓を下に寄せて、上に盤を見せる */
+@media (orientation:portrait){#jpop{justify-content:center;align-items:flex-end;padding:0 0 12px}#jpop .jpw{max-height:calc(56vh / .85)}} /* v446：たてのときは判定の窓を下に寄せて、上に盤を見せる */
 #jpop.jflip{justify-content:flex-start;padding:0 0 0 12px}@media (orientation:portrait){#jpop.jflip{justify-content:center;align-items:flex-start;padding:70px 0 0}}
 
 /* v545：剣客札の藩・組の札 */
