@@ -18,6 +18,6 @@ S=Image.new('RGB',(6*270,((len(L)+5)//6)*560),'white')
 for i,(f,n,k,*_) in enumerate(L):
     x,y=i%6*270,i//6*560;pt='p'+str(int(k[2:])) if k.startswith('om') else k
     c=Image.open(f'pc/{k}.jpg');c.thumbnail((264,390));S.paste(c,(x,y))
-    t=Image.open(f'pt/{pt}.jpg').resize((160,160));m=Image.new('L',(160,160),0);ImageDraw.Draw(m).ellipse((0,0,159,159),fill=255)
-    ImageDraw.Draw(S).ellipse((x+48,y+388,x+212,y+552),fill=(180,40,30));S.paste(t,(x+50,y+390),m)
+    t=Image.open(f'pt/{pt}.jpg').resize((160,160))  # 顔のアイコンは四角（v492）
+    ImageDraw.Draw(S).rectangle((x+48,y+388,x+212,y+552),fill=(180,40,30));S.paste(t,(x+50,y+390))
 S.save('/tmp/batch.jpg')
