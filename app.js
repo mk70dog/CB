@@ -1334,12 +1334,12 @@ const BOOK_ORGS = [
   ['水戸浪士', '#5a5a8a', ['関鉄之介', '森五六郎', '黒沢忠三郎', '稲田重蔵', '広岡子之次郎']],
   ['彦根藩（井伊家）', '#8a3030', ['井伊直弼', '河西忠左衛門', '永田太郎兵衛', '日下部三郎右衛門', '小河原秀之丞', '加田九郎太', '沢村軍六', '越石源次郎']],
   ['幕臣・剣術家', '#6a6a6a', ['男谷精一郎', '榊原鍵吉', '山岡鉄舟', '高橋泥舟', '伊庭八郎', '斎藤弥九郎']],
-  ['そのほか', '#5a5a5a', ['本間精一郎', '大高忠兵衛', '三浦休太郎', '井口新助', '峰吉']]];
+  ['そのほか', '#5a5a5a', ['本間精一郎', '大高忠兵衛', '三浦休太郎', '豪商 丹波屋', '井口新助', '峰吉']]];
 // 場面に出ない人（札の数値）
 const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
 let BOOK_PPL = null;
 function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
-  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'ikedaya', 'sanjo', 'hanaya']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
+  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'hanaya']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
     const ks = Object.keys(E.ROSTER).filter(k => !m.has(E.ROSTER[k].name));
     for (let n = 0; n < ks.length; n += 10) for (const u of E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units) if (!m.has(u.name)) m.set(u.name, u);
   } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }

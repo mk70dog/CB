@@ -1190,5 +1190,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs57": {
+  "name": "丹波屋",
+  "short": "丹波屋",
+  "side": "tosa",
+  "atk": 2,
+  "def": 2,
+  "mor": 4,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
  }
 }

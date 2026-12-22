@@ -469,7 +469,7 @@ const ENG = (() => {
       const ros = (k, sd, x, y, fx, fy, o = {}) => { const r = R0(k), i = at(x, y); return P(r.name, sd, FL, i, angDir(i, at(fx, fy)), r.a, r.d, r.m, sd === 'tosa' ? 2 : 1, Object.assign({ short: r.short }, r.o, o)); };
       const bare = { armed: false, stance: 'なし' };
       const U = [
-        P('豪商 丹波屋', 'tosa', FL, at(960, 1060), angDir(at(960, 1060), at(960, 900)), 2, 2, 6, 3, { short: '丹波屋', pic: null, merchant: true, armed: false, stance: 'なし' }),
+        P('豪商 丹波屋', 'tosa', FL, at(960, 1060), angDir(at(960, 1060), at(960, 900)), 2, 2, 6, 3, { short: '丹波屋', pic: 'rs57', merchant: true, armed: false, stance: 'なし' }),
         ros('kogoro', 'tosa', 960, 950, 960, 1300, Object.assign({ lead: 1 }, bare)), ros('takechi', 'tosa', 1030, 960, 960, 1300, bare),
         ros('hanjiro', 'tosa', 900, 1040, 700, 1300, bare), ros('shinbei', 'tosa', 1030, 1070, 960, 1300, bare),
         ros('nagakura', 'mima', 760, 1640, 760, 1400, { lead: 1 }), ros('saito', 'mima', 820, 1650, 820, 1400),
