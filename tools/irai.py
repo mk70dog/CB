@@ -2,7 +2,7 @@
 import sys, os, json
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from irai_data import G
+from irai_data import G, DONE
 def text(p):
   k, n, who, f, h, d, w, mk, ps, nice = p
   sw = '' if ('差さない' in w or '脇差だけ' in w) else '大小を腰の左側（本人の左）に差す。'
@@ -26,7 +26,11 @@ if __name__ == '__main__':
     md += [f'## {t}', '']
     for p in L:
       if p[0]: Image.open(f'pc/{p[0]}.jpg').convert('RGB').crop((14, 100, 310, 470)).resize((180, 225), Image.LANCZOS).save(f'{out}/img/{p[0]}.jpg', quality=82)
-      D.append(dict(g=t, k=p[0], n=p[1], t=text(p))); md += [f'### {p[1]}', '', '```', text(p), '```', '']
+      D.append(dict(g=t, k=p[0], n=p[1], t=text(p), c=int(p[1] in DONE))); md += [f'### {p[1]}', '', '```', text(p), '```', '']
   Image.open('art/otaka_color_src.jpg').convert('RGB').resize((1200, 1600), Image.LANCZOS).save(out + '/img/sample.jpg', quality=90)
   html = open('tools/irai_page.html', encoding='utf-8').read().replace('/*DATA*/[]', json.dumps(D, ensure_ascii=False).replace('</', '<\\/'))
+  
+  import base64
+  b = lambda f: 'data:image/jpeg;base64,' + base64.b64encode(open(f'{out}/img/{f}', 'rb').read()).decode()
+  html = html.replace('src="img/sample.jpg"', 'src="' + b('sample.jpg') + '"').replace('/*IMG*/{}', json.dumps({f[:-4]: b(f) for f in sorted(os.listdir(out + '/img')) if f != 'sample.jpg'}))
   open(out + '/index.html', 'w', encoding='utf-8').write(html); open('docs/irai.md', 'w', encoding='utf-8').write('\n'.join(md)); print(len(D), 'people')
