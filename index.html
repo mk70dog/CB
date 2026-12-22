@@ -428,6 +428,12 @@ body #ctip.big{display:block;width:280px;height:auto;min-height:115px;box-sizing
 body #ctip.big .ctface{position:absolute;left:8px;top:8px;width:68px;height:99px;border-radius:6px;display:block;pointer-events:none}
 body #ctip.big .ctband{position:static;max-height:60vh;overflow:auto;box-sizing:border-box;padding:0;background:none;border:0;font-size:11.5px;line-height:1.5;font-weight:700;color:#14100b}
 body #ctip.big .ctband div.red{color:#a3201a}body #ctip.big .ctband b{color:#a3201a}body #ctip.big .ctnm{font-size:14px;font-weight:900;border-bottom:1px solid #cdbf9f;margin-bottom:3px}
+/* v610：ポップアップ（剣客・札の詳細・マスの長押し）の背景を実行パネルと同じ黒い網目に（ダルマさん 2026-12-22、見本のア：縁は灰色の細い線） */
+body #ctip.big,body #mcard.cmp,body #umenu .ubox{background:radial-gradient(circle at 50% 40%,#0b0c0f 0 1.3px,transparent 1.7px) 0 0/5px 5px,radial-gradient(circle at 50% 56%,#333743 0 1.4px,transparent 1.85px) 0 0/5px 5px,#1c1f27!important;border:1px solid #3c424e!important;color:#e8eaed;box-shadow:0 10px 30px #000c}
+body #ctip.big .ctband{color:#e8eaed}body #ctip.big .ctband div.red{color:#ff8a7a}body #ctip.big .ctband b,body #ctip.big .ctnm,body #mcard.cmp .mnm{color:#f0c75e}body #ctip.big .ctnm{border-bottom-color:#c9a24a88}
+body #mcard.cmp .mst i{color:#b8bec8}body #mcard.cmp .mlf span{border-color:#d9574b;color:#ff9c8f}body #mcard.cmp .mlf span.x{color:#fff}
+body #ctip.big .mgrip,body #ctip.big .mx,body #mcard.cmp .mgrip,body #mcard.cmp .mx,body #umenu button.ux{background:#2b303a;color:#e8eaed;border:1px solid #6a707c}
+body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#e8eaed}body #umenu button+button,body #umenu .hrow,body #umenu .hdist{border-color:#3a404b}body #umenu .himg,body #umenu .hfoot{background:#0d0e1199;border-color:#3a404b}
 #jpop{position:fixed;inset:0;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:flex-end;padding-right:12px;z-index:55}
 .jpw{width:min(640px,92vw);background:radial-gradient(circle at 50% 42%,#07080b 0 1px,#2a2e37 1.4px,transparent 1.8px) 0 0/6px 6px,#1d2029;border-radius:14px;padding:16px 18px;color:#e8eaed;box-shadow:0 10px 40px #000c;font-family:var(--f);outline:1px solid #c9a24a;outline-offset:-6px}
 .jpt{font-size:20px;margin-bottom:10px;font-family:'Reggae One',serif}.jpt b{color:#f0c75e}

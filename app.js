@@ -1027,7 +1027,7 @@ function hexInfo(st, fl, i) {
   return { title, rows, short: [title, h.area === 'stairs' ? '守り−2' : low ? '上段できない' : '効果なし', h.area === 'stairs' || low ? 'bad' : ''] };
 }
 const XBTN = '<button class="ux" data-k="x" aria-label="閉じる">✕</button>';
-const TONE = { bad: '#9c1c12', good: '#14663a', '': '#14100b' };
+const TONE = { bad: '#ff8a7a', good: '#7fd6a0', '': '#e8eaed' }; // v610：黒い背景に合わせて明るく
 function popMenu(html, x, y, onButton, width) {
   const el = document.createElement('div'); el.id = 'umenu'; el.innerHTML = `<div class="ubox"${width ? ` style="width:${width}px"` : ''}>${html}</div>`;
   // 長押しの指を離したときの押し下げなしのクリックは無視する
