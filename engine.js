@@ -1106,7 +1106,7 @@ const ENG = (() => {
   const HPOST = () => Object.fromEntries(HCFG.map((t, k) => [k + 1, L2I(t)])); // v586：待つ所。四条通の手前（通りの幅の3マス）に新兵衛・以蔵・田辺、北の路地（1マス幅）に平井、南の路地に島村と弘瀬。北の抜け道から河原へ回られても、四条通の前は必ず通る
   function walkTo(st, u, post) { const plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; }; let g = 0;
     while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
-      const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), gf = (fl, i) => fl === 4 && i === post, path = bfsAv(st, sim, gf, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, gf), nx = path && path.length > 1 ? path[1] : null; if (!nx) break;
+      const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), gf = (fl, i) => fl === u.fl && i === post, path = bfsAv(st, sim, gf, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, gf), nx = path && path.length > 1 ? path[1] : null; if (!nx) break;
       const d = dirTo(s.i, nx[1]), sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
       if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
       if (!add({ c: 'fwd', s: sd })) break; }
@@ -1185,7 +1185,30 @@ const ENG = (() => {
   const MOVEC = new Set(['fwd', 'run', 'tl', 'tr', 'stepl', 'stepr', 'about', 'back']);
   const repOn = (st, u) => (st.rep || 0) >= 2 && st.lastPl && st.lastPl[u.id] != null;
   const repBad = (st, u, p) => JSON.stringify(p) === st.lastPl[u.id] || !p.some(a => MOVEC.has(a.c)); // 千日手の間は、前と同じ札・動かない札はやめる
-  function aiPlan(st, u, R) { let p = misueAI(st, u, aiPlan0(st, u, R));
+
+  // v617：対局から学ぶ AI。LEARN.recs＝終わった対局の記録 {kind, win, at, tr:[巡ごとの [階,マス]|null（駒の id 順）]}。
+  //   まねる：自分の側が勝った記録で、いまの巡に自分と同じ駒が近く（2マス以内）にいたなら、その記録の次の巡の場所へ向かう。
+  //   備える：相手の側が勝った記録で、勝った側が最後の2巡にいた所（逃げ道・討たれた所）に、自分の側の1人が先に立つ。
+  //   敵が前方2マス以内にいるときは使わない（ふつうの斬り合い）。
+  const LEARN = { recs: [] };
+  function learnPlan(st, u) {
+    if (!LEARN.recs.length || !alive(u) || st.kind === 'duel') return null;
+    const V = visibleTo(st, u.side); if (st.units.some(v => v.side !== u.side && alive(v) && V.has(v.id) && v.fl === u.fl && dist(v.i, u.i) <= 2)) return null;
+    const recs = LEARN.recs.filter(r => r.kind === st.kind && r.tr && r.tr.length > 1 && r.tr[0] && r.tr[0].length === st.units.length); if (!recs.length) return null;
+    const t = Math.max(0, (st.turn || 1) - 1);
+    let best = null; // まねる
+    for (const r of recs) { if (r.win !== u.side) continue; const a = r.tr[t] && r.tr[t][u.id], b = r.tr[t + 1] && r.tr[t + 1][u.id]; if (!a || !b || a[0] !== u.fl || b[0] !== u.fl) continue;
+      const d = dist(a[1], u.i); if (d <= 2 && b[1] !== u.i && (!best || d < best.d || (d === best.d && r.at > best.at))) best = { d, at: r.at, to: b[1] }; }
+    if (best) { const w = walkTo(st, u, best.to); if (w.length) return w; }
+    const W = {}; // 備える
+    for (const r of recs) { if (!r.win || r.win === u.side || r.win === 'draw') continue; const n = r.tr.length;
+      for (const f of [r.tr[n - 1], r.tr[n - 2]]) if (f) st.units.forEach((v, k) => { if (v.side !== u.side && f[k] && f[k][0] === u.fl) W[f[k][1]] = (W[f[k][1]] || 0) + 1; }); }
+    const cells = Object.keys(W).map(Number).sort((a, b) => W[b] - W[a]); if (!cells.length) return null;
+    const c = cells[0]; if (!HXI[u.fl][c] || !HXI[u.fl][c].walk) return null;
+    const mine = st.units.filter(v => v.side === u.side && alive(v) && v.fl === u.fl && !v.kago).sort((a, b) => dist(a.i, c) - dist(b.i, c) || a.id - b.id);
+    if (mine[0] !== u || u.i === c || dist(u.i, c) > 12) return null;
+    const w = walkTo(st, u, c); return w.length ? w : null; }
+  function aiPlan(st, u, R) { { const lp = learnPlan(st, u); if (lp) return lp; } let p = misueAI(st, u, aiPlan0(st, u, R));
     if (repOn(st, u)) for (let k = 0; k < 12 && repBad(st, u, p); k++) p = misueAI(st, u, aiPlan0(st, u, R));
     return p; }
   function misueAI(st, u, plan) { if (!plan.length) return plan; let stc = u.stance; const out = [];
@@ -1463,7 +1486,12 @@ const ENG = (() => {
     const tot2 = sp.reduce((a, b) => a + b, 0); let x = R() * tot2; for (let i = 0; i < M; i++) { x -= sp[i]; if (x <= 0) return mine[i]; } return mine[0]; }
   // v613：八木邸（新）の芹沢は、広い奥の間で囲まれる前に、押入の横の「通り口」（H3）へ入る。入り口は次の間と土間の戸だけなので、いちどに斬られにくい
   const NOOK = 7 * COLS + 2;
-  function nookPlan(st, u) { if (st.kind !== 'yagi2' || u.id !== 0 || !alive(u)) return null;
+  function nookPlan(st, u) { if (st.kind !== 'yagi2' || !alive(u) || u.side !== 'tosa') return null;
+    if (u.id === 2) { // v617：平間は次の間に1人で残らず、奥の間の芹沢のそばへ寄る（同じ対局で、次の間で山南に先に倒された）
+      const V2 = visibleTo(st, u.side); if (st.units.some(v => v.side !== u.side && alive(v) && V2.has(v.id) && dist(v.i, u.i) <= 2)) return null;
+      const se = st.units[0]; if (!alive(se) || dist(u.i, se.i) <= 2) return null; const post = [se.i - 1, se.i + 1, se.i - COLS, se.i + COLS, se.i - COLS - 1, se.i + COLS - 1, se.i - COLS + 1, se.i + COLS + 1].filter(i => i >= 0 && i < N && HXI[u.fl][i] && HXI[u.fl][i].walk && dist(i, se.i) === 1 && !occupied(st, u.fl, i, u)).sort((a, b) => dist(a, u.i) - dist(b, u.i))[0];
+      if (post == null) return null; const w = walkTo(st, u, post); return w.length ? w : null; }
+    if (u.id !== 0) return null;
     const V = visibleTo(st, u.side), foes = st.units.filter(v => v.side !== u.side && alive(v) && V.has(v.id)); if (foes.some(v => dist(v.i, u.i) <= 2)) return null;
     const plan = [], fd = (i, dir, to) => { const w = angVert(i, to), r = (w - dir + 6) % 6; return r === 0 ? null : { c: r === 3 ? 'about' : r < 3 ? 'tr' : 'tl' }; };
     const path = u.i === NOOK ? [] : bfs(st, Object.assign({}, u), (f, i) => i === NOOK); if (!path) return null;
@@ -1474,6 +1502,7 @@ const ENG = (() => {
     const e = applyPlan(st, u, plan); if (e.i === NOOK) for (let n = 0; n < 3; n++) { const t = applyPlan(st, u, plan), f = foes.slice().sort((a, b) => dist(a.i, NOOK) - dist(b.i, NOOK))[0], c = fd(NOOK, t.dir, f ? f.i : 5 * COLS + 2); if (!c || !canAdd(st, u, plan, c)) break; plan.push(c); }
     return plan; }
   function aiSmart(st, u, R, opt = {}) { opt = Object.assign(st.kind === 'duel' ? { k: 48, n: 30, depth: 2, rob: .3, mut: 2 } : {}, opt); // v278：決闘は、2ターン先まで打ってみて、最悪の場合も3割考え、受け・特技の差し込みも試す
+    { const lp = learnPlan(st, u); if (lp) return lp; }
     { const nk = nookPlan(st, u); if (nk) return nk; }
     if (!alive(u) || honmaRiver(st, u) || (st.kind === 'honma' && u.side === 'mima' && HONMA_PLAN)) return aiPlan(st, u, R);
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
@@ -1511,6 +1540,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

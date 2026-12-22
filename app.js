@@ -260,7 +260,7 @@ function planTag(u, plan, sel) {
 // 剣客札の小窓が開いていれば、選ぶ人を変えたときにその人のカードへ切り替える
 let miniSel = null;
 function syncMini() { if (!MINI || G.sel == null || G.sel === miniSel) { miniSel = G.sel; return; } miniSel = G.sel; const u = G.st && G.st.units[G.sel]; if (u && cardOf(u)) miniCard(G.sel); }
-function render() { try { syncMini(); } catch (e) {}
+function render() { try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'undefined' && G.st) { if (G.st.over) LRN.done(G.st); else if (G.phase === 'plan') LRN.tick(G.st); } } catch (e) {}
   if (G && G.st) E.useOpen(G.st);
   if (TIPC && G.phase !== 'plan') closeCardTip();
   if (MINI) { if (MINI.st !== G.st) closeMini(); else fillMini(); }

@@ -73,6 +73,13 @@
 - 出す前に、案を2〜4つ作って `python3 tools/vs.py try '<案1>' '<案2>' ...` で試す（相手の手 50通りほど×さいころ3回。傷を負う・横や背後を取られる・相手に当てる割合と、いちばん悪い相手の手が出る）。点のいちばん良い案か、いちばん悪い手でも崩れない案を選ぶ。
 - 対局が終わったら、ログを見て負けた・勝った理由を確かめ、対戦メモの「対局の記録」と「心得」を書き足して push する。
 
+## ゲームの AI が対局から学ぶ（v617・ダルマさん 2026-12-23「アプリ AI が成長しない」→ 両方）
+- アプリは終わった対局の記録（巡ごとの駒の場所・勝った側）を iPad に残し、GitHub の鍵があれば logs 枝の logs/learn/ にも送る（learn.js）。
+- engine.js の learnPlan：自分の側が勝った記録をまねる（同じ巡に同じ駒が2マス以内にいたら、記録の次の巡の場所へ）。相手の側が勝った記録には備える（勝った側が最後の2巡にいた所へ、いちばん近い1人が先に立つ）。敵が前方2マス以内のときは使わない。
+- ときどき `python3 tools/learn.py` で logs/learn/ を learn.json（main）にまとめて push する（場面ごとに新しい40局まで。`list` で局数）。learn.json はどの iPad でも読まれる。
+- play.js・strat.js：LEARN=記録.json で学んだ AI と指す。TRACE=出力.json で対局の記録を書く。
+- 対局のあとの直し（クロードが負けた理由を AI の決まりに足す）も続ける。
+
 ## ダルマさんが「盤を見て」と言ったとき（v586）
 題の「設定→盤の編集」で直した盤を「Claude に送る」で送った、という合図。自分で盤の点検を始めない。
 1. `git fetch origin logs:refs/remotes/origin/logs` して、`git ls-tree -r --name-only origin/logs logs/ | grep _map/map.json | sort | tail -1` のいちばん新しい map.json を取り出す（ふつうの git fetch では logs 枝が古いままのことがある）。

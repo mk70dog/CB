@@ -16,6 +16,8 @@ const [, , kind = 'honma', me = 'tosa', file = '/tmp/strat.json', seedArg = '7',
 const plan = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
 const id = s => { const m = String(s).match(/^([A-Z]+)(\d+)$/); if (!m) return +s; let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * E.COLS + (+m[2] - 1); };
 const st = E.scenario(kind, process.env.CFG ? JSON.parse(process.env.CFG) : undefined); st.seed = +seedArg;
+if (process.env.LEARN) E.LEARN.recs = JSON.parse(fs.readFileSync(process.env.LEARN, 'utf8')); // v617
+const TR = [];
 const AIR = E.rng(+seedArg * 17 + 3), MYR = E.rng(+seedArg * 7 + 11);
 if (st.deploy && !st.deployed) st.deployed = true;
 const smart = u => !['omiya', 'yagi', 'yagi2'].includes(st.kind) || u.side === 'tosa';
@@ -71,11 +73,13 @@ while (!st.over && st.turn <= cap) { const t = st.turn;
   for (const u of st.units) if (u.side !== me) { plans[u.id] = !alive(u) ? [] : OO ? orderPlan(u, OO[u.short] || OO[u.name], { fixed }) : (smart(u) ? E.aiSmart(st, u, AIR, { fixed }) : E.aiPlan(st, u, AIR)); fixed[u.id] = plans[u.id]; }
   cur = me; RR = MYR;
   for (const u of st.units) if (u.side === me) plans[u.id] = alive(u) ? orderPlan(u, O[u.short] || O[u.name], {}) : [];
+  TR.push(st.units.map(u => (u.out || u.life <= 0 || u.i < 0) ? null : [u.fl, u.i]));
   const lk = JSON.stringify(st.last);
   const r = E.resolveTurn(st, plans, { react: () => null });
   if (t >= lastAt) { const L0 = JSON.parse(lk); for (const v of st.units) if (v.side !== me && !seen0.has(v.id) && JSON.stringify(st.last[me + v.id]) !== JSON.stringify(L0[me + v.id])) newSeen.add(v.id); }
   if (t >= lastAt) for (const e of r.ev) if (/斬|当た|倒れ|受け|払|傷|見つけ|逃げ/.test(e.t)) log.push(`${t}巡${e.seg} ${e.t}`);
 }
+if (process.env.TRACE && st.over) { TR.push(st.units.map(u => (u.out || u.life <= 0 || u.i < 0) ? null : [u.fl, u.i])); fs.writeFileSync(process.env.TRACE, JSON.stringify({ id: 's' + Date.now(), kind, win: st.over.win, why: st.over.why, at: Date.now(), tr: TR })); }
 if (st.over) reason = '終わり：' + st.over.why + '（' + st.over.win + (st.over.win === me ? '＝自分の勝ち' : '') + '）';
 if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, JSON.stringify({ claude: me, st, cfg: process.env.CFG ? JSON.parse(process.env.CFG) : undefined }));
 const V = vis();
