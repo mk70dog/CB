@@ -1125,5 +1125,44 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs52": {
+  "name": "沢村惣之丞",
+  "short": "惣之丞",
+  "side": "tosa",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs53": {
+  "name": "岩村精一郎",
+  "short": "岩村",
+  "side": "tosa",
+  "atk": 5,
+  "def": 4,
+  "mor": 5,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs54": {
+  "name": "大江卓",
+  "short": "大江",
+  "side": "tosa",
+  "atk": 4,
+  "def": 4,
+  "mor": 5,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
