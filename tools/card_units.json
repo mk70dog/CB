@@ -1030,5 +1030,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs45": {
+  "name": "隈部小平太",
+  "short": "隈部",
+  "side": "tosa",
+  "atk": 6,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
