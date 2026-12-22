@@ -312,7 +312,7 @@ const ENG = (() => {
     iba: { name: '伊庭八郎', short: '伊庭', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs11', sp: ['kotengu'] } },
     kondo: { name: '近藤勇', short: '近藤', a: 6, d: 5, m: 10, rx: 1, o: { pic: 'rs12' } },
     inoue: { name: '井上源三郎', short: '井上', a: 5, d: 5, m: 9, rx: 2, o: { pic: 'rs13' } }, // v228：天然理心流免許、六番組長。温厚で頑固
-    deishu: { name: '高橋泥舟', short: '泥舟', a: 6, d: 6, m: 9, rx: 2, o: { pic: 'rs14' } }, // v230：自得院流の槍の名手（海内無双）、講武所槍術師範。鉄舟の義兄
+    deishu: { name: '高橋泥舟', short: '泥舟', a: 6, d: 6, m: 9, rx: 2, o: { pic: 'rs14', tr: ['yari'] } }, // v230：自得院流の槍の名手（海内無双）、講武所槍術師範。鉄舟の義兄
     yakuro: { name: '斎藤弥九郎', short: '弥九郎', a: 7, d: 5, m: 7, rx: 2, o: { pic: 'rs15' } }, // v232：神道無念流・練兵館を開く。「力の斎藤」
     yoshimura: { name: '吉村貫一郎', short: '吉村', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs16' } }, // v232：北辰一刀流・神道流、新選組の撃剣師範
     tani: { name: '谷三十郎', short: '谷', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs17' } }, // v232：直心流・種田流槍術、新選組七番組長
