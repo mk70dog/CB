@@ -1058,5 +1058,20 @@
    "nukiuchi"
   ],
   "kago": false
+ },
+ "rs47": {
+  "name": "中井庄五郎",
+  "short": "中井",
+  "side": "tosa",
+  "atk": 6,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [
+   "nukiuchi"
+  ],
+  "kago": false
  }
 }
