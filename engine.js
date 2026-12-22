@@ -339,7 +339,7 @@ const ENG = (() => {
     yamazaki: { name: '山崎烝', short: '山崎', a: 5, d: 5, m: 9, rx: 2, o: { pic: 'rs41' } }, // v568：新選組の監察。池田屋の夜
     otaka: { name: '大高忠兵衛', short: '大高', a: 6, d: 4, m: 8, rx: 2, o: { pic: 'rs42' } }, // v568：播磨の志士。池田屋の夜
     kunieda: { name: '国枝大二郎', short: '国枝', a: 5, d: 4, m: 8, rx: 2, o: { pic: 'rs43' } }, // v570：小説「三条磧乱刃」の新入り隊士（作り話の人）
-    sugano: { name: '菅野平兵衛', short: '菅野', a: 6, d: 5, m: 9, rx: 2, o: { pic: null } }, // v570：同じ小説の肥後の浪士（作り話の人。絵はまだ）
+    sugano: { name: '菅野平兵衛', short: '菅野', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs44' } }, // v570：同じ小説の肥後の浪士（作り話の人）
     kitazoe: { name: '北添佶摩', short: '北添', a: 5, d: 4, m: 8, rx: 2, o: { pic: 'rs33' } }, // v500：土佐勤王党。池田屋で倒れる
     miyoshi: { name: '三吉慎蔵', short: '三吉', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs34', tr: ['yari'] } }, // v501：長府藩士、宝蔵院流の槍。寺田屋で龍馬と戦う
     oryo: { name: 'お龍', short: 'お龍', a: 1, d: 3, m: 8, rx: 2, o: { pic: 'rs35', armed: false, stance: 'なし', fist: true } } // v501：寺田屋の養女、楢崎龍。戦わない人（素手）

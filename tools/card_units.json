@@ -1017,5 +1017,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs44": {
+  "name": "菅野平兵衛",
+  "short": "菅野",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 7,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
