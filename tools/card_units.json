@@ -1043,5 +1043,20 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs46": {
+  "name": "後家鞘の彦六",
+  "short": "彦六",
+  "side": "tosa",
+  "atk": 7,
+  "def": 5,
+  "mor": 7,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [
+   "nukiuchi"
+  ],
+  "kago": false
  }
 }

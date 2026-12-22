@@ -15,6 +15,8 @@ run = lambda *a: subprocess.run(['python3', *a], check=True, stdout=subprocess.D
 run('tools/patch_mor.py', 'pc', key); os.makedirs('/tmp/cnt', exist_ok=True); run('tools/render_counters.py', 'tools/card_units.json', '/tmp/cnt', '1')
 run('tools/card_recounter.py', 'pc', key)
 P = g['PAPER'].convert('RGB'); im = Image.open(f'pc/{key}.jpg').convert('RGB'); im.paste(P.crop((40, 522, 590, 575)), (40, 522)); im.save(f'pc/{key}.jpg', quality=88)
+if p[10] == '抜き打ち':  # v576：特技の札の小さな絵（右下）を、斎藤一の札から写す
+  B = (485, 685, 598, 845); im = Image.open(f'pc/{key}.jpg').convert('RGB'); im.paste(Image.open('pc/rs01.jpg').convert('RGB').crop(B), B[:2]); im.save(f'pc/{key}.jpg', quality=88)
 keep = {}
 for f in os.listdir('pc'):
   if f != key + '.jpg': keep[f] = open('pc/' + f, 'rb').read()

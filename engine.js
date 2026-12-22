@@ -341,7 +341,7 @@ const ENG = (() => {
     otaka: { name: '大高忠兵衛', short: '大高', a: 6, d: 4, m: 8, rx: 2, o: { pic: 'rs42' } }, // v568：播磨の志士。池田屋の夜
     kunieda: { name: '国枝大二郎', short: '国枝', a: 5, d: 4, m: 8, rx: 2, o: { pic: 'rs43' } }, // v570：小説「三条磧乱刃」の新入り隊士（作り話の人）
     sugano: { name: '菅野平兵衛', short: '菅野', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs44' } }, // v570：同じ小説の肥後の浪士（作り話の人）
-    hikoroku: { name: '後家鞘の彦六', short: '彦六', a: 7, d: 5, m: 9, rx: 1, o: { pic: null, sp: ['nukiuchi'] } }, // v573：小説「花屋町の襲撃」の居合の達人（のちの土居通夫）。絵はまだ
+    hikoroku: { name: '後家鞘の彦六', short: '彦六', a: 7, d: 5, m: 9, rx: 1, o: { pic: 'rs46', sp: ['nukiuchi'] } }, // v573：小説「花屋町の襲撃」の居合の達人（のちの土居通夫）
     nakai: { name: '中井庄五郎', short: '中井', a: 6, d: 4, m: 8, rx: 1, o: { pic: null, sp: ['nukiuchi'] } }, // v573：十津川郷士。天満屋で討死。絵はまだ
     mutsu: { name: '陸奥陽之助', short: '陸奥', a: 4, d: 4, m: 9, rx: 2, o: { pic: null } }, // v573：海援隊。のちの陸奥宗光。絵はまだ
     miura: { name: '三浦休太郎', short: '三浦', a: 3, d: 4, m: 7, rx: 2, o: { pic: null } }, // v573：紀州藩の公用人。絵はまだ
