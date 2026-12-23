@@ -42,8 +42,15 @@ def street(B): # 店の表と河原町通（y1200〜1598）。隣家の屋根は
     return A*m[...,None]
   l=one('omiya_street_l_src.jpg',0);S=np.zeros((px(500),px(917),3),np.float32);S[:,:px(500)]=l
   if (RT/'art/omiya_street_r_src.jpg').exists():
-    r=one('omiya_street_r_src.jpg',417);w=np.clip((np.arange(px(417),px(500))-px(450))/px(16),0,1)[None,:,None]
-    S[:,px(417):px(500)]=l[:,px(417):]*(1-w)+r[:,:px(83)]*w;S[:,px(500):]=r[:,px(83):]
+    r=one('omiya_street_r_src.jpg',417);S[:,px(500):]=r[:,px(83):]
+    yy=lambda v:px(v,1098);t=px(464.1,417);z=r[yy(1490):,t:px(634,417)] # 門の屋根：瓦の筋を左の絵にそろえる
+    z=np.asarray(Image.fromarray(z.clip(0,255).astype('uint8')).resize((px(634)-px(458.7),z.shape[0]),Image.LANCZOS),np.float32)
+    R=np.zeros_like(S);R[:,px(417):]=r
+    for a,b,c,f in((1098,1228.5,455,10),(1228.5,1259.5,449.9,.4),(1259.5,1268.5,482.6,.4),(1268.5,1278.5,470,12),(1278.5,1287,482.6,.4),(1287,1496.5,458,34)): # 目地で切る。水と道はぼかす
+      if a==1098:c,f=468,.4
+      x=np.arange(px(500))/K;w=np.clip((x-(c-f))/(2*f),0,1)[None,:,None];q=slice(yy(a),yy(b));S[q,:px(500)]=l[q]*(1-w)+R[q,:px(500)]*w
+    q=slice(yy(1496.5),None);m=(l[q].max(2).mean(1)>=0);g=yy(1496.5)-yy(1490)
+    S[q,px(458.7):px(634)]=z[g:]
   t=px(1226.5)
   for x0,x1 in((0,px(265)),(px(680.5),px(917))):B[t:y1,x0:x1]=S[t-px(1098):,x0:x1]
   B[y0:y1,px(265):px(680.5)]=S[y0-px(1098):,px(265):px(680.5)]
@@ -54,3 +61,23 @@ if __name__=='__main__':
   street(B)
   o=slice(px(601),px(632));B[px(500):px(511.5),o]=B[px(486):px(497.5),o]*.84 # 土間と廊下の境に残った石の端を消す
   Image.fromarray(B.clip(0,255).astype('uint8')).save(RT/'art/omiya1f_board.jpg',quality=93)
+  # 二階：一階の外（少し暗く）＋二階の家＋物干し台（二階の廊下の板から作る）
+  C=B*.82;h=load('omiya2f_hi.jpg',451,751);d,e=571.5,679.5;t0=Y(16)-5.5
+  C[px(t0):px(1203),px(264.5):px(681.5)]=h[px(t0,490):px(1203,490),px(264.5,247):px(681.5,247)]
+  y0,y1=Y(10),t0;w=px(e)-px(d);s=h[px(801,490):px(976,490),px(577,247):px(672,247)]
+  r=np.stack([np.convolve(np.pad(s[...,i].mean(1),60,'edge'),np.ones(121)/121,'valid') for i in range(3)],1)[:,None];s=s/r*r.mean(0) # 明かりのむらを消す
+  s=np.asarray(Image.fromarray(s.clip(0,255).astype('uint8')).resize((w,px(y1)-px(y0)),Image.LANCZOS),np.float32)
+  s=s*np.array([.78,.86,1.05],np.float32);m=s.reshape(-1,3).mean(0);s=(s-m)*1.1+np.array([44,38,38],np.float32)
+  sh=px(14);b=px(y1);C[px(y0)+sh:b,px(d)-sh:px(d)]*=.55 # 庭に落ちる影
+  C[px(y0):b,px(d):px(e)]=s
+  from PIL import ImageDraw
+  I=Image.fromarray(C.clip(0,255).astype('uint8'));D=ImageDraw.Draw(I);R=lambda x0,y0_,x1,y1_,f:D.rectangle((px(x0),px(y0_),px(x1),px(y1_)),fill=f,outline=(8,6,6),width=4)
+  D.rectangle((px(d),px(y0),px(e),px(y0)+px(6)),fill=(20,17,20))
+  for x in(d,e):R(x-2.6,y0,x+2.6,y1,(52,35,29));D.line((px(x+.6),px(y0+2),px(x+.6),px(y1-2)),fill=(70,48,38),width=3)
+  R(d,y0-2.6,e,y0+2.6,(52,35,29));D.line((px(d+2),px(y0-.6),px(e-2),px(y0-.6)),fill=(70,48,38),width=3)
+  P=[(d,y0+i*(y1-4-y0)/5) for i in range(6)]+[(e,y0+i*(y1-4-y0)/5) for i in range(5)]+[(d+(e-d)*i/3,y0) for i in(1,2)]
+  for x,y in P:R(x-4.6,y-4.6,x+4.6,y+4.6,(62,41,33));D.rectangle((px(x-2.4),px(y-2.4),px(x+2.4),px(y+2.4)),outline=(38,24,18),width=2)
+  for y in(y0+48,y0+128): # 物干し竿2本
+    D.rectangle((px(d-3),px(y+4),px(e+3),px(y+6)),fill=(18,15,17));R(d-7,y-1.6,e+7,y+1.6,(92,87,60))
+    for k in range(1,6):D.line((px(d-7+k*20),px(y-1.4),px(d-7+k*20),px(y+1.4)),fill=(48,42,24),width=3)
+  I.save(RT/'art/omiya2f_board.jpg',quality=93)
