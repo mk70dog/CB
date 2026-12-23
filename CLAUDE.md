@@ -33,6 +33,7 @@
 6. 盤の壁・戸を点検するとき：`mkdir -p /tmp/mc && node tools/map_dump.js > /tmp/mc/dump.json && python3 tools/map_check.py 0,1,...`（/tmp/mc に盤の絵へ赤＝通れない辺・緑＝戸・黄＝襖障子を重ねた絵が出る。拡大は map_check.zoom）。壁は tools/wallkit.js の V・Hz で引く（線がマスの境に乗る）。盤ごとの作り直しは kiyamachi_map80.js（v412 から木屋町は1マス80cm）・ponto_map3.js・gojo_map.js・jinja_map.js・kawara_fix.js（town_maps.js は古い先斗町に戻すので流さない）。
 7. v412：マス目は盤ぜんぶで同じ 31×64（engine の COLS・ROWS、mapdata の grid）。盤ごとの広さは MAPDATA.fN.hex の cols・rows・W・H（外は「盤の外」）。いままでの盤は 20×42・764×1332、木屋町だけ 1マス80cm で 31×64・1146×1998（絵を1.5倍）。番号を数字で書くときは o20()（むかしの20列の番号を写す）。
    v430：どの盤も 1マス80cm（ダルマさん）。絵はそのまま、盤の広さを k 倍（hex.k：近江屋1.2・八木1.29・先斗1.36・桜田/河原/五条/神社/木屋町1.5。tools/rescale80.js）。engine の rc(fl,r,c)・ro(fl,i)＝むかしの20列の盤の行・列→いまのマス、duo()＝決闘の始めの2か所（むかしと同じマス数の間）、kn()＝広さ k²倍。
+   紙の盤・図面の寸法は、これからいつも「1マス20mm」で示す（ダルマさん 2026-12-23。平らな辺から辺。12.7mm の案は出さない）。
    もとは 90cm と決めていた。盤の座標で 1マス＝横幅36 なので、絵は 1m＝約40（畳1枚≒72×36＝縦2マス×横1マス）で描く。Gemini に盤の絵を頼むときは、この縮尺を必ず書く。いまの絵の縮尺（畳で測った・v411）：近江屋 約96cm、八木邸 約1.03m、先斗町 約1.09m、木屋町 約1.2m（どれも90cmより小さく描かれている）。
 8. 版を作るたびに、push の前に `python3 tools/sw_list.py`（sw.js の ALL と、files.json＝全部のファイルの指紋を作り直す）。v525 から「アプリ更新」は files.json と iPad の保存を比べて、変わった物だけ取り直す（log.js の updFiles）。絵の ?v= の番号は、もう上げなくてよい。
 
