@@ -128,7 +128,7 @@ def shot(h,w,hh,out):
   with sync_playwright() as p:
     br=p.chromium.launch();pg=br.new_page(viewport={'width':w,'height':round(hh)},device_scale_factor=2);pg.set_content(h);pg.wait_for_timeout(500);pg.screenshot(path=out);br.close()
 def build(f,g):S.clear();outside(f);floor(f,g);walls(f);g and (grid(f),names(f));return ''.join(S)
-# 誓願寺の境内（盤の上 0〜16行）。お堂＝左上、墓地＝右、脱出 A15・A16 と裏木戸のあいだは空ける
+# 誓願寺の境内（盤の上 0〜16行）。お堂＝左上、墓地＝右、脱出＝A15・A16 と、お堂の石段 D7・D8（ダルマさん 12-23：お堂に逃げ込む）。裏木戸とのあいだは空ける
 GRAVE=[(5,20),(5,21),(5,22),(5,23),(7,20),(7,21),(7,22)];TREE=[(1,18),(1,21),(3,1),(3,22)]
 def tblocked(r,q):
   x,y=cen(r,q);I=lambda x0,r0,x1,r1:x0<x<x1 and Y(r0)<y<Y(r1)
@@ -164,7 +164,7 @@ def temple():
 def tgrid():
   for r in range(17):
     for q in range(25):
-      x,y=cen(r,q);P=[(x+R*math.cos(math.radians(t)),y+R*math.sin(math.radians(t))) for t in(-90,-30,30,90,150,210)];ex=(r,q) in((0,14),(0,15))
+      x,y=cen(r,q);P=[(x+R*math.cos(math.radians(t)),y+R*math.sin(math.radians(t))) for t in(-90,-30,30,90,150,210)];ex=(r,q) in((0,14),(0,15),(3,6),(3,7))
       A(f'<polygon points="{" ".join(f"{u:.2f},{v:.2f}" for u,v in P)}" fill="{"#ff8a3b" if ex else "url(#ht)" if tblocked(r,q) else "none"}" {"fill-opacity=.55" if ex else ""} stroke="#3b3226" stroke-opacity=".45" stroke-width=".6"/>'.replace('fill-opacity=.55','fill-opacity=".55"'))
       text(x,y-10,chr(65+r)+str(q+1),5.5,'#3b3226','fill-opacity=".75" class="n"')
 def tbuild(g):
@@ -173,9 +173,11 @@ def tbuild(g):
   S.append(f'<clipPath id="cy"><rect x="{a}" y="{Y(5)}" width="{e-a}" height="{Y(17)-Y(5)}"/></clipPath><g clip-path="url(#cy)">');floor(0,False);S.append('</g>');walls(0)
   if g:
     tgrid();ex='paint-order="stroke" stroke="#f4ecd8" stroke-width="3.5" stroke-linejoin="round"'
-    for t,x,y,z in(('お堂の屋根',265,Y(1)+8,17),('墓地',814,Y(6)+22,16),('参道',470,Y(4)+6,13),('脱出',544.5,30,13),('松',670,Y(1)+22,12),('裏木戸',544.5,Y(5)+16,12),('土蔵',409.5,Y(8),16),('裏庭',530,Y(11),16),('路地',193,Y(8),14),('南の隣家',60,Y(8),13),('飯塚家（北の隣家）',798,Y(12),14),('近江屋の家',470,Y(16)+22,13)):text(x,y,t,z,'#2a2118',ex)
+    for t,x,y,z in(('お堂の屋根',265,Y(1)+8,17),('墓地',814,Y(6)+22,16),('参道',470,Y(4)+6,13),('脱出',544.5,30,13),('お堂へ脱出',274.5,Y(4)-3,12),('松',670,Y(1)+22,12),('裏木戸',544.5,Y(5)+16,12),('土蔵',409.5,Y(8),16),('裏庭',530,Y(11),16),('路地',193,Y(8),14),('南の隣家',60,Y(8),13),('飯塚家（北の隣家）',798,Y(12),14),('近江屋の家',470,Y(16)+22,13)):text(x,y,t,z,'#2a2118',ex)
   return ''.join(S)
 if __name__=='__main__':
+  if sys.argv[1]=='tguide': # 境内と裏庭の Gemini の下絵：x0 y0 x1 y1 出力
+    q=[float(v) for v in sys.argv[2:6]];shot(html(tbuild(False),*q,832),832,832*(q[3]-q[1])/(q[2]-q[0]),sys.argv[6]);sys.exit()
   if sys.argv[1]=='temple':
     shot(html(tbuild(True),0,0,BW,Y(17),1000),1000,1000*Y(17)/BW,sys.argv[2]);sys.exit()
   if sys.argv[1]=='plan':
