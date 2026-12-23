@@ -21,13 +21,13 @@ def text(p):
 背景：真っ白。紙の模様・文字・枠・印は入れない。
 縦長（3:4）。頭の上に少し余白をあける。'''
 if __name__ == '__main__':
-  out = sys.argv[1]; os.makedirs(out + '/img', exist_ok=True); D = []; md = ['# 似顔絵の依頼書（色あり・1人ずつ）', '', '添付する画像：art/otaka_color_src.jpg（大高忠兵衛）。1人ごとに新しいチャットで頼む。', '']
+  out = sys.argv[1]; os.makedirs(out + '/img', exist_ok=True); D = []; md = ['# 似顔絵の依頼書（色あり・1人ずつ）', '', '添付する画像：art/style_sample.jpg（大高忠兵衛）。1人ごとに新しいチャットで頼む。', '']
   for t, L in G:
     md += [f'## {t}', '']
     for p in L:
       if p[0]: Image.open(f'pc/{p[0]}.jpg').convert('RGB').crop((14, 100, 310, 470)).resize((180, 225), Image.LANCZOS).save(f'{out}/img/{p[0]}.jpg', quality=82)
       D.append(dict(g=t, k=p[0], n=p[1], t=text(p), c=int(p[1] in DONE))); md += [f'### {p[1]}', '', '```', text(p), '```', '']
-  Image.open('art/otaka_color_src.jpg').convert('RGB').resize((1200, 1600), Image.LANCZOS).save(out + '/img/sample.jpg', quality=90)
+  Image.open('art/style_sample.jpg').convert('RGB').resize((1200, 1600), Image.LANCZOS).save(out + '/img/sample.jpg', quality=90)
   html = open('tools/irai_page.html', encoding='utf-8').read().replace('/*DATA*/[]', json.dumps(D, ensure_ascii=False).replace('</', '<\\/'))
   
   import base64
