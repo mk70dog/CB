@@ -700,7 +700,8 @@ const ENG = (() => {
 
   // v585：背を向けて動く。3マス以内に「自分の正面180°の外にいて、相手からは見えている」敵がいると、前へ・横に移動・走るのたびに1手遅れる
   const BACK_D = 3, BACK_M = ['fwd', 'stepl', 'stepr', 'run'];
-  const backFoe = (st, u, list) => (list || st.units).find(v => v.side !== u.side && alive(v) && !v.kago && v.fl === u.fl && dist(v.i, u.i) <= BACK_D && !inArc(u, v.i, 90.5) && inArc(v, u.i, 90.5) && canSee(v, u.fl, u.i)) || null;
+  let BACK_X = false; const engaged = (st, u) => st.units.some(v => v.side !== u.side && alive(v) && !v.kago && v.fl === u.fl && dist(v.i, u.i) <= BACK_D && canSee(u, v.fl, v.i));
+  const backFoe = (st, u, list) => BACK_X && engaged(st, u) ? null : (list || st.units).find(v => v.side !== u.side && alive(v) && !v.kago && v.fl === u.fl && dist(v.i, u.i) <= BACK_D && !inArc(u, v.i, 90.5) && inArc(v, u.i, 90.5) && canSee(v, u.fl, u.i)) || null;
   // 計画の中で、背を向けて動くことになる札（いま味方から見えている敵だけで数える）。画面の注意書きに使う
   function backWarn(st, u, plan) { const vis = visibleTo(st, u.side), L = st.units.filter(v => vis.has(v.id)); if (!L.length) return null;
     for (let k = 0; k < plan.length; k++) { if (!BACK_M.includes(plan[k].c)) continue; const s = applyPlan(st, u, plan, k), v = backFoe(st, Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), L); if (v) return v; } return null; }
@@ -726,7 +727,7 @@ const ENG = (() => {
     const R = rng((st.seed * 7919 + st.turn * 104729) >>> 0);
     const ev = []; const say = (t, seg, kind = 'info', d = null) => { ev.push({ seg, t, kind, d }); };
     const U = st.units;
-    U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; });
+    U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; u.lagN = -(u.delay || 0); u.late = null; });
     const seen0 = { tosa: visibleTo(st, 'tosa'), mima: visibleTo(st, 'mima') };
     const frames = []; PF = { ev, frames, part: null };
     const snap = (seg, now) => ({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, esc: u.esc, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
@@ -734,7 +735,7 @@ const ENG = (() => {
       const done = [], noisy = [], now = {};
       { const vt = visibleTo(st, 'tosa'), vm = visibleTo(st, 'mima'); for (const u of U) u.hidden = !(u.side === 'tosa' ? vm : vt).has(u.id); } // この手の始めに相手から見えていない＝物陰
       for (const u of U) { if (!alive(u)) continue; faceFoe(st, u, u); u.guard = null; if (u.rush > 0) u.rush--;
-        u.lagSeg = 0; if (u.delay > 0) { u.delay--; u.lagSeg = seg; continue; } // v406：遅れて札のない手（守り−1）
+        u.lagSeg = 0; if (u.delay > 0) { u.delay--; u.lagSeg = seg; u.lagN = (u.lagN || 0) + 1; continue; } // v406：遅れて札のない手（守り−1）
         const a = u.queue[0]; if (!a) continue; if (!a.prog && CARDS[a.c].uses) { u.spUsed = Object.assign({}, u.spUsed); u.spUsed[a.c] = (u.spUsed[a.c] || 0) + 1; } a.prog++; if (a.c === 'nito') u.guard = 'nito'; /* v516：二刀受けは2手のあいだ受ける */ now[u.id] = { c: a.c, s: a.s, t: a.t, more: a.prog < (a.tt || CARDS[a.c].t) };
         if (a.prog >= (a.tt || CARDS[a.c].t)) { u.queue.shift(); done.push([u, a]); } }
       // 速さの順。同じ速さの斬りは同時（相打ちあり）
@@ -782,6 +783,9 @@ const ENG = (() => {
       frames.push(snap(seg, now));
       st.tick = (st.tick || 0) + 1; if (checkOver(st)) break;
     }
+    // v654（ダルマさん 2026-12-23：ア）：遅れのために間に合わなかった札を知らせる（札は次の巡へ持ち越さない）
+    if (!st.over) for (const u of U) { const q = (u.queue || []).filter(a => a.c !== 'wait'); if (!alive(u) || !q.length || !(u.lagN > 0)) continue;
+      const w = q.map(a => a.c === 'cut' ? a.t : a.c === 'stance' ? a.s + 'の構え' : CARDS[a.c].n).join('・'); u.late = { w, n: u.lagN }; say(`${u.name}の${w}は間に合わなかった（遅れ${u.lagN}）`, TEMAX, 'late', { type: 'late', who: u.id }); if (frames.length) frames[frames.length - 1].ev.push(ev[ev.length - 1]); }
     // 巡の終わり：遅れは半分に
     for (const u of U) { if (!alive(u)) continue; u.delay = Math.floor(u.delay / 2); if (u.drunk > 0 && !--u.drunk) say(`${u.name}の酔いが醒めた`, 5, 'info'); }
     if (!st.over) moveKago(st, say, frames);
@@ -1569,6 +1573,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

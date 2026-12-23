@@ -461,7 +461,7 @@ function renderPanel() {
   if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx - (G.judge && G.judge.length ? 1 : 0)).flatMap(f => f.ev).reverse(); // 判定の途中は、その手の記録を出さない（先に結果が分かってしまう）
     const top = G.judge && G.judge.length ? `<div class="jh2">⚔ ${G.playFrame.seg}手目の判定は画面の中央</div>` : '';
-    P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
+    P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.filter(lateOK).map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'vswait') { P.innerHTML = VS.html() + logHTML(); VS.tick(); return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p><button class="big" onclick="NET.check()">⟳ もう一度確かめる</button>` + logHTML(); return; }
@@ -491,6 +491,7 @@ function renderPanel() {
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
   else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2マス先の相手には「踏み込む」＋攻め（合わせて時2・攻め＋1）。受けは相手の構えを見て選ぶ：上段（面・袈裟）は「受け止める」、下段（逆袈裟・突き）は「払う」、八相・中段は読み。駒は角（マスの頂点）を向き、正面は角の両わきの2マス。横に動いて相手の横から打つと攻め＋1で受けも効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から打つと不意打ち（受けが効かない）。'];
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは、黄色の「二階へ」の上り口から階段を「前へ」で上ります。二階のマスをタップすると、道すじの実行札が並びます。';
+  if (u.late && !plan.length) hint = `<b>前の巡：${u.late.w}は間に合いませんでした（遅れ${u.late.n}）。</b>` + (hint ? '<br>' + hint : '');
   { const bw = E.backWarn(st, u, plan); if (bw) hint = `${bw.name}に背を見せて動きます。3マス以内で見られていると、1歩ごとに1手遅れます。`; } // v585
   { // 計画の道すじ：敵のいるマスへは進めない。味方とは同じマスで同じときに重なると、ひと息待つ
     const sim = E.applyPlan(st, u, plan), foe = sim.path.slice(1).map(([f, i]) => st.units.find(v => v.side !== u.side && !v.out && v.fl === f && v.i === i)).find(Boolean);
@@ -554,8 +555,10 @@ function cardBtn(c, a, label) {
 function bottomButtons(u) {
   let tags = '';
   return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
+// v654：間に合わなかった札の知らせは、味方の分だけ出す
+const lateOK = e => e.kind !== 'late' || !e.d || !G.st.units[e.d.who] || G.st.units[e.d.who].side === G.me;
 function logHTML(open) {
-  const L = G.st.log.slice(-40).reverse();
+  const L = G.st.log.filter(lateOK).slice(-40).reverse();
   return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${e.t}</div>`).join('')}</details><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;
 }
 function addCard(a, el) {
@@ -712,7 +715,7 @@ function playStep() {
   f.units.forEach((v, k) => { const o = from[k]; if (o && o.fl === v.fl && o.i !== v.i) G.trails.push({ id: k, fl: v.fl, a: o.i, b: v.i }); }); G.everSeen = G.everSeen || new Set(); f.vis.forEach(id => G.everSeen.add(id));
   G.flash = []; for (const e of f.ev) { if (['wound', 'heavy', 'out', 'guard'].includes(e.kind)) { /* 目立たせる */ } }
   // その場面で攻撃があった人の位置を光らせる
-  f.units.forEach((v, k) => { const u = G.st.units[k]; if ((u.side === G.me || (f.vis && f.vis.has(k))) && f.ev.some(e => e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push( /* v487：見えていない敵の所には赤い輪を出さない（居場所がばれていた） */{ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
+  f.units.forEach((v, k) => { const u = G.st.units[k]; if ((u.side === G.me || (f.vis && f.vis.has(k))) && f.ev.some(e => e.kind !== 'late' && e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push( /* v487：見えていない敵の所には赤い輪を出さない（居場所がばれていた） */{ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
   const mineFl = f.units.filter((v, k) => G.st.units[k].side === G.me && !v.out).map(v => v.fl);
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   { const L = judgeOf(f), L2 = L.slice(G.fShown[f.seg] || 0), Q = []; G.fShown[f.seg] = L.length; for (const e of L2) { if (!Q.length || !G.net && e.d && ['atk', 'guard'].includes(e.d.type)) Q.push([]); Q[Q.length - 1].push(e); } G.jq = Q.slice(1); G.judge = Q[0] || []; G.jStep = (G.jStep || 0) + 1; G.jScr = null; } // v643：斬り合いは1つずつ見せる（2台の対戦は、振る順の合図があるので今までどおりまとめて）
