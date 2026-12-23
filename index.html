@@ -590,7 +590,20 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 #panel .fbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;border:2px solid #e3b341;border-radius:10px;padding:6px 3px}/* v352：踏み込む＋攻め */
 .mispick{display:block;width:100%;margin:6px 0 0;padding:9px 10px;border-radius:10px;border:2px solid #f0c75e;background:#28201a;color:#f0c75e;font-weight:700;font-size:15px;text-align:left}
 @media (orientation:portrait){#jpop{justify-content:center;align-items:flex-end;padding:0 0 12px}#jpop .jpw{max-height:calc(56vh / .85)}} /* v446：たてのときは判定の窓を下に寄せて、上に盤を見せる */
-#jpop.jflip{justify-content:flex-start;padding:0 0 0 12px}@media (orientation:portrait){#jpop.jflip{justify-content:center;align-items:flex-start;padding:70px 0 0}}
+/* v643：判定は盤に重ねない。右の欄（たては下）に出して、盤はその分せまくする（見本ア） */
+#jpop{inset:0 48px 0 auto;width:320px;padding:0;background:none;display:block;z-index:55}
+body.bar-left #jpop,body.bar-top #jpop,body.bar-bottom #jpop{right:0}body.bar-top #jpop{top:48px}body.bar-bottom #jpop{bottom:48px}
+body.jon #boardwrap{margin-right:320px}body.jon #boardwrap>svg#board{display:inline-block;margin:45vh 40vw!important}
+#jpop .jpw{zoom:1;width:100%;height:100%;min-width:0;max-width:none;max-height:none;box-sizing:border-box;border-radius:0;box-shadow:none;padding:8px 10px 0;overflow-x:hidden}
+#jpop .jpw .go{bottom:0;margin:8px 0 6px;width:100%}#jpop .jpt{font-size:15px}#jpop .jpt2{font-size:17px}
+#jpop .jpcols{display:flex;flex-direction:column;gap:6px}#jpop .jpc{padding:6px 9px;width:auto}#jpop .jpvs{display:none}
+#jpop .jc3{width:58px;height:82px;margin:0 0 4px 6px}#jpop .jph b{font-size:18px}#jpop .jpd{zoom:.8}
+#jpop .jpm td{padding:2px 0;font-size:13.5px}#jpop .jpm td:last-child{white-space:nowrap}#jpop .jpm tr.tot td{font-size:16px}#jpop .jpm tr.tot td:last-child{font-size:22px}
+#jpop .jpr{font-size:15px;line-height:1.5}#jpop .jpr span{font-size:19px}#jpop .jpr b{font-size:24px;white-space:nowrap}#jpop .jpr em{white-space:nowrap}#jpop .jpn{display:none}
+#jpop .jpw .go.off{display:none}#jpop .jpc>.rollbtn{width:100%;margin:4px 0}#jpop .jstamp{font-size:34px;padding:0 16px}#jpop .jseal{width:112px;height:112px}#jpop .jseal b{font-size:64px}#jpop .jseal small{font-size:20px}
+#jpop .jpback{flex-wrap:wrap;gap:8px 10px;padding:7px 9px;font-size:13px}#jpop .jpback>div{flex:1;min-width:0}#jpop .jpback .rollbtn{width:100%}#jpop .jpline{font-size:14px;padding:7px 9px}
+@media (orientation:portrait){#jpop,body.bar-left #jpop,body.bar-top #jpop,body.bar-bottom #jpop{inset:auto 0 0 0;width:auto;height:44vh}body.bar-bottom #jpop{bottom:48px}
+body.jon #boardwrap{margin-right:0;margin-bottom:44vh}#jpop .jpcols{flex-direction:row}#jpop .jpc{flex:1 1 0}#jpop .jpw{max-height:none}#jpop .jpback{flex-wrap:nowrap}#jpop .jpback .rollbtn{width:auto}}
 
 /* v545：剣客札の藩・組の札 */
 .borgs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.borg{padding:6px 12px;border-radius:16px;border:2px solid var(--oc);background:transparent;color:#f0e6cc;font-size:15px}.borg.on{background:var(--oc);color:#fff}
@@ -623,7 +636,7 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
     <div class="setrow"><b>1巡の手数</b><div style="display:block;flex:1"><div class="seg2" id="set-temax" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div><small class="setnote">4手：決着がつかなければ24巡で引き分け。5手：20巡</small></div></div>
     <div class="setrow"><b>2台で遊ぶ</b><div><button onclick="$('#pk-set').style.display='none';showSync()">同期の方法</button></div></div>
     <div class="setrow"><b>盤の編集</b><div><button onclick="$('#pk-set').style.display='none';showMapEdit()">盤を編集する</button></div></div>
-    <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>
+    <div class="setrow"><b>不具合のとき</b><div><button onclick="$('#pk-set').style.display='none';showReport()">ログを送る</button></div></div>
     <div class="setrow"><b>アプリ</b><div><button class="upbtn" onclick="appUpdate()">⟳ 更新 <span class="upv"></span></button></div></div>
     <button class="tback" onclick="$('#pk-set').style.display='none'">戻る</button></div></div>
   <div class="tpop" id="pk-net" onclick="if(event.target===this)this.style.display='none'"><div class="nm"><button class="xx" aria-label="閉じる" onclick="$('#pk-net').style.display='none'">✕</button><h3>2台で遊ぶ</h3>

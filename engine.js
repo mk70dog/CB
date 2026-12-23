@@ -719,14 +719,15 @@ const ENG = (() => {
   function segPath(st, u, plan) { TEMAX = st.temax || 5; const out = []; let t = u.delay || 0, k = 0, s = applyPlan(st, u, plan, 0);
     for (let seg = 1; seg <= TEMAX; seg++) { while (k < plan.length && t + cT(plan, k) <= seg) { t += cT(plan, k); k++; s = applyPlan(st, u, plan, k); if (!s.ok) break; } out.push([s.fl, s.i]); }
     return out; }
-  function resolveTurn(st, plans, hooks = {}) { FHOOK = hooks.pick || null; try { return resolveTurn0(st, plans, hooks); } catch (e) { if (e && e.fudaPend) return { pending: e.fudaPend, frames: PF ? PF.frames : [], ev: PF ? PF.ev : [] }; throw e; } finally { FHOOK = null; } }
+  function resolveTurn(st, plans, hooks = {}) { FHOOK = hooks.pick || null; try { return resolveTurn0(st, plans, hooks); } catch (e) { if (e && e.fudaPend) return { pending: e.fudaPend, frames: PF ? PF.frames : [], ev: PF ? PF.ev : [], part: PF ? PF.part : null }; throw e; } finally { FHOOK = null; } }
   function resolveTurn0(st, plans, hooks) { useOpen(st);
     const R = rng((st.seed * 7919 + st.turn * 104729) >>> 0);
     const ev = []; const say = (t, seg, kind = 'info', d = null) => { ev.push({ seg, t, kind, d }); };
     const U = st.units;
     U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; });
     const seen0 = { tosa: visibleTo(st, 'tosa'), mima: visibleTo(st, 'mima') };
-    const frames = []; PF = { ev, frames };
+    const frames = []; PF = { ev, frames, part: null };
+    const snap = (seg, now) => ({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, esc: u.esc, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
     for (let seg = 1; seg <= TEMAX; seg++) {
       const done = [], noisy = [], now = {};
       { const vt = visibleTo(st, 'tosa'), vm = visibleTo(st, 'mima'); for (const u of U) u.hidden = !(u.side === 'tosa' ? vm : vt).has(u.id); } // この手の始めに相手から見えていない＝物陰
@@ -755,8 +756,11 @@ const ENG = (() => {
         // v346：2マス離れて向き合った二人が同じときに踏み込んだら、どちらも動かずにその場で相打ち（位置は二人とも元のまま）
         for (const [u, a] of atks) a.mutual = null;
         for (const [u, a] of atks) if (a.mutual != null && u.id < a.mutual) say(`${u.name}と${st.units[a.mutual].name}が同時に踏み込んだ。どちらも出られず、その場で打ち合う`, seg, 'info');
-        const pending = atks.map(([u, a]) => attack(st, u, a, seg, say, R)).filter(Boolean);
-        pending.forEach(f => f());
+        /* v643（ダルマさん 2026-12-23）：人の札を待って止まるときは、もう札のそろった斬り合いの結果を先に出し（part）、app がそれを見せてから次の札を選ばせる。写しの盤でだけ起きるので、本当の結果は変わらない */
+        const pending = [], run = pending; let k0 = 0, hook = FHOOK;
+        try { for (const [u, a] of atks) { const f = attack(st, u, a, seg, say, R); if (f) run.push(f); } for (; k0 < run.length;) run[k0++](); }
+        catch (e) { if (!e || !e.fudaPend) throw e; FHOOK = () => { throw { stop: 1 }; }; try { for (; k0 < run.length;) run[k0++](); } catch (x) { if (!x || !x.stop) { if (!x || !x.fudaPend) throw x; } } FHOOK = hook;
+          const T = U[e.fudaPend.tgt]; e.fudaPend.moot = !!(T && !alive(T)); PF.part = snap(seg, now); throw e; }
       }
       // 足音：見えていない相手が動くと、近くの敵に気配が伝わる
       for (const [v, r00] of noisy) for (const side of ['tosa', 'mima']) { if (side === v.side) continue; const rng0 = st.rain ? Math.floor(r00 / 2) : r00; if (!rng0) continue;
@@ -773,7 +777,7 @@ const ENG = (() => {
       for (const u of U) if (u.mis != null && (!alive(u) || !alive(U[u.mis]) || U[u.mis].fl !== u.fl || !sees(u, U[u.mis]))) { if (u.ki && alive(u)) say(`${u.name}は${U[u.mis].name}を見失った（気0）`, seg, 'info'); u.mis = null; u.ki = 0; } // v332：見えなくなると見据えは消える
       if (st.kind === 'ikedaya') for (const u of U) if (u.side === 'tosa' && alive(u) && isExit(u.fl, u.i)) { u.out = true; u.esc = true; say(`${u.name}が夜の町へ逃げ切った`, seg, 'esc'); } // v568
       markGone(st);
-      frames.push({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, esc: u.esc, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
+      frames.push(snap(seg, now));
       st.tick = (st.tick || 0) + 1; if (checkOver(st)) break;
     }
     // 巡の終わり：遅れは半分に

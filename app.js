@@ -269,7 +269,7 @@ function render() { try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'u
   const vis = E.visibleTo(st, G.me);
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   // v408：判定の最中（さいころ・結果札がまだ）は、斬られた人の傷・倒れ・崩れを盤に出さない（振る前に結果が分かってしまうため）
-  const pendT = frame && G.judge && G.jPrev && nextDie() ? new Set(G.judge.filter(e => e.d && e.d.type === 'atk').map(e => e.d.tgt)) : null;
+  const pendT = frame && G.judge && G.jPrev && (nextDie() || (G.jq || []).length) ? new Set([...(nextDie() ? G.judge : []), ...(G.jq || []).flat()].filter(e => e.d && e.d.type === 'atk').map(e => e.d.tgt)) : null;
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
@@ -677,11 +677,13 @@ const fudaMine = s => G.st.units.some(u => u.side === s && myU(u));
 function fudaHook() { let i = 0; return (s, role, info, hand) => { const k = i++; if (G.fudaPicks[k] != null) return G.fudaPicks[k]; if (!fudaMine(s) || G.fudaAuto) return (G.fudaPicks[k] = E.aiFuda(G.st, s, role, info, hand)); G.fudaK = k; return null; }; }
 function fudaResolve() { const t = E.resolveTurn(JSON.parse(JSON.stringify(G.st)), G.fudaPlans, { react: G.fudaReact, pick: fudaHook() }); if (t.pending) return t; return E.resolveTurn(G.st, G.fudaPlans, { react: G.fudaReact, pick: fudaHook() }); }
 function fudaStart(plans, react) { G.fudaPicks = []; G.fudaPlans = plans; G.fudaReact = react; G.fudaAuto = false; const res = fudaResolve(); G.fudaPend = res.pending || null; startPlay(res); }
+const partOf = res => res.pending && res.part ? mapFrames({ frames: [res.part] })[0] : null; // 札を待って止まった手の、そこまでの結果
+const judgeOf = f => f.ev.filter(e => e.d && ['atk', 'guard', 'rx'].includes(e.d.type) || ['out', 'drop'].includes(e.kind));
 function fudaAsk() { const P = G.fudaPend, last = G.playFrame || { units: G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, stance: u.stance, armed: u.armed, life: u.life })) };
-  G.fSel = null; G.playFrame = Object.assign({ vis: E.visibleTo(G.st, G.me) }, last, { seg: P.seg, ev: [] }); G.judge = [{ t: '', d: Object.assign({ type: 'atk', mode: 'pick', pick: P }, P) }];
+  G.fSel = null; G.jStep = (G.jStep || 0) + 1; G.playFrame = Object.assign({ vis: E.visibleTo(G.st, G.me) }, last, { seg: P.seg, ev: [] }); G.judge = [{ t: '', d: Object.assign({ type: 'atk', mode: 'pick', pick: P }, P) }];
   const A = last.units[P.att], T = last.units[P.tgt]; G.judgeLine = A && T ? { fl: A.fl, a: A.i, b: T.i } : null; if (A) G.floor = A.fl; G.panelOpen = false; render(); if (G.judgeLine) judgeScroll(G.judgeLine); }
 function fudaPut() { const P = G.fudaPend; if (!P || G.fSel == null) return; G.fudaPicks[G.fudaK] = P.hand[G.fSel]; G.fSel = null; fudaGo(); }
-function fudaGo() { const res = fudaResolve(); G.fudaPend = res.pending || null; G.frames = mapFrames(res); G.judge = null; G.judgeLine = null; playStep(); }
+function fudaGo() { const res = fudaResolve(); G.fudaPend = res.pending || null; G.frames = mapFrames(res); G.part = partOf(res); G.jq = []; G.judge = null; G.judgeLine = null; playStep(); }
 function fudaFinish() { if (!G.fudaPend) return; G.fudaAuto = true; const res = fudaResolve(); G.fudaPend = null; G.fudaAuto = false; return res; } // 飛ばすときは、残りの札を AI が選ぶ
 // 札の絵（見本ア：手本引きふう。一だけ朱の字）
 const fudaHTML = (n, cls = '') => `<img class="fuda ${cls}" src="fuda/${n ? 'f' + n : 'back'}.png" alt="${n || '裏'}">`; // v636：手本引きふうの札（tools/fuda_cards.py）
@@ -693,27 +695,34 @@ function pickPop(d) { const nm = id => G.st.units[id].name;
   return `<div class="jpa"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${pickCol(d, 'a', d.att, d.aM, d.am)}<div class="jpvs">対</div>${pickCol(d, 'd', d.tgt, d.dM, d.dm)}</div></div>`; }
 function startPlay(res) {
   const st = G.st;
-  G.frames = mapFrames(res);
+  G.frames = mapFrames(res); G.part = partOf(res); G.jq = []; G.fShown = {};
   st.units.forEach(u => G.plans[u.id] = []);
   G.prevU = G.pre || st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir })); G.trails = []; G.fxStatic = '';
   G.phase = 'play'; G.panelOpen = false; G.playIdx = 0; G.rcSeen = {}; $('#panel').scrollTop = 0; playStep();
 }
 let playTimer = null;
 function playStep() {
-  if (!G.frames) return; if (G.playIdx >= G.frames.length) return G.fudaPend ? fudaAsk() : endPlay();
-  const f = G.frames[G.playIdx++]; G.playFrame = f; const from = G.prevU; G.jPrev = from; G.prevU = f.units; G.fxStatic = '';
+  if (!G.frames) return; let f;
+  if (G.playIdx >= G.frames.length) { if (!G.fudaPend) return endPlay();
+    if (G.part && judgeOf(G.part).length > (G.fShown[G.part.seg] || 0)) f = G.part; // v643：次の札を選ぶ前に、すんだ斬り合いの結果を見せる
+    else if (G.fudaPend.moot) { G.fudaPicks[G.fudaK] = G.fudaPend.hand[Math.min(1, G.fudaPend.hand.length - 1)]; return fudaGo(); } // 前の斬り合いで相手がもう倒れた：選ばせない
+    else return fudaAsk(); }
+  else f = G.frames[G.playIdx++]; G.playFrame = f; const from = G.prevU; G.jPrev = from; G.prevU = f.units; G.fxStatic = '';
   f.units.forEach((v, k) => { const o = from[k]; if (o && o.fl === v.fl && o.i !== v.i) G.trails.push({ id: k, fl: v.fl, a: o.i, b: v.i }); }); G.everSeen = G.everSeen || new Set(); f.vis.forEach(id => G.everSeen.add(id));
   G.flash = []; for (const e of f.ev) { if (['wound', 'heavy', 'out', 'guard'].includes(e.kind)) { /* 目立たせる */ } }
   // その場面で攻撃があった人の位置を光らせる
   f.units.forEach((v, k) => { const u = G.st.units[k]; if ((u.side === G.me || (f.vis && f.vis.has(k))) && f.ev.some(e => e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push( /* v487：見えていない敵の所には赤い輪を出さない（居場所がばれていた） */{ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
   const mineFl = f.units.filter((v, k) => G.st.units[k].side === G.me && !v.out).map(v => v.fl);
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
-  G.judge = f.ev.filter(e => e.d && ['atk', 'guard', 'rx'].includes(e.d.type) || ['out', 'drop'].includes(e.kind));
+  { const L = judgeOf(f), L2 = L.slice(G.fShown[f.seg] || 0), Q = []; G.fShown[f.seg] = L.length; for (const e of L2) { if (!Q.length || !G.net && e.d && ['atk', 'guard'].includes(e.d.type)) Q.push([]); Q[Q.length - 1].push(e); } G.jq = Q.slice(1); G.judge = Q[0] || []; G.jStep = (G.jStep || 0) + 1; G.jScr = null; } // v643：斬り合いは1つずつ見せる（2台の対戦は、振る順の合図があるので今までどおりまとめて）
+  judgeShow(f, from); }
+function judgeShow(f, from) {
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
-    G.panelOpen = false; render(); if (G.judgeLine) judgeScroll(G.judgeLine); /* v253：判定のときは行動パネルを閉じ、斬り合う2人を判定の画面（右）にかからない左側へ */ animSeg(from, f); duelStart(f, 700 * SPD() + 150); return; } // 札の対決は、駒がすべり終わったらすぐ
+    G.panelOpen = false; render(); if (G.judgeLine) judgeScroll(G.judgeLine); /* v253：判定のときは行動パネルを閉じ、斬り合う2人を判定の画面（右）にかからない左側へ */ if (from) animSeg(from, f); duelStart(f, 700 * SPD() + 150); return; } // 札の対決は、駒がすべり終わったらすぐ
   G.judgeLine = null; G.panelOpen = false; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
 }
-function nextJudge() { G.jT = {}; G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
+function nextJudge() { if (G.jq && G.jq.length) { G.jT = {}; G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.jStep = (G.jStep || 0) + 1; G.jScr = null; G.judge = G.jq.shift(); return judgeShow(G.playFrame, null); }
+  G.jT = {}; G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; playStep(); }
 const RES_NOTE = '差（攻め−守り）が 0以下＝はずれ、1〜2＝皮一枚、3〜5＝肉まで、6以上＝骨まで。出目は小さいほど良い：攻める側の1＝会心（一段上げる）、守る側の1＝紙一重（一段下げる）';
 // v266：さいころ1つのときの出目（中では大きいほど良い数を、見せるときは 7 から引いて「小さいほど良い」に）
 const FACE = v => 7 - v;
@@ -745,7 +754,7 @@ function judgeAfterRender() { rcAfter(); duelCheck(); if (G.phase !== 'play' || 
     G.waitRoll = null; G.autoPend = false; rollDie(n.k, n.s); }, 350 * SPD()); } // 結果札を見せている間は、相手のサイコロを待つ
 // 結果札：さいころの差で段が決まり、カードで所と中身が決まる。重傷はめくり（案1）、ほかは帯（案3）
 const danOf = x => x <= 2 ? 'かすり' : x <= 5 ? '軽傷' : '重傷';
-function rcKey(k) { return (G.playIdx || 0) + ':' + k; }
+function rcKey(k) { return (G.playIdx || 0) + ':' + (G.jStep || 0) + ':' + k; }
 function rcBand(d, k) {
   const key = rcKey(k), first = !(G.rcSeen && G.rcSeen[key]); (G.rcNew = G.rcNew || []).push({ key, d });
   const dan = danOf(d.diff), turned = d.res !== dan;
@@ -845,8 +854,13 @@ function jcard(id, key, base = 0, nx = 0) { const n = G.playFrame && G.playFrame
   return n ? `<span class="jc3${anim}"><span class="in"><img class="f" src="${cardImg(n)}" alt=""><img class="b" src="cards/back.jpg?v=154" alt=""></span></span>` : `<span class="jc3 none${anim}"><span class="in"><span class="f">遅れ<br>札なし</span></span></span>`; }
 // v254：判定の画面の中の動き（札が落ちて返る・判を押す）。描き直しても途中から続けるため、はじめて出した時刻をおぼえる
 function janim(key) { G.jT = G.jT || {}; if (G.jT[key] == null) G.jT[key] = performance.now(); return (performance.now() - G.jT[key]) / 1000; }
-function judgeScroll(L) { const bw = $('#boardwrap'), x = (E.cx(L.a) + E.cx(L.b)) / 2, y = (E.cy(L.a) + E.cy(L.b)) / 2, w = bw.clientWidth, pw = Math.min(640, innerWidth * .92) * .8 + 70;
-  bw.scrollLeft = x * G.zoom - Math.max(w * .2, (w - pw) / 2); bw.scrollTop = y * G.zoom - bw.clientHeight / 2; }
+function judgeScroll(L) { jCenter([L.a, L.b]); }
+// v643（ダルマさん 2026-12-23：ア）：判定は盤に重ねず、右の欄（たては下）に出す。そのあいだ盤はその分せまくし（body.jon）、盤の外に余白を足して、端の駒でもまん中へ寄せる
+function jCenter(cells) { const bw = $('#boardwrap'), sv = $('#boardwrap svg#board'); if (!sv || !cells.length) return; const B = bw.getBoundingClientRect(), R = sv.getBoundingClientRect(), k = R.width / BW(G.floor);
+  const x = cells.reduce((a, i) => a + E.cx(i), 0) / cells.length * k + R.left, y = cells.reduce((a, i) => a + E.cy(i), 0) / cells.length * k + R.top;
+  bw.scrollLeft += x - (B.left + bw.clientWidth / 2); bw.scrollTop += y - (B.top + bw.clientHeight / 2); }
+function jSide(on) { if (document.body.classList.contains('jon') === on) return; const bw = $('#boardwrap'), sv = $('#boardwrap svg#board'), r0 = sv && sv.getBoundingClientRect(); document.body.classList.toggle('jon', on);
+  if (r0) { const r1 = sv.getBoundingClientRect(); bw.scrollLeft += r1.left - r0.left; bw.scrollTop += r1.top - r0.top; } } // 余白が付いても外れても、盤が跳ばないように
 function judgeHTML() {
   const U = G.st.units, nm = id => U[id].name, mine = id => U[id].side === G.me, nx = nextDie();
   const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
@@ -872,18 +886,12 @@ const cm = false, locLine = '';
 const judgeDiceDone = () => !nextDie() && !document.getElementById('rcflip'); // v212：結果札をめくって見せている間は「次へ」を出さない
 // ---- 判定のポップアップ（画面の中央、黒の細かいドット）v180 ----
 function jpopSync() { let el = document.getElementById('jpop'); const on = G.phase === 'play' && G.judge && G.judge.length && G.playFrame;
-  if (!on) { if (el) el.remove(); return; }
+  jSide(!!on); if (!on) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'jpop'; document.body.appendChild(el); }
-  { const e0 = G.judge.find(e => e.d && (e.d.type === 'atk' || e.d.att != null || e.d.tgt != null)), key = G.playIdx + ':' + G.judge.indexOf(e0); /* v446：判定のとき、斬り合う2人が判定の窓の外（左）に見えるように盤を動かす */
-    if (e0 && G.jScr !== key) { G.jScr = key; setTimeout(() => { try { const f = G.playFrame, ids = [e0.d.att, e0.d.tgt, e0.d.who].filter(x => x != null), us = ids.map(id => f.units[id]).filter(Boolean); if (!us.length) return;
+  { const n = nextDie(), has = e => e && e.d && (e.d.type === 'atk' || e.d.att != null || e.d.tgt != null), e0 = n && has(G.judge[n.k]) ? G.judge[n.k] : G.judge.find(has), pick = e0 && e0.d.mode === 'pick', key = e0 && [G.jStep || 0, G.judge.indexOf(e0), e0.d.att, e0.d.tgt, pick ? 'p' : ''].join(':'); // いま判定している二人をまん中に。全部すんだら、そのまま動かさない
+    if (e0 && G.jScr !== key && (n || pick || !String(G.jScr || '').startsWith((G.jStep || 0) + ':'))) { G.jScr = key; setTimeout(() => { try { const f = G.playFrame; if (!f) return; const us = [e0.d.att, e0.d.tgt, e0.d.who].filter(x => x != null).map(id => f.units[id]).filter(Boolean); if (!us.length) return;
       if (us[0].fl !== G.floor && !(E.upOf(G.floor) === us[0].fl && E.isStairs(us[0].fl, us[0].i))) { G.floor = us[0].fl; render(); }
-      const sv = $('#boardwrap svg#board'), bw = $('#boardwrap'), w = document.querySelector('#jpop .jpw'); if (!sv || !w) return;
-      const cx = us.reduce((a, u) => a + E.cx(u.i), 0) / us.length, cy = us.reduce((a, u) => a + E.cy(u.i), 0) / us.length, q = new DOMPoint(cx, cy).matrixTransform(sv.getScreenCTM()), B = bw.getBoundingClientRect(), W = w.getBoundingClientRect();
-      const room = W.left - B.left, tx = room > 160 ? B.left + room / 2 : B.left + B.width / 2, ty = room > 160 ? B.top + B.height / 2 : (W.bottom < B.bottom - 120 ? (W.bottom + B.bottom) / 2 : B.top + 90);
-      bw.scrollLeft += q.x - tx; bw.scrollTop += q.y - ty;
-      /* v447：盤の端で動かしきれず、まだ窓の下に駒が隠れるときは、窓を反対側へ寄せる */
-      const hid = () => { const W2 = w.getBoundingClientRect(); return us.some(u => { const r = new DOMPoint(E.cx(u.i), E.cy(u.i)).matrixTransform(sv.getScreenCTM()); return r.x > W2.left - 20 && r.x < W2.right + 20 && r.y > W2.top - 20 && r.y < W2.bottom + 20; }); };
-      if (hid()) { el.classList.toggle('jflip'); if (hid()) { el.classList.toggle('jflip'); /* v462：盤が小さくて動かせないときは、盤を大きくしてから動かし直す（2回まで） */ if ((G.jZoom || 0) < 2 && G.zoom < 3) { G.jZoom = (G.jZoom || 0) + 1; G.zoom = Math.min(3, G.zoom * 1.6); G.jScr = null; render(); } } } else G.jZoom = 0; } catch (err) {} }, 30); } }
+      jCenter(us.map(u => u.i)); } catch (err) {} }, 30); } }
   const done = judgeDiceDone();
   const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.judge && G.judge.some(e => e.d && e.d.mode === 'pick') ? '札を1枚えらんでください' : G.st.judge === 'fuda' ? '結果札をめくってください' : 'サイコロを振ってください')}</button></div>`;
   if (el._h !== h && !G.rolling) { el._h = h; const w0 = el.querySelector('.jpw'), y = w0 ? w0.scrollTop : 0; el.innerHTML = h; const w = el.querySelector('.jpw'); // v252：書き直しても、見ていた所から動かさない（2段目を振ると1段目へ戻っていた）
@@ -976,9 +984,9 @@ function showResume() {
 }
 window.addEventListener('load', () => { let go = false; try { go = sessionStorage.getItem('cb_resume') === '1'; sessionStorage.removeItem('cb_resume'); } catch (e) {} showResume(); if (go) resumeGame(); });
 window.addEventListener('pagehide', () => saveGame());
-window.addEventListener('resize', () => { if (G) { fitZoom(); render(); } });
+window.addEventListener('resize', () => { if (G) { fitZoom(); G.jScr = null; render(); } });
 // 描くたびに、相手のサイコロを自動で振るか確かめる
-{ const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
+{ const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); dodgeAll(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（実行札・剣客札の確認） ----------
 const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', ['fumi', ['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'wait', 'iki']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
@@ -1158,19 +1166,33 @@ function openUnitMenu(id, x, y) {
 let MINI = null;
 function closeMini() { if (MINI) MINI.el.remove(); MINI = null; }
 function placeMini(el, x, y) { const W0 = 290, H0 = Math.max(120, el.offsetHeight || 140); el.style.left = Math.max(10, Math.min(innerWidth - W0 - 10, x)) + 'px'; el.style.top = Math.max(12, Math.min(innerHeight - H0 - 10, y)) + 'px'; }
+// v643（ダルマさん 2026-12-23）：駒の説明・札の説明の小窓は、選んでいる駒・説明している駒・その予定の行き先にかからない所へよける。いつもの場所（引いて置いた所）が空いていれば、そこへ戻る
+function dodge(el, who) { if (!el || el._drag || !G || !G.st) return; const sv = $('#boardwrap svg#board'), bw = $('#boardwrap'), P = $('#panel'); if (!sv) return;
+  const S = sv.getBoundingClientRect(), k = S.width / BW(G.floor), B = bw.getBoundingClientRect(), pr = P && P.offsetWidth ? P.getBoundingClientRect() : null, box = (fl, i, r, w) => { if (!onFl(fl, i, G.floor)) return; const x = S.left + E.cx(i) * k, y = S.top + E.cy(i) * k, h = r * k; if (x + h < B.left || x - h > B.right || y + h < B.top || y - h > B.bottom) return; L.push([x - h, y - h, x + h, y + h, w]); }, L = [];
+  for (const id of new Set([G.sel, who])) { const u = G.st.units[id]; if (!u) continue; box(u.fl, u.i, 26, 1000); const pl = G.plans[id]; if (G.phase === 'plan' && pl && pl.length) { const p = E.applyPlan(G.st, u, pl); box(p.fl, p.i, 27, 900); const x = S.left + (E.cx(u.i) - 26) * k, y = S.top + (E.cy(u.i) + 18) * k; if (id === G.sel && onFl(u.fl, u.i, G.floor)) L.push([x, y, x + 52 * k, y + 13 * k, 900]); } }
+  const vis = E.visibleTo(G.st, G.me); for (const u of G.st.units) if (!u.out && (u.side === G.me || vis.has(u.id))) box(u.fl, u.i, 18, 8);
+  if (TIPC && el !== TIPC) { const t = TIPC.getBoundingClientRect(); L.push([t.left, t.top, t.right, t.bottom, 300]); } // 札の説明とも重ねない
+  const W = el.offsetWidth, H = el.offsetHeight, x0 = Math.max(4, B.left + 6), y0 = Math.max(12, B.top + 14), x1 = Math.min(innerWidth, pr && pr.left > B.left + W ? pr.left : B.right) - W - 14, y1 = Math.min(innerHeight, B.bottom) - H - 10;
+  const cost = (x, y, hard) => L.reduce((a, r) => a + (x < r[2] && x + W > r[0] && y < r[3] && y + H > r[1] && (!hard || r[4] > 100) ? r[4] : 0), 0), [bx, by] = el._base || [el.offsetLeft, el.offsetTop];
+  if (!cost(bx, by, true)) { el.style.left = bx + 'px'; el.style.top = by + 'px'; return; }
+  let best = [bx, by], bc = 1e9; for (let i = 0; i <= 16; i++) for (let j = 0; j <= 16; j++) { const x = x0 + Math.max(0, x1 - x0) * i / 16, y = y0 + Math.max(0, y1 - y0) * j / 16, c = cost(x, y) + Math.hypot(x - bx, y - by) / 200; if (c < bc) { bc = c; best = [x, y]; } }
+  el.style.left = best[0] + 'px'; el.style.top = best[1] + 'px'; }
+function dodgeAll() { if (MINI) dodge(MINI.el, MINI.id); if (TIPC) dodge(TIPC); }
+const baseOf = el => { el._base = [parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0]; };
+document.addEventListener('scroll', ev => { if ((MINI || TIPC) && ev.target && ev.target.id === 'boardwrap') requestAnimationFrame(dodgeAll); }, true);
 function miniCard(id) {
   const u = G.st.units[id], src = u && cardOf(u); if (!src) return closeMini();
   if (!MINI) { const el = document.createElement('div'); el.id = 'mcard'; document.body.appendChild(el); MINI = { el };
     let at = null, moved = false;
-    el.addEventListener('pointerdown', ev => { if (ev.target.closest('.mx')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); const r = el.getBoundingClientRect(); at = [ev.clientX, ev.clientY, r.left, r.top]; moved = false; });
+    el.addEventListener('pointerdown', ev => { if (ev.target.closest('.mx')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); const r = el.getBoundingClientRect(); at = [ev.clientX, ev.clientY, r.left, r.top]; moved = false; el._drag = 1; });
     el.addEventListener('pointermove', ev => { if (!at) return; const dx = ev.clientX - at[0], dy = ev.clientY - at[1]; if (Math.hypot(dx, dy) > 8) moved = true; if (moved) placeMini(el, at[2] + dx, at[3] + dy); });
-    el.addEventListener('pointerup', () => { if (!at) return; at = null;
+    el.addEventListener('pointerup', () => { if (!at) return; at = null; el._drag = 0; if (moved) { baseOf(el); setTimeout(dodgeAll); }
       if (!moved) return showPCard(MINI.src);
       try { localStorage.setItem('cb_mcard', JSON.stringify([parseFloat(el.style.left), parseFloat(el.style.top)])); } catch (e) {} });
-    el.addEventListener('pointercancel', () => at = null);
+    el.addEventListener('pointercancel', () => { at = null; el._drag = 0; });
     let pos = null; try { pos = JSON.parse(localStorage.getItem('cb_mcard')); } catch (e) {}
-    const b = $('#boardwrap').getBoundingClientRect(); placeMini(el, ...(pos || [b.left + 12, b.bottom - 272])); }
-  MINI.src = src; MINI.st = G.st; fillMini();
+    const b = $('#boardwrap').getBoundingClientRect(); placeMini(el, ...(pos || [b.left + 12, b.bottom - 272])); baseOf(el); }
+  MINI.src = src; MINI.id = id; MINI.st = G.st; fillMini(); dodge(MINI.el, id);
 }
 // v457：剣客札の窓は、顔＋数値＋能力の横長（案A）。押すと今までどおり札の全体
 const SPD_TIP = { shodachi: '構えの技で斬る。攻め＋2。1ゲームに1回。止められると次の巡の終わりまで守り−1', rikioshi: '上段から面。受け止められても、受けた側も遅れ2', kotengu: '一手で斬る（技は構えで決まる）。抜き打ちより遅く、突きより速い', nito: '2手のあいだ面・袈裟・胴を受け止め、止めたら小刀で胴へ斬り返す（攻め−1）', tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '中段・下段から、巡のはじめの攻めだけ。攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
@@ -1242,17 +1264,17 @@ function showCardTip(btn) {
   if (!G || G.phase !== 'plan' || !btn.dataset.a) return;
   const a = JSON.parse(btn.dataset.a), c = E.CARDS[a.c], u = G.st.units[G.sel];
   if (!TIPC) { const el = TIPC = document.createElement('div'); el.id = 'ctip'; document.body.appendChild(el); let at = null;
-    el.addEventListener('pointerdown', ev => { if (ev.target.closest('.mx')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); const r = el.getBoundingClientRect(); at = [ev.clientX, ev.clientY, r.left, r.top]; });
+    el.addEventListener('pointerdown', ev => { if (ev.target.closest('.mx')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); const r = el.getBoundingClientRect(); at = [ev.clientX, ev.clientY, r.left, r.top]; el._drag = 1; });
     el.addEventListener('pointermove', ev => { if (at) placeFloat(el, at[2] + ev.clientX - at[0], at[3] + ev.clientY - at[1]); });
-    el.addEventListener('pointerup', () => { if (!at) return; at = null; try { localStorage.setItem('cb_ctip', JSON.stringify([parseFloat(el.style.left), parseFloat(el.style.top)])); } catch (e) {} });
-    el.addEventListener('pointercancel', () => at = null); }
+    el.addEventListener('pointerup', () => { if (!at) return; at = null; el._drag = 0; baseOf(el); setTimeout(dodgeAll); try { localStorage.setItem('cb_ctip', JSON.stringify([parseFloat(el.style.left), parseFloat(el.style.top)])); } catch (e) {} });
+    el.addEventListener('pointercancel', () => { at = null; el._drag = 0; }); }
   const nm = btn.dataset.l !== c.n ? `<div class="ctnm">${btn.dataset.l}</div>` : '';
   TIPC.className = 'big';
   TIPC.innerHTML = `<div class="mgrip">⠿</div><button class="mx" aria-label="閉じる" onclick="closeCardTip()">✕</button>
     <img class="ctface" src="${cardImg(a)}" alt="" draggable="false"><div class="ctband">${nm}${tipLines(a, u, btn.classList.contains('off')).map(([t, red]) => `<div class="${red ? 'red' : ''}">${t}</div>`).join('')}</div>`;
   let pos = null; try { pos = JSON.parse(localStorage.getItem('cb_ctip')); } catch (e) {}
   if (!pos) { const P = $('#panel').getBoundingClientRect(), B = $('#boardwrap').getBoundingClientRect(), r = TIPC.getBoundingClientRect(); pos = [P.left - r.width - 8, B.bottom - r.height - 10]; } // はじめは盤の右下（行動パネルのすぐ左、下のバーの上）
-  placeFloat(TIPC, ...pos);
+  placeFloat(TIPC, ...pos); baseOf(TIPC); dodge(TIPC);
 }
 { const P = $('#panel'); let timer = 0, at = null, fired = false; const stop = () => { clearTimeout(timer); timer = 0; };
   P.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse') return; const b = ev.target.closest('.hcard'); if (b) showCardTip(b); });
