@@ -1,4 +1,4 @@
-# 一の札（v648・見本ア：金の縁・赤地に黒の菱）。fuda_cards.py のあとに流す：python3 tools/fuda_one.py
+# 一の札（v649・見本ウ：黒い縁に細い金の線・赤地に黒の菱）。fuda_cards.py のあとに流す：python3 tools/fuda_one.py
 import numpy as np,random
 from PIL import Image,ImageDraw,ImageFilter,ImageFont
 from pathlib import Path
@@ -33,12 +33,16 @@ def mix(c,m,col):return c*(1-m[...,None])+col*m[...,None]
 def ring(m,w):
   M=Image.fromarray((m*255).astype('uint8'));return np.clip(np.asarray(M.filter(ImageFilter.MaxFilter(w*2+1))).astype(float)/255-0,0,1)*ins
 flat=lambda *v:np.zeros((H,W,3))+np.array(v,float)
-def flakes(c,seed,avoid,n=150):
-  R=random.Random(seed);I=Image.new('L',(W,H),0);d=ImageDraw.Draw(I)
-  for _ in range(n):
-    x,y=R.uniform(B,W-B),R.uniform(B,H-B);e=min(y-B,H-B-y)/(H/2)
-    if R.random()<e*1.15:continue
-    z=R.uniform(1.5,8)*K*(1.1-e);p=[(x+z*R.uniform(.4,1)*np.cos(q),y+z*R.uniform(.4,1)*np.sin(q)) for q in np.linspace(0,6.28,6)[:-1]];d.polygon(p,fill=255)
-  m=np.asarray(I).astype(float)/255*(1-avoid);return mix(c,m,gold(.3))
-A=mix(mix(redg(),line,gold(.25)),ring(dia,4*K),gold(.1));A=frame(mix(A,dia,flat(10,8,8)),False)
-A.resize((282,480),Image.LANCZOS).save(RT+'fuda/f1.png',optimize=True)
+def make(b,lw,edge=0,rim=4):
+  # b＝金の縁の太さ、lw＝まん中の線の幅、edge＝外の黒い縁
+  o=int((b+edge)*K);iw,ih=W-2*o,H-2*o
+  dm=Image.fromarray((dia[B:H-B,B:W-B]*255).astype('uint8')).resize((iw,ih),Image.LANCZOS);D=np.zeros((H,W));D[o:H-o,o:W-o]=np.asarray(dm).astype(float)/255
+  L=np.zeros((H,W));cx=(x0+x1)//2;L[o:H-o,int(cx-lw*K/2):int(cx+lw*K/2)]=1
+  R=Image.fromarray((D*255).astype('uint8')).filter(ImageFilter.MaxFilter(int(rim*K)*2+1));R=np.asarray(R).astype(float)/255
+  c=mix(mix(redg(),L,gold(.25)),R,gold(.1));c=mix(c,D,flat(10,8,8));f=np.ones((H,W));f[o:H-o,o:W-o]=0;c=mix(c,f,gold())
+  e=int(edge*K)
+  if e:m=np.ones((H,W));m[e:H-e,e:W-e]=0;c=mix(c,m,flat(0,0,0))
+  I=Image.fromarray(c.clip(0,255).astype('uint8'));d=ImageDraw.Draw(I);k=(60,36,8)
+  if not e:d.rectangle([0,0,W-1,H-1],outline=k,width=K)
+  d.rectangle([o-K,o-K,W-o+K,H-o+K],outline=k,width=K);return I
+make(5,10,20,2).resize((282,480),Image.LANCZOS).save(RT+'fuda/f1.png',optimize=True)
