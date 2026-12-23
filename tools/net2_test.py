@@ -24,7 +24,7 @@ async def main():
             if m=='DELETE': put(p,None); return 'null'
             put(p,json.loads(body)); return 'null'
         await pg.expose_function('pyFb',fb)
-        await pg.goto('file:///home/claude/cb/index.html'); await pg.wait_for_timeout(1800); await pg.evaluate(MOCK); pages.append(pg)
+        await pg.goto('file://'+__import__('os').path.abspath('index.html')); await pg.wait_for_timeout(1800); await pg.evaluate(MOCK); pages.append(pg)
     A,B=pages
     import sys
     kind=sys.argv[1] if len(sys.argv)>1 else 'honma'; side=sys.argv[2] if len(sys.argv)>2 else 'tosa'; mode=sys.argv[3] if len(sys.argv)>3 else 'vs'

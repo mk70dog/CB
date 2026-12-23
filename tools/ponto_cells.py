@@ -8,7 +8,7 @@ def cell(r,q):
   x,y=cen(r,q);I=lambda x0,r0,x1,r1:x0<x<x1 and Y(r0)<y<Y(r1);K=lambda ar,n,w=1:[ar,n,None,None,w]
   roof=lambda n='屋根':['neighbor',n,n,'tall',0]
   if y>Y(55):z=K('street','四条小橋' if x<k0 else '四条の橋' if x>edge(Y(56))-8 else '四条通')
-  elif x<k0:z=K('wood','高瀬舟') if (-202<x<-131 and (Y(21)<y<Y(35.5) or y>Y(47.5))) else K('garden','高瀬川')
+  elif x<k0:z=K('street','高瀬舟') if (-202<x<-131 and (Y(21)<y<Y(35.5) or y>Y(47.5))) else K('garden','高瀬川')
   elif x<k1:z=K('street','木屋町通')
   elif x<a:
     if any(I(k1,p,a,s) for p,s in P.ROOFL):return roof()
@@ -33,7 +33,7 @@ def cell(r,q):
     elif y<Y(28):z=K('garden','茶屋二の坪庭') if x<t else K('wood','台所と雪隠',0) if y<Y(23) else K('tatami','茶屋二')
     elif y<Y(41):z=K('doma','茶屋三の台所') if y<Y(34) else K('doma','茶屋三の前土間') if x<c else K('tatami','茶屋三') if x<d else K('engawa','茶屋三の縁側')
     else:z=K('wood','茶屋四') if x<d else K('engawa','茶屋四の縁側')
-  elif r in P.PIER and x>806:z=K('wood','桟橋')
+  elif r in P.PIER and x>806:z=K('street','桟橋')
   elif x>edge(y)-6:
     if P.blocked(r,q):return ['neighbor','鴨川','鴨川',None,0]
     z=K('garden','浅瀬')

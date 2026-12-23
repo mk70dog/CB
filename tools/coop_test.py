@@ -22,7 +22,7 @@ async def main():
             if m=='GET': return json.dumps(get(p))
             put(p,json.loads(body)); return 'null'
         await pg.expose_function('pyFb',fb)
-        await pg.goto('file:///home/claude/cb/index.html'); await pg.wait_for_timeout(300); await pg.evaluate(MOCK); pages.append(pg)
+        await pg.goto('file://'+__import__('os').path.abspath('index.html')); await pg.wait_for_timeout(300); await pg.evaluate(MOCK); pages.append(pg)
     A,B=pages
     await A.click("#tmenu button >> text=2台で遊ぶ"); await A.click("#net-mode >> text=協力（"); await A.wait_for_timeout(300)
     await A.screenshot(path='/tmp/smp60/ct_room.png')
