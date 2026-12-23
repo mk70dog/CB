@@ -332,7 +332,7 @@ function render() { try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'u
     if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#a3201a" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round" pointer-events="none"/>`;
     const moved = p.i !== u.i || p.fl !== u.fl;
     if (onFl(p.fl, p.i, fl) && moved) s += `<path d="${hexPath(p.i, .92)}" fill="${sel ? '#ffd257' : '#efe2c2'}" fill-opacity=".4" stroke="#a3201a" stroke-width="1.6" pointer-events="none"/>`;
-    if (onFl(p.fl, p.i, fl) && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/></g>`;
+    if (onFl(p.fl, p.i, fl) && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/><line x1="20.6" y1="0" x2="27.4" y2="0" stroke="#14100b" stroke-width="1"/></g>`; // v642：予定の矢印にも、まん中に線
     if (onFl(u.fl, u.i, fl) && sel) planTop += planTag(u, plan, sel); // 5手の札は、選んでいる人のぶんだけ
   }
   // 味方どうしが同じときに同じマスになる所に「！」
@@ -926,7 +926,10 @@ function showSettings() {
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
 function setBar(k) { BARI = k; try { localStorage.setItem('cb_bar', k); } catch (e) {} applyBar(); showSettings(); }
 const TEMAXS = ['5手', '4手']; let TEMAXI = 1; try { if (localStorage.getItem('cb_temax') === '0') TEMAXI = 0; } catch (e) {} // v639：1巡の手数（はじめは4手・ダルマさん 2026-12-23）
-function setTemax(k) { TEMAXI = k; try { localStorage.setItem('cb_temax', k); } catch (e) {} showSettings(); }
+function setTemax(k) { TEMAXI = k; try { localStorage.setItem('cb_temax', k); } catch (e) {} if (syncTemax()) render(); showSettings(); }
+// v642：1巡の手数の設定は、途中の対局（続きから）にもすぐ効かせる。2台の対戦は部屋の手数のまま。はみ出した札は後ろから外す
+function syncTemax() { if (!G || !G.st || G.net || !['plan', 'setup'].includes(G.phase)) return false; const n = TEMAXI === 0 ? 5 : 4; if (G.st.temax === n) return false;
+  G.st.temax = n; E.setTemax(n); for (const u of G.st.units) { const p = G.plans[u.id]; if (!p || !p.length) continue; const keep = []; for (const a of p) { if (!E.canAdd(G.st, u, keep, a)) break; keep.push(a); } G.plans[u.id] = keep; } return true; }
 const JUDGES = ['さいころ', '札']; let JUDGEI = 1; try { if (localStorage.getItem('cb_judge3') === '0') JUDGEI = 0; } catch (e) {} // v637：はじめは札（ダルマさん 2026-12-23） // v546：結果札だけはやめた。v634：1＝数札（斬り合いのたびに手札から出す）
 function setJudge(k) { JUDGEI = k; try { localStorage.setItem('cb_judge3', k); } catch (e) {} if (G && G.st && !G.net && G.phase !== 'play') G.st.judge = k ? 'fuda' : 'dice'; showSettings(); }
 function setSpeed(k) { SPDI = k; try { localStorage.setItem('cb_speed', k); } catch (e) {} showSettings(); }
@@ -963,6 +966,7 @@ function resumeGame() {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
     G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos, strat: d.vs.strat, orders: d.vs.orders, mem: d.vs.mem } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
+    if (!d.net) syncTemax(); else if (!G.st.temax) G.st.temax = 5;
     if (d.net) { NET.resume(d.net); sysLog('通信', `部屋 ${d.net.room} の続きから（T${G.st.turn}）`); }
     render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
