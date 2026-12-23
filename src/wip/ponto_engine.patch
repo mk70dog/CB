@@ -1,0 +1,91 @@
+--- a/engine.js
++++ b/engine.js
+@@ -362,6 +362,7 @@
+     miyoshi: { name: '三吉慎蔵', short: '三吉', a: 7, d: 5, m: 9, rx: 2, o: { pic: 'rs34', tr: ['yari'] } }, // v501：長府藩士、宝蔵院流の槍。寺田屋で龍馬と戦う
+     oryo: { name: 'お龍', short: 'お龍', a: 1, d: 3, m: 8, rx: 2, o: { pic: 'rs35', armed: false, stance: 'なし', fist: true } } // v501：寺田屋の養女、楢崎龍。戦わない人（素手）
+   };
++  const L2I = t => { const m = /^([A-Z]+)(\d+)$/.exec(t); let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * COLS + (+m[2] - 1); };
+   const xyI = (x, y) => { const r = Math.round((y - 28.5) / (S * 1.5)), c = Math.round((x - 22.5 - (r % 2 ? 18 : 0)) / 36); return r * COLS + c; }; // v477：盤の座標 → マス
+   // 決闘の盤。a・b は東と西の人を置く中心
+   const DUEL_MAPS = {
+@@ -449,16 +450,16 @@
+     }
+     if (kind === 'honma') { // v324：本間精一郎の暗殺（文久二年閏八月二十日 夜、木屋町・先斗町）。本間ひとりを刺客が待ち伏せる
+       XOBS.clear(); const at = (rr, c) => rc(4, rr, c), R0 = k => ROSTER[k];
+-      const goal = at(40, 7), // v330：新しい先斗町の盤に合わせて置き直し
++      const goal = L2I('BB17'), // v330：新しい先斗町の盤に合わせて置き直し
+         H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, o);
+       const U = [
+-        H('本間精一郎', 'tosa', at(1, 7), goal, 6, 5, 9, 2, { short: '本間', pic: 'rs36', drunk: 2 }),
+-        H(R0('shinbei').name, 'mima', at(26, 4), at(26, 7), R0('shinbei').a, R0('shinbei').d, R0('shinbei').m, 1, Object.assign({ short: R0('shinbei').short }, R0('shinbei').o)),
+-        H(R0('izo').name, 'mima', 28 * COLS + 14, 28 * COLS + 10, /* v472：新しい絵で茶屋三と四のあいだが家になったので、茶屋二と三のあいだの抜け道に潜む */ R0('izo').a, R0('izo').d, R0('izo').m, 1, Object.assign({ short: R0('izo').short, lead: 1 }, R0('izo').o)),
+-        H('平井収二郎', 'mima', L2I('U5'), L2I('U9'), /* v586：北の路地は U の1列だけになった */ 5, 4, 7, 2, { short: '平井', pic: 'rs37' }),
+-        H('島村衛吉', 'mima', L2I('U4'), L2I('U9'), 6, 4, 8, 2, { short: '島村', pic: 'rs38' }),
+-        H('弘瀬健太', 'mima', at(36, 7), at(20, 7), 5, 3, 7, 2, { short: '弘瀬', pic: 'rs39' }),
+-        H('田辺豪次郎', 'mima', at(37, 7), at(20, 7), 5, 3, 7, 2, { short: '田辺', pic: 'rs40' })
++        H('本間精一郎', 'tosa', L2I('C17'), goal, 6, 5, 9, 2, { short: '本間', pic: 'rs36', drunk: 2 }),
++        H(R0('shinbei').name, 'mima', L2I('AK13'), L2I('AK16'), R0('shinbei').a, R0('shinbei').d, R0('shinbei').m, 1, Object.assign({ short: R0('shinbei').short }, R0('shinbei').o)),
++        H(R0('izo').name, 'mima', L2I('AC21'), L2I('AC17'), /* v472：新しい絵で茶屋三と四のあいだが家になったので、茶屋二と三のあいだの抜け道に潜む */ R0('izo').a, R0('izo').d, R0('izo').m, 1, Object.assign({ short: R0('izo').short, lead: 1 }, R0('izo').o)),
++        H('平井収二郎', 'mima', L2I('U11'), L2I('U15'), /* v586：北の路地は U の1列だけになった */ 5, 4, 7, 2, { short: '平井', pic: 'rs37' }),
++        H('島村衛吉', 'mima', L2I('U10'), L2I('U15'), 6, 4, 8, 2, { short: '島村', pic: 'rs38' }),
++        H('弘瀬健太', 'mima', L2I('AX16'), L2I('AC17'), 5, 3, 7, 2, { short: '弘瀬', pic: 'rs39' }),
++        H('田辺豪次郎', 'mima', L2I('AZ17'), L2I('AC17'), 5, 3, 7, 2, { short: '田辺', pic: 'rs40' })
+       ];
+       U.forEach((u, k) => { u.id = k; });
+       return { kind, obs: [], units: U, items: [], turn: 1, maxTurn: 0, /* v489：逃げる場面は巡の制限なし */ seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: U[0].i } }; /* v430：盤が k 倍なので巡も k 倍 */
+@@ -496,13 +497,13 @@
+     if (kind === 'sanjo') { // v570：河原の助太刀（作り話）。司馬遼太郎「三条磧乱刃」の筋を借りた。井上と国枝が二人だけで肥後の浪士の宿へ斬り込み、両方に助太刀が来る。盤は先斗町と鴨川の河原（f5）
+       XOBS.clear(); const c = t => { for (let i = 0; i < N; i++) if (idOf(i) === t) return i; };
+       const ros = (k, sd, at, look, o = {}) => { const r = ROSTER[k]; return P(r.name, sd, 4, c(at), angDir(c(at), c(look)), r.a, r.d, r.m, sd === 'tosa' ? 2 : 1, Object.assign({ short: r.short }, r.o, o)); };
+-      const H = (nm, sh, at, a, d, m, pic = null) => P(nm, 'tosa', 4, c(at), angDir(c(at), c('S22')), a, d, m, 2, { short: sh, pic, delay: SAN_D });
+-      const U = [ros('sugano', 'tosa', 'M16', 'M13', { stay: true, lead: 1 }), H('隈部小平太', '隈部', 'AF21', 6, 4, 8, 'rs45'), H('田尻源内', '田尻', 'AG22', 5, 5, 8, 'rs55'), H('蒲池弥一郎', '蒲池', 'AF23', 5, 4, 8, 'rs56'),
+-        ros('inoue', 'mima', 'J10', 'J13', { lead: 1 }), ros('kunieda', 'mima', 'L10', 'L13'), ros('okita', 'mima', 'AK1', 'AK5', { stay: true, delay: SAN_H }), ros('harada', 'mima', 'AK2', 'AK6', { stay: true, delay: SAN_H })];
++      const H = (nm, sh, at, a, d, m, pic = null) => P(nm, 'tosa', 4, c(at), angDir(c(at), c('S28')), a, d, m, 2, { short: sh, pic, delay: SAN_D });
++      const U = [ros('sugano', 'tosa', 'M22', 'M19', { stay: true, lead: 1 }), H('隈部小平太', '隈部', 'AF27', 6, 4, 8, 'rs45'), H('田尻源内', '田尻', 'AG28', 5, 5, 8, 'rs55'), H('蒲池弥一郎', '蒲池', 'AF29', 5, 4, 8, 'rs56'),
++        ros('inoue', 'mima', 'J16', 'J19', { lead: 1 }), ros('kunieda', 'mima', 'L16', 'L19'), ros('okita', 'mima', 'AK7', 'AK11', { stay: true, delay: SAN_H }), ros('harada', 'mima', 'AK8', 'AK12', { stay: true, delay: SAN_H })];
+       U.forEach((u, k) => { u.id = k; });
+       const ZT = [], ZM = []; for (let i = 0; i < N; i++) { const h = HXI[4][i], r = Math.floor(i / COLS), q = i % COLS; if (!h.walk || !inFl(4, i)) continue;
+-        if (h.name === '河原' && r >= 30 && r <= 36 && q >= 19) ZT.push(i); if ((h.name === '先斗町通' && r >= 5 && r <= 17 && q <= 10) || (h.name === '河原' && r >= 6 && r <= 15 && q >= 20)) ZM.push(i); }
+-      return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('M16') }, maxTurn: 0, deploy: { tosa: ZT, mima: ZM } };
++        if (h.name === '河原' && r >= 30 && r <= 36 && q >= 25) ZT.push(i); if ((h.name === '先斗町通' && r >= 5 && r <= 17 && q <= 16) || (h.name === '河原' && r >= 6 && r <= 15 && q >= 26)) ZM.push(i); }
++      return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('M22') }, maxTurn: 0, deploy: { tosa: ZT, mima: ZM } };
+     }
+     if (kind === 'hanaya') { // v573：花屋町の襲撃（天満屋事件・慶応三年十二月七日）。二階の酒宴に、龍馬の仇討ちの海援隊・陸援隊が斬り込む。盤は寺田屋（一階 f11・二階 f13）を借りる
+       XOBS.clear(); const c = t => { for (let i = 0; i < N; i++) if (idOf(i) === t) return i; };
+@@ -1121,7 +1122,7 @@
+     return plan;
+   }
+   // v324：本間精一郎の場面。本間は四条通へ向かう（刺客をよけ、ふさがれたら斬り合う）。刺客は本間が近づくまで物陰で待つ
+-  const honmaExit = i => { const h = HXI[4][i], r = Math.floor(i / COLS), c = i % COLS; if (EXITS[4].size) return EXITS[4].has(i); return h.walk && ((h.name === '四条通' && r === 56) /* v581：通りの幅の3マス（BE10〜12）だけ。その先（BF）へは行かずに終わる */ || (h.name === '路地' && (c === 0 || c === F[4].hex.cols - 1))); }; // 逃げ切り：四条通・西の路地の端（北へは戻れない：木戸が閉まっている、という設定）
++  const HEX = new Set(['BE16', 'BE17', 'BE18', 'BF3', 'BF4', 'BF5', 'BE1', 'BE31'].map(t => L2I(t))), honmaExit = i => HEX.has(i);
+   let _hriver = null; const HRIVER = () => _hriver != null ? _hriver : (_hriver = (() => { const r = 'BB'.length && (2 * 26 + 2 - 1), c = 14; let best = -1; for (let i = 0; i < N; i++) { const h = HXI[4] && HXI[4][i]; if (!h || !h.walk || h.name !== '河原') continue; const rr = Math.floor(i / COLS), cc = i % COLS; if (best < 0 || Math.abs(rr - 53) * 2 + Math.abs(cc - 14) < Math.abs(Math.floor(best / COLS) - 53) * 2 + Math.abs(best % COLS - 14)) best = i; } return best; })());
+   const honmaRiver = (st, u) => { const h = st.units[0]; return false; /* v586：持ち場を四条通の手前に変えたので、河原へは回らない */ if (st.kind !== 'honma' || u.side !== 'mima' || u.id !== 5 || !alive(u) || !alive(h) || HRIVER() < 0) return false;
+     if (st.units.some(w => w.side === 'mima' && alive(w) && sees(w, h))) return false; return dist(u.i, h.i) > 3; }; // v529：本間を誰も見ていないとき
+@@ -1129,8 +1130,7 @@
+   // v530：本間の場面の刺客の作戦。以蔵・新兵衛は路地の口に横に並んで待ち、本間が来たら向きを変えずに同じ巡に2人で斬る。
+   //   見張り（刺客一・二・三・四）は持ち場を離れない。本間が北の路地より南へ下りたら、2人は南の路地の口へ移る。
+   let HONMA_PLAN = true;
+-  const L2I = t => { const m = /^([A-Z]+)(\d+)$/.exec(t); let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * COLS + (+m[2] - 1); };
+-  const HCFG = ['BC11', 'BC12', 'U6', 'AK7', 'AL7', 'BC10'];
++  const HCFG = ['BC17', 'BC18', 'BA5', 'BA6', 'AZ5', 'BC16'];
+   const HPOST = () => Object.fromEntries(HCFG.map((t, k) => [k + 1, L2I(t)])); // v586：待つ所。四条通の手前（通りの幅の3マス）に新兵衛・以蔵・田辺、北の路地（1マス幅）に平井、南の路地に島村と弘瀬。北の抜け道から河原へ回られても、四条通の前は必ず通る
+   function walkTo(st, u, post) { const plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; }; let g = 0;
+     while (planTime(plan) < TEMAX - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
+@@ -1163,7 +1163,7 @@
+       if (Math.abs(relA(u.i, u.dir, h.i)) > 60.5) { const want = angVert(u.i, h.i), rel = (want - u.dir + 6) % 6; add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' }); }
+       add({ c: 'block' }); add({ c: 'cut', t }); add({ c: 'parry' }); add({ c: 'cut', t }); return plan; }
+     if (u.i !== post) { const w = walkTo(st, u, post); if (w.length) return w; }
+-    const pr = post % COLS < 8 ? post + 2 : post - 4 * COLS, look = pr; /* 路地の口なら通りの方、四条通の手前なら北を向く */ // 持ち場では路地の口（本間の来る方）を向く
++    const pr = post % COLS >= 6 && post % COLS < 14 ? post + 2 : post - 4 * COLS, look = pr; /* 路地の口なら通りの方、四条通の手前なら北を向く */ // 持ち場では路地の口（本間の来る方）を向く
+     if (look >= 0 && Math.abs(relA(u.i, u.dir, look)) > 30.5) { const want = angVert(u.i, look), rel = (want - u.dir + 6) % 6; return [{ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' }, { c: 'stance', s: u.id === 1 ? '上段' : u.stance === 'なし' ? '中段' : u.stance }, { c: 'wait' }]; }
+     return [{ c: 'stance', s: u.id === 1 ? '上段' : u.stance === 'なし' ? '中段' : u.stance }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]; }
+   function aiHonma(st, u, R) {
+@@ -1190,7 +1190,7 @@
+       if (foes.length) u.__alert = true;
+       const adj = foes.filter(v => dist(v.i, s.i) === 1);
+       if (u.__route == null) u.__route = R() < .5 ? 'river' : 'street'; // v544：道を選ぶ（河原へ回る／通りを行く）
+-      const WPS = [L2I('X20'), L2I('BB17')]; u.__stage = u.__stage || 0; // 河原の道：茶屋二の坪庭→河原（X20）→河原の南（BB17）→四条通
++      const WPS = [L2I('X26'), L2I('BA25')]; u.__stage = u.__stage || 0; // 河原の道：茶屋二の坪庭→河原（X20）→河原の南（BB17）→四条通
+       while (u.__route === 'river' && u.__stage < 2 && dist(s.i, WPS[u.__stage]) <= 1) u.__stage++;
+       const WP = WPS[Math.min(u.__stage, 1)], toRiver = u.__route === 'river' && u.__stage < 2 && !foes.some(v => dist(v.i, s.i) <= 2);
+       const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), goalFn = toRiver ? (fl, i) => fl === 4 && i === WP : (fl, i) => fl === 4 && honmaExit(i) && (u.__alert || HXI[fl][i].name === '四条通') && (u.__route !== 'river' || HXI[fl][i].name === '四条通');
