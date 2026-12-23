@@ -67,7 +67,7 @@
    let HONMA_PLAN = true;
 -  const L2I = t => { const m = /^([A-Z]+)(\d+)$/.exec(t); let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * COLS + (+m[2] - 1); };
 -  const HCFG = ['BC11', 'BC12', 'U6', 'AK7', 'AL7', 'BC10'];
-+  const HCFG = ['BC17', 'BC18', 'BA5', 'BA6', 'AZ5', 'BC16'];
++  const HCFG = ['BC17', 'BC18', 'BA4', 'BA5', 'BA6', 'BC16'];
    const HPOST = () => Object.fromEntries(HCFG.map((t, k) => [k + 1, L2I(t)])); // v586：待つ所。四条通の手前（通りの幅の3マス）に新兵衛・以蔵・田辺、北の路地（1マス幅）に平井、南の路地に島村と弘瀬。北の抜け道から河原へ回られても、四条通の前は必ず通る
    function walkTo(st, u, post) { const plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; }; let g = 0;
      while (planTime(plan) < TEMAX - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
