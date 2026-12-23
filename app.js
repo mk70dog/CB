@@ -1229,7 +1229,7 @@ function cardRows(a, u) {
     rows.push(['当たる所', PART_TIP[t]], ['止められる', stopBy(t)]);
     const VS = { '上段': '中段の相手に＋1、下段の相手に−1', '八相': '中段の相手に＋1、下段の相手に−1', '中段': '下段の相手に＋1、上段・八相の相手に−1', '下段': '上段・八相の相手に＋1、中段の相手に−1' };
     rows.push(['構えの相性', E.TECH[t].map(s => `${s}から打つと、${VS[s]}`).join('<br>')]);
-    if (a.c === 'thrust') rows.push(['注意', '攻撃−1。外すと遅れ1']);
+    if (a.c === 'thrust') rows.push(['注意', '攻め−1。空を突く・しのがれると遅れ1']);
   } else if (E.STOPS[a.c]) {
     rows.push(['止める技', E.STOPS[a.c].join('・')], ['止まらない', techs.filter(t => !E.STOPS[a.c].includes(t)).join('・')],
       ['決まると', `相手は遅れ${E.PENALTY ? E.PENALTY[a.c] : 2}、気が0`], ['注意', a.c === 'nito' ? '2手のあいだ受ける' : '同じ手の技だけ。斬るは2手目に合わせる']);
@@ -1248,11 +1248,11 @@ function cardRows(a, u) {
 const PART_SHORT = { '短筒': '胴', '面': '頭', '袈裟': '肩', '逆袈裟': '胴', '胴': '胴', '小手': '利き腕', '突き': '胴' };
 function tipLines(a, u, off) {
   const c = E.CARDS[a.c], L = [], stops = t => Object.keys(E.STOPS).filter(k => E.CARDS[k] && E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).join('・');
-  if (a.c === 'thrust' && a.y) { L.push(['槍で突く。1マス先・2マス先の3マス・3マス先の2マスに届く。攻め−1（狭い所はさらに−1）。外すと遅れ1']); if (off) L.push(['今は置けません', 1]); return L; }
+  if (a.c === 'thrust' && a.y) { L.push(['槍で突く。1マス先・2マス先の3マス・3マス先の2マスに届く。攻め−1（狭い所はさらに−1）。空を突く・しのがれると遅れ1']); if (off) L.push(['今は置けません', 1]); return L; }
   if (c.x) { L.push([c.d]); if (c.uses) L.push([`のこり ${c.uses - ((u.spUsed || {})[a.c] || 0)} 回`, 1]); if (off) L.push(['今は置けません', 1]); return L; }
   if (a.c === 'cut' || a.c === 'thrust') {
     const t = a.c === 'thrust' ? '突き' : a.t;
-    L.push([a.c === 'thrust' ? '正面を突く・攻め−1。外すと遅れ1' : (['小手', '胴'].includes(a.t) ? '正面の敵を斬る（真正面の2マス先にも届く。1マス先は近間で攻め＋1）' : '正面の敵を斬る（真正面の2マス先にも届く。1マス先は近すぎで攻め−1）')]);
+    L.push([a.c === 'thrust' ? '正面を突く・攻め−1' : (['小手', '胴'].includes(a.t) ? '正面の敵を斬る（真正面の2マス先にも届く。1マス先は近間で攻め＋1）' : '正面の敵を斬る（真正面の2マス先にも届く。1マス先は近すぎで攻め−1）')]); if (a.c === 'thrust') L.push(['空を突く・しのがれると遅れ1']);
     L.push([`技：${t}→${PART_SHORT[t]}`], ['弱：' + stops(t), 1]);
   } else if (E.STOPS[a.c]) L.push(['止める：' + E.STOPS[a.c].join('・')], [`決まると相手は遅れ${E.PENALTY ? E.PENALTY[a.c] : 2}・気0`], ['同じ手の技だけ', 1]);
   else if (a.c === 'stance') L.push(['技：' + Object.keys(E.TECH).filter(t => E.TECH[t].includes(a.s)).join('・')], [STANCE_TIP[a.s]]);
