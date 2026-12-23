@@ -174,4 +174,4 @@ if __name__=='__main__':
   S.clear();draw()
   if sys.argv[1]=='plan':grid();P.shot(P.html(''.join(S),XL,0,BW,BH,1100),1100,1100*BH/(BW-XL),sys.argv[2])
   else:
-    v=[float(x) for x in sys.argv[2:6]];P.shot(P.html(''.join(S),*v,832),832,832*(v[3]-v[1])/(v[2]-v[0]),sys.argv[6])
+    v=[float(x) for x in sys.argv[2:6]];P.shot(P.html(''.join(S),*v,1266),1266,1266*(v[3]-v[1])/(v[2]-v[0]),sys.argv[6])
