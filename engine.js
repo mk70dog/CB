@@ -686,6 +686,12 @@ const ENG = (() => {
   // 視野：正面180°（隣のマスは気配で分かる）
   function inArc(u, i, half = 90.5) { if (i === u.i) return true; const a = Math.atan2(cy(i) - cy(u.i), cx(i) - cx(u.i)) * 180 / Math.PI, f = FA(u.dir); let d = Math.abs(((a - f) % 360 + 540) % 360 - 180); return d <= half; }
   function canSee(u, fl, i) { return u.fl === fl && (fl !== DARKF || dist(u.i, i) <= 2) && los(fl, u.i, i) && !xobsBlocks(fl, u.i, i) && (dist(u.i, i) <= 1 || inArc(u, i, 90.5)); } // v461：どの場面も前の180°（決闘などの「まわり300°」をやめた）
+  // v640 挟み撃ち：v を u と w が挟んでいるか（w は刀を持った u の味方・v から2マス以内・v が視界の中・v から見て u と w が120°以上ひらく）
+  const pinAng = (c, a, b) => { const x1 = cx(a) - cx(c), y1 = cy(a) - cy(c), x2 = cx(b) - cx(c), y2 = cy(b) - cy(c); return Math.acos(Math.max(-1, Math.min(1, (x1 * x2 + y1 * y2) / Math.hypot(x1, y1) / Math.hypot(x2, y2)))) * 180 / Math.PI; };
+  function pinchOK(st, v, u, w) { return w !== u && w.side === u.side && alive(w) && w.armed && !w.fist && !w.kago && w.fl === v.fl && dist(w.i, v.i) <= 2 && sees(w, v) && pinAng(v.i, u.i, w.i) >= 119.5; }
+  // 盤の印：v を挟んでいる2人（刀を持ち、2マス以内で、v が視界の中）。なければ null
+  function pinchBy(st, v) { if (!alive(v) || v.kago) return null; const F = st.units.filter(w => w.side !== v.side && alive(w) && w.armed && !w.fist && !w.kago && w.fl === v.fl && dist(w.i, v.i) <= 2 && sees(w, v));
+    for (let a = 0; a < F.length; a++) for (let b = a + 1; b < F.length; b++) if (pinAng(v.i, F[a].i, F[b].i) >= 119.5) return [F[a], F[b]]; return null; }
   function sees(u, v) { return alive(u) && alive(v) && canSee(u, v.fl, v.i); }
   const NOISE = { fwd: 1, fumi: 2, back: 2, run: 4, stairs: 4, stairs2: 1, about: 0, take: 1, stepr: 1, stepl: 1 };
   function visibleTo(st, side) { useOpen(st); const vis = new Set(); for (const v of st.units) if (v.side !== side && alive(v) && st.units.some(u => u.side === side && sees(u, v))) vis.add(v.id); return vis; }
@@ -865,8 +871,8 @@ const ENG = (() => {
     P0(dM, '二の太刀がない', -1, v.niUntil != null && st.turn <= v.niUntil);
     P0(aM, '雪の山の上から', 2, tu === 'high'); P0(aM, '凍った足場', -2, tu === 'ice');
     P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '雪の山', 2, tv === 'high'); P0(dM, 'ぬかるみ', -2, tv === 'mud'); P0(dM, '凍った足場', -2, tv === 'ice');
-    // 挟み撃ち：相手をはさんで反対側（120°以上）にも、刀を持った味方が接している
-    P0(aM, '挟み撃ち', 1, !sub && st.units.some(w => w !== u && w.side === u.side && alive(w) && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1 && [2, 3, 4].includes((dirTo(v.i, w.i) - dirTo(v.i, u.i) + 6) % 6)));
+    // 挟み撃ち（v640・ダルマさん 2026-12-23）：相手から2マス以内に刀を持った味方がもう1人いて、相手から見て自分と反対側（120°以上）。自分も味方も、相手が視界の中
+    P0(aM, '挟み撃ち', 1, !sub && sees(u, v) && st.units.some(w => pinchOK(st, v, u, w)));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     // v283：効いた「いつも効く性質」を判定の画面に出す [側, 性質, 効き目, 修正の行, 一言]
     const trL = []; if (aM.some(x => x[0] === '初太刀')) trL.push(['a', '初太刀', '最初の一太刀 攻め＋2', '初太刀']);
@@ -1558,6 +1564,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
