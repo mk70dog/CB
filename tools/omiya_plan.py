@@ -128,7 +128,56 @@ def shot(h,w,hh,out):
   with sync_playwright() as p:
     br=p.chromium.launch();pg=br.new_page(viewport={'width':w,'height':round(hh)},device_scale_factor=2);pg.set_content(h);pg.wait_for_timeout(500);pg.screenshot(path=out);br.close()
 def build(f,g):S.clear();outside(f);floor(f,g);walls(f);g and (grid(f),names(f));return ''.join(S)
+# 誓願寺の境内（盤の上 0〜16行）。お堂＝左上、墓地＝右、脱出 A15・A16 と裏木戸のあいだは空ける
+GRAVE=[(5,20),(5,21),(5,22),(5,23),(7,20),(7,21),(7,22)];TREE=[(1,18),(1,21),(3,1),(3,22)]
+def tblocked(r,q):
+  x,y=cen(r,q);I=lambda x0,r0,x1,r1:x0<x<x1 and Y(r0)<y<Y(r1)
+  if I(a,5,e,16):return blocked(0,r,q)
+  if I(121.5,-1,409.5,3) or (r,q) in GRAVE:return True
+  if any(math.hypot(x-cen(*t)[0],y-cen(*t)[1])<40 for t in TREE) or x<100 and r<5 or x>870 and r<4:return True
+  return not(r<5 or I(121.5,5,a,13) or I(0,11,121.5,13) or I(e,5,BW,8))
+def roof(x0,y0,x1,y1,ridge):
+  rect(x0,y0,x1,y1,'#6f7d95','#2f3a4a',1.6)
+  if ridge=='h':
+    m=(y0+y1)/2
+    for i in range(1,int((x1-x0)/12)):line(x0+i*12,y0,x0+i*12,y1,'#4f5b70',.5)
+    rect(x0,m-4,x1,m+4,'#56637a','#2f3a4a',1)
+  else:
+    m=(x0+x1)/2
+    for i in range(1,int((y1-y0)/12)):line(x0,y0+i*12,x1,y0+i*12,'#4f5b70',.5)
+    rect(m-4,y0,m+4,y1,'#56637a','#2f3a4a',1)
+def temple():
+  rnd=random.Random(9);rect(0,0,BW,Y(17),'#c3cda2');rect(121.5,Y(3)-14,BW,Y(5),'#d9d4c4');rect(409.5,0,625,Y(3),'#d9d4c4')
+  rect(121.5,Y(5),a,Y(13),'#cdbb9a');rect(0,Y(11),a,Y(13),'#cdbb9a');rect(e,Y(5),BW,Y(8),'#cdc6ae')
+  for _ in range(700):
+    x,y=rnd.uniform(125,BW-4),rnd.uniform(4,Y(5)-3)
+    if y>Y(3)-12 or 412<x<622:A(f'<circle cx="{x:.1f}" cy="{y:.1f}" r=".8" fill="#a9a390"/>')
+  for i in range(7):rect(526,i*24,563,i*24+23,'#b3b1a8','#6a685f',.9) # 参道の石畳（脱出口〜裏木戸）
+  for i in range(7):rect(265.5+36*i+2,Y(4)-16,265.5+36*i+34,Y(4)+14,'#b3b1a8','#6a685f',.9)
+  roof(121.5,-40,409.5,Y(3)-16,'x');rect(121.5,-40,409.5,Y(3)-16,'#6f7d95','#2f3a4a',1.8)
+  for i in range(1,24):line(121.5+i*12,0,121.5+i*12,Y(3)-16,'#4f5b70',.6)
+  rect(229.5,Y(3)-40,301.5,Y(3)-4,'#8593ab','#2f3a4a',1.6);[rect(235,Y(3)-4+i*6,296,Y(3)+2+i*6,'#bdbbb2','#55534b',.9) for i in range(3)] # 向拝と石段
+  for x,y in((490,cen(2,12)[1]),(598,cen(2,15)[1])):rect(x-9,y-9,x+9,y+9,'#a9a79d','#44423b',1.3);rect(x-4,y-4,x+4,y+4,'#ffd36b','#44423b',.8) # 石灯籠
+  for t in TREE:x,y=cen(*t);blob(x,y,34,rnd,'#6f8f58');blob(x+6,y-6,18,rnd,'#83a268')
+  for t in GRAVE:x,y=cen(*t);rect(x-13,y-12,x+13,y+13,'#aaa89e','#4b4942',1.2);rect(x-7,y-10,x+7,y+4,'#8d8b82','#35332e',1.2)
+  roof(0,Y(5),121.5,Y(11),'v');roof(0,Y(13),a,Y(17),'v');roof(e,Y(8),BW,Y(17),'v')
+def tgrid():
+  for r in range(17):
+    for q in range(25):
+      x,y=cen(r,q);P=[(x+R*math.cos(math.radians(t)),y+R*math.sin(math.radians(t))) for t in(-90,-30,30,90,150,210)];ex=(r,q) in((0,14),(0,15))
+      A(f'<polygon points="{" ".join(f"{u:.2f},{v:.2f}" for u,v in P)}" fill="{"#ff8a3b" if ex else "url(#ht)" if tblocked(r,q) else "none"}" {"fill-opacity=.55" if ex else ""} stroke="#3b3226" stroke-opacity=".45" stroke-width=".6"/>'.replace('fill-opacity=.55','fill-opacity=".55"'))
+      text(x,y-10,chr(65+r)+str(q+1),5.5,'#3b3226','fill-opacity=".75" class="n"')
+def tbuild(g):
+  global yard
+  S.clear();temple();n=len(S);k0=yard
+  S.append(f'<clipPath id="cy"><rect x="{a}" y="{Y(5)}" width="{e-a}" height="{Y(17)-Y(5)}"/></clipPath><g clip-path="url(#cy)">');floor(0,False);S.append('</g>');walls(0)
+  if g:
+    tgrid();ex='paint-order="stroke" stroke="#f4ecd8" stroke-width="3.5" stroke-linejoin="round"'
+    for t,x,y,z in(('お堂の屋根',265,Y(1)+8,17),('墓地',814,Y(6)+22,16),('参道',470,Y(4)+6,13),('脱出',544.5,30,13),('松',670,Y(1)+22,12),('裏木戸',544.5,Y(5)+16,12),('土蔵',409.5,Y(8),16),('裏庭',530,Y(11),16),('路地',193,Y(8),14),('南の隣家',60,Y(8),13),('飯塚家（北の隣家）',798,Y(12),14),('近江屋の家',470,Y(16)+22,13)):text(x,y,t,z,'#2a2118',ex)
+  return ''.join(S)
 if __name__=='__main__':
+  if sys.argv[1]=='temple':
+    shot(html(tbuild(True),0,0,BW,Y(17),1000),1000,1000*Y(17)/BW,sys.argv[2]);sys.exit()
   if sys.argv[1]=='plan':
     x0,y0,x1,y1=232,Y(4)-10,713,Y(40)
     for f in(0,1):shot(html(build(f,1),x0,y0,x1,y1,700),700,700*(y1-y0)/(x1-x0),sys.argv[2].replace('.png',f'_{f+1}.png'))
