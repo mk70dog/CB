@@ -2,7 +2,7 @@
 # v525：アプリ更新は files.json の指紋を見て、変わった物だけ取り直す（log.js の appUpdate）
 import glob, os, re, json, hashlib
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(R)
-IMG = ['b?.jpg', 'b1?.jpg', 'title.jpg', 'icon*.png', 'cards/*.jpg', 'rcard/*.jpg', 'pc/*.jpg', 'pt/*.jpg', 'parts/*.png', 'parts/*.jpg']
+IMG = ['b?.jpg', 'b1?.jpg', 'title.jpg', 'icon*.png', 'cards/*.jpg', 'rcard/*.jpg', 'fuda/*.png', 'pc/*.jpg', 'pt/*.jpg', 'parts/*.png', 'parts/*.jpg']
 CODE = ['index.html', 'mapdata.js', 'medit.js', 'engine.js', 'app.js', 'net.js', 'log.js', 'vs.js', 'scen.js', 'bio.js', 'orders.js', 'learn.js', 'learn.json']
 fs = sorted(set(sum([glob.glob(p) for p in IMG], [])))
 s = open('sw.js').read(); s = re.sub(r"const ALL = \[.*?\];", 'const ALL = ' + json.dumps(fs, ensure_ascii=False) + ';', s, flags=re.S)

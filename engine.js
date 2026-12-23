@@ -162,17 +162,17 @@ const ENG = (() => {
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const d6 = R => 1 + Math.floor(R() * 6);
   // v634 数札（ダルマさん 2026-12-23）：設定で「札」にすると、さいころのかわりに側ごとの山から札を出す。
-  // 山は 一・五が1枚、二・四が2枚、三が3枚の9枚。手札は3枚。斬り合いのたびに、攻めと守りが手から1枚ずつ出す（小さいほど良い・一は会心／紙一重）。
+  // 山は 一・六が1枚、二・五が2枚、三・四が3枚の12枚（v636。はじめは一〜五の9枚）。手札は3枚。斬り合いのたびに、攻めと守りが手から1枚ずつ出す（小さいほど良い・一は会心／紙一重）。
   // 出した札は捨て札へ。手札は3枚まで山から引く。山がなくなったら捨て札を切り直す。
   // 人が選ぶ札は hooks.pick（app）が返す。まだ選んでいなければ resolveTurn は止まり、{ pending } を返す（app は選ばせて、巡の始めからやり直す）。
-  const FUDA_DECK = [1, 2, 2, 3, 3, 3, 4, 4, 5]; let FHOOK = null, PF = null;
+  const FUDA_DECK = [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6]; /* v636：一〜六（一・六1枚、二・五2枚、三・四3枚）。まん中はさいころと同じ 3.5 */ let FHOOK = null, PF = null;
   function fudaShuffle(st, s, cards) { const f = st.fuda[s], R = rng(((st.seed ^ (s === 'tosa' ? 40503 : 32586)) + f.n++ * 7919) >>> 0); for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } f.d = cards; }
   function fudaDraw(st, s) { const f = st.fuda[s]; while (f.h.length < 3) { if (!f.d.length) { if (!f.u.length) break; const u = f.u; f.u = []; fudaShuffle(st, s, u); } f.h.push(f.d.shift()); } }
   function fudaSide(st, s) { st.fuda = st.fuda || {}; if (!st.fuda[s]) { st.fuda[s] = { d: [], h: [], u: [], n: 0, log: [] }; fudaShuffle(st, s, FUDA_DECK.slice()); fudaDraw(st, s); } return st.fuda[s]; }
   function fudaPlay(st, s, c) { const f = fudaSide(st, s); let k = f.h.indexOf(c); if (k < 0) k = 0; c = f.h[k]; f.h.splice(k, 1); f.u.push(c); f.log.push(c); fudaDraw(st, s); return c; }
   // ゲームの AI の札：相手の札は 三 前後と見て、段（はずれ・皮一枚・肉まで・骨まで）が良くなる札を選ぶ。小さい札は取っておきたいので、使うと少し減点
   function aiFuda(st, s, role, info, hand) { const base = info.am - info.dm, tier = x => x <= 0 ? -1 : x <= 2 ? 0 : x <= 5 ? 1 : 2; let best = hand[0], bs = -1e9;
-    for (const c of [...new Set(hand)]) { let sc = 0; for (const o of [2, 3, 3, 4]) { let t = tier(role === 'a' ? base + o - c : base + c - o); if (st.crit && c === 1) t = role === 'a' ? Math.min(2, t + 1) : Math.max(-1, t - 1); sc += (role === 'a' ? t : -t) / 4; } sc -= (3 - c) * 0.3; if (sc > bs) { bs = sc; best = c; } } return best; }
+    for (const c of [...new Set(hand)]) { let sc = 0; for (const o of [2, 3, 4, 4, 5]) { let t = tier(role === 'a' ? base + o - c : base + c - o); if (st.crit && c === 1) t = role === 'a' ? Math.min(2, t + 1) : Math.max(-1, t - 1); sc += (role === 'a' ? t : -t) / 4; } sc -= (3.5 - c) * (role === 'a' ? 0.3 : 0.12); if (sc > bs) { bs = sc; best = c; } } return best; }
   function fudaPick(st, s, role, info) { const f = fudaSide(st, s), hand = f.h.slice(); let c = FHOOK ? FHOOK(s, role, info, hand) : aiFuda(st, s, role, info, hand); if (c == null) { const o = st.fuda[s === 'tosa' ? 'mima' : 'tosa']; throw { fudaPend: Object.assign({ side: s, role, hand, left: f.d.length, log: f.log.slice(), olog: o ? o.log.slice() : [] }, info) }; } return fudaPlay(st, s, c); }
   // 中のさいころの値（大きいほど良い）にして返す：札 c → 7−c
   function fudaPair(st, u, v, info) { const ca = fudaPick(st, u.side, 'a', info), cd = fudaPick(st, v.side, 'd', info); return [7 - ca, 7 - cd]; }
