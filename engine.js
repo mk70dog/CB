@@ -165,7 +165,7 @@ const ENG = (() => {
   // 山は 一・六が1枚、二・五が2枚、三・四が3枚の12枚（v636。はじめは一〜五の9枚）。手札は3枚。斬り合いのたびに、攻めと守りが手から1枚ずつ出す（小さいほど良い・一は会心／紙一重）。
   // 出した札は捨て札へ。手札は3枚まで山から引く。山がなくなったら捨て札を切り直す。
   // 人が選ぶ札は hooks.pick（app）が返す。まだ選んでいなければ resolveTurn は止まり、{ pending } を返す（app は選ばせて、巡の始めからやり直す）。
-  const FUDA_DECK = [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6]; /* v636：一〜六（一・六1枚、二・五2枚、三・四3枚）。まん中はさいころと同じ 3.5 */ let FHOOK = null, PF = null;
+  const FUDA_DECK = [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6]; /* v638：1巡の手数（はじめは5。setTemax で4にもできる） */ let TEMAX = 5; /* v636：一〜六（一・六1枚、二・五2枚、三・四3枚）。まん中はさいころと同じ 3.5 */ let FHOOK = null, PF = null;
   function fudaShuffle(st, s, cards) { const f = st.fuda[s], R = rng(((st.seed ^ (s === 'tosa' ? 40503 : 32586)) + f.n++ * 7919) >>> 0); for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } f.d = cards; }
   function fudaDraw(st, s) { const f = st.fuda[s]; while (f.h.length < 3) { if (!f.d.length) { if (!f.u.length) break; const u = f.u; f.u = []; fudaShuffle(st, s, u); } f.h.push(f.d.shift()); } }
   function fudaSide(st, s) { st.fuda = st.fuda || {}; if (!st.fuda[s]) { st.fuda[s] = { d: [], h: [], u: [], n: 0, log: [] }; fudaShuffle(st, s, FUDA_DECK.slice()); fudaDraw(st, s); } return st.fuda[s]; }
@@ -676,8 +676,8 @@ const ENG = (() => {
       if (CARDS[a.c].uses ? inPlan + ((u.spUsed || {})[a.c] || 0) >= CARDS[a.c].uses : inPlan >= 1) return false; }
     const s = applyPlan(st, u, plan); if (!s.ok) return false;
     if (a.c === 'misue') { const t = st.units[a.v]; if (!u.armed || !t || !alive(t) || t.side === u.side || t.fl !== s.fl || !sees(Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), t)) return false; }
-    if (planTime(plan) + (s.lag || 0) + cT(plan.concat([a]), plan.length) > 5 - (u.delay || 0)) return false;
-    if (a.c === 'fumi' && planTime(plan) + (s.lag || 0) + 2 > 5 - (u.delay || 0)) return false; // v407：踏み込むは、あとに攻め（時1）を置ける所だけ（5手目には置けない）
+    if (planTime(plan) + (s.lag || 0) + cT(plan.concat([a]), plan.length) > TEMAX - (u.delay || 0)) return false;
+    if (a.c === 'fumi' && planTime(plan) + (s.lag || 0) + 2 > TEMAX - (u.delay || 0)) return false; // v407：踏み込むは、あとに攻め（時1）を置ける所だけ（5手目には置けない）
     if (u.drunk > 0 && MOVES.includes(a.c) && plan.filter(x => MOVES.includes(x.c)).length >= 2) return false; // 酔って足がもつれる：1巡に2歩まで
     return !!stepSim(st, u, s, a);
   }
@@ -711,7 +711,7 @@ const ENG = (() => {
   const posOf = w => w.fl * N + w.i;
   // 計画の手ごとの居場所（1〜5手目の終わり）。盤上の他の人は考えない
   function segPath(st, u, plan) { const out = []; let t = u.delay || 0, k = 0, s = applyPlan(st, u, plan, 0);
-    for (let seg = 1; seg <= 5; seg++) { while (k < plan.length && t + cT(plan, k) <= seg) { t += cT(plan, k); k++; s = applyPlan(st, u, plan, k); if (!s.ok) break; } out.push([s.fl, s.i]); }
+    for (let seg = 1; seg <= TEMAX; seg++) { while (k < plan.length && t + cT(plan, k) <= seg) { t += cT(plan, k); k++; s = applyPlan(st, u, plan, k); if (!s.ok) break; } out.push([s.fl, s.i]); }
     return out; }
   function resolveTurn(st, plans, hooks = {}) { FHOOK = hooks.pick || null; try { return resolveTurn0(st, plans, hooks); } catch (e) { if (e && e.fudaPend) return { pending: e.fudaPend, frames: PF ? PF.frames : [], ev: PF ? PF.ev : [] }; throw e; } finally { FHOOK = null; } }
   function resolveTurn0(st, plans, hooks) { useOpen(st);
@@ -721,7 +721,7 @@ const ENG = (() => {
     U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; });
     const seen0 = { tosa: visibleTo(st, 'tosa'), mima: visibleTo(st, 'mima') };
     const frames = []; PF = { ev, frames };
-    for (let seg = 1; seg <= 5; seg++) {
+    for (let seg = 1; seg <= TEMAX; seg++) {
       const done = [], noisy = [], now = {};
       { const vt = visibleTo(st, 'tosa'), vm = visibleTo(st, 'mima'); for (const u of U) u.hidden = !(u.side === 'tosa' ? vm : vt).has(u.id); } // この手の始めに相手から見えていない＝物陰
       for (const u of U) { if (!alive(u)) continue; faceFoe(st, u, u); u.guard = null; if (u.rush > 0) u.rush--;
@@ -1060,7 +1060,7 @@ const ENG = (() => {
     const anyStance = cur => { const l = ['上段', '中段', '下段'].filter(x => canShift(cur, x)); return l[Math.floor(R() * l.length)]; };
     const pick = w => { let t = Object.values(w).reduce((a, b) => a + b, 0) * R(); for (const k in w) { t -= w[k]; if (t <= 0) return k; } return Object.keys(w)[0]; };
     let g = 0;
-    while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
+    while (planTime(plan) < TEMAX - (u.delay || 0) && g++ < 10) {
       const s = applyPlan(st, u, plan), d = s.fl === v.fl ? dist(s.i, v.i) : 99, want = angVert(s.i, v.i);
       if (st.kind === 'duel' && d >= 3) { /* v430：決闘はどの盤も道すじどおりに（河原町・桜田も） */ // v330：家のある町の盤も道すじどおりに // v213：家の中の決闘は、壁をよけて道すじどおりに近づく
         const path = bfs(st, Object.assign({}, u, { fl: s.fl, i: s.i }), (fl, i) => fl === v.fl && dist(i, v.i) <= 1 && !occupied(st, fl, i, u));
@@ -1122,7 +1122,7 @@ const ENG = (() => {
   const HCFG = ['BC11', 'BC12', 'U6', 'AK7', 'AL7', 'BC10'];
   const HPOST = () => Object.fromEntries(HCFG.map((t, k) => [k + 1, L2I(t)])); // v586：待つ所。四条通の手前（通りの幅の3マス）に新兵衛・以蔵・田辺、北の路地（1マス幅）に平井、南の路地に島村と弘瀬。北の抜け道から河原へ回られても、四条通の前は必ず通る
   function walkTo(st, u, post) { const plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; }; let g = 0;
-    while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
+    while (planTime(plan) < TEMAX - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
       const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), gf = (fl, i) => fl === u.fl && i === post, path = bfsAv(st, sim, gf, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, gf), nx = path && path.length > 1 ? path[1] : null; if (!nx) break;
       const d = dirTo(s.i, nx[1]), sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
       if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
@@ -1159,7 +1159,7 @@ const ENG = (() => {
     const h = st.units[0];
     if (u.side === 'mima' && honmaRiver(st, u)) { // v529：本間を見失ったら、刺客三は河原の南（BB15）へ回って見張る（河原から四条通へ抜ける道をふさぐ）
       const post = HRIVER(), plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; }; let g = 0;
-      while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
+      while (planTime(plan) < TEMAX - (u.delay || 0) && g++ < 10) { const s = applyPlan(st, u, plan); if (s.i === post) break;
         const sim = Object.assign({}, u, { fl: s.fl, i: s.i }), gf = (fl, i) => fl === 4 && i === post, path = bfsAv(st, sim, gf, new Set(st.units.filter(v => v !== u && alive(v)).map(v => v.fl * N + v.i))) || bfs(st, sim, gf); const nx = path && path.length > 1 ? path[1] : null; if (!nx) break;
         const d = dirTo(s.i, nx[1]), sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
         if (!sd) { const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2; if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
@@ -1173,7 +1173,7 @@ const ENG = (() => {
       return aiDuel(st, u, R); }
     const plan = [], add = a => { if (canAdd(st, u, plan, a)) { plan.push(a); return true; } return false; };
     let g = 0;
-    while (planTime(plan) < 5 - (u.delay || 0) && g++ < 10) {
+    while (planTime(plan) < TEMAX - (u.delay || 0) && g++ < 10) {
       const s = applyPlan(st, u, plan), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
       const foes = st.units.filter(v => v.side !== u.side && alive(v) && (sees(me, v) || dist(v.i, s.i) <= 2));
       if (foes.length) u.__alert = true;
@@ -1248,7 +1248,7 @@ const ENG = (() => {
     const known = foes.map(v => { if (sees(u, v) || st.units.some(w => w.side === u.side && sees(w, v))) return { v, fl: v.fl, i: v.i }; const l = st.last[u.side + v.id]; return l ? { v, fl: l.fl, i: l.i, gone: !!l.gone } : null; }).filter(Boolean);
     if (u.life > 0 && u.life <= 2 && !known.some(k => k.fl === u.fl && dist(k.i, u.i) <= 3)) add({ c: 'iki' }); // v518
     let guard = 0;
-    while (planTime(plan) < 5 - (u.delay || 0) && guard++ < 12) {
+    while (planTime(plan) < TEMAX - (u.delay || 0) && guard++ < 12) {
       const s = applyPlan(st, u, plan);
       if (!s.armed && st.items.some(it => it.fl === s.fl && dist(it.i, s.i) <= 1)) { if (add({ c: 'take' })) continue; }
       // v287：短筒を持つ者は、見えている正面の敵（5マス以内）を撃つ。となりは斬り合いもあるので少し控える
@@ -1378,7 +1378,7 @@ const ENG = (() => {
         const t = adj[0];
         if (st.kind === 'omiya' && u.side === 'mima' && (t.v.fist || (t.v.id === 1 && !(st.__strat && st.__strat.nothrustN))) && !(st.__strat && st.__strat.nokill) && Math.abs(relA(s.i, s.dir, t.i)) <= 60.5) { if (add({ c: 'thrust' })) continue; } /* v263（作戦会議）：素手の藤吉と、受けを重ねる中岡には、速い突き（受け止めるでは止まらない） */ const rel = (angVert(s.i, t.i) - s.dir + 6) % 6;
         if (Math.abs(relA(s.i, s.dir, t.i)) > 60.5) { if (!add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) break; continue; }
-        const left = 5 - (u.delay || 0) - planTime(plan); const r = R();
+        const left = TEMAX - (u.delay || 0) - planTime(plan); const r = R();
         const techs = Object.keys(TECH).filter(x => x !== '突き' && TECH[x].includes(s.stance));
         const tech = techs.length ? techs[Math.floor(R() * techs.length)] : null;
         if (r < 0.3 && left >= 3 && tech) { add({ c: R() < 0.5 ? 'block' : 'parry' }); add({ c: 'cut', t: tech }); }
@@ -1386,7 +1386,7 @@ const ENG = (() => {
         else if (r < 0.65 && ['中段', '下段'].includes(s.stance)) { add({ c: 'thrust' }); add({ c: 'parry' }); }
         else if (tech) { if (!add({ c: 'cut', t: tech })) add({ c: 'block' }); }
         else { add({ c: 'stance', s: '上段' }); }
-        if (planTime(plan) >= 4) { add({ c: 'block' }); }
+        if (planTime(plan) >= TEMAX - 1) { add({ c: 'block' }); }
         continue;
       }
       // 目標：見廻組は龍馬へ。土佐は刀を取って近くの敵へ、いなければ待ち構える
@@ -1475,7 +1475,7 @@ const ENG = (() => {
       v += sg * x; }
     return v; }
   // v279：同時に指すゲームなので、自分の手と相手の手の表（損得）を作り、読まれても損の少ない「手の混ぜ方」を求めて、その割合で選ぶ
-  function mutants(st, u, base, seen) { const out = [], lim = 5 - (u.delay || 0);
+  function mutants(st, u, base, seen) { const out = [], lim = TEMAX - (u.delay || 0);
     if (!u.armed) return out; const ins = ['block'].concat((u.sp || []).filter(x => CARDS[x] && (x === 'mikiri' || CARDS[x].k === 'atk')));
     for (const c of base) for (let k = 0; k <= c.length && k < 5; k++) for (const g of ins) { const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
       const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); out.push(m); } return out; }
@@ -1536,7 +1536,7 @@ const ENG = (() => {
     // 相手が斬ってくる時を変えた世界（人はいちばん嫌な時に打ってくる）。となりか2マスの相手だけ
     if (opt.adv) for (const w of st.units) { if (w.side === u.side || !alive(w) || !w.armed || w.fl !== u.fl || dist(w.i, u.i) > 2 || fx[w.id]) continue;
       const tech = Object.keys(TECH).find(x => x !== '突き' && TECH[x].includes(w.stance)), atk = tech ? { c: 'cut', t: tech } : { c: 'thrust' }; // v522：2マス先もふつうに斬れる（踏み込む（旧）はやめた）
-      for (let k = 0; k < opt.adv; k++) { const base = worlds[k % worlds.length], lim = 5 - (w.delay || 0), m = [];
+      for (let k = 0; k < opt.adv; k++) { const base = worlds[k % worlds.length], lim = TEMAX - (w.delay || 0), m = [];
         for (let j = 0; j < k && planTime(m) < lim - 2; j++) m.push({ c: 'wait' }); m.push(atk); while (planTime(m) < lim) m.push({ c: 'block' }); while (planTime(m) > lim) m.pop();
         if (!m.length || !applyPlan(st, w, m).ok) continue; worlds.push({ pl: Object.assign({}, base.pl, { [w.id]: m }), seed: Math.floor(R() * 1e9) }); } }
     if (opt.nash) { const r = nashPick(st, u, R, opt, cands, seen); if (r) { useOpen(st); return r; } }
@@ -1550,13 +1550,13 @@ const ENG = (() => {
       scored.push([sum, c]); if (sum > bv) { bv = sum; best = c; } };
     for (const c of cands) evalPlan(c);
     if (opt.mut && u.armed && st.units.some(w => w.side !== u.side && alive(w) && w.fl === u.fl && dist(w.i, u.i) <= 3)) {
-      const lim = 5 - (u.delay || 0), top = scored.slice().sort((x, y) => y[0] - x[0]).slice(0, opt.mut).map(x => x[1]);
+      const lim = TEMAX - (u.delay || 0), top = scored.slice().sort((x, y) => y[0] - x[0]).slice(0, opt.mut).map(x => x[1]);
       const ins = ['block'].concat((u.sp || []).filter(x => CARDS[x] && (x === 'mikiri' || CARDS[x].k === 'atk')));
       for (const c of top) for (let k = 0; k <= c.length && k < 5; k++) for (const g of ins) {
         const m = c.slice(0, k).concat([{ c: g }], c.slice(k)); while (m.length && planTime(m) > lim) m.pop();
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
