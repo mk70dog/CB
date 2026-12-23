@@ -51,7 +51,7 @@ const ENG = (() => {
   // 近江屋の二階の小物（B：少し効く）。屏風は見通しをさえぎり、火鉢と鍋は通れない。座布団と膳は踏むと1手遅れる。ほかは飾り
   const PROPS = [{ n: 'byobu', i: ro(1, 331), t: '屏風', cm: 150 }, { n: 'hibachi', i: ro(1, 309), t: '火鉢', cm: 64 }, { n: 'nabe', i: ro(1, 310), t: '軍鶏鍋', cm: 58 }, // v295：二階を作り直し。小物は奥の八畳
     { n: 'zen', i: ro(1, 290), t: '膳', cm: 48, slow: true }, { n: 'zabuton', i: ro(1, 270), t: '座布団', cm: 56, rot: 12, slow: true }, { n: 'zabuton', i: ro(1, 329), t: '座布団', cm: 56, rot: -8, slow: true },
-    { n: 'andon', i: ro(1, 271), t: '行灯', cm: 44 }, { n: 'fuzukue', i: ro(1, 391), t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: ro(1, 288), t: '刀掛け', cm: 100, rot: 90, sword: true }];
+    { n: 'andon', i: 21 * COLS + 14, t: '行灯', cm: 44, art: true } /* v641：盤の絵に描いてある行灯 */, { n: 'fuzukue', i: ro(1, 391), t: '文机', cm: 82, rot: 90 }, { n: 'katana', i: ro(1, 288), t: '刀掛け', cm: 100, rot: 90, sword: true }];
   // 通れない小物（屏風は見通しもさえぎる）
   for (const o of PROPS) if (['byobu', 'hibachi', 'nabe', 'andon'].includes(o.n)) Object.assign(HXI[1][o.i], { walk: false, obs: o.t, tall: o.n === 'byobu' });
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));

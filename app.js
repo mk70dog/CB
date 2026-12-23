@@ -56,7 +56,7 @@ const STALLW = { soba: 74, tempura: 72, chaya: 113, keyaki: 114, ume: 76, matsu:
 function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
   return `<image href="parts/${n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
 function partsSVG(st, fl) {
-  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:grayscale(.85)">' + E.PROPS.filter(o => !o.sword || st.items.some(t => t.fl === 1 && t.i === o.i)).map(o => { const w = o.cm / 80 * 36 /* v430：1マス80cm */, x = E.cx(o.i), y = E.cy(o.i);
+  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:grayscale(.85)">' + E.PROPS.filter(o => !o.art && (!o.sword || st.items.some(t => t.fl === 1 && t.i === o.i))).map(o => { const w = o.cm / 80 * 36 /* v430：1マス80cm */, x = E.cx(o.i), y = E.cy(o.i);
     return `<image href="parts/${o.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
   if (!st.terr || fl !== 2) return '';
   if (st.kind === 'sakurada') { // v188：屋台・木・天水桶は盤の絵（b3）に描きこみ済み。地形の印（雪の山・深い雪・ぬかるみ・凍った地面）だけ、色を抜かずに重ねる
@@ -273,7 +273,7 @@ function render() { try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'u
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=479' : fl === 13 ? 'b17.jpg?v=479' : fl === 12 ? 'b10.jpg?v=477' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=472' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=318' : 'b1.jpg?v=322'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=479' : fl === 13 ? 'b17.jpg?v=479' : fl === 12 ? 'b10.jpg?v=477' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? 'b5.jpg?v=472' : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=641' : 'b1.jpg?v=641'); // v268：編集した絵
   let s = '';
   s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);

@@ -62,7 +62,11 @@ if __name__=='__main__':
   o=slice(px(601),px(632));B[px(500):px(511.5),o]=B[px(486):px(497.5),o]*.84 # 土間と廊下の境に残った石の端を消す
   Image.fromarray(B.clip(0,255).astype('uint8')).save(RT/'art/omiya1f_board.jpg',quality=93)
   # 二階：一階の外（少し暗く）＋二階の家＋物干し台（二階の廊下の板から作る）
-  C=B*.82;h=load('omiya2f_hi.jpg',451,751);d,e=571.5,679.5;t0=Y(16)-5.5
+  C=B*.82;h=load('omiya2f_hi.jpg',451,751)
+  # 階段の絵をゲームの向きに：奥の階段は南（下）へ出る、表の階段は東（右）へ出る
+  q=(slice(px(603.4,490),px(794.8,490)),slice(px(623.1,247),px(674.4,247)));h[q]=h[q][::-1].copy()
+  q=(slice(px(889.2,490),px(950.8,490)),slice(px(445,247),px(574.5,247)));h[q]=h[q][:,::-1].copy()
+  d,e=571.5,679.5;t0=Y(16)-5.5
   C[px(t0):px(1203),px(264.5):px(681.5)]=h[px(t0,490):px(1203,490),px(264.5,247):px(681.5,247)]
   y0,y1=Y(10),t0;w=px(e)-px(d);s=h[px(801,490):px(976,490),px(577,247):px(672,247)]
   r=np.stack([np.convolve(np.pad(s[...,i].mean(1),60,'edge'),np.ones(121)/121,'valid') for i in range(3)],1)[:,None];s=s/r*r.mean(0) # 明かりのむらを消す
@@ -81,3 +85,5 @@ if __name__=='__main__':
     D.rectangle((px(d-3),px(y+4),px(e+3),px(y+6)),fill=(18,15,17));R(d-7,y-1.6,e+7,y+1.6,(92,87,60))
     for k in range(1,6):D.line((px(d-7+k*20),px(y-1.4),px(d-7+k*20),px(y+1.4)),fill=(48,42,24),width=3)
   I.save(RT/'art/omiya2f_board.jpg',quality=93)
+  # ゲーム用（1マス108点）
+  Image.fromarray(B.clip(0,255).astype('uint8')).resize((2751,4794),Image.LANCZOS).save(RT/'b1.jpg',quality=84,optimize=True);I.resize((2751,4794),Image.LANCZOS).save(RT/'b2.jpg',quality=84,optimize=True)
