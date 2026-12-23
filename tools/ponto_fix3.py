@@ -6,7 +6,7 @@ Y=P.Y;k=2048/633
 im=Image.open('art/ponto_moon3_src.jpg').convert('RGB').crop((0,0,2044,2045)).resize((2048,2048),Image.LANCZOS)
 def patch(box,dx,dy,f=8):
   s=im.crop((box[0]+dx,box[1]+dy,box[2]+dx,box[3]+dy));m=Image.new('L',s.size,0);ImageDraw.Draw(m).rectangle((f,f,s.width-f,s.height-f),fill=255);im.paste(s,box[:2],m.filter(ImageFilter.GaussianBlur(f/2)))
-patch((1726,1560,2048,1880),0,-464,10)
+org=im.copy();patch((1726,1560,2048,1880),0,-464,10);im.paste(org.crop((1712,1772,1746,1892)),(1712,1772))
 X,V=880,1750;c=im.crop((X,V,X+400,V+200));m=Image.new('L',c.size,0);g=ImageDraw.Draw(m)
 for q in((97,37,204,57),(140,34,164,62),(97,168,204,186),(140,160,164,190),(52,60,247,72),(58,66,242,160),(52,152,247,164),(336,74,347,150)):g.rectangle(q,fill=255)
 g.polygon([(240,62),(363,71),(363,81),(240,73)],fill=255);g.polygon([(240,152),(367,145),(367,156),(240,162)],fill=255)
