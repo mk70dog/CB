@@ -924,8 +924,8 @@ function showSettings() {
 }
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
 function setBar(k) { BARI = k; try { localStorage.setItem('cb_bar', k); } catch (e) {} applyBar(); showSettings(); }
-const JUDGES = ['さいころ', '札']; let JUDGEI = 0; try { JUDGEI = localStorage.getItem('cb_judge2') === '1' ? 1 : 0; } catch (e) {} // v546：結果札だけはやめた。v634：1＝数札（斬り合いのたびに手札から出す）
-function setJudge(k) { JUDGEI = k; try { localStorage.setItem('cb_judge2', k); } catch (e) {} if (G && G.st && !G.net && G.phase !== 'play') G.st.judge = k ? 'fuda' : 'dice'; showSettings(); }
+const JUDGES = ['さいころ', '札']; let JUDGEI = 1; try { if (localStorage.getItem('cb_judge3') === '0') JUDGEI = 0; } catch (e) {} // v637：はじめは札（ダルマさん 2026-12-23） // v546：結果札だけはやめた。v634：1＝数札（斬り合いのたびに手札から出す）
+function setJudge(k) { JUDGEI = k; try { localStorage.setItem('cb_judge3', k); } catch (e) {} if (G && G.st && !G.net && G.phase !== 'play') G.st.judge = k ? 'fuda' : 'dice'; showSettings(); }
 function setSpeed(k) { SPDI = k; try { localStorage.setItem('cb_speed', k); } catch (e) {} showSettings(); }
 
 // 最初のメニューへ。途中経過は保存して、タイトルの「続きから」で戻れる（2台の対戦は保存しないので確かめる）
