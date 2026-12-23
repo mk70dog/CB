@@ -167,7 +167,7 @@ const ENG = (() => {
   // 人が選ぶ札は hooks.pick（app）が返す。まだ選んでいなければ resolveTurn は止まり、{ pending } を返す（app は選ばせて、巡の始めからやり直す）。
   const FUDA_DECK = [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6]; /* v638：1巡の手数（はじめは5。setTemax で4にもできる） */ let TEMAX = 5; /* v636：一〜六（一・六1枚、二・五2枚、三・四3枚）。まん中はさいころと同じ 3.5 */ let FHOOK = null, PF = null;
   function fudaShuffle(st, s, cards) { const f = st.fuda[s], R = rng(((st.seed ^ (s === 'tosa' ? 40503 : 32586)) + f.n++ * 7919) >>> 0); for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } f.d = cards; }
-  function fudaDraw(st, s) { const f = st.fuda[s]; while (f.h.length < 3) { if (!f.d.length) { if (!f.u.length) break; const u = f.u; f.u = []; fudaShuffle(st, s, u); } f.h.push(f.d.shift()); } }
+  function fudaDraw(st, s) { const f = st.fuda[s]; while (f.h.length < 3) { if (!f.d.length) { /* v646（ダルマさん 2026-12-23）：山が尽きたら補充しない。手札を使い切って12枚そろったら、切り直して3枚引く。出した札の記録も消す */ if (f.h.length || !f.u.length) break; const u = f.u; f.u = []; f.log = []; fudaShuffle(st, s, u); } f.h.push(f.d.shift()); } }
   function fudaSide(st, s) { st.fuda = st.fuda || {}; if (!st.fuda[s]) { st.fuda[s] = { d: [], h: [], u: [], n: 0, log: [] }; fudaShuffle(st, s, FUDA_DECK.slice()); fudaDraw(st, s); } return st.fuda[s]; }
   function fudaPlay(st, s, c) { const f = fudaSide(st, s); let k = f.h.indexOf(c); if (k < 0) k = 0; c = f.h[k]; f.h.splice(k, 1); f.u.push(c); f.log.push(c); fudaDraw(st, s); return c; }
   // ゲームの AI の札：相手の札は 三 前後と見て、段（はずれ・皮一枚・肉まで・骨まで）が良くなる札を選ぶ。小さい札は取っておきたいので、使うと少し減点
