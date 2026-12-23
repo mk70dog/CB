@@ -53,7 +53,7 @@ const VS = {
       sysLog && sysLog('操作', `Claude の札を受け取った ${st.turn}巡目（協力）` + (bad.length ? '（合わない札あり）' : '')); NET.claudePut(st.turn, cp, j.say).catch(e => { G.vs.msg = '⚠ 部屋に置けませんでした：' + e.message; render(); }); return; }
     if (j.say) G.vs.say = j.say; G.vs.msg = bad.length ? `⚠ ${bad.join('・')}の札がルールに合わないので、AI の手にした` : '';
     sysLog && sysLog('操作', `Claude の札を受け取った ${st.turn}巡目` + (bad.length ? '（合わない札あり）' : ''));
-    G.phase = 'plan'; revealThen(plans, () => { const res = E.resolveTurn(st, plans, { react: () => null }); startPlay(res); }); },
+    G.phase = 'plan'; revealThen(plans, () => { if (st.judge === 'fuda') return fudaStart(plans, () => null); const res = E.resolveTurn(st, plans, { react: () => null }); startPlay(res); }); },
   giveUp() { if (!confirm('この巡は Claude を待たずに、AI に札を決めさせますか？')) return; clearTimeout(VS.timer); VS.got({ plans: {} , ai: true }); },
   html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 Claude の${v.strat ? '作戦' : '手番'}を待っています（${v.turn}巡目）</div>
     <p class="vsm">${v.msg || ''}</p><p class="vst">待ち時間 <b id="vsel">0秒</b>　アプリに戻った時と、1分ごとに見に行きます（10分で止まる）</p><p class="vst">この巡で見に行った回数 ${v.n || 0}${v.rate ? '　GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p>

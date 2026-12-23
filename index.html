@@ -595,7 +595,7 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 /* v545：剣客札の藩・組の札 */
 .borgs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.borg{padding:6px 12px;border-radius:16px;border:2px solid var(--oc);background:transparent;color:#f0e6cc;font-size:15px}.borg.on{background:var(--oc);color:#fff}
 .pcface{cursor:pointer}
-</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="jrough"><feTurbulence baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter></svg>
+.fhand{display:flex;gap:6px;justify-content:center;margin:6px 0}.fhand .fuda{width:46px;height:66px;display:block}.fpick{background:none;border:0;padding:0;border-radius:8px;cursor:pointer;transition:transform .12s}.fpick.on{transform:translateY(-6px);box-shadow:0 0 0 3px #ffd257}.fnote{font-size:.78em;color:#cdbf9f;line-height:1.5;margin-top:6px}.jpd .fuda{width:46px;height:66px}.setnote{display:block;font-size:.8em;opacity:.75;margin-top:4px}</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="jrough"><feTurbulence baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter></svg>
 <div id="title">
   <div id="poster"><img src="title.jpg?v=473" alt="チャンバラ万歳"><span class="tver">試作 <span id="appv"></span></span></div>
   <div id="tmenu"><!-- v269：下の黒い帯にボタン -->
@@ -619,6 +619,7 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
   <div class="tpop" id="pk-sumiya" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-brawl" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-set" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-set').style.display='none'">✕</button><h3>設定</h3>
+    <div class="setrow"><b>斬り合いの判定</b><div style="display:block;flex:1"><div class="seg2" id="set-judge" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div><small class="setnote">札：斬り合いのたびに、手札3枚から1枚えらんで出す（山は 一・五が1枚、二・四が2枚、三が3枚）。2台で遊ぶときは、いまはさいころ</small></div></div>
     <div class="setrow"><b>2台で遊ぶ</b><div><button onclick="$('#pk-set').style.display='none';showSync()">同期の方法</button></div></div>
     <div class="setrow"><b>盤の編集</b><div><button onclick="$('#pk-set').style.display='none';showMapEdit()">盤を編集する</button></div></div>
     <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>

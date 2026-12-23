@@ -46,7 +46,7 @@ const NET = (() => {
   async function create(mySide, co, vs) { // vs：対戦のシナリオ { kind, cfg }（v213：決闘も）
     for (let k = 0; k < 8; k++) { room = code(); const old = await fbReq('GET', '/g/' + room + '/created').catch(() => null); if (!old || Date.now() - old > 6 * 3600e3) break; } // 6時間以内に使われた番号はよける
     side = mySide; coop = co || null; slot = co ? 'h' : mySide; const seed = Math.floor(Math.random() * 1e9);
-    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV, judge: JUDGEI ? 'card' : 'dice' }, co ? { coop: co } : {}, vs && vs.kind ? { kind: vs.kind, cfg: vs.cfg || null } : {}));
+    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV, judge: 'dice' /* v634：数札は2台ではまだ */ }, co ? { coop: co } : {}, vs && vs.kind ? { kind: vs.kind, cfg: vs.cfg || null } : {}));
     sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co ? co.kind : vs && vs.kind, cfg: vs && vs.cfg, mine: co && co.h, judge: JUDGEI ? 'card' : 'dice' };
   }
   async function join(r) {
