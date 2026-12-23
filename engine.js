@@ -700,8 +700,9 @@ const ENG = (() => {
 
   // v585：背を向けて動く。3マス以内に「自分の正面180°の外にいて、相手からは見えている」敵がいると、前へ・横に移動・走るのたびに1手遅れる
   const BACK_D = 3, BACK_M = ['fwd', 'stepl', 'stepr', 'run'];
-  let BACK_X = false; const engaged = (st, u) => st.units.some(v => v.side !== u.side && alive(v) && !v.kago && v.fl === u.fl && dist(v.i, u.i) <= BACK_D && canSee(u, v.fl, v.i));
-  const backFoe = (st, u, list) => BACK_X && engaged(st, u) ? null : (list || st.units).find(v => v.side !== u.side && alive(v) && !v.kago && v.fl === u.fl && dist(v.i, u.i) <= BACK_D && !inArc(u, v.i, 90.5) && inArc(v, u.i, 90.5) && canSee(v, u.fl, u.i)) || null;
+  // v655（ダルマさん 2026-12-23）：3マス以内に見えている敵が前にいるときは、後ろの敵に背を見せて動いても遅れない（向き合っているので、逃げる動きではない）
+  let BACK_X = true; const engaged = (st, u, list) => (list || st.units).some(v => v.side !== u.side && alive(v) && !v.kago && v.fl === u.fl && dist(v.i, u.i) <= BACK_D && inArc(u, v.i, 90.5) && canSee(u, v.fl, v.i)); // すぐ後ろの敵は「前」に数えない
+  const backFoe = (st, u, list) => BACK_X && engaged(st, u, list) ? null : (list || st.units).find(v => v.side !== u.side && alive(v) && !v.kago && v.fl === u.fl && dist(v.i, u.i) <= BACK_D && !inArc(u, v.i, 90.5) && inArc(v, u.i, 90.5) && canSee(v, u.fl, u.i)) || null;
   // 計画の中で、背を向けて動くことになる札（いま味方から見えている敵だけで数える）。画面の注意書きに使う
   function backWarn(st, u, plan) { const vis = visibleTo(st, u.side), L = st.units.filter(v => vis.has(v.id)); if (!L.length) return null;
     for (let k = 0; k < plan.length; k++) { if (!BACK_M.includes(plan[k].c)) continue; const s = applyPlan(st, u, plan, k), v = backFoe(st, Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), L); if (v) return v; } return null; }

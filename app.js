@@ -492,7 +492,7 @@ function renderPanel() {
   else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2マス先の相手には「踏み込む」＋攻め（合わせて時2・攻め＋1）。受けは相手の構えを見て選ぶ：上段（面・袈裟）は「受け止める」、下段（逆袈裟・突き）は「払う」、八相・中段は読み。駒は角（マスの頂点）を向き、正面は角の両わきの2マス。横に動いて相手の横から打つと攻め＋1で受けも効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から打つと不意打ち（受けが効かない）。'];
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは、黄色の「二階へ」の上り口から階段を「前へ」で上ります。二階のマスをタップすると、道すじの実行札が並びます。';
   if (u.late && !plan.length) hint = `<b>前の巡：${u.late.w}は間に合いませんでした（遅れ${u.late.n}）。</b>` + (hint ? '<br>' + hint : '');
-  { const bw = E.backWarn(st, u, plan); if (bw) hint = `${bw.name}に背を見せて動きます。3マス以内で見られていると、1歩ごとに1手遅れます。`; } // v585
+  { const bw = E.backWarn(st, u, plan); if (bw) hint = `${bw.name}に背を見せて動きます。3マス以内で見られていると、1歩ごとに1手遅れます（前の3マス以内に見えている敵がいれば遅れません）。`; } // v585
   { // 計画の道すじ：敵のいるマスへは進めない。味方とは同じマスで同じときに重なると、ひと息待つ
     const sim = E.applyPlan(st, u, plan), foe = sim.path.slice(1).map(([f, i]) => st.units.find(v => v.side !== u.side && !v.out && v.fl === f && v.i === i)).find(Boolean);
     const cf = allyClash().find(c => c.ids.includes(u.id));
@@ -1241,7 +1241,7 @@ function cardRows(a, u) {
   const NZ = { fumi: 'やや大きい', fwd: '小さい', take: '小さい', back: 'やや大きい', run: '大きい' }[a.c];
   if (NZ) rows.push(['足音', NZ + (a.c === 'take' ? '' : '（聞かれると居場所が知られる）')]);
   if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);
-  if (['fwd', 'run', 'stepl', 'stepr'].includes(a.c)) rows.push(['注意', '3マス以内の敵に背を見せて動くと、1手遅れる']); // v585
+  if (['fwd', 'run', 'stepl', 'stepr'].includes(a.c)) rows.push(['注意', '3マス以内の敵に背を見せて動くと、1手遅れる（前の3マス以内に見えている敵がいれば遅れない）']); // v585
   if (a.c === 'back') rows.push(['注意', '続けて置くと、2枚目からは2手']);
   if (a.c === 'take') rows.push(['使える所', '刀のすぐそばのマス（柄袋の護衛はどこでも）']);
   if (a.c === 'iki') rows.push(['使える時', '胆が2以下のときだけ（1巡に1回）']);
