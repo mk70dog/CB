@@ -56,7 +56,7 @@ const STALLW = { soba: 74, tempura: 72, chaya: 113, keyaki: 114, ume: 76, matsu:
 function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
   return `<image href="parts/${n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
 function partsSVG(st, fl) {
-  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:grayscale(.85)">' + E.PROPS.filter(o => !o.art && (!o.sword || st.items.some(t => t.fl === 1 && t.i === o.i))).map(o => { const w = o.cm / 80 * 36 /* v430：1マス80cm */, x = E.cx(o.i), y = E.cy(o.i);
+  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:brightness(.72) saturate(.95) sepia(.12)">' + E.PROPS.filter(o => !o.art && (!o.sword || st.items.some(t => t.fl === 1 && t.i === o.i))).map(o => { const w = o.cm / 80 * 36 /* v430：1マス80cm */, x = E.cx(o.i), y = E.cy(o.i);
     return `<image href="parts/${o.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
   if (!st.terr || fl !== 2) return '';
   if (st.kind === 'sakurada') { // v188：屋台・木・天水桶は盤の絵（b3）に描きこみ済み。地形の印（雪の山・深い雪・ぬかるみ・凍った地面）だけ、色を抜かずに重ねる
@@ -472,6 +472,7 @@ function renderPanel() {
   h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は${u.esc ? '逃げ切った' : '倒れている'}。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
   h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.life}/${u.mor}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">剣客札</button>` : ''}</div>`;
+  if (st.judge === 'fuda' && !G.net) { const f = E.fudaSide(st, G.me), n = f.h.length, row = `<span class="hfuda"><small>勝負札</small>${f.h.slice().sort((a, b) => a - b).map(c => fudaHTML(c)).join('')}<small>残り<b>${f.d.length}</b></small></span>`; h = h.replace(/(<button class="pcb")/, row + '$1'); if (!h.includes('hfuda')) h += `<div class="who">${row}</div>`; } // v644：いまの手札3枚と、山の残り（見本ウ）
   // タイムライン
   let tl = '<div class="tl">'; let used = 0;
   for (let k = 0; k < u.delay && k < (G.st.temax || 5); k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
@@ -531,7 +532,7 @@ function setupHTML() {
     <div class="hint">${G.msg || !(st.deploy && st.deploy[G.me]) ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、まわりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}`}</div>
     <div class="inkbtns"><button onclick="turnUnit(-1)">左を<br>向く</button><button onclick="turnUnit(1)">右を<br>向く</button><button onclick="resetSetup()">最初の<br>配置</button></div>
     ${u && st.terr && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
-    ${st.terr ? `<div class="hint">${Object.keys(TERR).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>` : ''}
+    ${st.terr ? `<div class="hint">${Object.keys(TERR).filter(k => Object.values(st.terr).includes(k)).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>` : ''}
     <div class="row gorow"><button class="big go" onclick="deployDone()">${st.deploy && st.deploy[G.me] ? 'この配置で始める' : 'この向きで始める'}</button></div></div>` + logHTML();
 }
 function lanesHTML() {

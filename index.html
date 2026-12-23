@@ -590,6 +590,10 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 #panel .fbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;border:2px solid #e3b341;border-radius:10px;padding:6px 3px}/* v352：踏み込む＋攻め */
 .mispick{display:block;width:100%;margin:6px 0 0;padding:9px 10px;border-radius:10px;border:2px solid #f0c75e;background:#28201a;color:#f0c75e;font-weight:700;font-size:15px;text-align:left}
 @media (orientation:portrait){#jpop{justify-content:center;align-items:flex-end;padding:0 0 12px}#jpop .jpw{max-height:calc(56vh / .85)}} /* v446：たてのときは判定の窓を下に寄せて、上に盤を見せる */
+/* v644 */
+body #panel .hint:not(.tip){background:#0d0e11;border:0;border-left:3px solid #c9a24a;border-radius:0 8px 8px 0;color:#e8eaed}
+#panel .who:has(.hfuda){flex-wrap:wrap}.hfuda{display:flex;align-items:center;gap:3px;flex:1 0 calc(100% - 60px);min-width:0;margin:3px 0 1px}body #panel .swhint{background:#0d0e11!important;border:0!important;border-left:3px solid #c9a24a!important;border-radius:0 8px 8px 0!important;color:#e8eaed!important;flex:1 0 100%;box-sizing:border-box}body #panel .swhint b{color:#ff8a70!important}.hfuda .fuda{width:23px;height:33px;border-radius:2px;display:block}.hfuda small{font-size:10px;letter-spacing:0;color:#c8ccd2;white-space:nowrap}.hfuda small b{color:#f0c75e;font-size:13px!important;margin:0 1px}
+.kfbk{background-size:cover!important;border-color:#0a0908;box-shadow:none}.kfbk.rk0{background-image:url(rcard/back0.jpg)}.kfbk.rk1{background-image:url(rcard/back1.jpg)}.kfbk.rk2{background-image:url(rcard/back2.jpg)}.kfbk b{display:none}
 /* v643：判定は盤に重ねない。右の欄（たては下）に出して、盤はその分せまくする（見本ア） */
 #jpop{inset:0 48px 0 auto;width:320px;padding:0;background:none;display:block;z-index:55}
 body.bar-left #jpop,body.bar-top #jpop,body.bar-bottom #jpop{right:0}body.bar-top #jpop{top:48px}body.bar-bottom #jpop{bottom:48px}
