@@ -687,7 +687,7 @@ function fudaPut() { const P = G.fudaPend; if (!P || G.fSel == null) return; G.f
 function fudaGo() { const res = fudaResolve(); G.fudaPend = res.pending || null; G.frames = mapFrames(res); G.part = partOf(res); G.jq = []; G.judge = null; G.judgeLine = null; playStep(); }
 function fudaFinish() { if (!G.fudaPend) return; G.fudaAuto = true; const res = fudaResolve(); G.fudaPend = null; G.fudaAuto = false; return res; } // 飛ばすときは、残りの札を AI が選ぶ
 // 札の絵（見本ア：手本引きふう。一だけ朱の字）
-const fudaHTML = (n, cls = '') => `<img class="fuda ${cls}" src="fuda/${n ? 'f' + n : 'back'}.png" alt="${n || '裏'}">`; // v636：手本引きふうの札（tools/fuda_cards.py）
+const fudaHTML = (n, cls = '') => `<img class="fuda ${cls}" src="fuda/${n ? 'f' + n : 'back'}.png?v=647" alt="${n || '裏'}">`; // v636：手本引きふうの札（tools/fuda_cards.py）
 function pickCol(d, s, who, M, m) { const P = d.pick, nm = G.st.units[who].name, my = s === P.role, sg = v => (v >= 0 ? '＋' : '−') + Math.abs(v), K = '〇一二三四五六';
   const box = my ? `<div class="fhand">${P.hand.map((c, i) => `<button class="fpick${G.fSel === i ? ' on' : ''}" onclick="G.fSel=${i};render()">${fudaHTML(c)}</button>`).join('')}</div><button class="rollbtn" ${G.fSel == null ? 'disabled' : ''} onclick="fudaPut()">この札を出す</button>`
     : `<div class="fhand foe">${fudaHTML(0)}</div><span class="rollwait">${s === 'a' ? '札を伏せて出した' : '相手もこれから1枚出す'}</span>`;
