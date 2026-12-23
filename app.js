@@ -734,7 +734,7 @@ const rcFlipMs = () => Math.round(1700 * Math.min(SPD(), 1.6));
 const RCI = ['頭', '利き腕', '胴', '脚', '肩', '背', '刀', '鴨居'];
 // v625（ダルマさん 2026-12-23：ウ）：傷のある6か所は当たり具合ごとの絵 rcard/rN_0〜2.jpg（tools/rcard_lv.py。Gemini の絵が届いたら入れ替える）
 const rcImg = (p, res) => { const i = RCI.indexOf(p), l = ['かすり', '軽傷', '重傷'].indexOf(res); return i < 0 ? '' : i < 6 && l >= 0 ? `rcard/r${i}_${l}.jpg` : `rcard/r${i}.jpg`; };
-const RC_POS = { 'rcard/r0_0.jpg': '50% 12%', 'rcard/r1_2.jpg': '50% 62%', 'rcard/r2_0.jpg': '50% 40%', 'rcard/r2_1.jpg': '50% 50%', 'rcard/r2_2.jpg': '50% 35%' }, rcPos = u => RC_POS[u] ? `;background-position:${RC_POS[u]}` : ''; // 絵ごとの見せる所（めくった札）
+const RC_POS = { 'rcard/r0_0.jpg': '50% 12%', 'rcard/r1_2.jpg': '50% 62%', 'rcard/r2_0.jpg': '50% 40%', 'rcard/r2_1.jpg': '50% 50%', 'rcard/r2_2.jpg': '50% 35%', 'rcard/r3_0.jpg': '50% 80%', 'rcard/r3_1.jpg': '50% 58%', 'rcard/r3_2.jpg': '50% 52%', 'rcard/r4_0.jpg': '50% 48%', 'rcard/r4_1.jpg': '50% 38%' }, rcPos = u => RC_POS[u] ? `;background-position:${RC_POS[u]}` : ''; // 絵ごとの見せる所（めくった札）
 const rkMark = t => `<b class="kfm">${'■'.repeat(t + 1)}</b>`;
 // v612：結果札（かすり・軽傷・重傷の3つの山、各18枚）。紙で作る札と同じ形。k＝山の中の札（engine の DECKS）、o＝{ no: 右上の字, d: めくった判定（当たった行だけ濃く見せる） }
 const RK_IN = ['かすり', '軽傷', '重傷'], RK_LV = ['皮一枚', '肉まで', '骨まで'], RNM = r => (E.RNM && E.RNM[r]) || r, RK_HP = { はずれ: 0, かすり: 2, 軽傷: 4, 重傷: 6 }, RK_NM = { 狙: '狙いどおり', 腕: '利き腕' };

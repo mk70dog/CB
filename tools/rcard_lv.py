@@ -2,7 +2,7 @@
 # Gemini の絵が届いたら、その絵を rcard/rN_L.jpg に置き、ここの GEM に足す（作り直しで上書きしない）。
 import numpy as np, random, os, sys
 from PIL import Image, ImageDraw, ImageFilter
-GEM = {'r0_0', 'r0_1', 'r0_2', 'r1_0', 'r1_1', 'r1_2', 'r2_0', 'r2_1', 'r2_2'}  # 例 {'r0_2'}：Gemini の絵を入れた札
+GEM = {'r0_0', 'r0_1', 'r0_2', 'r1_0', 'r1_1', 'r1_2', 'r2_0', 'r2_1', 'r2_2', 'r3_0', 'r3_1', 'r3_2', 'r4_0', 'r4_1', 'r4_2'}  # 例 {'r0_2'}：Gemini の絵を入れた札
 def red_line(a):
   r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = (r - np.maximum(g, b)) > 40
   ys, xs = np.nonzero(m); P = np.stack([xs, ys], 1).astype(float); c = P.mean(0); u, s, vt = np.linalg.svd(P - c); v = vt[0]
