@@ -346,7 +346,9 @@ function render() { try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'u
   // 見えていない敵の最後の位置
   for (const u of st.units) { if (u.side === G.me || vis.has(u.id) || u.out || G.phase === 'setup') continue; const l = st.last[G.me + u.id];
     // 足音を聞いた場所だけ、足あとの絵で出す（誰の足音かは分からないので名前は出さない。最後に見えた場所の印は出さない）
-    if (l && !l.gone && l.fl === fl && l.heard) s += `<g transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" pointer-events="none"><circle r="16" fill="#f0c75e" opacity=".18"/><circle r="16" fill="none" stroke="#f0c75e" stroke-width="1.5" stroke-dasharray="3 3"/><g transform="scale(.85)"><g fill="#f0c75e"><ellipse cx="-4" cy="2" rx="2.6" ry="4.2" transform="rotate(-12 -4 2)"/><ellipse cx="4" cy="-4" rx="2.6" ry="4.2" transform="rotate(12 4 -4)"/><circle cx="-4.6" cy="7.6" r="1.6"/><circle cx="4.6" cy="1.6" r="1.6"/></g></g></g>`; /* v487：足音の印は金のもや（夜の盤でも見える） */ }
+    // v657（ダルマさん 2026-12-23・ア）：聞いてすぐは濃く、もう1巡たつと薄く、その次で消える
+    const age = l && l.heard ? (l.t ? st.turn - l.t : 2) : 9;
+    if (l && !l.gone && l.fl === fl && l.heard && age <= 2) s += `<g class="foot"${age > 1 ? ' opacity=".38"' : ''} transform="translate(${E.cx(l.i)} ${E.cy(l.i)})" pointer-events="none"><circle r="16" fill="#f0c75e" opacity=".18"/><circle r="16" fill="none" stroke="#f0c75e" stroke-width="1.5" stroke-dasharray="3 3"/><g transform="scale(.85)"><g fill="#f0c75e"><ellipse cx="-4" cy="2" rx="2.6" ry="4.2" transform="rotate(-12 -4 2)"/><ellipse cx="4" cy="-4" rx="2.6" ry="4.2" transform="rotate(12 4 -4)"/><circle cx="-4.6" cy="7.6" r="1.6"/><circle cx="4.6" cy="1.6" r="1.6"/></g></g></g>`; /* v487：足音の印は金のもや（夜の盤でも見える） */ }
   const seen = id => st.units[id].side === G.me || (frame && frame.vis.has(id));
   if (frame && G.pre) { for (const t of G.trails || []) if (t.fl === fl && seen(t.id)) s += `<line x1="${E.cx(t.a)}" y1="${E.cy(t.a)}" x2="${E.cx(t.b)}" y2="${E.cy(t.b)}" stroke="${COLOR[st.units[t.id].side]}" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" opacity=".9"/>`;
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
@@ -1238,8 +1240,8 @@ function cardRows(a, u) {
       ['決まると', `相手は遅れ${E.PENALTY ? E.PENALTY[a.c] : 2}、気が0`], ['注意', a.c === 'nito' ? '2手のあいだ受ける' : '同じ手の技だけ。斬るは2手目に合わせる']);
   } else if (a.c === 'stance') rows.push(['使える技', techs.filter(t => E.TECH[t].includes(a.s)).join('・')], ['構えの相性', STANCE_TIP[a.s]]);
   if (a.c === 'fumi') rows.push(['動き', (a.s === 'l' ? '左前' : a.s === 'r' ? '右前' : '敵に近いほうの左前か右前') + 'へ1歩（斬らない）'], ['組み合わせ', 'すぐあとに攻めの札を置くと、その攻めは時1・攻め＋1（合わせて時2）'], ['置ける所', '最後の手には置けない'], ['注意', '中段で構える相手は守り＋1']); // v357
-  const NZ = { fumi: 'やや大きい', fwd: '小さい', take: '小さい', back: 'やや大きい', run: '大きい' }[a.c];
-  if (NZ) rows.push(['足音', NZ + (a.c === 'take' ? '' : '（聞かれると居場所が知られる）')]);
+  const NZ = E.NOISE[a.c];
+  if (NZ) rows.push(['足音', NZ + 'マス先まで（聞かれると居場所が知られる）']);
   if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);
   if (['fwd', 'run', 'stepl', 'stepr'].includes(a.c)) rows.push(['注意', '3マス以内の敵に背を見せて動くと、1手遅れる（前の3マス以内に見えている敵がいれば遅れない）']); // v585
   if (a.c === 'back') rows.push(['注意', '続けて置くと、2枚目からは2手']);
@@ -1344,7 +1346,7 @@ function toraHTML(t) {
       + RK_LV.map((n, t) => `<h5>${n}の山</h5><div class="kfg">${ORD.map((k, j) => C[t][j] ? rkCard(t, k, { no: `×${C[t][j]}枚` }) : '').join('')}</div>`).join(''); }
   if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '受けが効く'], ['横', sg(1), '受けは効かない'], ['後ろ', sg(2), '結果札の「背」が効く。背を守る地形では＋0']])
     + tb(['こと', '決まり'], [['閉まった襖・障子・戸', '開けると遅れ1（通ったあとは開いたまま）'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1'], ['続けて後ろへ', '1枚目は時1、2枚目からは時2']])
-    + tb(['足音（聞こえるマス）', ''], [['前へ・横に移動・刀を取る', '1'], ['後ろへ・踏み込む・階段', '2'], ['走る・襖や戸を開ける', '4'], ['雨', '半分'], ['酔った人', '2倍'], ['向きを変えるだけ', '音はしない']]);
+    + tb(['足音（聞こえるマス）', ''], [['向きを変えるだけ', '2'], ['前へ・横に移動・刀を取る', '4'], ['後ろへ・踏み込む・階段', '6'], ['走る・襖や戸を開ける', '8'], ['雨', '半分'], ['酔った人', '2倍'], ['構え・斬る・待つ', '音はしない']]);
   return tb(['胆（命の残り）', '中身'], [['はじめ', '剣客札の胆（4〜8）'], ['皮一枚', '胆−2'], ['肉まで', '胆−4（傷の効き目もつく：攻−1・走れないなど）'], ['骨まで', '胆−6'], ['0', '倒れる'], ['胆7・8の人', '「骨まで」1つなら倒れない']])
     + tb(['そのほか', '中身'], [['指揮役が倒れたら', '桜田門外など特別ルールのシナリオだけ：見ていた味方は胆−1（1より下にはならない）'], ['気の上限', '全員3（見据えるでたまる）。走る・振り返る・打つ・相手が見えなくなると0']]);
 }

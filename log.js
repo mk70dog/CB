@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 656; // 版の番号（version.json と合わせる）
+const APPV = 657; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -15,7 +15,10 @@ sysLog('起動', `v${APPV} ${navigator.userAgent} ${innerWidth}x${innerHeight}`)
 // ゲームの出来事をログに入れる（app.js・net.js の関数を包む）
 { const ng = newGame; newGame = function (me, seed) { const r = ng.apply(this, arguments); sysLog('操作', `新しいゲーム ${me} 種=${G.st.seed != null ? G.st.seed : seed}`); return r; }; }
 { const cm = commit; commit = function () { try { sysLog('操作', `T${G.st.turn} 決定 ` + JSON.stringify(Object.fromEntries(G.st.units.filter(u => u.side === G.me).map(u => [u.short || u.name, [G.plans[u.id].map(a => a.c + (a.t || a.s ? ':' + (a.t || a.s) : '')).join(','), G.react[u.id]]])))); } catch (e) {} return cm.apply(this, arguments); }; }
-{ const sp = startPlay; startPlay = function (res) { try { sysLog('解決', `T${G.st.turn - 1 >= 1 ? G.st.turn - 1 : G.st.turn}\n` + res.frames.flatMap(f => f.ev).map(e => `${e.seg} ${e.t}`).join('\n') + (G.st.over ? `\n終わり：${G.st.over.why}` : '')); } catch (e) {} return sp.apply(this, arguments); }; }
+// v657：勝負札を選ぶために途中で止まった巡は、最後まで解けたときに1回だけ、巡ぜんぶを書く（前は止まった所までしか残らなかった）
+const logRes = res => { if (!res || res.pending || res.logged) return; res.logged = true; try { sysLog('解決', `T${G.st.turn - 1 >= 1 ? G.st.turn - 1 : G.st.turn}\n` + res.frames.flatMap(f => f.ev).map(e => `${e.seg} ${e.t}`).join('\n') + (G.st.over ? `\n終わり：${G.st.over.why}` : '')); } catch (e) {} };
+{ const fr = fudaResolve; fudaResolve = function () { const res = fr.apply(this, arguments); logRes(res); return res; }; }
+{ const sp = startPlay; startPlay = function (res) { logRes(res); return sp.apply(this, arguments); }; }
 
 // ---- Claude に送る（aslsk アプリと同じ作り）：リポジトリ mk70dog/CB の logs 枝の logs/日時_v版/ に log.txt・save.json・shot1.jpg… ----
 LGR.br = 'logs';
