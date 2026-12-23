@@ -620,6 +620,7 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
   <div class="tpop" id="pk-brawl" onclick="if(event.target===this)this.style.display='none'"><div></div></div>
   <div class="tpop" id="pk-set" onclick="if(event.target===this)this.style.display='none'"><div><button class="xx" aria-label="閉じる" onclick="$('#pk-set').style.display='none'">✕</button><h3>設定</h3>
     <div class="setrow"><b>斬り合いの判定</b><div style="display:block;flex:1"><div class="seg2" id="set-judge" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div><small class="setnote">札：斬り合いのたびに、手札3枚から1枚えらんで出す（山は 一・六が1枚、二・五が2枚、三・四が3枚の12枚）。2台で遊ぶときは、いまはさいころ</small></div></div>
+    <div class="setrow"><b>1巡の手数</b><div style="display:block;flex:1"><div class="seg2" id="set-temax" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div><small class="setnote">4手：決着がつかなければ24巡で引き分け。5手：20巡</small></div></div>
     <div class="setrow"><b>2台で遊ぶ</b><div><button onclick="$('#pk-set').style.display='none';showSync()">同期の方法</button></div></div>
     <div class="setrow"><b>盤の編集</b><div><button onclick="$('#pk-set').style.display='none';showMapEdit()">盤を編集する</button></div></div>
     <div class="setrow"><b>不具合のとき</b><div><button onclick="showReport()">ログを送る</button></div></div>
@@ -668,7 +669,7 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 <div id="game" style="display:none"><div id="left"><div id="floors"></div><div id="boardwrap"></div></div><div id="panel"></div></div>
 <div id="help" style="display:none" onclick="if(event.target===this)this.style.display='none'"><div>
 <h3>遊び方（試作 v0.1）</h3>
-<p><b>1巡＝5手（約2秒）</b>。自分の人物ごとに実行札を並べ、「行動を決定」を押すと、相手と同時に公開されます。</p>
+<p><b>1巡＝4手（約2秒。設定で5手にもできる）</b>。自分の人物ごとに実行札を並べ、「行動を決定」を押すと、相手と同時に公開されます。</p>
 <p><b>実行札の時間と速さ</b>：時間はかかる手数。同じ手で終わる行動は、速さの数字が小さい方が先。同じ速さの斬りは同時（相打ちあり）。</p>
 <p><b>駒</b>：まん中の帯に名前。上の金の丸が胆（減ると朱で残りを出す）、左下の黒い丸が攻、右下の白い丸が守（傷などで下がった今の値）、下の小さな金の丸が構え（上・中・下）。左上の白い刻みの数が気。駒の外の金の三角が向いている方（正面）。内側の輪が朱色の駒は隊長。攻の丸が朱色なら、傷で攻めが下がっている。</p><p><b>襖と障子</b>：はじめは閉まっていて、通り抜けられるが、向こうは見えず、襖ごしに斬ることもできない。通り抜けると、そのマスの境の襖が開き（1手遅れ、音がする）、それからは見通せて斬れる。盤では、閉めた戸の部品が開くと戸のない敷居になる。
 <p><b>鴨居と天井</b>：屋内で上段から斬ると、鴨居に刀が当たることがある。厨子二階（天井が低い）と、襖・障子・戸の敷居の上のマスでは、上段に構えられない（上段のまま入ると中段になる）。小太刀の佐々木と桂は、鴨居の不利がない。</p><p><b>桜田門の配置と指揮</b>：始める前に黄色の枠の中へ駒を置く。「隊」の印が隊長。隊長から6マス以上離れた駒は、次の動き出しが1遅れる。隊長が倒れたら、味方が2マス以内にいない駒が遅れる。隊長の3マス以内は、立ち直りや胆力の判定が有利。</p><p><b>桜田門の地形</b>（地図の絵で分かる。右の「地形」を押すと字で表示）：濠ぎわは傷を受けると落ちる。深い雪は踏み込むと1手遅れる。凍った地面は攻め・守り−1。ぬかるみは守り−1。物陰は守り＋1。壁ぎわは背後を取られない。雪の山は攻め・守り＋1。</p>

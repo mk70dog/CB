@@ -15,7 +15,7 @@ global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'
 const [, , kind = 'honma', me = 'tosa', file = '/tmp/strat.json', seedArg = '7', capArg = '40'] = process.argv;
 const plan = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
 const id = s => { const m = String(s).match(/^([A-Z]+)(\d+)$/); if (!m) return +s; let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * E.COLS + (+m[2] - 1); };
-const st = E.scenario(kind, process.env.CFG ? JSON.parse(process.env.CFG) : undefined); st.seed = +seedArg;
+const st = E.scenario(kind, process.env.CFG ? JSON.parse(process.env.CFG) : undefined); st.seed = +seedArg; st.temax = +(process.env.TE || 4); st.judge = process.env.JUDGE || 'fuda'; /* v639：アプリのはじめと同じ（4手・札） */
 if (process.env.LEARN) E.LEARN.recs = JSON.parse(fs.readFileSync(process.env.LEARN, 'utf8')); // v617
 const TR = [];
 const AIR = E.rng(+seedArg * 17 + 3), MYR = E.rng(+seedArg * 7 + 11);

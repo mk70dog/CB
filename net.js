@@ -46,8 +46,8 @@ const NET = (() => {
   async function create(mySide, co, vs) { // vs：対戦のシナリオ { kind, cfg }（v213：決闘も）
     for (let k = 0; k < 8; k++) { room = code(); const old = await fbReq('GET', '/g/' + room + '/created').catch(() => null); if (!old || Date.now() - old > 6 * 3600e3) break; } // 6時間以内に使われた番号はよける
     side = mySide; coop = co || null; slot = co ? 'h' : mySide; const seed = Math.floor(Math.random() * 1e9);
-    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV, judge: 'dice' /* v634：数札は2台ではまだ */ }, co ? { coop: co } : {}, vs && vs.kind ? { kind: vs.kind, cfg: vs.cfg || null } : {}));
-    sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co ? co.kind : vs && vs.kind, cfg: vs && vs.cfg, mine: co && co.h, judge: JUDGEI ? 'card' : 'dice' };
+    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV, judge: 'dice' /* v634：数札は2台ではまだ */, temax: TEMAXI === 0 ? 5 : 4 }, co ? { coop: co } : {}, vs && vs.kind ? { kind: vs.kind, cfg: vs.cfg || null } : {}));
+    sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co ? co.kind : vs && vs.kind, cfg: vs && vs.cfg, mine: co && co.h, judge: JUDGEI ? 'card' : 'dice', temax: TEMAXI === 0 ? 5 : 4 };
   }
   async function join(r) {
     room = String(r || '').trim().toUpperCase();
@@ -55,7 +55,7 @@ const NET = (() => {
     const d = await fbReq('GET', '/g/' + room);
     if (!d || d.seed == null) throw new Error('部屋が見つかりません（合言葉が同じか確かめてください）');
     coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
-    await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop ? coop.kind : d.kind, cfg: (coop ? coop.cfg : d.cfg) || null, mine: coop && coop.g, judge: d.judge || 'dice' };
+    await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop ? coop.kind : d.kind, cfg: (coop ? coop.cfg : d.cfg) || null, mine: coop && coop.g, temax: d.temax || 5, judge: d.judge || 'dice' };
   }
   // 判定（サイコロ／結果札だけ）は部屋を作った人の設定にそろえる（部屋のデータの judge）
   // 2台の版をくらべる（ちがうと結果がずれる）。v201
@@ -68,7 +68,7 @@ const NET = (() => {
   function vsInit() { if (!coop || !coop.claude) return; if (slot === 'h') { if (!G.vs || G.vs.room !== room) { VS.start(coop.cfg || null); G.vs.gid = 'r' + room + '-' + G.vs.gid; G.vs.room = room; G.vs.kind = coop.kind; } G.vs.strat = !!coop.strat; } else G.vs = null; }
   async function claudePut(t, plans, say) { await fbReq('PUT', `/g/${room}/turns/${t}/claude`, { p: JSON.stringify(plans), say: say || '' }); sysLog('通信', `T${t} Claude の札を部屋に置いた`); check(); }
   // v567：どの場面でも、2台とも始める前に配置（置ける所がある側）か向きを決め、それを部屋（setup/<slot>）に置く。全員そろったら両方の端末で同じ形にして始める
-  function start(seed, mySide, kind, mine, judge, cfg) { newGame(mySide, seed, kind, cfg); G.net = true; G.st.judge = judge === 'card' ? 'card' : 'dice'; G.netMsg = `部屋 ${room}`;
+  function start(seed, mySide, kind, mine, judge, cfg, temax) { newGame(mySide, seed, kind, cfg); G.net = true; G.st.judge = 'dice'; G.st.temax = temax || 5; /* v639：手数は部屋を作った側に合わせる */ G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     vsInit(); listen(); verCheck(); render(); }
   let mySetup = null;
@@ -167,7 +167,7 @@ async function netCreate(mySide) {
   const dk = COOP.vsKind === 'duel', cfg = dk ? duelCfg() : null; if (dk && !duelReady()) { $('#netinfo').textContent = '東と西に、1人以上ずつ入れてください'; return; }
   const kd = COOP.vsKind || 'omiya', kn = (netKinds().find(x => x[0] === kd) || [, ''])[1];
   try { const r = await NET.create(mySide, null, { kind: kd, cfg }), other = sideName(kd, mySide === 'tosa' ? 'mima' : 'tosa');
-    netWait(r, dk ? `対戦・決闘（${E.DUEL_MAPS[cfg.map].t}）　あなたは <b style="color:#f0c75e">${mySide === 'tosa' ? '東' : '西'}</b>　${duelNames(cfg)}` : `対戦・${kn}　あなたは <b style="color:#f0c75e">${sideName(kd, mySide)}</b>　相手は${other}`, () => NET.start(r.seed, mySide, r.kind, undefined, r.judge, r.cfg)); }
+    netWait(r, dk ? `対戦・決闘（${E.DUEL_MAPS[cfg.map].t}）　あなたは <b style="color:#f0c75e">${mySide === 'tosa' ? '東' : '西'}</b>　${duelNames(cfg)}` : `対戦・${kn}　あなたは <b style="color:#f0c75e">${sideName(kd, mySide)}</b>　相手は${other}`, () => NET.start(r.seed, mySide, r.kind, undefined, r.judge, r.cfg, r.temax)); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 // ---- 協力プレーの部屋づくり ----
@@ -197,12 +197,12 @@ async function netCreateCoop() {
   if (us.length < 2 || !co.g.length) { $('#netinfo').textContent = '協力では、2人の側に2人以上入れて、1人ずつは受け持ってください'; return; }
   if (COOP.kind === 'duel' && !duelReady()) { $('#netinfo').textContent = '東と西に、1人以上ずつ入れてください'; return; }
   try { const r = await NET.create(COOP.side, co), kn = (COOPK.find(x => x[0] === COOP.kind) || [, ''])[1];
-    netWait(r, `協力・${kn}　2人で <b style="color:#f0c75e">${sideName(COOP.kind, COOP.side)}</b>　相手は${co.strat ? 'アプリAI＋クロード' : co.claude ? ' 🤖 クロード' : 'アプリAI'}`, () => NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge, co.cfg)); }
+    netWait(r, `協力・${kn}　2人で <b style="color:#f0c75e">${sideName(COOP.kind, COOP.side)}</b>　相手は${co.strat ? 'アプリAI＋クロード' : co.claude ? ' 🤖 クロード' : 'アプリAI'}`, () => NET.start(r.seed, COOP.side, r.kind, r.mine, r.judge, co.cfg, r.temax)); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 async function netJoin() {
   if (!netKeyFromInput()) return;
-  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine, r.judge, r.cfg); if (r.judge === 'card') sysLog('通信', '判定は結果札だけ（部屋を作った人の設定）'); }
+  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine, r.judge, r.cfg, r.temax); if (r.judge === 'card') sysLog('通信', '判定は結果札だけ（部屋を作った人の設定）'); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'join ' + e.message); }
 }
 // ---- 「🔥 同期の方法」（aslsk アプリと同じ作り）----
