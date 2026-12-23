@@ -590,6 +590,9 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 #panel .fbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;border:2px solid #e3b341;border-radius:10px;padding:6px 3px}/* v352：踏み込む＋攻め */
 .mispick{display:block;width:100%;margin:6px 0 0;padding:9px 10px;border-radius:10px;border:2px solid #f0c75e;background:#28201a;color:#f0c75e;font-weight:700;font-size:15px;text-align:left}
 @media (orientation:portrait){#jpop{justify-content:center;align-items:flex-end;padding:0 0 12px}#jpop .jpw{max-height:calc(56vh / .85)}} /* v446：たてのときは判定の窓を下に寄せて、上に盤を見せる */
+/* v645：勝負札を大きく（見本イ）。相手の伏せ札は名前の右へ小さく */
+#jpop .fhand:not(.foe){gap:7px;margin:9px 0 5px}#jpop .fhand:not(.foe) .fpick{flex:0 1 88px;min-width:0;min-height:0}#jpop .fhand:not(.foe) .fuda{width:100%;height:auto;aspect-ratio:46/65;border-radius:5px}#jpop .fpick.on{border-radius:7px}
+#jpop .fhand.foe{float:right;margin:-34px 0 0 8px}#jpop .fhand.foe .fuda{width:30px;height:42px}#jpop .fnote{font-size:11.5px;line-height:1.45}
 /* v644 */
 body #panel .hint:not(.tip){background:#0d0e11;border:0;border-left:3px solid #c9a24a;border-radius:0 8px 8px 0;color:#e8eaed}
 #panel .who:has(.hfuda){flex-wrap:wrap}.hfuda{display:flex;align-items:center;gap:3px;flex:1 0 calc(100% - 60px);min-width:0;margin:3px 0 1px}body #panel .swhint{background:#0d0e11!important;border:0!important;border-left:3px solid #c9a24a!important;border-radius:0 8px 8px 0!important;color:#e8eaed!important;flex:1 0 100%;box-sizing:border-box}body #panel .swhint b{color:#ff8a70!important}.hfuda .fuda{width:23px;height:33px;border-radius:2px;display:block}.hfuda small{font-size:10px;letter-spacing:0;color:#c8ccd2;white-space:nowrap}.hfuda small b{color:#f0c75e;font-size:13px!important;margin:0 1px}

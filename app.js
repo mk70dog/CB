@@ -690,7 +690,7 @@ function fudaFinish() { if (!G.fudaPend) return; G.fudaAuto = true; const res = 
 const fudaHTML = (n, cls = '') => `<img class="fuda ${cls}" src="fuda/${n ? 'f' + n : 'back'}.png" alt="${n || '裏'}">`; // v636：手本引きふうの札（tools/fuda_cards.py）
 function pickCol(d, s, who, M, m) { const P = d.pick, nm = G.st.units[who].name, my = s === P.role, sg = v => (v >= 0 ? '＋' : '−') + Math.abs(v), K = '〇一二三四五六';
   const box = my ? `<div class="fhand">${P.hand.map((c, i) => `<button class="fpick${G.fSel === i ? ' on' : ''}" onclick="G.fSel=${i};render()">${fudaHTML(c)}</button>`).join('')}</div><button class="rollbtn" ${G.fSel == null ? 'disabled' : ''} onclick="fudaPut()">この札を出す</button>`
-    : `<div class="fhand">${fudaHTML(0)}</div><span class="rollwait">${s === 'a' ? '札を伏せて出した' : '相手もこれから1枚出す'}</span>`;
+    : `<div class="fhand foe">${fudaHTML(0)}</div><span class="rollwait">${s === 'a' ? '札を伏せて出した' : '相手もこれから1枚出す'}</span>`;
   return `<div class="jpc"><div class="jph">${s === 'a' ? '攻め' : '守り'}<b>${nm}</b></div>${trChip(d, s)}${box}<table class="jpm">${M.map(([n, v]) => `<tr><td>${n}</td><td>${sg(v)}</td></tr>`).join('')}<tr class="sub"><td>修正の計</td><td>${sg(m)}</td></tr></table>${my ? `<div class="fnote">小さいほど強い（一＝${s === 'a' ? '会心' : '紙一重'}）<br>山 残り${P.left}枚　出した札：${P.log.map(c => K[c]).join(' ') || 'なし'}<br>相手が出した札：${P.olog.map(c => K[c]).join(' ') || 'なし'}</div>` : ''}</div>`; }
 function pickPop(d) { const nm = id => G.st.units[id].name;
   return `<div class="jpa"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${pickCol(d, 'a', d.att, d.aM, d.am)}<div class="jpvs">対</div>${pickCol(d, 'd', d.tgt, d.dM, d.dm)}</div></div>`; }
