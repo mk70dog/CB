@@ -39,7 +39,7 @@ function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !=
   if (!st.deploy || !st.deploy[G.me]) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
   if (!st.deploy[G.me].includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
   if (st.units.some(w => w !== u && w.i === i)) { flashMsg('そこには味方がいます'); return; }
-  u.i = i; render(); }
+  if (['yagi', 'yagi2'].includes(st.kind)) { const mid = st.units[0].i, a = Math.floor(u.i / E.COLS) < Math.floor(mid / E.COLS), b = Math.floor(i / E.COLS) < Math.floor(mid / E.COLS); if (a !== b) u.dir = b ? 1 : 4; } /* v662：北と南を入れ替えたら、家の方を向く */ u.i = i; render(); }
 function turnUnit(k) { const u = G.st.units[G.sel]; if (!u || u.kago) return; u.dir = (u.dir + k + 6) % 6; render(); }
 function resetSetup() { G.st.units.forEach(u => { if (u.side === G.me) Object.assign(u, G.start[u.id]); }); render(); }
 function deployDone(synced) { if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.command(st); noteSeen(st); G.phase = 'plan'; G.terrOn = false; G.msg = null; G.scrollTo = true; render(); }
@@ -533,7 +533,7 @@ function setupHTML() {
   const st = G.st, mine = st.units.filter(u => u.side === G.me && !u.kago), u = st.units[G.sel], far = outOfCommand(st), lead = mine.find(m => m.lead);
   return `<div class="pmain"><div class="head"><b>${st.deploy && st.deploy[G.me] ? '配置' : '向き'}</b>　${sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>
     <div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''}" onclick="G.sel=${m.id};G.scrollTo=true;render()"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${!st.command ? '' : m.lead ? '隊長' : far.includes(m.id) ? '指揮外（遅れ1）' : '指揮内'}</small></button>`).join('')}</div>
-    <div class="hint">${G.msg || !(st.deploy && st.deploy[G.me]) ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、まわりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}`}</div>
+    <div class="hint">${G.msg || !(st.deploy && st.deploy[G.me]) ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、まわりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead && st.command ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}${['yagi', 'yagi2'].includes(st.kind) ? '<br><b>北の庭と南の庭、どちらにも置けます。</b>4人の分け方は自由です（4人とも片側でもかまいません）。' : ''}`}</div>
     <div class="inkbtns"><button onclick="turnUnit(-1)">左を<br>向く</button><button onclick="turnUnit(1)">右を<br>向く</button><button onclick="resetSetup()">最初の<br>配置</button></div>
     ${u && st.terr && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
     ${st.terr ? `<div class="hint">${Object.keys(TERR).filter(k => Object.values(st.terr).includes(k)).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>` : ''}
