@@ -6,7 +6,9 @@ RT=Path(__file__).resolve().parent.parent
 P=4;K=8/9;Y=lambda r:28.5+31.1769*(r-.5);X=lambda m:13.5+18*m;cen=lambda r,q:(22.5+36*q+(18 if r%2 else 0),28.5+31.1769*r)
 BW=850.5;R0,R1=-6,44;TOP=Y(R0)-12
 GRAVE=[(5,18),(5,19),(5,20),(5,21),(7,18),(7,19),(7,20)]
-TREE=[(1,17),(1,20),(3,21),(-3,18),(-4,21),(3,0),(-1,1),(-4,2)]
+TREE=[(1,17),(2,19),(3,21),(-4,18),(-4,21),(3,0),(-1,1),(-4,2)]
+# 寺の庭：池（まん中と、まわりの6マス）・石組・もみじ・灯籠。池と石組・もみじ・灯籠は入れない
+POND=[(-1,19),(-2,19),(-2,20),(-1,18),(-1,20),(0,19),(0,20)];ROCK=[(-3,19),(0,21)];MOMIJI=[(-2,17)];TORO=[(-2,21)]
 HALL=(128.5,-134.5,386.5,13.5);PATH=490.5
 def make(f):
   A=cv2.imread(str(RT/'art/omiya1f_board.jpg'));H=round((Y(R1)-TOP)*P);W=round(BW*P);C=np.zeros((H,W,3),np.uint8);rnd=np.random.default_rng(4)
@@ -42,13 +44,51 @@ def make(f):
   put(north[::-1],hx0,hy0,hx1,hy1-82*K);put(g(121,9,411,91),hx0,hy1-82*K,hx1,hy1);put(g(121,3,411,15),hx0,hy1-88*K,hx1,hy1-76*K)
   # 木（草の上の2本を写す）・墓石
   def disc(n):m=np.zeros((n,n),np.uint8);cv2.circle(m,(n//2,n//2),int(n*.43),255,-1);return cv2.blur(m,(n//12,n//12))
-  T=[(346,29),(398,30)]
+  def oval():m=np.zeros((160,220),np.uint8);cv2.ellipse(m,(110,78),(88,64),0,0,360,255,-1);return cv2.blur(m,(9,9))
   for i,(r,q) in enumerate(TREE):
     x,y=cen(r,q);u,v=[(691.5,57.5),(796.5,60.5)][i%2];s=43;im=g(u-s,v-s,u+s,v+s);z=s*K;put(im,x-z,y-z,x+z,y+z,disc(200))
   for r,q in GRAVE:x,y=cen(r,q);z=K;put(g(744,169,782,208),x-16.5*z,y-15.5*z,x+21.5*z,y+23.5*z,None,1.5)
+  # 寺の庭
+  I=lambda x,y:(round(x*P*16),round((y-TOP)*P*16))
+  def poly(pts,col,ln=None,w=1):
+    a=np.array([I(*t) for t in pts],np.int32)
+    if col is not None:cv2.fillPoly(C,[a],col,cv2.LINE_AA,4)
+    if ln is not None:cv2.polylines(C,[a],True,ln,w,cv2.LINE_AA,4)
+  def el(x,y,a,b,ang,col,ln=None,w=3):
+    cv2.ellipse(C,I(x,y),(round(a*P*16),round(b*P*16)),ang,0,360,col,-1,cv2.LINE_AA,4)
+    if ln is not None:cv2.ellipse(C,I(x,y),(round(a*P*16),round(b*P*16)),ang,0,360,ln,w,cv2.LINE_AA,4)
+  INK=(22,16,14);px,py=cen(*POND[0]);rad=lambda t:44+4*np.sin(2*t+.6)+3.5*np.sin(3*t+1.9)
+  ring=lambda k:[(px+rad(t)*k*np.cos(t),py+rad(t)*k*np.sin(t)*.94) for t in np.linspace(0,2*np.pi,90,endpoint=False)]
+  def glow(x,y,rr,amt): # 灯籠のあかり
+    a,b=round(x*P),round((y-TOP)*P);n=round(rr*P);D=C[b-n:b+n,a-n:a+n].astype(np.float32);g2=np.zeros(D.shape[:2],np.float32);cv2.circle(g2,(n,n),int(n*.45),1,-1);g2=cv2.blur(cv2.blur(g2,(n//2,n//2)),(n//2,n//2))[:,:,None]
+    C[b-n:b+n,a-n:a+n]=np.clip(D*(1+g2*np.float32([.5,1.3,1.8])*amt),0,255).astype(np.uint8)
+  gx,gy=cen(*TORO[0]);glow(gx,gy,52,1)
+  poly(ring(1.1),(26,34,30));poly(ring(.98),(58,40,22),INK,8);poly(ring(.8),(74,50,26));poly([(x+3,y+4) for x,y in ring(.55)],(84,58,31)) # 水
+  for a,b,w in((-20,-14,16),(8,-22,12),(14,10,18),(-14,20,13),(-28,4,8)):cv2.ellipse(C,I(px+a,py+b),(w*P*16,3*P*16),0,195,345,(128,98,62),3,cv2.LINE_AA,4)
+  for a,b,z in((-25,17,4.5),(-17,24,3.6),(-29,25,3.2),(24,-20,4)): # 浮き葉
+    cv2.ellipse(C,I(px+a,py+b),(round(z*P*16),round(z*.8*P*16)),0,30,350,(48,74,46),-1,cv2.LINE_AA,4);cv2.ellipse(C,I(px+a,py+b),(round(z*P*16),round(z*.8*P*16)),0,30,350,INK,2,cv2.LINE_AA,4)
+  for a,b,g3,k in((4,2,25,(40,70,190)),(-8,-5,-35,(170,180,190))): # 鯉
+    c,d=np.cos(np.radians(g3)),np.sin(np.radians(g3));poly([(px+a-c*5,py+b-d*5),(px+a-c*9-d*2.4,py+b-d*9+c*2.4),(px+a-c*9+d*2.4,py+b-d*9-c*2.4)],k,INK,2);el(px+a,py+b,5.6,2,g3,k,INK,2)
+  t=0
+  while t<2*np.pi-.06: # 池のふちの石
+    z=rnd.uniform(4.2,7);t+=z/46;x,y=px+rad(t)*np.cos(t),py+rad(t)*np.sin(t)*.94;v=rnd.uniform(.8,1.15);ang=np.degrees(t)+90+rnd.uniform(-12,12)
+    el(x+1,y+1.6,z,4.6,ang,(24,22,20));el(x,y,z,4.3,ang,tuple(int(q*v) for q in(92,78,70)),INK,3);el(x-.8,y-1.2,z*.55,1.7,ang,tuple(int(q*v) for q in(116,99,90)));t+=z/46
+  def rock(x,y,z): # 石組
+    b=[(x+z*np.cos(a)*k,y+z*np.sin(a)*k*.85) for a,k in zip(np.linspace(0,2*np.pi,9,endpoint=False),(1,.9,1.05,.88,1,.92,1.06,.9,.97))]
+    poly([(u+z*.3,v+z*.3) for u,v in b],(26,30,24));poly(b,(84,72,64),INK,5);q=(x-z*.15,y-z*.2);poly([b[4],b[5],b[6],b[7],q],(116,100,90),INK,2);poly([b[7],b[8],b[0],q],(98,84,76),INK,2)
+  x,y=cen(*ROCK[0]);rock(x-7,y+4,8);rock(x+9,y+5,7);rock(x,y-3,12);x,y=cen(*ROCK[1]);rock(x+8,y+5,7);rock(x-2,y,12)
+  def bush0(x,y,z,red=0):
+    im=g(262,200,293,231)
+    if red:h=cv2.cvtColor(im,cv2.COLOR_BGR2HSV);h[:,:,0]=5;h[:,:,1]=cv2.add(h[:,:,1],90);h[:,:,2]=cv2.convertScaleAbs(h[:,:,2],alpha=1.7);im=cv2.cvtColor(h,cv2.COLOR_HSV2BGR)
+    put(im,x-z,y-z,x+z,y+z,disc(120))
+  x,y=cen(*MOMIJI[0]);el(x+6,y+7,20,18,0,(24,32,26))
+  for a,b,z in((-9,5,15),(9,6,14),(0,-8,17),(0,3,13)):bush0(x+a,y+b,z,1)
+  for x,y,z in((672,-50,10),(756,-66,11),(745,56,10),(690,49,9),(806,2,11)):bush0(x,y,z)
+  put(g(480,81,501,102.5),gx-10.5,gy-11,gx+10.5,gy+11)
+  for i,(x,y) in enumerate(((588,16),(607,23),(627,17),(646,24),(664,18))):put(g(533,178,556,195),x-10,y-7.5,x+10,y+7.5,oval())
   # 裏庭
   lawn=g(500,215,650,340);xa,xe=X(10),X(34);tex(g(560,200,640,330),xa,Y(5),xe,Y(15)+6)
-  for i in range(9):t=i/8;x=X(26.5)-(X(26.5)-X(24))*min(1,t*1.4);y=Y(5)+24+i*33;put(g(533,178,556,195),x-11,y-8,x+11,y+8,None,1.2)
+  for i in range(9):t=i/8;x=X(26.5)-(X(26.5)-X(24))*min(1,t*1.4);y=Y(5)+24+i*33;put(g(533,178,556,195),x-11,y-8,x+11,y+8,oval())
   def bush(x,y):put(g(262,200,293,231),x-14,y-14,x+14,y+14,disc(120))
   for r,m in((6.4,11.6),(9.6,11.7),(13,11.6),(6.4,32.3)):bush(X(m),Y(r))
   # まわりの屋根
