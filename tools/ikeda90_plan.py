@@ -1,4 +1,5 @@
 # 池田屋の図面（1マス90cm・2026-12-24）。もと＝NHK『歴史への招待』(1980) の見取り図をもとにした図（ameblo.jp/matasichi/entry-12806457197.html。畳の目から読んだ。佐々木旅館の人の記憶による再現）
+# python3 tools/ikeda90_plan.py guide 出力フォルダ … Gemini の下絵4枚（一階の奥・表、二階の奥・表。マス目と字なし。文は docs/irai_ikedaya.md）
 # 間口 3間半（6.3〜7m）・奥行き 12間〜15間（24〜30m）。 python3 tools/ikeda90_plan.py 出力.png … 一階・二階を描き、決まりを点検する
 import sys,math,random
 import omiya_plan as o
@@ -87,7 +88,10 @@ def check():
 M8=o.M8;M6=[(0,0,1,2),(1,0,2,1),(1,1,2,1),(0,2,1,2),(1,2,2,1),(1,3,2,1)];M45=[(0,0,1,2),(1,0,2,1),(2,1,1,2),(0,2,2,1),(1,1,1,1)];M4=[(0,0,2,1),(0,1,1,2),(1,1,1,2),(0,3,2,1)];M3=[(0,0,2,1),(0,1,2,1),(0,2,2,1)];M3h=[(0,0,1,2),(1,0,2,1),(1,1,2,1)]
 def room(a,b,c,d,n,m,M):
   boards(X(a),Y(b),X(c),Y(d),k='#a8814f');w,h=n*T,min(m*T,Y(d)-Y(b));px=(X(a)+X(c)-w)/2;py=(Y(b)+Y(d)-h)/2;mats(px,py,px+w,py+h,n,m,M)
-def osi(a,b,c,d):rect(X(a),Y(b),X(c),Y(d),'#5b5148','#2a2118',1);line(X(a),Y(b),X(c),Y(d),'#3a322b',1);line(X(a),Y(d),X(c),Y(b),'#3a322b',1)
+def osi(a,b,c,d):
+  if GUIDE:
+    boards(X(a),Y(b),X(c),Y(d),True,'#6b4a30');rect(X(a),Y(b),(X(a)+X(c))/2,Y(d),'#8a6440','#2a1c10',1.2);return
+  rect(X(a),Y(b),X(c),Y(d),'#5b5148','#2a2118',1);line(X(a),Y(b),X(c),Y(d),'#3a322b',1);line(X(a),Y(d),X(c),Y(b),'#3a322b',1)
 def yane(x0,y0,x1,y1,v=True):
   rect(x0,y0,x1,y1,'#7f8ba1','#2f3a4a',1.4)
   for i in range(1,int(((y1-y0) if v else (x1-x0))/12)+1):line(x0,y0+i*12,x1,y0+i*12,'#5f6b85',.6) if v else line(x0+i*12,y0,x0+i*12,y1,'#5f6b85',.6)
@@ -95,6 +99,8 @@ def dim(x0,y0,x1,y1,t):
   line(x0,y0,x1,y1,'#b3261e',1.4)
   for x,y in((x0,y0),(x1,y1)):A(f'<circle cx="{x}" cy="{y}" r="2.2" fill="#b3261e"/>')
   v=x0==x1;A(f'<text x="{(x0+x1)/2+(5 if v else 0)}" y="{(y0+y1)/2+(4 if v else -4)}" font-size="10.5" fill="#b3261e" text-anchor="{"start" if v else "middle"}" paint-order="stroke" stroke="#fff" stroke-width="3" class="n">{t}</text>')
+GUIDE=False
+LAMP=[[(4.2,9.9),(17.6,10),(4.2,17.9),(4.2,33.9),(17.9,33.8),(17.9,38.2)],[(4.2,9.9),(17.6,10),(1,17.2),(1,21.2),(1,28.8),(1,37.2),(15.2,33.9)]]
 def build(f):
   S.clear();rnd=random.Random(3);rect(0,0,BW,BH,'#a39d8d');xa,xe=X(0),X(E)
   for x0,x1 in((0,xa-5),(xe+5,BW)):yane(x0,Y(3)+4,x1,Y(21)-2);yane(x0,Y(21)+2,x1,Y(39)-8)
@@ -109,8 +115,27 @@ def build(f):
     rect(xa,Y(3),xe,Y(7),'#9aa67d');yane(xa,Y(7),xe,Y(9));rect(xa,Y(24),X(11),Y(28),'#8b9670');rect(X(15),Y(19),xe,Y(33),'#5a4d3e');rect(X(15),Y(24),xe,Y(28),'#8b9670');yane(xa,Y(38),xe,Y(39)+4)
     osi(0,9,3,14);room(3,9,13,14,4,4,M8);room(13,9,E,14,2,4,M4);room(0,14,7,18,3,3,M45);room(0,18,7,22,3,3,M45);boards(X(7),Y(14),X(11),Y(22));boards(X(11),Y(14),X(15),Y(33),True);boards(X(15),Y(14),xe,Y(16));boards(xa,Y(22),X(11),Y(24))
     room(0,28,7,33,3,4,M6);boards(X(7),Y(28),X(11),Y(30));room(0,33,10,38,4,4,M8);room(10,33,16,38,2,4,M4);osi(16,33,E,38)
-  for t,a,b,c,d in ST:stairs(X(a),Y(b),X(c),Y(d),True,9,f==1);x=(X(a)+X(c))/2;line(x,Y(d)-10,x,Y(b)+16,'#f4ecd8',2);A(f'<path d="M{x-6} {Y(b)+20}L{x} {Y(b)+9}L{x+6} {Y(b)+20}Z" fill="#f4ecd8"/>')
+  for t,a,b,c,d in ST:stairs(X(a),Y(b),X(c),Y(d),True,9,f==1)
+  for t,a,b,c,d in ([] if GUIDE else ST):x=(X(a)+X(c))/2;line(x,Y(d)-10,x,Y(b)+16,'#f4ecd8',2);A(f'<path d="M{x-6} {Y(b)+20}L{x} {Y(b)+9}L{x+6} {Y(b)+20}Z" fill="#f4ecd8"/>')
   o.walls(f)
+  if GUIDE:
+    if f==0:
+      ko=lambda x,y,r,k:A(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{k}" stroke="#2a2118" stroke-width="1.6"/>')
+      x1=xe-3;rect(x1-31,Y(28)+5,x1,Y(30)+8,'#b7a58b','#2a2118',1.4)
+      for y in(Y(28)+20,Y(29)+18):ko(x1-15,y,11.5,'#2b2723')
+      rect(x1-28,Y(31)-12,x1,Y(32)+4,'#8a6440','#2a2118',1.4);rect(x1-23,Y(31)-7,x1-5,Y(31)+16,'#7f98a3','#2a2118',1)
+      rect(x1-36,Y(20)+2,x1,Y(22)-4,'#6f6a62','#2a2118',1.4);ko(x1-18,(Y(20)+Y(22))/2-1,17,'#8a6440');ko(x1-18,(Y(20)+Y(22))/2-1,13,'#7fa0b8')
+      rect(x1-34,Y(25)-2,x1,Y(27)-2,'#8d7a5e','#2a2118',2);rect(x1-22,Y(25)+16,x1-12,Y(27)-20,'#1d1814','#2a2118',1)
+      rect(X(17)+5,Y(13)+4,x1,Y(16)-4,'#8d7a5e','#2a2118',1);rect(X(18)-5,Y(13)+26,X(18)+6,Y(16)-22,'#1d1814','#2a2118',1)
+      for (r,q),k in OB.items():
+        x,y=cen(r,q)
+        if k=='井戸':rect(x-17,y-17,x+17,y+17,'#b9b8b0','#2a2118',1.6);ko(x,y,11,'#22303a')
+        if k=='手水鉢':ko(x,y,13,'#b9b8b0');ko(x,y,8,'#34454f')
+        if k=='石灯籠':rect(x-12,y-12,x+12,y+12,'#b9b8b0','#2a2118',1.6);rect(x-5,y-5,x+5,y+5,'#ffd98a','#2a2118',1)
+        if k=='まな板':rect(x-20,y-13,x+20,y+13,'#a9794a','#2a2118',1.6)
+      rect(X(15)+10,Y(37)-8,X(15)+40,Y(37)+8,'#8a5c33','#2a2118',1.4)
+    for m,r in LAMP[f]:rect(X(m)-6.5,Y(r)-6.5,X(m)+6.5,Y(r)+6.5,'#ffd46b','#2a2118',1.6)
+    return ''.join(S)
   if f==0:
     for (r,q),k in OB.items():
       x,y=cen(r,q);x=min(x,X(E)-18)
@@ -130,7 +155,12 @@ def build(f):
   if f==0:dim(X(11),Y(17),X(15),Y(17),'1.8m');dim(X(-1.2),Y(7),X(-1.2),Y(39),'25m')
   else:dim(X(11),Y(31),X(15),Y(31),'1.8m');dim(X(3),Y(13),X(13),Y(13),'4.5m')
   return ''.join(S)
+CUT=[('1_一階の奥',0,2.7),('2_一階の表',0,18.7),('3_二階の奥',1,7.7),('4_二階の表',1,18.1)] # 上の端の行。どれも 453.3×680（11.3m×17m）
 if __name__=='__main__':
+  if sys.argv[1]=='guide':
+    GUIDE=True;cx=(X(0)+X(E))/2
+    for n,f,r in CUT:o.shot(o.html(build(f),cx-226.67,Y(r),cx+226.67,Y(r)+680,832),832,1248,f'{sys.argv[2]}/池田屋下絵{n}.png')
+    sys.exit()
   ok=check()
   for f in(0,1):o.shot(o.html(build(f),0,0,BW,BH,1100),1100,1100*BH/BW,sys.argv[1].replace('.png',f'_{f+1}.png'))
   sys.exit(0 if ok else 1)
