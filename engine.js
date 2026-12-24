@@ -614,9 +614,19 @@ const ENG = (() => {
   function occupied(st, fl, i, except) { return st.units.some(u => alive(u) && u !== except && u.fl === fl && u.i === i); }
 
   // ---- 計画のシミュレーション（計画中のプレビューと妥当性チェック） ----
+  // v666（ダルマさん 2026-12-24）：予定を立てるとき、味方が先に開ける戸は開いているものとして数える。PRE[駒の id] = { 戸の鍵: [[開く手, 閉じる手], …] }。画面（app の preDoors）だけが入れる
+  let PRE = null; const setPre = p => { PRE = p; };
+  const preOpen = (u, k, at) => !!(PRE && PRE[u.id] && at != null && (PRE[u.id][k] || []).some(([a, b]) => a < at && at < b));
+  // その予定で、どの戸を何手目に開け、何手目に閉じるか
+  function doorTimes(st, u, plan) { const out = {}; let s = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance, armed: u.armed, thr: u.thr || null, ok: true }, t = u.delay || 0;
+    for (let k = 0; k < plan.length; k++) { const at = t + (s.lag || 0) + planTime(plan.slice(0, k + 1)), n0 = new Set(s.op || []), c0 = (s.cl || []).length, r = stepSim(st, u, s, plan[k]); if (!r) break;
+      for (const key of r.op || []) if (!n0.has(key)) { const [f, a, b] = key.split(':').map(Number); for (const kk of panelKeys(f, a, b)) (out[kk] = out[kk] || []).push([at, 99]); }
+      for (const kk of (r.cl || []).slice(c0)) for (const iv of out[kk] || []) if (iv[1] === 99) iv[1] = at;
+      s = r; }
+    return out; }
   function applyPlan(st, u, plan, upto) { // 盤上の他の人は考えない
     let s = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance, armed: u.armed, thr: u.thr || null, ok: true, path: [[u.fl, u.i]] };
-    for (let k = 0; k < (upto ?? plan.length); k++) { const r = stepSim(st, u, s, plan[k]); if (!r) { s.ok = false; break; } s = r; s.path = s.path.concat([[s.fl, s.i]]); }
+    for (let k = 0; k < (upto ?? plan.length); k++) { if (PRE) s.at = (u.delay || 0) + (s.lag || 0) + planTime(plan.slice(0, k + 1)); const r = stepSim(st, u, s, plan[k]); if (!r) { s.ok = false; break; } s = r; s.path = s.path.concat([[s.fl, s.i]]); }
     return s;
   }
   // 回り込み：いちばん近い相手との間合いを保って、右（時計回り）か左へ1マス
@@ -640,7 +650,7 @@ const ENG = (() => {
   function stepSim(st, u, s, a) {
     const c = CARDS[a.c]; const n = Object.assign({}, s), thr0 = n.thr; n.thr = null; /* thr＝いま通ったばかりの戸 [もとのマス, いまのマス] */ faceFoe(st, u, n);
     let door = 0, doorN = '襖'; // 閉まった襖・障子・戸を開けると1手遅れ（同じ襖は一度だけ）
-    const cross = j => { n.thr = null; const d = dirTo(n.i, j); if (d < 0 || !SHO[n.fl][n.i * 6 + d]) return; n.thr = [n.i, j]; const k = okey(n.fl, n.i, j); if (((st.open || []).includes(k) && !(n.cl || []).includes(k)) || (n.op || []).includes(k)) return; n.op = (n.op || []).concat([k]); door++; doorN = toName(n.fl, n.i, j); };
+    const cross = j => { n.thr = null; const d = dirTo(n.i, j); if (d < 0 || !SHO[n.fl][n.i * 6 + d]) return; n.thr = [n.i, j]; const k = okey(n.fl, n.i, j); if (((st.open || []).includes(k) && !(n.cl || []).includes(k)) || (n.op || []).includes(k) || (preOpen(u, k, s.at) && !(n.cl || []).includes(k))) return; n.op = (n.op || []).concat([k]); door++; doorN = toName(n.fl, n.i, j); };
     const mv = d => { const t = stepTo(n.fl, n.i, d); if (!t) return false; if (t[0] === n.fl) cross(t[1]); else n.thr = null; n.fl = t[0]; n.i = t[1]; return true; };
     const onS = isStairs(n.fl, n.i);
     const i0 = n.i;
@@ -666,7 +676,7 @@ const ENG = (() => {
       case 'mikiri': if (!n.armed || n.stance !== '下段') return null; break;
       case 'sandan': if (!n.armed || n.stance !== '中段') return null; break;
       case 'kabuto': if (!n.armed || n.stance !== '上段') return null; break;
-      case 'close': { if (!thr0 || thr0[1] !== n.i) return null; const k = okey(n.fl, thr0[0], thr0[1]); if (!(st.open || []).includes(k) && !(n.op || []).includes(k)) return null; const P = panelKeys(n.fl, thr0[0], thr0[1]); n.op = (n.op || []).filter(x => !P.includes(x)); n.cl = (n.cl || []).concat(P); break; }
+      case 'close': { if (!thr0 || thr0[1] !== n.i) return null; const k = okey(n.fl, thr0[0], thr0[1]); if (!(st.open || []).includes(k) && !(n.op || []).includes(k) && !preOpen(u, k, s.at)) return null; const P = panelKeys(n.fl, thr0[0], thr0[1]); n.op = (n.op || []).filter(x => !P.includes(x)); n.cl = (n.cl || []).concat(P); break; }
       case 'take': if (n.armed || !(u.fukuro || st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1))) return null; n.armed = true; n.stance = '中段'; break;
     }
     if (n.stance === '上段' && lowC(n.fl, n.i, u)) n.stance = '八相'; else if (n.stance === '八相' && !lowC(n.fl, n.i, u)) n.stance = '上段'; // v215：鴨居の下では上段は八相に
@@ -694,6 +704,7 @@ const ENG = (() => {
     if (planTime(plan) + (s.lag || 0) + cT(plan.concat([a]), plan.length) > TEMAX - (u.delay || 0)) return false;
     if (a.c === 'fumi' && planTime(plan) + (s.lag || 0) + 2 > TEMAX - (u.delay || 0)) return false; // v407：踏み込むは、あとに攻め（時1）を置ける所だけ（最後の手には置けない）
     if (u.drunk > 0 && MOVES.includes(a.c) && plan.filter(x => MOVES.includes(x.c)).length >= 2) return false; // 酔って足がもつれる：1巡に2歩まで
+    if (PRE) s.at = (u.delay || 0) + (s.lag || 0) + planTime(plan) + cT(plan.concat([a]), plan.length);
     return !!stepSim(st, u, s, a);
   }
 
@@ -1631,6 +1642,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { NOISE, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { NOISE, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, setPre, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

@@ -261,7 +261,13 @@ function planTag(u, plan, sel) {
 // 剣客札の小窓が開いていれば、選ぶ人を変えたときにその人のカードへ切り替える
 let miniSel = null;
 function syncMini() { if (!MINI || G.sel == null || G.sel === miniSel) { miniSel = G.sel; return; } miniSel = G.sel; const u = G.st && G.st.units[G.sel]; if (u && cardOf(u)) miniCard(G.sel); }
-function render() { try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'undefined' && G.st) { if (G.st.over) LRN.done(G.st); else if (G.phase === 'plan') LRN.tick(G.st); } } catch (e) {}
+// v666：味方が先の手で開ける戸は、次の人の予定では開いているものとして数える（自分の受け持ちの駒どうしだけ）
+function preDoors() { E.setPre(null); const st = G && G.st; if (!st || G.phase !== 'plan') return; const us = st.units.filter(u => myU(u) && !u.out), D = us.map(u => E.doorTimes(st, u, G.plans[u.id] || [])), P = {};
+  us.forEach((u, k) => { const o = P[u.id] = {}; D.forEach((d, j) => { if (j !== k) for (const key in d) o[key] = (o[key] || []).concat(d[key]); }); }); E.setPre(P); }
+// 予定の札が、遅れのために間に合わなくなった人（戸を先に開ける人の予定を変えたときなど）
+function planLate() { const st = G.st; for (const u of st.units) { if (!myU(u) || u.out) continue; const p = G.plans[u.id] || []; let lag = 0;
+    for (let k = 0; k < p.length; k++) { const s = E.applyPlan(st, u, p, k + 1); if (!s.ok || (u.delay || 0) + lag + E.planTime(p.slice(0, k + 1)) > (st.temax || 5)) return { u, a: p[k] }; lag = s.lag || 0; } } return null; }
+function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'undefined' && G.st) { if (G.st.over) LRN.done(G.st); else if (G.phase === 'plan') LRN.tick(G.st); } } catch (e) {}
   if (G && G.st) E.useOpen(G.st);
   if (TIPC && G.phase !== 'plan') closeCardTip();
   if (MINI) { if (MINI.st !== G.st) closeMini(); else fillMini(); }
@@ -500,6 +506,7 @@ function renderPanel() {
     const cf = allyClash().find(c => c.ids.includes(u.id));
     if (foe) hint = `<b>${foe.short}のいるマスへは進めません。</b>` + (hint ? '<br>' + hint : '');
     else if (cf) hint = `<b>！ ${cf.seg}手目に${cf.ids.filter(x => x !== u.id).map(x => st.units[x].short).join('・')}と同じマスになります。後の人はひと息待ちます（1回まで）。</b>` + (hint ? '<br>' + hint : ''); }
+  { const L = planLate(); if (L) { const c = E.CARDS[L.a.c], n = L.a.c === 'cut' ? L.a.t : L.a.c === 'stance' ? L.a.s + 'の構え' : c.n; hint = `<b>${L.u.short || L.u.name}の「${n}」は、このままでは間に合いません。</b>先に戸を開ける人の予定が変わったときは、札を置き直してください。` + (hint ? '<br>' + hint : ''); } }
   if (G.msg) hint = G.msg; else if (!hint && !tip) tip = ['操作のコツ', '盤のマスをタップすると、そこまでの移動の実行札が自動で並びます。階段のマスをタップすると上り下りまで並びます。'];
   const tn = E.terrAt(st, s0.fl, s0.i); if (tn) h += `<div class="hint">${plan.length ? '行き先' : '足もと'}：${TERR[tn][3]}</div>`;
   if (hint) h += `<div class="hint">${hint}</div>`; else if (tip) h += tipHTML(tip[0], tip[1]);
@@ -653,7 +660,7 @@ function autoAll() { G.st.units.filter(myU).forEach(u => G.plans[u.id] = E.aiPla
 function segState(u, plan, k) { let t = u.delay || 0; const p = []; for (let j = 0; j < plan.length; j++) { t += E.cT(plan, j); if (t > k) break; p.push(plan[j]); } const s = E.applyPlan(G.st, u, p); return Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir, stance: s.stance }); }
 function commit() { G.losSeg = 0;
   if (G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
-  closeUnitMenu(); G.losWho = null; G.losFrom = null;
+  closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
   if (G.net) return NET.send();
   const st = G.st;
   if (G.vs) return VS.send(); // v449：Claude との対戦（v463：決闘のほかのシナリオも）
@@ -671,7 +678,7 @@ let SPDI = 1; // v546：再生の速さはいつも「ふつう」
 const SPD = () => SPDS[SPDI][1];
 function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
 function revealThen(plans, go) {
-  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def })); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay);
+  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def })); preDoors(); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay); E.setPre(null);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
   G.revealing = true; setTimeout(() => { G.revealing = false; go(); }, 1100 * SPD());
