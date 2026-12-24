@@ -280,7 +280,7 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=669' : fl === 13 ? 'b17.jpg?v=669' : fl === 12 ? 'b10.jpg?v=477' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=661' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=659' : 'b1.jpg?v=659'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=669' : fl === 13 ? 'b17.jpg?v=669' : fl === 12 ? 'b10.jpg?v=671' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=671' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=661' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=659' : 'b1.jpg?v=659'); // v268：編集した絵
   let s = '';
   s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
@@ -994,10 +994,10 @@ function saveGame() {
   } catch (e) { return false; }
 }
 // v659：盤を作り直した場面（マスの番号が変わった）。それより前の版の続き・学んだ記録は使わない
-const oldBoard = (kind, ver) => ({ omiya: 659, brawl: 659, yagi: 661, ikedaya: 669 })[kind] > (ver || 0);
+const oldBoard = (kind, ver) => ({ omiya: 659, brawl: 659, yagi: 661, ikedaya: 669, hanaya: 671 })[kind] > (ver || 0);
 function savedGame() { try { const n = JSON.parse(localStorage.getItem(NETK) || 'null'), s = JSON.parse(localStorage.getItem(SAVEK) || 'null');
   const d = n && n.net && !n.st.over && Date.now() - (n.at || 0) < 6 * 3600e3 && (!s || !s.at || n.at > s.at) ? n : s; if (d && d.st && d.st.kind === 'sakurada' && (d.st.stalls || []).some(t => ['soba', 'tempura', 'keyaki'].includes(t.n))) return null; // v188 より前の桜田門（屋台のある盤）の続きは使わない
-  if (d && d.st && (oldBoard(d.st.kind, d.ver) || (d.st.map === 'ikedaya' && (d.ver || 0) < 669))) return null;
+  if (d && d.st && (oldBoard(d.st.kind, d.ver) || ({ ikedaya: 669, teradaya: 671 })[d.st.map] > (d.ver || 0))) return null;
   return d && d.v === SAVEV && d.st && !d.st.over ? d : null; } catch (e) { return null; } }
 function resumeGame() {
   const d = savedGame(); if (!d) return showResume();
@@ -1119,7 +1119,7 @@ function hexInfo(st, fl, i) {
   const t = fl === (st.tfl ?? 2) && st.terr ? TERRI[st.terr[i]] : null;
   if (t) { const k = st.terr[i], rows = [[t[3], t[1], t[2]]]; if (k !== 'deep') rows.unshift(['移動', 'ふつうに通れる', '']); rows.push(['見通し', 'さえぎらない', '']);
     return { title: t[0], img: ['deep', 'ice', 'mud', 'high'].includes(k) ? k : null, rows, short: [t[0], t[1], t[2]] }; }
-  const title = fl === 2 ? 'ふつうの地面' : st.kind === 'hanaya' ? h.name.replace('（龍馬の部屋）', '').replace('浜通り', '表の通り') : h.name, rows = [['移動', 'ふつうに通れる', ''], ['効果', 'なし', '']];
+  const title = fl === 2 ? 'ふつうの地面' : st.kind === 'hanaya' ? h.name.replace('（龍馬の部屋）', '').replace('浜通り', '表の通り').replace('車町通', '裏の通り').replace('お登勢の部屋', '一階の八畳').replace('濠川', '川') : h.name, rows = [['移動', 'ふつうに通れる', ''], ['効果', 'なし', '']];
   if (h.area === 'stairs') rows[1] = ['注意', '階段の上は守り−2。振り返る・後ろへは時間＋1', 'bad'];
   const low = fl !== 2 && E.lowC(fl, i);
   if (low) rows.push(['構え', /天井が低い/.test(h.name) ? '天井が低く、上段は八相になる（小太刀は平気）' : '鴨居の下：上段は八相になる（小太刀は平気）', 'bad']);
