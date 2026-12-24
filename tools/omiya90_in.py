@@ -2,7 +2,7 @@
 import cv2,numpy as np
 from PIL import Image
 import wall3d as W
-INK=(22,16,14)
+INK=(22,16,14);KAMA2=(13,16)
 def rooms(f,put,src,C,P,TOP,L,X,Y,cen):
   A=src(f)[:, :]
   g=lambda x0,y0,x1,y1,s=A:s[round(y0*P):round(y1*P),round(x0*P):round(x1*P)].copy()
@@ -58,6 +58,7 @@ def rooms(f,put,src,C,P,TOP,L,X,Y,cen):
     put(g(649,1016,679,1074.5),xe-33,Y(29)+3,xe-1,Y(31)+3);ob.append(('箪笥',xe-33,Y(29)+3,xe-1,Y(31)+3))
     R(g(393,1142,509,1192),15,33,24,35);R(g(523,1142,673,1192),24,33,34,35)
     R(g(588,375,670,497),26,12,34,15);shade(xd,Y(12),xe,Y(12)+16,.72)
+    km=np.vstack([g(268.5,735.5,299.5,765),g(268.5,790,299.5,798)])[:,::-1];x,y=cen(*KAMA2);shade(x-20,y+8,x+7,y+19,.6);put(km,xe-34,y-16.5,xe-4,y+16.5);ob.append(('かまど',xe-34,y-16.5,xe-4,y+16.5)) # 北の土間の小さな釜（かまどの釜1つぶん）
     H=[(xa,Y(15),xe,Y(35)),(xd,Y(12),xe,Y(15))]
     kura()
   else:
@@ -83,4 +84,14 @@ def rooms(f,put,src,C,P,TOP,L,X,Y,cen):
     H=[(xb,Y(15),xe,Y(35))]
   im=Image.fromarray(cv2.cvtColor(C,cv2.COLOR_BGR2RGB))
   im=W.draw(im,L,0,TOP,P,H,ob,lamp,amb=.46);C[:]=cv2.cvtColor(np.asarray(im),cv2.COLOR_RGB2BGR)
+  for k,x0,y0,x1,y1,op in L: # 板戸は壁と見分けにくいので、面と桟を明るくする
+    for t,u,v in op:
+      if t!='d':continue
+      h=[q for q in H if q[0]-1<=x0<=q[2]+1 and q[1]-1<=y0<=q[3]+1]
+      if not h:continue
+      a,b,c,d=(x0-9,u+3.5,x0+9,v-3.5) if x0==x1 else (u+3.5,y0-9,v-3.5,y0+9);q=C[round((b-TOP)*P):round((d-TOP)*P),round(a*P):round(c*P)]
+      hsv=q.astype(np.float32);m=((hsv[:,:,2]>hsv[:,:,0]*1.25)&(hsv.max(2)<120)&(hsv.max(2)>26)).astype(np.uint8);wd=np.zeros(m.shape,np.uint8);n=m.shape[1]//2 if x0==x1 else m.shape[0]//2;z=round(4*P)
+      if x0==x1:wd[:,n-round(3.2*P):n+round(3.2*P)]=1
+      else:wd[n-round(3.2*P):n+round(3.2*P)]=1
+      q[(m&wd)>0]=np.clip(hsv[(m&wd)>0]*np.float32([1.25,1.6,2.0]),0,255).astype(np.uint8)
   if f==0:put(g(523,1130.5,606,1141),X(24),Y(33)-5,X(29),Y(33)+5.5) # 店の間の低い格子
