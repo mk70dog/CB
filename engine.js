@@ -1541,9 +1541,28 @@ const ENG = (() => {
       plan.push(best[1]); }
     const e = applyPlan(st, u, plan); if (e.i === NOOK) for (let n = 0; n < 3; n++) { const t = applyPlan(st, u, plan), f = foes.slice().sort((a, b) => dist(a.i, NOOK) - dist(b.i, NOOK))[0], c = fd(NOOK, t.dir, f ? f.i : 5 * COLS + 2); if (!c || !canAdd(st, u, plan, c)) break; plan.push(c); }
     return plan; }
+  // 近江屋の土佐の作戦（2026-12-24、クロードが90cmの盤で指して見つけた手）。対局ごとに種で決める：隠れる 2割・奥へ逃げる 2割・ほかはふつうの AI
+  //   隠れる：龍馬は刀を取って表の六畳（AK14）にひそみ、見廻組が中岡のいる奥の八畳へ向かった5巡めに、表の階段から通りの端へ抜ける
+  //   奥へ逃げる：龍馬は奥の階段から裏木戸を抜けてお堂へ。どちらも中岡は八畳に残って引きつける
+  const omiyaMode = st => { if (st.kind !== 'omiya') return ''; const F0 = typeof process !== 'undefined' && process.env && process.env.OMIYA_MODE; if (F0) return F0 === 'ai' ? '' : F0; const k = (st.seed >>> 0) % 10; return k < 2 ? 'hide' : k < 4 ? 'back' : ''; };
+  function omiyaPlan(st, u) { const m = omiyaMode(st); if (!m || u.side !== 'tosa' || !alive(u) || u.id > 1 || st.turn < 2 || !u.armed || !alive(st.units[0])) return null;
+    const V = visibleTo(st, u.side), foes = st.units.filter(v => v.side !== u.side && alive(v) && V.has(v.id) && v.fl === u.fl); if (foes.some(v => dist(v.i, u.i) <= 2)) return null; // 間近なら、ふつうの AI が斬り合う
+    let tgt, look = null; const P90 = id => at90(0, id);
+    if (u.id === 1) { tgt = P90('W11'); look = P90('X13'); if (u.fl !== 1) return null; }
+    else if (m === 'back') tgt = P90('G7');
+    else if (st.turn < 5 && u.fl === 1) { tgt = P90('AK14'); look = P90('AJ14'); }
+    else tgt = P90(Math.floor((st.seed >>> 0) / 10) % 2 ? 'AT23' : 'AT1');
+    const plan = [], path = u.i === tgt ? [] : bfs(st, Object.assign({}, u), (f, i) => i === tgt); if (!path) return null;
+    for (let n = 0; n < 8; n++) { const s = applyPlan(st, u, plan), k = path.findIndex(p => p[0] === s.fl && p[1] === s.i), nx = path[k + 1]; if (s.i === tgt || k < 0 || !nx) break;
+      let best = null; for (const c of [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'tl' }, { c: 'tr' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'about' }]) { if (!canAdd(st, u, plan, c)) continue; const t = applyPlan(st, u, plan.concat([c])), j = path.findIndex(p => p[0] === t.fl && p[1] === t.i); if (j > k && (!best || j > best[0])) best = [j, c]; }
+      if (!best) { const w = dirTo(s.i, nx[1]), r = (w - s.dir + 6) % 6, c = { c: r === 3 ? 'about' : r < 3 ? 'tr' : 'tl' }; if (w < 0 || !canAdd(st, u, plan, c)) break; plan.push(c); continue; }
+      plan.push(best[1]); }
+    if (look != null) for (let n = 0; n < 3; n++) { const t = applyPlan(st, u, plan), r = (angVert(t.i, look) - t.dir + 6) % 6; if (t.i !== tgt || r === 0) break; const c = { c: r === 3 ? 'about' : r < 3 ? 'tr' : 'tl' }; if (!canAdd(st, u, plan, c)) break; plan.push(c); }
+    return plan; }
   function aiSmart(st, u, R, opt = {}) { TEMAX = st.temax || 5; opt = Object.assign(st.kind === 'duel' ? { k: 48, n: 30, depth: 2, rob: .3, mut: 2 } : {}, opt); // v278：決闘は、2ターン先まで打ってみて、最悪の場合も3割考え、受け・特技の差し込みも試す
     { const lp = learnPlan(st, u); if (lp) return lp; }
     { const nk = nookPlan(st, u); if (nk) return nk; }
+    { const op = omiyaPlan(st, u); if (op) return op; }
     if (!alive(u) || honmaRiver(st, u) || (st.kind === 'honma' && u.side === 'mima' && HONMA_PLAN)) return aiPlan(st, u, R);
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
     for (let t = 0; t < N * 3 && cands.length < N; t++) { const p = aiPlan(st, u, R), key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
