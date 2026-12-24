@@ -1,27 +1,27 @@
 # 近江屋の図面（1マス90cm・2026-12-24 最初から引き直し）。python3 tools/omiya90_plan.py 出力.png … 図面を描き、決まりを点検する
 # 決まり：①壁はマスの境（x=X(m)＝半マス45cmきざみ、y=Y(r)＝1段78cm）②戸口は通れる辺が2つ以上 ③主な場所どうしは、2人が別々の道で行ける（すれ違える）④部屋は京間の畳（191×95.5cm）が入る
 import sys,math,random
-import omiya_plan as o
-from omiya_plan import rect,line,text,boards,mats,stone,blob,doma,stairs,toko,toko2,S,A,M8,M10,Y,cen,R
+import omiya_plan as o,omiya90_out as out,cv2,base64
+from omiya_plan import rect,line,text,boards,mats,stone,blob,doma,stairs,toko,toko2,S,A,M8,M10,Y,cen,R,roof
 CM=.4 # 1cm＝0.4（1マス36＝90cm）
 X=lambda m:13.5+18*m
 a,b,c,d,e=10,15,17,26,34      # 通り庭 5｜床の間・納戸 2｜座敷 9｜東の板の間 8（通路4＋階段4）（半マスの数）
 N0,H0,H1,H2,H3,H4,H5=5,15,20,25,29,33,35 # 裏の塀｜家の北｜奥/中｜中/廊下｜廊下/店｜店/土間｜表
 ST=[('奥の階段',e-4,18,e,23,'v'),('表の階段',d-6,27,d,29,'h')] # 奥：一階は北から、二階は南へ。表：一階は西から、二階は東へ
 L=[[ # 一階：種類, x0,y0,x1,y1（半マス・段）, 戸口[(種類,始,終)]
- ('w',a,N0,e,N0,[('d',d-2,d+2)]),('w',a,N0,a,H5,[]),('w',e,N0,e,H5,[]),
- ('w',14,N0,14,11,[]),('w',22,N0,22,11,[]),('w',14,11,22,11,[('d',16,20)]),
+ ('w',a,N0,e,N0,[('d',24,29)]),('w',a,N0,a,H5,[]),('w',e,N0,e,H5,[]),
+ ('w',14,N0,14,11,[]),('w',22,N0,22,11,[]),('w',14,11,22,11,[('d',16,21)]),
  ('w',d,10,e,10,[]),('w',d,10,d,H0,[('d',11,14)]),
- ('w',a,H0,e,H0,[('d',a+.5,a+4.5),('s',c+1,d-1),('o',d+2,d+6)]),
+ ('w',a,H0,e,H0,[('d',a+.5,a+4.5),('s',c+1,d-1),('o',27,32)]),
  ('w',b,H0,b,H5,[('d',H2,H2+2),('s',H3+1,H4)]),('w',c,H0,c,H1,[]),
  ('w',b,H1,d,H1,[('s',c+2,d-1)]),('w',d,H0,d,H3,[('s',16,19),('s',21,24)]),
- ('w',b,H2,d,H2,[('s',c+1,d-1)]),('w',b,H3,e,H3,[('s',b+.5,b+4.5),('s',d+2,d+6)]),
- ('w',c+7,H4,c+7,H5,[]),('g',c+7,H4,e-4,H4,[]),
- ('w',a,H5,e,H5,[('d',a+.5,a+4.5),('d',c+1,c+6),('g',c+8,e-1)])],
- [('w',a,H0,e,H0,[('g',c+1,d-1),('d',d+2,d+6)]),('w',a,H0,a,H5,[]),('w',e,9,e,H5,[('g',9,H0)]),('g',d,9,e,9,[]),('g',d,9,d,H0,[]),
- ('w',b,H0,b,H5,[]),('w',c,17,c,H1,[('s',17.2,H1-.2)]),('w',b,17,c,17,[]),('w',b,H1,d,H1,[('s',c+2,d-1)]),
- ('w',d,H0,d,H2,[('s',16,19),('s',21,24)]),('w',b,H2,d,H2,[('s',c+1,d-1)]),
- ('w',b,H3,e,H3,[('s',b+.5,b+4.5),('s',d+2,d+6)]),('w',d,H3,d,34,[('s',30,33)]),('w',b,34,e,34,[('s',c+2,d-2),('s',d+2,d+6)]),('w',a,H5,e,H5,[('g',b+1,e-1)])]]
+ ('w',b,H2,d,H2,[('s',c+1,d-1)]),('w',b,H3,e,H3,[('s',b+.5,b+4.5),('s',27,32)]),
+ ('w',c+7,H4,c+7,H5,[]),('g',c+7,H4,29,H4,[]),
+ ('w',a,H5,e,H5,[('d',a+.5,a+4.5),('d',17.5,23.5),('g',c+8,e-1)])],
+ [('w',a,H0,e,H0,[('g',c+1,d-1),('d',28.5,32.5)]),('w',a,H0,a,H5,[]),('w',e,9,e,H5,[('g',9,H0)]),('g',d,9,e,9,[]),('g',d,9,d,H0,[]),
+ ('w',b,H0,b,H5,[]),('w',c,17,c,H1,[('s',17.2,H1-.2)]),('w',b,17,c,17,[]),('w',b,H1,d,H1,[('s',19,24)]),
+ ('w',d,H0,d,H2,[('s',16,19),('s',21,24)]),('w',b,H2,d,H2,[('s',17,24)]),
+ ('w',b,H3,e,H3,[('s',17,20),('s',26.5,30.5)]),('w',d,H3,d,34,[('s',30,33)]),('w',b,34,e,34,[('s',c+2,d-2),('s',26.5,30.5)]),('w',a,H5,e,H5,[('g',b+1,e-1)])]]
 o.L1,o.L2=[[(k,X(x0),Y(y0),X(x1),Y(y1),[(t,Y(s) if x0==x1 else X(s),Y(z) if x0==x1 else X(z)) for t,s,z in op]) for k,x0,y0,x1,y1,op in F] for F in L]
 I=lambda x,y,x0,r0,x1,r1:X(x0)<x<X(x1) and Y(r0)<y<Y(r1)
 KAMA=[(20,a),(21,a)];IDO=(24,a) # 通り庭の西の壁ぎわ
@@ -33,10 +33,17 @@ def zone(f,r,q): # 名前か None（通れない）。階段は '階段n'
   for n,(t,x0,r0,x1,r1,_) in enumerate(ST):
     if I(x,y,x0,r0,x1,r1):return f'階段{n}'
   if f==0:
-    if I(x,y,a-3,2,e+3,5):return '境内'
-    if I(x,y,a-3,35,e+3,38):return '河原町通'
-    if (r,q) in OBJ or I(x,y,14,5,22,11) or I(x,y,b,15,c,25) or I(x,y,e-2,29,e,31):return None
-    for z in(('通り庭',a,15,b,35),('奥の間',c,15,d,20),('中の間',c,20,d,25),('東の板の間',d,15,e,29),('中廊下',b,25,d,29),('店の間',b,29,e,33),('店先の土間',b,33,e,35),('北の土間',d,10,e,15),('裏庭',a,5,e,15)):
+    if 0<x<out.BW and not I(x,y,a,5,e,35):
+      if I(x,y,25,35,33,36):return None # 犬矢来
+      if Y(35)<y<Y(41):return '河原町通'
+      h=out.HALL
+      if h[0]<x<h[2] and h[1]<y<h[3] or (r,q) in out.GRAVE or any(math.hypot(x-cen(*t)[0],y-cen(*t)[1])<34 for t in out.TREE):return None
+      if out.R0<=r<5:return '境内'
+      if x>X(e) and r<8:return '墓地'
+      if 86<x<X(a) and r<13 or x<=86 and r==12:return '路地'
+      return None
+    if (r,q) in OBJ or I(x,y,b,15,c,25) or I(x,y,e-2,29,e,31):return None
+    for z in(('通り庭',a,15,b,35),('奥の間',c,15,d,20),('中の間',c,20,d,25),('東の板の間',d,15,e,29),('中廊下',b,25,d,29),('店の間',b,29,e,33),('店先の土間',b,33,e,35),('北の土間',d,10,e,15),('土蔵',14,5,22,11),('裏庭',a,5,e,15)):
       if I(x,y,*z[1:]):return z[0]
   else:
     if I(x,y,b,15,c,20) or I(x,y,b,29,c,34):return None
@@ -46,7 +53,7 @@ def seg(p,q,u,v):
   cr=lambda s,t,w:(t[0]-s[0])*(w[1]-s[1])-(t[1]-s[1])*(w[0]-s[0]);return cr(p,q,u)*cr(p,q,v)<0 and cr(u,v,p)*cr(u,v,q)<0
 NBR=lambda r,q:[(r,q-1),(r,q+1)]+[(r+k,q+t) for k in(-1,1) for t in((0,1) if r%2 else (-1,0))]
 def graph():
-  G={};Z={(f,r,q):z for f in(0,1) for r in range(48) for q in range(24) if (z:=zone(f,r,q)) and not(f==0 and z.startswith('階段'))}
+  G={};Z={(f,r,q):z for f in(0,1) for r in range(out.R0,48) for q in range(24) if (z:=zone(f,r,q)) and not(f==0 and z.startswith('階段'))}
   for (f,r,q),z in Z.items():
     G.setdefault((f,r,q),set())
     for n in NBR(r,q):
@@ -117,12 +124,20 @@ T=95.5*CM # 半畳
 M6=[(0,0,2,1),(2,0,1,2),(0,1,2,1),(1,2,2,1),(0,2,1,2),(1,3,2,1)]
 def room(x0,r0,x1,r1,n,m,M,al=.5): # 本来の大きさの畳を置き、余りは壁の厚みと板
   boards(X(x0),Y(r0),X(x1),Y(r1),k='#a8814f');w,h=n*T,m*T;px=X(x0)+(X(x1)-X(x0)-w)*al;py=Y(r0)+(Y(r1)-Y(r0)-h)/2;mats(px,py,px+w,py+h,n,m,M)
+def tkura(): # 土蔵の中（屋根をはずして上から見た図）。壁は盤の壁（L）と同じ線。南の戸は L の戸（16〜21）
+  x0,y0,x1,y1=X(14),Y(5),X(22),Y(11);t=12 # 壁の厚み（約30cm）
+  rect(x0,y0,x1,y1,'#efece2','#2f3a4a',1.6) # 白い漆喰の壁（北・南・東・西）
+  rect(x0+t,y0+t,x1-t,y1-t,'#8a6d50','#3f2814',.8) # 床（板）
+  for i in range(1,8):y=y0+t+i*(y1-y0-2*t)/8;line(x0+t,y,x1-t,y,'#6e5238',.4)
+  rect(x0+t,y0+t,x0+t+24,y1-t,'#5a4330','#2a1c10',1) # 西の棚
+  rect(x1-t-24,y0+t,x1-t,y1-t,'#5a4330','#2a1c10',1) # 東の棚
+  for xx in(x0+t+8,x1-t-16):line(xx,y0+t,xx,y1-t,'#2a1c10',.5)
+  for x in(X(16)+4,X(18)+4):rect(x,Y(7),x+X(2)-X(0)-8,Y(7)+34,'#7d5836','#3f2814',1) # 長持（箱）二つ
+  rect(X(17),y0+2,X(19),y0+t-2,'#3a4658','#1c2430',.8) # 北の小窓
+  rect(X(16),y1-t,X(21),y1,'#5d4630','#2a1c10',1) # 南の戸（白壁を切る）
 def floor(f):
   rnd=random.Random(5);xa,xb,xc,xd,xe=map(X,(a,b,c,d,e))
-  rect(xa,Y(5),xe,Y(15),'#c3cda2')
-  for _ in range(420):x,y=rnd.uniform(xa+4,xe-4),rnd.uniform(Y(5)+4,Y(15)-4);line(x,y,x+rnd.uniform(-1.4,1.4),y-rnd.uniform(1.5,3.6),rnd.choice(['#8fa070','#a5b184','#7d8f63']),.4)
-  for i in range(9):t=i/8;stone(X(d)-(X(d)-X(24))*min(1,t*1.4),Y(5)+22+i*33,10,7)
-  rect(X(14),Y(5),X(22),Y(11),'#6f7d95','#2f3a4a',1.5);line(X(18),Y(5),X(18),Y(11)-26,'#2f3a4a',2.4);rect(X(14)+5,Y(11)-26,X(22)-5,Y(11),'#efece2','#2f3a4a',1);rect(X(16),Y(11)-20,X(20),Y(11),'#5d4630','#2a1c10',1)
+  if f==0:tkura()
   if f==0:
     doma(xd,Y(10),xe,Y(15),rnd);doma(xa,Y(15),xb,Y(35),rnd);boards(xb,Y(15),xc,Y(20),k='#8a6d50');room(c,15,d,20,4,4,M8);toko(xb,Y(20),xc,Y(25));room(c,20,d,25,4,4,M8)
     boards(xd,Y(15),xe,Y(29),True);boards(xb,Y(25),xd,Y(29));boards(xb,Y(29),xe,Y(33));doma(xb,Y(33),xe,Y(35),rnd)
@@ -137,26 +152,33 @@ def floor(f):
     toko2(xb,Y(15),xc,Y(17));boards(xb,Y(17),xc,Y(20),k='#8a6d50');room(c,15,d,20,4,4,M8);room(b,20,d,25,5,4,M10)
     boards(xd,Y(15),xe,Y(29),True);boards(xb,Y(25),xd,Y(29));toko2(xb,Y(29),xc,Y(34));room(c,29,d,34,4,4,M8);room(d,29,e,34,3,4,M6,.08);boards(xb,Y(34),xe,Y(35),k='#7a6048')
   for t,x0,r0,x1,r1,v in ST:stairs(X(x0),Y(r0),X(x1),Y(r1),v=='v',13 if v=='v' else 9,f==1)
+EXIT=[(out.R0,13),(3,5),(3,6),(39,0),(39,22)] # 脱出：寺の奥の門・お堂の石段・通りの西と東
+AB=lambda r:(chr(65+r-out.R0) if r-out.R0<26 else 'A'+chr(65+r-out.R0-26))
 def grid(f):
-  for r in range(5,36):
-    for q in range(4,18):
-      x,y=cen(r,q)
-      if not X(a)-20<x<X(e)+20:continue
-      z=zone(f,r,q) if X(a)<x<X(e) else None;pts=" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))
-      A(f'<polygon points="{pts}" fill="{"none" if z else "url(#ht)"}" stroke="#3b3226" stroke-opacity=".45" stroke-width=".6"/>')
-NM=[[('土蔵',18,8),('裏庭',24.3,13),('裏木戸',d,5.45),('北の土間',30,12.6),('通り庭',13.1,18),('かまど',14,20.6),('井戸',14,24.2),('納戸',16,17.6),('奥の間　八畳',21.5,17.6),('床の間',16,21.6),('床脇',16,24),('中の間　八畳',21.5,22.6),('東の板の間',30,26.5),('奥の階段',32,20.8),('表の階段',23,28.2),('中廊下',19.5,26.1),('店の間',22,31),('箪笥',31.8,30),('店先の土間',20.5,34.1)],
+  for r in range(out.R0,out.R1):
+    for q in range(23):
+      x,y=cen(r,q);z=zone(f,r,q);hs=I(x,y,a,15,e,35) or f==0 and I(x,y,14,5,22,11) or I(x,y,d,10 if f==0 else 9,e,15);k='#3b3226' if hs else '#e9dfc0'
+      ex=f==0 and (r,q) in EXIT;P=" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))
+      A(f'<polygon points="{P}" fill="{"#1a1408" if ex else "none" if z or not hs else "url(#ht)"}" fill-opacity="{.8 if ex else 1}" stroke="{"#ffc93c" if ex else k}" stroke-opacity="{1 if ex else .45 if hs else .38 if z else .13}" stroke-width="{1.6 if ex else .6}"/>')
+      if z and not ex:text(x,y-11.5,AB(r)+str(q+1),5,k,'fill-opacity=".8" class="n"')
+      if ex:text(x,y+3.5,'脱出',10.5,'#ffc93c')
+X_=lambda x:(x-13.5)/18
+NM=[[('土蔵',18,8),('裏庭',24.3,13),('裏木戸',d,5.45),('北の土間',30,12.6),('通り庭',13.1,18),('かまど',14,20.6),('井戸',14,24.2),('納戸',16,17.6),('奥の間　八畳',21.5,17.6),('床の間',16,21.6),('床脇',16,24),('中の間　八畳',21.5,22.6),('東の板の間',30,26.5),('奥の階段',32,20.8),('表の階段',23,28.2),('中廊下',19.5,26.1),('店の間',22,31),('箪笥',31.8,30),('店先の土間',20.5,34.1),('お堂',X_(239),1.2),('墓地',36.6,6.5),('寺の奥の門',X_(out.PATH),out.R0+1.6),('河原町通',22,40)],
  [('物干し',30,12),('吹き抜け',12.5,24.4),('床の間',16,16.2),('押入',16,18.7),('奥の八畳',21.5,17.6),('次の間　十畳',20.5,22.6),('東の縁',30,26.5),('奥の階段',32,20.8),('廊下',19.5,26.1),('表の階段',23,28.2),('床の間',16,31.7),('表の八畳',21.5,31.6),('表の六畳',29.4,31.6),('厨子二階',22,34.6)]]
 def dim(x0,y0,x1,y1,t): # 寸法の線
   line(x0,y0,x1,y1,'#b3261e',1.3)
   for x,y in((x0,y0),(x1,y1)):A(f'<circle cx="{x}" cy="{y}" r="2" fill="#b3261e"/>')
   A(f'<text x="{(x0+x1)/2}" y="{(y0+y1)/2-3.5}" font-size="9.5" fill="#b3261e" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3" class="n">{t}</text>')
 def build(f):
-  S.clear();rect(0,0,900,1300,'#dfe3ea');floor(f);o.walls(f);grid(f)
+  S.clear();bg,wl=out.make(f);bh=out.Y(out.R1)-out.TOP;u=lambda e,m:f'data:image/{e};base64,'+base64.b64encode(cv2.imencode('.'+e,m)[1]).decode()
+  im=lambda h:A(f'<image x="0" y="{out.TOP}" width="{out.BW}" height="{bh}" preserveAspectRatio="none" href="{h}"/>')
+  im(u("jpeg",bg));floor(f)
+  o.walls(f);im(u("png",wl));grid(f)
   for t,m,r in NM[f]:text(X(m),Y(r)+4,t,12 if len(t)>3 and '　' in t or t in('店の間','裏庭','通り庭','土蔵') else 10.5,'#2a2118','paint-order="stroke" stroke="#f4ecd8" stroke-width="3" stroke-linejoin="round"')
   if f==0:dim(X(a),Y(30)+6,X(b),Y(30)+6,'2.25m');dim(X(d),Y(24)+16,X(e-0),Y(24)+16,'3.6m');dim(X(d),Y(21),X(e-4),Y(21),'1.8m');dim(X(e-4),Y(22)+8,X(e),Y(22)+8,'1.8m')
   else:dim(X(d),Y(21),X(e-4),Y(21),'1.8m')
   return ''.join(S)
 if __name__=='__main__':
-  ok=check();x0,y0,x1,y1=X(a)-14,Y(5)-16,X(e)+14,Y(35)+14
-  for f in(0,1):o.shot(o.html(build(f),x0,y0,x1,y1,800),800,800*(y1-y0)/(x1-x0),sys.argv[1].replace('.png',f'_{f+1}.png'))
+  ok=check();x0,y0,x1,y1=0,out.TOP,out.BW,out.Y(out.R1)
+  for f in(0,1):o.shot(o.html(build(f),x0,y0,x1,y1,1000),1000,1000*(y1-y0)/(x1-x0),sys.argv[1].replace('.png',f'_{f+1}.png'))
   sys.exit(0 if ok else 1)
