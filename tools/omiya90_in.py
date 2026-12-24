@@ -2,8 +2,6 @@
 import cv2,numpy as np
 from PIL import Image
 import wall3d as W
-import os
-FIX=os.environ.get('FIX')=='1' # 奥の階段と店の間の机を伸ばさない（ダルマさんの返事待ち）
 INK=(22,16,14);KAMA2=(13,16)
 def rooms(f,put,src,C,P,TOP,L,X,Y,cen):
   A=src(f)[:, :]
@@ -32,7 +30,6 @@ def rooms(f,put,src,C,P,TOP,L,X,Y,cen):
     put(g(383,384,436.5,388.5),X(16),y1+3,X(21),y1+10);R(g(445,900,569,912),16,10.86,21,11.08)
     w2=(X(21)-X(16))/2;m=dr.shape[1]//2;put(dr[:,:m],X(16)-w2*.62,y1+3,X(16),y1+13);put(dr[:,m:],X(21),y1+3,X(21)+w2*.62,y1+13)
   def okukai(s): # 奥の階段：段の奥行きと木目はそのまま、横は板を足して1.8mに
-    if not FIX:return s
     K=8/9;h=round((Y(23)-Y(18))/K*P);w=round((X(34)-X(30))/K*P);s=s[-h:];n=w-s.shape[1];q=s[:,round(12*P):round(12*P)+n][:,::-1];c=round(12*P);return np.hstack([s[:,:c],q,s[:,c:]])
   ob=[];lamp=[]
   def andon(s,x,y): # 行灯（20×23）
@@ -59,10 +56,9 @@ def rooms(f,put,src,C,P,TOP,L,X,Y,cen):
     R(stack(g(579.2,525,615.2,1003),4,1),26,15,34,29)
     shade(X(20)-5,Y(27)-7,xd,Y(27),.6);R(g(445,889,569,948),20,27,26,29);ob.append(('階段',X(20),Y(27),xd,Y(29)))
     R(okukai(g(622,603,677,793.5)),30,18,34,23);ob.append(('階段',X(30),Y(18),xe,Y(23)))
-    if FIX:
-      tb=g(552,1064,612,1097);A[round(1064*P):round(1097*P),round(552*P):round(612*P)]=g(552,1028,612,1061)
+    tb=g(552,1064,612,1097);A[round(1064*P):round(1097*P),round(552*P):round(612*P)]=g(552,1028,612,1061)
     RR((b0,oy(32),650,1129),15,29,34,33,[('行灯',361,1017,381,1039)])
-    if FIX:x,y=X(28.3),Y(31)-3;put(tb,x,y,x+60*8/9,y+33*8/9,None,1.6)
+    x,y=X(28.3),Y(31)-3;put(tb,x,y,x+60*8/9,y+33*8/9,None,1.6)
     put(g(649,1016,679,1074.5),xe-33,Y(29)+3,xe-1,Y(31)+3);ob.append(('箪笥',xe-33,Y(29)+3,xe-1,Y(31)+3))
     R(g(393,1142,509,1192),15,33,24,35);R(g(523,1142,673,1192),24,33,34,35)
     R(g(588,375,670,497),26,12,34,15);shade(xd,Y(12),xe,Y(12)+16,.72)
