@@ -575,20 +575,14 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 #medit{position:fixed;inset:0;z-index:80;display:flex;background:#111;font-family:var(--f);color:#e8eaed}
 #mebd{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
 #mesvg{width:150%;min-width:760px;height:auto;display:block;touch-action:pan-x pan-y pinch-zoom}
-.mefl{position:sticky;left:0;top:0;display:flex;gap:6px;width:max-content;padding:8px;z-index:2;background:rgba(17,17,17,.7);border-radius:0 0 10px 0}
-.mefl button,#mepn button{font-family:var(--f);font-size:15px;border-radius:8px;border:1px solid #c9a24a;background:#14161c;color:#e8eaed;padding:6px 10px;min-height:0}
-.mefl button.on{background:#f0c75e;color:#14100b}.mefl .mesp{width:18px}
-#mepn{width:330px;flex:none;padding:12px 14px;box-sizing:border-box;overflow:auto;border-left:3px solid #14100b;background:#1d2029}
-#mepn h2{margin:0 0 10px;font:400 22px var(--f);color:#f0c75e;display:flex;justify-content:space-between;align-items:center}
-#mepn .mx{border-radius:50%;width:34px;height:34px;padding:0}
-.mtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.mtabs button.on,.mbtns button.on{background:#a3201a!important;color:#fff!important;border-color:#a3201a!important}
-.mrow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:15px}.mrow input[type=range]{flex:1}.mrow input:not([type]){flex:1;font-size:16px;padding:5px 8px;border-radius:6px;border:0}
-.mpal{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}.mpal button{padding:9px 2px!important;border-width:2px!important}.mpal button.on{box-shadow:0 0 0 3px #f0c75e}
-.mpal button i{display:inline-block;width:14px;height:4px;margin-right:5px;vertical-align:middle}
-.minfo{background:#fbf6ea;color:#14100b;border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.6;margin:8px 0}
-.mbtns{display:flex;gap:8px;margin-top:8px}.mbtns button{flex:1;padding:10px 0!important}.mbtns .go{background:#a3201a!important;border-color:#a3201a!important}
+#mepn{width:188px;flex:none;padding:6px 8px;box-sizing:border-box;overflow:auto;border-left:1px solid #333;background:#121212;color:#cfd6e2}
+#mepn button,#mepn input:not([type=range]){height:34px;min-height:0;min-width:0;padding:0 2px;box-sizing:border-box;border-radius:12px;border:1px solid #333;background:#1e1e1e;color:#cfd6e2;font:13px var(--f);letter-spacing:0}#mepn button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;overflow:hidden}#mepn #mename{padding:0 9px}
+#mepn button.on{border-color:#e8c46a;color:#e8c46a;background:#2a2417}#mepn button.go{background:#a3201a;border-color:#a3201a;color:#fff}#mepn button i{width:16px;height:4px;border-radius:2px;box-shadow:0 0 0 1px #000;flex:none}
+#mepn small{display:block;color:#8d95a3;font-size:11px;margin:5px 2px 2px}#mepn .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}#mepn .w{grid-column:1/-1}#mepn .mw{width:100%}
+#mepn .mf button,#mepn .mz button{font-size:12px;padding:0}#mepn .mf{display:grid;grid-template-columns:26px minmax(0,1fr) 26px 26px;gap:3px;margin-bottom:4px}#mepn .mz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:4px}
+#mepn input[type=range]{accent-color:#e8c46a}#mepn label{display:flex;align-items:center;gap:6px;font-size:12px}#mepn input[type=range]{flex:1;min-width:0}#mepn p{margin:0;font-size:12px;line-height:1.4}#mepn img{max-height:80px;max-width:100%;justify-self:center}#memsg{font-size:12px;line-height:1.45;margin-top:5px}
 #memsg{font-size:13px;color:#f0c75e;margin-top:8px}
-@media (orientation:portrait){#medit{flex-direction:column}#mepn{width:auto;height:44%;border-left:0;border-top:3px solid #14100b}}
+@media (orientation:portrait){#medit{flex-direction:column}#mepn{width:auto;max-height:44%;border-left:0;border-top:1px solid #333;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px;align-content:start}}
 .tq{position:absolute;left:2px;top:2px;background:#c8102e;color:#fff;font-style:normal;font-weight:900;font-size:11px;line-height:1.2;padding:1px 4px;border-radius:4px;border:1.5px solid #fff;pointer-events:none;box-shadow:0 1px 2px #0008}/* v351：踏み込むのあとの攻めは時1 */
 #panel .fplus{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:5px;height:18px;margin:-1px 0;white-space:nowrap;font-size:13px;line-height:1;color:#e3b341}#panel .fplus b{font-size:18px;line-height:1}#panel .fplus small{color:#c9cdd4;font-size:12px} /* v665：1行に（見本ア） */
 #panel .fbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;border:2px solid #e3b341;border-radius:10px;padding:6px 3px}/* v352：踏み込む＋攻め */
