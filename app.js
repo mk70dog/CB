@@ -132,6 +132,17 @@ function outline(list) { const seen = {};
 // マスの中心の点と座標（案C）
 const DOTSC = {}, DOTS = fl => DOTSC[fl] || (DOTSC[fl] = (() => { let d = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i)) d += `<circle cx="${E.cx(i).toFixed(1)}" cy="${E.cy(i).toFixed(1)}" r="1.3"/>`; return `<g fill="#fff" fill-opacity=".85">${d}</g>`; })());
 const IDSC = {}, IDS = fl => IDSC[fl] || (IDSC[fl] = (() => { let d = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i)) d += `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`; return `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#0b0806" fill-opacity=".6" pointer-events="none">${d}</g>`; })());
+// v676（ダルマさん 2026-12-25：駒を選んだときだけマスを出す。見本イ）：選んでいる駒が、残りの手でこの巡に行けるマス（走る・戸の遅れも数える）と、予定の道
+let RCH = { k: '' };
+function reachCells(u) { const st0 = G.st, vis = E.visibleTo(st0, u.side), hid = v => v.side !== u.side && !v.out && !vis.has(v.id), st = Object.assign({}, st0, { units: st0.units.map(v => hid(v) ? Object.assign({}, v, { out: true }) : v) }) /* まだ見えていない敵は、いないものとして数える（マスの欠けで居場所が分からないように） */, plan = G.plans[u.id] || [], k = [st.turn, u.id, u.fl, u.i, u.dir, u.delay, E.TEMAX, (st.open || []).length, [...vis].join(), JSON.stringify(plan)].join('|'); if (RCH.st === st0 && RCH.k === k) return RCH.v;
+  const s0 = E.applyPlan(st, u, plan), out = new Set((s0.path || [[u.fl, u.i]]).map(q => q[0] * E.N + q[1])), cost = p => E.planTime(p) + (E.applyPlan(st, u, p).lag || 0), best = new Map(), q = [[plan, cost(plan)]]; best.set((s0.fl * E.N + s0.i) * 6 + s0.dir, q[0][1]);
+  const C = [{ c: 'run' }, { c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'tl' }, { c: 'tr' }, { c: 'about' }];
+  for (let h = 0; h < q.length && h < 1500; h++) for (const a of C) { if (!E.canAdd(st, u, q[h][0], a)) continue; const p = q[h][0].concat([a]), e = E.applyPlan(st, u, p); if (!e.ok) continue; const t = E.planTime(p) + (e.lag || 0), key = (e.fl * E.N + e.i) * 6 + e.dir;
+    for (const c of e.path) out.add(c[0] * E.N + c[1]); if (best.has(key) && best.get(key) <= t) continue; best.set(key, t); q.push([p, t]); }
+  RCH = { st: st0, k, v: out }; return out; }
+function reachSVG(fl) { const u = G.st.units[G.sel]; if (!u || u.out || !myU(u)) return ''; const c = [...reachCells(u)].filter(k => Math.floor(k / E.N) === fl).map(k => k % E.N).filter(i => E.inFl(fl, i)); if (!c.length) return '';
+  return `<path d="${c.map(i => hexPath(i)).join('')}" fill="#e8c46a" fill-opacity=".07" stroke="#c9bfa6" stroke-opacity=".75" stroke-width="1" pointer-events="none"/>` + (G.showIds ? `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#e9dfc6" fill-opacity=".6" pointer-events="none">${c.map(i => `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`).join('')}</g>` : ''); }
+const pickUnit = id => { const u = G.st.units[id]; if (G.pick && G.sel === id) G.pick = false; else { G.sel = id; G.pick = true; G.floor = u.fl; G.scrollTo = true; } render(); }; // 右の顔：もう一度押すと、選ぶのをやめる
 const GRIDC = {}, GRID = fl => GRIDC[fl] || (GRIDC[fl] = (() => { let d = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i)) d += hexPath(i); return d; })());
 function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = zMin(); G.scrollTo = true; } // v332：始めは盤の横幅を見える所に合わせる
 // 引き出しが開いているときは、その左の見える所の真ん中へ
@@ -282,7 +293,8 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
   const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=669' : fl === 13 ? 'b17.jpg?v=669' : fl === 12 ? 'b10.jpg?v=671' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=671' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=661' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=659' : 'b1.jpg?v=659'); // v268：編集した絵
   let s = '';
-  s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
+  if (G.phase !== 'plan') G.pick = false; // v676：巡のはじめは、だれも選んでいない
+  if (G.phase === 'setup') s += `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>`; else if (G.phase === 'plan' && G.pick) s += reachSVG(fl);
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += blockSVG(fl) + edgeSVG(st, fl);
@@ -293,7 +305,7 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
     if (ex) s += `<g pointer-events="none" fill="#e8c440" font-size="8.5" font-weight="700" font-family="'Noto Serif JP',serif" text-anchor="middle">${ex}</g>`; } /* v437：番外への脱出マス（黒に金、「脱出」と盤の外への矢印） */
   s += openSVG(st, fl);
   if (G.phase === 'setup' && st.deploy && st.deploy[G.me]) s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
-  if (G.showIds) s += IDS(fl);
+  if (G.showIds && G.phase === 'setup') s += IDS(fl);
   // 霧：味方の誰からも見えないマスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const segE = G.losSeg && !frame && G.phase === 'plan' && st.units[G.sel] ? segState(st.units[G.sel], G.plans[G.sel] || [], G.losSeg) : null; // v458：計画のその手のときの場所から見える範囲
@@ -334,7 +346,7 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   let planTop = '';
   if (G.phase === 'plan' || G.phase === 'wait') for (const u of st.units) { const plan = G.plans[u.id];
     if (u.side !== G.me || u.out || !plan || !plan.length) continue;
-    const p = E.applyPlan(st, u, plan), sel = G.phase === 'plan' && u.id === G.sel;
+    const p = E.applyPlan(st, u, plan), sel = G.phase === 'plan' && !!G.pick && u.id === G.sel;
     const pts = p.path.filter(q => onFl(q[0], q[1], fl)).map(q => `${E.cx(q[1])},${E.cy(q[1])}`);
     if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#a3201a" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round" pointer-events="none"/>`;
     const moved = p.i !== u.i || p.fl !== u.fl;
@@ -362,7 +374,7 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   const segU = G.losSeg && !frame && G.phase === 'plan' && st.units[G.sel] ? segState(st.units[G.sel], G.plans[G.sel] || [], G.losSeg) : null; // v460：手の番号の視界では、その手の場所から見えない敵の駒も消す
   for (const u of st.units) { const v = view(u.id); if (v.esc || !onFl(v.fl, v.i, fl)) continue; /* v568：逃げ切った駒は盤に出さない */ if (segU && u.side !== G.me && !v.out && !E.canSee(segU, v.fl, v.i)) continue;
     if (u.side !== G.me && ((G.phase === 'setup' && st.deploy) || (!(frame ? frame.vis.has(u.id) || inJudge.has(u.id) : vis.has(u.id)) && !v.out && !st.over))) continue; // v293：倒れた敵の駒は、見えていなくても出す
-    s += counterSVG(u, v, { sel: (G.phase === 'plan' || G.phase === 'setup') && u.id === G.sel }); }
+    s += counterSVG(u, v, { sel: (G.phase === 'plan' && G.pick || G.phase === 'setup') && u.id === G.sel }); }
   { const me = st.units[G.sel]; if (G.phase === 'plan' && me && myU(me) && !me.out) { const pl = G.plans[G.sel] || [], last = pl.filter(x => x.c === 'misue').pop(), tid = last ? last.v : me.mis, t = tid != null ? st.units[tid] : null;
     if (t && !t.out && t.fl === fl && vis.has(t.id)) s += `<g transform="translate(${E.cx(t.i) + 15} ${E.cy(t.i) - 15})" pointer-events="none" class="miseye"><ellipse rx="8.5" ry="5" fill="#141414" fill-opacity=".9" stroke="#f0c75e" stroke-width="1.8"/><circle r="2.8" fill="#f0c75e"/></g>`; } } // v332：見据えている相手
   s += planTop;
@@ -386,13 +398,14 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   const svg = $('#board');
   const tapHex = ev => { if (G.misPick) { G.misPick = false; G.msg = ''; } const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
-    if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else moveTo(E.upOf(fl) >= 0 && E.isStairs(E.upOf(fl), best) ? E.upOf(fl) : fl, best); };
+    if (G.tapMode === 'los') { G.losTarget = best; render(); } else if (G.phase === 'setup') setupTap(best); else if (!G.pick && st.units.filter(u => myU(u) && !u.out).length > 1) flashMsg('先に駒を選んでください'); else G.pick = true, moveTo(E.upOf(fl) >= 0 && E.isStairs(E.upOf(fl), best) ? E.upOf(fl) : fl, best); };
   svg.onclick = ev => { if ((G.phase !== 'plan' && G.phase !== 'setup') || ev.target.closest('.unit')) return; tapHex(ev); };
   // 駒をタップ：ほかの味方なら、その人に切り替える。選んでいる人自身なら、そのマスへの移動として扱う
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { const id = +g.dataset.id;
     if (G.tapMode !== 'los') miniCard(id);
     if (G.phase !== 'plan' && G.phase !== 'setup') return;
     if (G.tapMode === 'los') { tapHex(ev); return; }
+    if (G.phase === 'plan' && !G.pick) { if (myU(st.units[id]) && !st.units[id].out) { G.sel = id; G.pick = true; render(); } return; } // v676
     if (id === G.sel) { tapHex(ev); return; }
     if (G.phase === 'plan' && pickOrMove(id, g)) return;
     if (!myU(st.units[id])) return;
@@ -480,7 +493,7 @@ function renderPanel() {
   const u = st.units[G.sel], plan = G.plans[u.id];
   let h = `<div class="head"><b>${st.turn}巡目${' / ' + (st.maxTurn || E.turnMax(st))}</b><span class="hn">${st.kind === 'duel' ? '決闘　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m)).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
-  h += `<div class="roster">${mine.map(m => `<button class="seal ${m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `G.sel=${m.id};G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
+  h += `<div class="roster">${mine.map(m => `<button class="seal ${G.pick && m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `pickUnit(${m.id})` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は${u.esc ? '逃げ切った' : '倒れている'}。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
   h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.life}/${u.mor}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">剣客札</button>` : ''}</div>`;
   if (st.judge === 'fuda' && !G.net) { const f = E.fudaSide(st, G.me), n = f.h.length, row = `<span class="hfuda"><small>勝負札</small>${f.h.slice().sort((a, b) => a - b).map(c => fudaHTML(c)).join('')}<small>残り<b>${f.d.length}</b></small></span>`; h = h.replace(/(<button class="pcb")/, row + '$1'); if (!h.includes('hfuda')) h += `<div class="who">${row}</div>`; } // v644：いまの手札3枚と、山の残り（見本ウ）
@@ -575,7 +588,7 @@ function logHTML(open) {
   return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${e.t}</div>`).join('')}</details><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;
 }
 function addCard(a, el) {
-  const r0 = el ? el.getBoundingClientRect() : null; G.plans[G.sel].push(a); G.justAdded = true; render(); G.justAdded = false;
+  const r0 = el ? el.getBoundingClientRect() : null; G.plans[G.sel].push(a); G.pick = true; G.justAdded = true; render(); G.justAdded = false;
   const slots = document.querySelectorAll('.cardslot:not(.cont)'), dst = slots[slots.length - 1]; if (!r0 || !dst) return;
   const r1 = dst.getBoundingClientRect(), f = document.createElement('img'); f.src = cardImg(a); f.className = 'flycard';
   Object.assign(f.style, { left: r0.left + 'px', top: r0.top + 'px', width: r0.width + 'px', height: r0.height + 'px' }); document.body.appendChild(f);
@@ -655,7 +668,7 @@ function flashMsg(t) { G.msg = t; render(); setTimeout(() => { G.msg = null; ren
 function removeAt(j) { G.plans[G.sel].splice(j); render(); }
 function undoCard() { G.plans[G.sel].pop(); render(); }
 const AIR = E.rng(Date.now() & 0xffffff);
-function autoPlan(id) { G.plans[id] = E.aiPlan(G.st, G.st.units[id], AIR); render(); }
+function autoPlan(id) { G.pick = true; G.plans[id] = E.aiPlan(G.st, G.st.units[id], AIR); render(); }
 function autoAll() { G.st.units.filter(myU).forEach(u => G.plans[u.id] = E.aiPlan(G.st, u, AIR)); render(); }
 
 // ---------- 決定と解決 ----------
@@ -1150,7 +1163,7 @@ function openHexMenu(i, x, y) {
 function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[id];
   if (!s || s.out || !myU(s) || s.kago || v.out || v.fl !== G.floor) return false;
   const mine = myU(v), items = [];
-  if (mine) items.push([`👆 ${v.short || v.name}を選ぶ`, () => { G.sel = id; render(); }]);
+  if (mine) items.push([`👆 ${v.short || v.name}を選ぶ`, () => { G.sel = id; G.pick = true; render(); }]);
   if (!mine && !G.misPick) { const on = aimOf(s.id) === v; items.push([on ? `🎯 ${v.short || v.name}へのねらいをやめる` : `🎯 ${v.short || v.name}をねらう`, () => setAim(s.id, on ? null : id), 'aim']); }
   if (!mine && E.canAdd(st, s, G.plans[G.sel], { c: 'misue', v: id })) { if (G.misPick) { G.misPick = false; G.msg = ''; addCard({ c: 'misue', v: id }); return true; } items.push([`👁 ${v.short || v.name}を見据える`, () => addCard({ c: 'misue', v: id })]); }
   items.push([mine ? `🚶 ${s.short || s.name}をここへ動かす` : `🚶 ${s.short || s.name}をすぐそばまで動かす`, () => mine ? moveTo(v.fl, v.i) : moveNextTo(v)]);
