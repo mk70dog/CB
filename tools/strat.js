@@ -20,7 +20,7 @@ if (process.env.LEARN) E.LEARN.recs = JSON.parse(fs.readFileSync(process.env.LEA
 const TR = [];
 const AIR = E.rng(+seedArg * 17 + 3), MYR = E.rng(+seedArg * 7 + 11);
 if (st.deploy && !st.deployed) st.deployed = true;
-const smart = u => !['omiya', 'yagi', 'yagi2'].includes(st.kind) || u.side === 'tosa';
+const smart = u => !['omiya', 'yagi2'].includes(st.kind) || u.side === 'tosa';
 const MV = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'tl' }, { c: 'tr' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'about' }];
 const alive = u => !u.out && u.life > 0;
 // 道すじに沿って動く札を並べる（goal(fl,i) を満たすマスまで。avoid(i) のマスは通らない）

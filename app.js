@@ -273,7 +273,7 @@ function render() { try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'u
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=479' : fl === 13 ? 'b17.jpg?v=479' : fl === 12 ? 'b10.jpg?v=477' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=469' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=659' : 'b1.jpg?v=659'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=479' : fl === 13 ? 'b17.jpg?v=479' : fl === 12 ? 'b10.jpg?v=477' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=477' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=661' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=659' : 'b1.jpg?v=659'); // v268：編集した絵
   let s = '';
   s += ((fl <= 1 && !OPEN(st.kind)) || fl >= 2 ? `<path d="${GRID(fl)}" fill="none" stroke="#5a5a5a" stroke-opacity=".63" stroke-width="1"/>` : `<path d="${GRID(fl)}" fill="none" stroke="#0b0806" stroke-opacity=".8" stroke-width="1.1"/>`); // v314：マスの中の白い点は出さない // v294：近江屋はマスの線を「ふつう」のグレーに
   s += partsSVG(st, fl);
@@ -658,7 +658,7 @@ function commit() { G.losSeg = 0;
   const st = G.st;
   if (G.vs) return VS.send(); // v449：Claude との対戦（v463：決闘のほかのシナリオも）
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
-  const smart = u => !['omiya', 'yagi', 'yagi2'].includes(st.kind) || u.side === 'tosa';
+  const smart = u => !['omiya', 'yagi2'].includes(st.kind) || u.side === 'tosa';
   { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）
     for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, Object.assign({ fixed }, st.kind === 'duel' && DUELC.ai === 'mix' ? { nash: 1, ns: 8, depth: 1, n: 20, mx: 25 } : {})) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } } // v280：決闘の「読ませない」AI は、手の混ぜ方を求める fixed[u.id] = G.plans[u.id]; } }
   const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
@@ -974,7 +974,7 @@ function saveGame() {
   } catch (e) { return false; }
 }
 // v659：盤を作り直した場面（マスの番号が変わった）。それより前の版の続き・学んだ記録は使わない
-const oldBoard = (kind, ver) => ['omiya', 'brawl'].includes(kind) && !(ver >= 659);
+const oldBoard = (kind, ver) => ({ omiya: 659, brawl: 659, yagi: 661 })[kind] > (ver || 0);
 function savedGame() { try { const n = JSON.parse(localStorage.getItem(NETK) || 'null'), s = JSON.parse(localStorage.getItem(SAVEK) || 'null');
   const d = n && n.net && !n.st.over && Date.now() - (n.at || 0) < 6 * 3600e3 && (!s || !s.at || n.at > s.at) ? n : s; if (d && d.st && d.st.kind === 'sakurada' && (d.st.stalls || []).some(t => ['soba', 'tempura', 'keyaki'].includes(t.n))) return null; // v188 より前の桜田門（屋台のある盤）の続きは使わない
   if (d && d.st && oldBoard(d.st.kind, d.ver)) return null;

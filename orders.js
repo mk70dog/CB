@@ -38,7 +38,7 @@
       return ai(u); }
     // 逃げる側の出口（場面ごと）
     function exitAt(st, f, i) { const h = E.HXI[f] && E.HXI[f][i]; if (!h || !h.walk) return false; if (E.isExit(f, i)) return true;
-      if (st.kind === 'yagi2') return E.EXITS[15].has(i); if (st.kind === 'yagi') return h.area === 'street'; if (st.kind === 'honma') return E.honmaExit(i);
+      if (st.kind === 'yagi2') return E.EXITS[15].has(i); if (st.kind === 'yagi') return E.EXITS[3].has(i); if (st.kind === 'honma') return E.honmaExit(i);
       return h.area === 'exit'; }
     // v565：はじめの配置。{"土方":"AJ12"} または {"土方":{"at":"AJ12","face":"AH12"}}。置ける所（st.deploy[side]）の中だけ
     function place(st, side, pl) { const Z = st.deploy && st.deploy[side]; if (!Z) return [];

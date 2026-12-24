@@ -52,7 +52,8 @@ const ENG = (() => {
   // 近江屋の二階の小物（座布団・膳・鍋・火鉢・屏風・文机・刀掛け）は使わない（ダルマさん 2026-12-24）。刀のある所は印で出る。行灯は盤のデータ（H）で入れない
   const PROPS = [];
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
-  const YCLUTTER = new Map([[ro(3, 287), '文机'], [ro(3, 306), '文机']]); // 八木邸：芹沢は文机につまずいた
+  const y90 = (r, q) => r * COLS + q + 2; // 八木邸（90cm・v661）：図面 tools/yagi90_plan.py の [段, 列] → マス（盤は西へ2マスずらしてある）
+  const YCLUTTER = new Map([[y90(7, 5), '文机']]); // 八木邸：芹沢は文机につまずいた（刀傷のすぐ南）
   const YCLUTTER2 = new Map([[9 * COLS + 6, '文机']]); // v613：八木邸（新）の中の間
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : fl === 15 ? YCLUTTER2 : null;
   const isYg = k => k === 'yagi' || k === 'yagi2', ygF = st => st.kind === 'yagi2' ? 15 : 3; // v613：八木邸（新）は盤だけちがう同じ場面
@@ -110,7 +111,7 @@ const ENG = (() => {
   // 上段に構えられないマス：天井が低い所と、襖・障子・戸の敷居の上（鴨居がある）。小太刀の人は平気
   const LOW = F.map((_, fl) => { const m = new Uint8Array(N), G = F[fl].G;
     for (let i = 0; i < N; i++) { if (/天井が低い/.test(HXI[fl][i].name || '')) m[i] = 1;
-      if (['street', 'garden', 'roof', 'engawa'].includes(HXI[fl][i].area)) continue;
+      if (['street', 'garden', 'roof', 'engawa', 'exit'].includes(HXI[fl][i].area)) continue;
       for (let d = 0; d < 6 && !m[i]; d++) { const j = NB[i * 6 + d]; if (j < 0) continue; const A = [cx(i), cy(i)], B = [cx(j), cy(j)];
         for (const g of G) if ((g[0] === 'shoji' || g[0] === 'door') && segX(A, B, [g[1], g[2]], [g[3], g[4]])) { m[i] = 1; break; } } }
     return m; });
@@ -161,7 +162,7 @@ const ENG = (() => {
     return a >= 0 && b >= 0 && a !== b && dist(a, b) === 1 && OPEN.has(okey(fl, a, b)); }
   const stairDest = () => null; // 階段の札は v158 で廃止
   const isStairs = (fl, i) => STAIRS.some(S => S.hi === fl && S.cells.includes(i)); // 階段の上にいる（守り−2、振り返る・後ろへは時間＋1）
-  const outdoor = (fl, i) => ['street', 'garden', 'roof', 'engawa'].includes(HXI[fl][i].area);
+  const outdoor = (fl, i) => ['street', 'garden', 'roof', 'engawa', 'exit'].includes(HXI[fl][i].area);
 
   // ---- 乱数（同じ種なら同じ結果） ----
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -379,7 +380,7 @@ const ENG = (() => {
     ponto: { t: '先斗町（月夜）', fl: 4, a: L2I('U17'), b: L2I('AD16') }, // v652：新しい盤（31×58）
     pontoyuki: { t: '先斗町（雪の夜）', fl: 4, a: L2I('U17'), b: L2I('AD16') },
     sakura: Object.assign({ t: '外桜田の通り', fl: 2 }, duo(2, 15, 10, 25, 10)),
-    yagi: { t: '八木邸', fl: 3, a: ro(3, 290), b: ro(3, 509) },
+    yagi: { t: '八木邸', fl: 3, a: y90(10, 9), b: y90(22, 9) },
     yagi2: { t: '八木邸（新）', fl: 15, a: 5 * COLS + 5, b: 13 * COLS + 4 }, // v613
     teradaya: { t: '伏見 寺田屋', fl: 10, flb: 12, a: xyI(187, 625), b: xyI(487, 750) }, // v477：西は一階の土間、東は二階の表の間から
     abura: { t: '油小路（七条の辻）', fl: 11, a: xyI(578, 400), b: xyI(578, 1450) }, // v477
@@ -542,21 +543,21 @@ const ENG = (() => {
       return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 14, i: c('AD9') }, maxTurn: 0, need: IKE_N, deploy: { tosa: null, mima: Z } };
     }
     if (isYg(kind)) { // 芹沢鴨暗殺：雨の夜、八木邸の奥の間。寝込みを刺客が襲う（1マス＝半畳）
-      XOBS.clear(); const Y2 = kind === 'yagi2', YF = Y2 ? 15 : 3, yi = (o, r, c) => Y2 ? r * COLS + c : ro(3, o); // v613：八木邸（新）は A4 の小さい盤
+      XOBS.clear(); const Y2 = kind === 'yagi2', YF = Y2 ? 15 : 3, yi = (o, r, c) => Y2 ? r * COLS + c : y90(...o); // v613：八木邸（新）は A4 の小さい盤
       const U = [
-        P('芹沢鴨', 'tosa', YF, yi(290, 4, 6), 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg00' }),
-        P('平山五郎', 'tosa', YF, yi(292, 6, 7), 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
-        P('平間重助', 'tosa', YF, yi(390, 5, 1), 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
-        P('土方歳三', 'mima', YF, yi(509, 14, 3), 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
-        P('沖田総司', 'mima', YF, yi(510, 14, 4), 4, 7, 5, 8, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
-        P('山南敬助', 'mima', YF, yi(125, 0, 2), 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
-        P('原田左之助', 'mima', YF, yi(134, 0, 6), 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06', tr: ['yari'] })
+        P('芹沢鴨', 'tosa', YF, yi([9, 8], 4, 6), 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg00' }),
+        P('平山五郎', 'tosa', YF, yi([10, 10], 6, 7), 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
+        P('平間重助', 'tosa', YF, yi([15, 10], 5, 1), 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
+        P('土方歳三', 'mima', YF, yi([22, 9], 14, 3), 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
+        P('沖田総司', 'mima', YF, yi([22, 10], 14, 4), 4, 7, 5, 8, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
+        P('山南敬助', 'mima', YF, yi([3, 5], 0, 2), 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
+        P('原田左之助', 'mima', YF, yi([3, 9], 0, 6), 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06', tr: ['yari'] })
       ];
       U.forEach((u, k) => { u.id = k; });
-      const items = [{ fl: YF, i: yi(309, 5, 5), what: '芹沢の刀（枕元）' }, { fl: YF, i: yi(311, 7, 6), what: '平山の刀（枕元）' }, { fl: YF, i: yi(370, 6, 1), what: '平間の刀（枕元）' }];
+      const items = [{ fl: YF, i: yi([10, 8], 5, 5), what: '芹沢の刀（枕元）' }, { fl: YF, i: yi([11, 10], 7, 6), what: '平山の刀（枕元）' }, { fl: YF, i: yi([16, 10], 6, 1), what: '平間の刀（枕元）' }];
       const terr = {}; for (let i = 0; i < N; i++) if (HXI[YF][i].area === 'garden' && HXI[YF][i].walk && HXI[YF][i].name !== '門') terr[i] = 'mud'; // 土砂降りで庭はぬかるみ
       // v565（ダルマさん 2026-12-22）：刺客は、建物の北と南の2マス外（金・青のマス）のどこにでも置ける。4人の分け方は自由。はじめは北2人・南2人
-      const BLD = new Set(['縁側', '西の部屋', '奥の間', '④の部屋', '中の間', '玄関の間', '式台', '本玄関', '土間', '次の間', '通り口', '押入', 'かまど', '南の縁側']), bld = [];
+      const BLD = new Set(['縁側', '西の部屋', '奥の間', '④の部屋', '中の間', '玄関の間', '式台', '本玄関', '土間', '次の間', '通り口', '押入', 'かまど', '南の縁側', '四の部屋', '内玄関', '脇玄関', '床の間', '床脇', '階段（二階へは行かない）']), bld = [];
       for (let i = 0; i < N; i++) if (BLD.has(HXI[YF][i].name)) bld.push(i);
       const rowOf = i => Math.floor(i / COLS), r0 = Math.min(...bld.map(rowOf)), r1 = Math.max(...bld.map(rowOf)), Z = [];
       for (let i = 0; i < N; i++) { const h = HXI[YF][i]; if (!h.walk || BLD.has(h.name) || (rowOf(i) >= r0 && rowOf(i) <= r1)) continue; let m = 99; for (const j of bld) { const d = dist(i, j); if (d < m) m = d; if (m < 2) break; } if (m === 2) Z.push(i); }
@@ -1462,7 +1463,7 @@ const ENG = (() => {
           goal = (mine >= 0 ? [(fl, i) => fl === r0.fl && i === mine] : []).concat([1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u))); }
         else { const rv = r0.v || st.units[0], busy = rv && st.units.some(w => w !== u && w.side === 'mima' && alive(w) && w.fl === r0.fl && dist(w.i, r0.i) <= 2 && zoneOf(rv, w.i) === '正面'); goal = (busy && rv.i === r0.i ? [(fl, i) => fl === r0.fl && dist(i, r0.i) === 1 && zoneOf(rv, i) !== '正面' && !occupied(st, fl, i, u)] : []).concat([1, 2, 3, 5].map(R0 => (fl, i) => fl === r0.fl && dist(i, r0.i) <= R0 && !occupied(st, fl, i, u))); } } // v259：味方が正面にいれば横・後ろへ
       else if (isYg(st.kind) && u.id === 0 && (s.armed || st.__flee) && (st.__flee ? known.some(k => k.fl === s.fl && dist(k.i, s.i) <= 7) : (u.life < u.mor || known.filter(k => k.fl === s.fl && dist(k.i, s.i) <= 4).length >= 2) && R() < .75)) { const ks = known.filter(k => k.fl === s.fl); // 芹沢は囲まれそうなら、敵から離れた所へ逃げる（門が近ければ通りへ）
-        goal = [(fl, i) => HXI[fl][i].area === 'street' || (fl === 15 && EXITS[15].has(i)), ...[6, 5, 4].map(D => (fl, i) => ks.every(k => dist(k.i, i) >= D))]; }
+        goal = [(fl, i) => HXI[fl][i].area === 'street' || (isYg(st.kind) && EXITS[fl].has(i)), ...[6, 5, 4].map(D => (fl, i) => ks.every(k => dist(k.i, i) >= D))]; }
       else if (isYg(st.kind) && u.side === 'tosa' && u.id !== 0 && s.armed && alive(st.units[0]) && st.__guard) { const se = st.units[0], ks = known.filter(k => k.fl === se.fl && dist(k.i, se.i) <= 7).sort((a, b) => dist(a.i, se.i) - dist(b.i, se.i));
         if (ks.length) { const e0 = ks[0]; goal = [(fl, i) => fl === se.fl && dist(i, se.i) === 1 && dist(i, e0.i) < dist(se.i, e0.i) && !occupied(st, fl, i, u), (fl, i) => fl === se.fl && dist(i, se.i) <= 2 && dist(i, e0.i) <= dist(se.i, e0.i) && !occupied(st, fl, i, u)]; } }
       else if (s.armed && known.length) { const k0 = known.sort((a, b) => (a.fl !== s.fl) - (b.fl !== s.fl) || dist(a.i, s.i) - dist(b.i, s.i))[0]; if (k0.fl === s.fl && dist(k0.i, s.i) <= (isYg(st.kind) ? 12 : 4)) { const busy = st.units.some(w => w !== u && w.side === u.side && alive(w) && w.fl === k0.fl && dist(w.i, k0.i) <= 2 && zoneOf(k0.v, w.i) === '正面'); goal = (busy ? [(fl, i) => fl === k0.fl && dist(i, k0.i) === 1 && zoneOf(k0.v, i) !== '正面' && !occupied(st, fl, i, u)] : []).concat([(fl, i) => fl === k0.fl && dist(i, k0.i) <= 1 && !occupied(st, fl, i, u)]); } } // v259：味方が正面にいれば横・後ろへ
@@ -1483,7 +1484,7 @@ const ENG = (() => {
   const canStep = (fl, i, d) => !!mvOK(fl, i, d);
 
   // ---------- 強い AI：候補の計画を、相手の手をいくつか想定して試し、平均でいちばん得なものを選ぶ ----------
-  const SDC = {}; function streetDist(fl, i) { if (!SDC[fl]) { const D = new Int16Array(N).fill(999), q = []; for (let j = 0; j < N; j++) if (HXI[fl][j] && (HXI[fl][j].area === 'street' || (fl === 15 && EXITS[15].has(j)))) { D[j] = 0; q.push(j); }
+  const SDC = {}; function streetDist(fl, i) { if (!SDC[fl]) { const D = new Int16Array(N).fill(999), q = []; for (let j = 0; j < N; j++) if (HXI[fl][j] && (HXI[fl][j].area === 'street' || ((fl === 15 || fl === 3) && EXITS[fl].has(j)))) { D[j] = 0; q.push(j); }
       for (let h = 0; h < q.length; h++) { const a = q[h]; for (let d = 0; d < 6; d++) { const b = NB[a * 6 + d]; if (b >= 0 && D[b] === 999 && mvOK(fl, b, (d + 3) % 6)) { D[b] = D[a] + 1; q.push(b); } } } SDC[fl] = D; } return SDC[fl][i]; }
   const SW0 = { dl: 1.2, ki: .8, fr: 1.2, sd: 1.5, bk: 3, wd: 6 };
   function sideScore(st, sd, sw) { const W = sw ? Object.assign({}, SW0, sw) : SW0; let v = 0;
