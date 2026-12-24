@@ -57,6 +57,7 @@ async def main():
             for _ in range(120):
                 if await pg.evaluate(f"(G.st.turn>{t+1}&&G.phase!=='play')||!!G.st.over"): break
                 await pg.evaluate("typeof skipPlay==='function'&&skipPlay()"); await pg.evaluate("NET.check()"); await pg.wait_for_timeout(200)
+    print("見返しの記録",await A.evaluate("(G.hist||[]).map(h=>h.t).join()"),await B.evaluate("(G.hist||[]).map(h=>h.t).join()"),errs[:3])
     a=await A.evaluate("G.st.turn+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir+(u.out?'x':'')).join(',')"); bb=await B.evaluate("G.st.turn+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir+(u.out?'x':'')).join(',')")
     print('same' if a==bb else 'DIFF', a[:160]); print('warn',await A.evaluate("G.netWarn||''"),await B.evaluate("G.netWarn||''"),errs[:3])
     await b.close()
