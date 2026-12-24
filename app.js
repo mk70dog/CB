@@ -276,6 +276,7 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   const frame = G.playFrame; // 解決の再生中はその時点の状態
   // v408：判定の最中（さいころ・結果札がまだ）は、斬られた人の傷・倒れ・崩れを盤に出さない（振る前に結果が分かってしまうため）
   const pendT = frame && G.judge && G.jPrev && (nextDie() || (G.jq || []).length) ? new Set([...(nextDie() ? G.judge : []), ...(G.jq || []).flat()].filter(e => e.d && e.d.type === 'atk').map(e => e.d.tgt)) : null;
+  const inJudge = new Set(frame && G.judge ? G.judge.flatMap(e => e.d ? [e.d.att, e.d.tgt] : []).filter(x => x != null) : []); // v670：いま斬り合っている二人は、いつも盤に出す
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
@@ -360,7 +361,7 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
   const segU = G.losSeg && !frame && G.phase === 'plan' && st.units[G.sel] ? segState(st.units[G.sel], G.plans[G.sel] || [], G.losSeg) : null; // v460：手の番号の視界では、その手の場所から見えない敵の駒も消す
   for (const u of st.units) { const v = view(u.id); if (v.esc || !onFl(v.fl, v.i, fl)) continue; /* v568：逃げ切った駒は盤に出さない */ if (segU && u.side !== G.me && !v.out && !E.canSee(segU, v.fl, v.i)) continue;
-    if (u.side !== G.me && ((G.phase === 'setup' && st.deploy) || (!(frame ? frame.vis.has(u.id) : vis.has(u.id)) && !v.out && !st.over))) continue; // v293：倒れた敵の駒は、見えていなくても出す
+    if (u.side !== G.me && ((G.phase === 'setup' && st.deploy) || (!(frame ? frame.vis.has(u.id) || inJudge.has(u.id) : vis.has(u.id)) && !v.out && !st.over))) continue; // v293：倒れた敵の駒は、見えていなくても出す
     s += counterSVG(u, v, { sel: (G.phase === 'plan' || G.phase === 'setup') && u.id === G.sel }); }
   { const me = st.units[G.sel]; if (G.phase === 'plan' && me && myU(me) && !me.out) { const pl = G.plans[G.sel] || [], last = pl.filter(x => x.c === 'misue').pop(), tid = last ? last.v : me.mis, t = tid != null ? st.units[tid] : null;
     if (t && !t.out && t.fl === fl && vis.has(t.id)) s += `<g transform="translate(${E.cx(t.i) + 15} ${E.cy(t.i) - 15})" pointer-events="none" class="miseye"><ellipse rx="8.5" ry="5" fill="#141414" fill-opacity=".9" stroke="#f0c75e" stroke-width="1.8"/><circle r="2.8" fill="#f0c75e"/></g>`; } } // v332：見据えている相手
@@ -689,7 +690,7 @@ function revealThen(plans, go) {
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
   G.revealing = true; setTimeout(() => { G.revealing = false; go(); }, 1100 * SPD());
 }
-const mapFrames = res => { const st = G.st; return res.frames.map(f => { const fake = { kind: st.kind, units: st.units.map((u, k) => Object.assign({}, u, f.units[k])) }; return Object.assign(f, { vis: E.visibleTo(fake, G.me) }); }); };
+const mapFrames = res => { const st = G.st; return res.frames.map(f => { const fake = { kind: st.kind, turn: st.turn, lamp: st.lamp, temax: st.temax, open: f.open || st.open /* v670：その手までに開いた戸。渡していなかったので、開いた戸ごしの敵が再生中に消えていた */, units: st.units.map((u, k) => Object.assign({}, u, f.units[k])) }; return Object.assign(f, { vis: E.visibleTo(fake, G.me) }); }); };
 // ---- v634 数札（ダルマさん 2026-12-23）：斬り合いのたびに、判定の窓で手札から1枚えらぶ ----
 // まず G.st の写しで巡を解く。人の札がまだなら止まる（pending）。そこまでを再生して、判定の窓で札を選ばせる。
 // 選んだら写しで解き直す（さいころの種は同じなので、前の所は同じになる）。最後まで止まらなければ、本物の G.st を解く。

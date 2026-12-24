@@ -150,6 +150,7 @@ const ENG = (() => {
   const losCache = F.map(() => new Map());
   function los(fl, a, b) {
     if (a === b) return true; const k = a < b ? a * N + b : b * N + a; const c = losCache[fl].get(k); if (c !== undefined) return c;
+    { const d = dirTo(a, b); if (d >= 0 && SHO[fl][a * 6 + d] && OPEN.has(okey(fl, a, b))) { losCache[fl].set(k, true); return true; } } // v670：開いた戸の両側の二人は、必ず見える（通れて、斬れるので）
     const A = [cx(a), cy(a)], B = [cx(b), cy(b)]; let ok = true;
     for (const g of F[fl].G) if (g[0] !== 'window' && segX(A, B, [g[1], g[2]], [g[3], g[4]])) { if (isTo(g) && OPEN.size && openCross(fl, g, A, B)) continue; ok = false; break; }
     if (ok) { const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
@@ -159,8 +160,10 @@ const ENG = (() => {
   // 見通しの線が襖の線と交わる所の両側のマスの境が開いているか
   function openCross(fl, g, A, B) { const x1 = g[1], y1 = g[2], x2 = g[3], y2 = g[4], dx = B[0] - A[0], dy = B[1] - A[1], ex = x2 - x1, ey = y2 - y1;
     const den = dx * ey - dy * ex; if (!den) return false; const t = ((x1 - A[0]) * ey - (y1 - A[1]) * ex) / den; const px = A[0] + dx * t, py = A[1] + dy * t;
-    const L = Math.hypot(ex, ey), nx = -ey / L * 6, ny = ex / L * 6; const a = hexAt(px + nx, py + ny), b = hexAt(px - nx, py - ny);
-    return a >= 0 && b >= 0 && a !== b && dist(a, b) === 1 && OPEN.has(okey(fl, a, b)); }
+    const L = Math.hypot(ex, ey);
+    // v670：縦の戸の線は、マスの境から左右に9ずれている。6だけ離れた2点では同じマスになり、開いた戸を左右に見通せなかった。戸の境が見つかるまで12も試す
+    for (const o of [6, 12]) { const nx = -ey / L * o, ny = ex / L * o, a = hexAt(px + nx, py + ny), b = hexAt(px - nx, py - ny); if (a < 0 || b < 0 || a === b || dist(a, b) !== 1 || !SHO[fl][a * 6 + dirTo(a, b)]) continue; return OPEN.has(okey(fl, a, b)); }
+    return false; }
   const stairDest = () => null; // 階段の札は v158 で廃止
   const isStairs = (fl, i) => STAIRS.some(S => S.hi === fl && S.cells.includes(i)); // 階段の上にいる（守り−2、振り返る・後ろへは時間＋1）
   const outdoor = (fl, i) => ['street', 'garden', 'roof', 'engawa', 'exit'].includes(HXI[fl][i].area);
@@ -407,7 +410,7 @@ const ENG = (() => {
   const bfsOK = (fl, a, b) => { if (a === b) return true; const seen = new Set([a]), q = [a]; while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j < 0 || seen.has(j) || !mvOK(fl, i, d)) continue; if (j === b) return true; seen.add(j); q.push(j); } } return false; };
   for (const k in DUEL_MAPS) if (DUEL_MAPS[k].flb == null) pullIn(DUEL_MAPS[k]);
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
-  const ENVN = (k, d) => +((typeof process !== 'undefined' && process.env && process.env[k]) || d), IKE_H = ENVN('IKE_H', 40), IKE_N = ENVN('IKE_N', 2), SAN_H = ENVN('SAN_H', 20), HAN_D = ENVN('HAN_D', 2), HAN_K = ENVN('HAN_K', 4), HAN_L = ENVN('HAN_L', 3), SAN_D = ENVN('SAN_D', 5); // v568：池田屋（土方の着く遅れ・逃げ切る人数）
+  const ENVN = (k, d) => +((typeof process !== 'undefined' && process.env && process.env[k]) || d), IKE_H = ENVN('IKE_H', 40), IKE_N = ENVN('IKE_N', 2), SJ_E = ENVN('SJ_E', 3), SJ_P = ENVN('SJ_P', 1.2), SAN_H = ENVN('SAN_H', 20), HAN_D = ENVN('HAN_D', 2), HAN_K = ENVN('HAN_K', 4), HAN_L = ENVN('HAN_L', 3), SAN_D = ENVN('SAN_D', 5); // v568：池田屋（土方の着く遅れ・逃げ切る人数）
   function scenario(kind = 'omiya', cfg) { const s = scenario0(kind, cfg); if (s.dice == null) s.dice = 1; if (s.crit == null) s.crit = true; return s; } // v266：ふつうはさいころ1つ・出目は小さいほど良い・1は会心／紙一重
   function scenario0(kind = 'omiya', cfg) {
     const P = (name, side, fl, i, dir, a, d, m, rx, opt = {}) => Object.assign({ name, side, fl, i, dir, atk: a, def: d, mor: m - 2, life: m - 2, rx, stance: '中段', armed: true, ki: 0, delay: 0, wounds: 0, out: false, mods: { atk: 0, def: 0 }, norun: false, lead: 0, rxUsed: false }, opt);
@@ -765,7 +768,7 @@ const ENG = (() => {
     U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; u.lagN = -(u.delay || 0); u.late = null; });
     const seen0 = { tosa: visibleTo(st, 'tosa'), mima: visibleTo(st, 'mima') };
     const frames = []; PF = { ev, frames, part: null };
-    const snap = (seg, now) => ({ seg, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, esc: u.esc, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
+    const snap = (seg, now) => ({ seg, open: (st.open || []).slice(), units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, esc: u.esc, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, now: now[u.id] || null })), ev: ev.filter(e => e.seg === seg) });
     for (let seg = 1; seg <= TEMAX; seg++) {
       const done = [], noisy = [], now = {};
       { const vt = visibleTo(st, 'tosa'), vm = visibleTo(st, 'mima'); for (const u of U) u.hidden = !(u.side === 'tosa' ? vm : vt).has(u.id); } // この手の始めに相手から見えていない＝物陰
@@ -1524,6 +1527,8 @@ const ENG = (() => {
         for (const w of ms) if (dist(w.i, se.i) <= 3 && st.units.some(g => g.side === 'tosa' && g.id !== 0 && alive(g) && g.fl === se.fl && dist(g.i, w.i) < dist(se.i, w.i) && dist(g.i, se.i) <= 2)) v += sg * 6; } }
     if (st.kind === 'sanjo') for (const [w, sg] of [[st.units[0], -1], [st.units.find(x => x.short === '井上'), 1]]) { const g = (sd === 'mima' ? 1 : -1) * sg; v -= g * ((w.mor - w.life) / 2 * 8 + (w.out ? 40 : 0));
         const ds = st.units.filter(m => m.side !== w.side && alive(m)).map(m => Math.min(dist(m.i, w.i), 20)); if (ds.length) v += g * ds.reduce((a, b) => a + b, 0) / ds.length * .8; }
+    if (st.kind === 'sanjo') { const w = st.units[0], P = st.units.filter(m => m.side === 'tosa' && m !== w && alive(m)), M = st.units.filter(m => m.side === 'mima' && alive(m)); // v670：ひとりの菅野は、敵が二人以上いるうちは助太刀の来る方へ下がって時間をかせぐ（戸ごしに見えるようになって、すぐ囲まれるため）
+      if (alive(w) && P.length && M.length > 1) { const p = Math.min(...P.map(m => dist(m.i, w.i))), e = Math.min(...M.map(m => dist(m.i, w.i))); if (p > 3) v += (sd === 'tosa' ? 1 : 0) * (Math.min(e, 6) * SJ_E - Math.min(p, 20) * SJ_P); } }
     if (st.kind === 'hanaya') { const w = st.units[0], g = sd === 'tosa' ? 1 : -1, M = st.units.filter(m => m.side === 'mima' && alive(m)); v -= g * ((w.mor - w.life) / 2 * 9 + (w.out ? 60 : 0));
       if (alive(w)) { v -= g * Math.min(haD(w.fl, w.i), 50) * .7; const ds = M.map(m => Math.min(haG(m.fl, m.i, w.fl, w.i), 30)); if (ds.length) v += g * (Math.min(...ds.map(x => Math.min(x, 14))) * 2.5 + ds.reduce((a, b) => a + b, 0) / ds.length * 1.6); } }
     if (st.kind === 'ikedaya') { const g = sd === 'tosa' ? 1 : -1, M = st.units.filter(w => w.side === 'mima' && alive(w)); for (const w of st.units) if (w.side === 'tosa') { if (w.esc) { v += g * 85; continue; } if (w.out) continue; v -= g * Math.min(ikD(w.fl, w.i), 50) * 1.6;
