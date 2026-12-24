@@ -1435,6 +1435,13 @@ const ENG = (() => {
         if (post >= 0 && se.fl === YF && HXI[YF][se.i].name !== '奥の間') { const ms = st.units.filter(w => w.side === 'mima' && alive(w) && w.fl === YF).sort((a, b) => dist(a.i, post) - dist(b.i, post) || a.id - b.id);
           if (ms[0] === u && s.fl === YF && dist(se.i, s.i) > 2) { if (s.i !== post) goal = [(fl, i) => fl === YF && i === post && !occupied(st, fl, i, u), (fl, i) => fl === YF && dist(i, post) <= 1 && !occupied(st, fl, i, u)];
             else { const want = angVert(post, se.i); if (want >= 0 && want !== s.dir) { const rel = (want - s.dir + 6) % 6; if (add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) continue; } if (u.ki < kiCap(u) && add({ c: 'stance', s: s.stance === 'なし' ? '中段' : s.stance })) continue; add({ c: 'wait' }); continue; } } } }
+      if (!goal && st.kind === 'omiya' && u.side === 'mima' && alive(st.units[0]) && INTC && (INTC > 1 || Math.floor((st.seed >>> 0) / 20) % 2 === 0)) { // 先回りをするのは半分の対局（種で決める。INTC=2 で毎局、0 でなし）
+         // 2026-12-24：先回り。龍馬の場所が分かったら、いちばん近い者は追い、ほかの者は逃げ道の先で待ちぶせる（さっきいた所を追って、すれ違わないように）
+        const kr = known.find(k => k.v.id === 0 && !k.gone), near = kr && dist(kr.i, s.i) + (kr.fl !== s.fl ? 9 : 0);
+        const cutter = kr && (INTN >= 4 || st.units.filter(w => w.side === 'mima' && alive(w) && w.id < 6 && (w.fl !== kr.fl || dist(w.i, kr.i) > 2)).sort((x, y) => y.id - x.id).slice(0, INTN).includes(u));
+        if (kr && cutter && near > 2 && st.units.some(w => w !== u && w.side === 'mima' && alive(w) && w.fl === kr.fl && dist(w.i, kr.i) < near)) { const c = cutCell(kr.fl, kr.i, s.fl, s.i);
+          if (c) { if (c[0] === s.fl && c[1] === s.i) { const want = kr.fl === s.fl ? angVert(s.i, kr.i) : s.dir; if (want !== s.dir) { const rel = (want - s.dir + 6) % 6; if (add({ c: rel === 3 ? 'about' : rel < 3 ? 'tr' : 'tl' })) continue; } if (add({ c: 'block' })) continue; }
+            goal = [(fl, i) => fl === c[0] && i === c[1] && !occupied(st, fl, i, u), (fl, i) => fl === c[0] && dist(i, c[1]) <= 1 && !occupied(st, fl, i, u)]; } } }
       if (goal) {} else
       if (u.side === 'mima') { // 龍馬を見た・聞いた所へ。分からなければ、見つけた土佐の者の所、それもなければ龍馬の部屋（ryomaHint）
         const r0 = (isYg(st.kind) && alive(st.units[0]) ? { v: st.units[0], fl: st.units[0].fl, i: st.units[0].i } : null) || (st.kind === 'omiya' && alive(st.units[0]) && isRoof(st, st.units[0].fl, st.units[0].i) ? { v: st.units[0], fl: 1, i: st.units[0].i } : null) /* v264：屋根の瓦を踏む音で、龍馬の居場所は分かる */ || known.find(k => k.v.id === 0) || known.filter(k => k.fl === (isYg(st.kind) ? ygF(st) : 1) && !k.v.fist && !/屋根/.test(HXI[k.fl][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
@@ -1541,10 +1548,18 @@ const ENG = (() => {
       plan.push(best[1]); }
     const e = applyPlan(st, u, plan); if (e.i === NOOK) for (let n = 0; n < 3; n++) { const t = applyPlan(st, u, plan), f = foes.slice().sort((a, b) => dist(a.i, NOOK) - dist(b.i, NOOK))[0], c = fd(NOOK, t.dir, f ? f.i : 5 * COLS + 2); if (!c || !canAdd(st, u, plan, c)) break; plan.push(c); }
     return plan; }
-  // 近江屋の土佐の作戦（2026-12-24、クロードが90cmの盤で指して見つけた手）。対局ごとに種で決める：隠れる 2割・奥へ逃げる 2割・ほかはふつうの AI
-  //   隠れる：龍馬は刀を取って表の六畳（AK14）にひそみ、見廻組が中岡のいる奥の八畳へ向かった5巡めに、表の階段から通りの端へ抜ける
+  // 逃げ道の先回り：盤（壁と階段）だけで、龍馬から出口までの道と、自分からの歩数をくらべ、先に着ける最初のマスを返す
+  const INTC = +((typeof process !== 'undefined' && process.env && process.env.INTC) || 1);
+  const INTN = +((typeof process !== 'undefined' && process.env && process.env.INTN) || 1); // 先回りする人数（渡辺は奥の階段の見張りのまま）
+  const WD = new Map(); function walkD(fl, i) { const key = fl * N + i; let D = WD.get(key); if (D) return D; if (WD.size > 1500) WD.clear(); D = new Int16Array(2 * N).fill(999); const q = [key]; D[key] = 0;
+    for (let h = 0; h < q.length; h++) { const f = Math.floor(q[h] / N), c = q[h] % N; for (let d = 0; d < 6; d++) { const t = stepTo(f, c, d); if (!t || t[0] > 1) continue; const k = t[0] * N + t[1]; if (D[k] === 999) { D[k] = D[q[h]] + 1; q.push(k); } } } WD.set(key, D); return D; }
+  function cutCell(rf, ri, uf, ui) { const R0 = walkD(rf, ri), U0 = walkD(uf, ui); let best = null, bd = 1e9; for (const e of EXITS[0]) { const d = R0[e]; if (d < bd) { bd = d; best = e; } } if (best == null || bd >= 999) return null;
+    const E0 = walkD(0, best); let c = [rf, ri]; for (let k = 1; k <= bd; k++) { let nx = null; for (let d = 0; d < 6 && !nx; d++) { const t = stepTo(c[0], c[1], d); if (t && t[0] < 2 && E0[t[0] * N + t[1]] === bd - k) nx = t; } if (!nx) return null; c = nx; if (U0[c[0] * N + c[1]] <= k - 1) return c; }
+    return null; }
+  // 近江屋の土佐の作戦（2026-12-24、クロードが90cmの盤で指して見つけた手）。対局ごとに種で決める：抜ける 5割・奥へ逃げる 2割・ほかはふつうの AI
+  //   抜ける：龍馬は刀を取って表の六畳（AK14）にひそみ、見廻組が中岡のいる奥の八畳へ向かった5巡めに、表の階段から通りの端へ抜ける
   //   奥へ逃げる：龍馬は奥の階段から裏木戸を抜けてお堂へ。どちらも中岡は八畳に残って引きつける
-  const omiyaMode = st => { if (st.kind !== 'omiya') return ''; const F0 = typeof process !== 'undefined' && process.env && process.env.OMIYA_MODE; if (F0) return F0 === 'ai' ? '' : F0; const k = (st.seed >>> 0) % 10; return k < 2 ? 'hide' : k < 4 ? 'back' : ''; };
+  const omiyaMode = st => { if (st.kind !== 'omiya') return ''; const F0 = typeof process !== 'undefined' && process.env && process.env.OMIYA_MODE; if (F0) return F0 === 'ai' ? '' : F0; const k = (st.seed >>> 0) % 10; return k < 5 ? 'hide' : k < 7 ? 'back' : ''; };
   function omiyaPlan(st, u) { const m = omiyaMode(st); if (!m || u.side !== 'tosa' || !alive(u) || u.id > 1 || st.turn < 2 || !u.armed || !alive(st.units[0])) return null;
     const V = visibleTo(st, u.side), foes = st.units.filter(v => v.side !== u.side && alive(v) && V.has(v.id) && v.fl === u.fl); if (foes.some(v => dist(v.i, u.i) <= 2)) return null; // 間近なら、ふつうの AI が斬り合う
     let tgt, look = null; const P90 = id => at90(0, id);
