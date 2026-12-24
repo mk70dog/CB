@@ -865,7 +865,7 @@ const ENG = (() => {
   const bestTech = u => ({ 上段: '面', 八相: '袈裟', 中段: '小手', 下段: '逆袈裟' })[u.stance] || '面';
   let LAGPEN = -1; // v406：遅れて札のない手に斬られると守り−1（ダルマさん：−1で様子見）
   function attack(st, u, a, seg, say, R, ex = {}) {
-    if (a.c === 'tanzutsu') return shoot(st, u, seg, say, R);
+    if (a.c === 'tanzutsu') return shoot(st, u, seg, say, R, a.aim);
     if (!u.armed || u.fist) return null;
     if (a.c === 'katate' && !REACH2) { // 正面に相手がいなければ一歩踏み込む（v305 試し：片手打ちは踏み込まずに2マス先の3マスへ届く）
       const adj = st.units.some(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) === 1 && frontArc(u, v));
@@ -876,7 +876,7 @@ const ENG = (() => {
     const yari = hasTr(u, 'yari') && (a.c === 'thrust' || a.c === 'sandan'), rkind = yari ? 'yari' : a.c === 'katate' && REACH2 ? 'katate' : 'sword';
     const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && (reachOK(st, u, v, rkind) || a.mutual === v.id) && frontArc(u, v) && (!ex.only || v === ex.only) && (a.mutual == null || a.mutual === v.id));
     if (!cand.length) { if (nth === 1) say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
-    cand.sort((x, y) => (x.life - y.life) || (x.id - y.id)); let v = cand[0]; // 胆の少ない敵（とどめ）を先に
+    cand.sort((x, y) => ((y.id === a.aim) - (x.id === a.aim)) || (x.life - y.life) || (x.id - y.id)); let v = cand[0]; // v667：ねらう相手（a.aim）に届けばその敵、なければ胆の少ない敵（とどめ）を先に
     // 身代わり：井伊を狙った攻めは、となりの護衛（刀を持つ）が受ける
     let sub = false;
     if (v.kago) { const g = st.units.filter(w => w !== v && w.side === v.side && alive(w) && w.armed && w.fl === v.fl && dist(w.i, v.i) === 1).sort((x, y) => y.life - x.life)[0];
@@ -949,8 +949,8 @@ const ENG = (() => {
   }
   // 短筒：見えている正面の相手を撃つ（受け・返しは効かない）
   const SHOT_MV = ['fwd', 'run', 'back', 'stepl', 'stepr', 'fumi'];
-  function shoot(st, u, seg, say, R) {
-    const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) <= 5 && frontArc(u, v) && sees(u, v)).sort((x, y) => dist(u.i, x.i) - dist(u.i, y.i) || (x.life - y.life));
+  function shoot(st, u, seg, say, R, aim) {
+    const cand = st.units.filter(v => alive(v) && v.side !== u.side && v.fl === u.fl && dist(u.i, v.i) <= 5 && frontArc(u, v) && sees(u, v)).sort((x, y) => ((y.id === aim) - (x.id === aim)) || dist(u.i, x.i) - dist(u.i, y.i) || (x.life - y.life));
     if (!cand.length) { say(`${u.name}の短筒は撃つ相手がいない（弾は残った）`, seg, 'miss'); u.spUsed.tanzutsu--; return null; }
     const v = cand[0], tv = terrAt(st, v.fl, v.i);
     const aM = [['短筒', 5]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };

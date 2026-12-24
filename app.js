@@ -365,6 +365,8 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   { const me = st.units[G.sel]; if (G.phase === 'plan' && me && myU(me) && !me.out) { const pl = G.plans[G.sel] || [], last = pl.filter(x => x.c === 'misue').pop(), tid = last ? last.v : me.mis, t = tid != null ? st.units[tid] : null;
     if (t && !t.out && t.fl === fl && vis.has(t.id)) s += `<g transform="translate(${E.cx(t.i) + 15} ${E.cy(t.i) - 15})" pointer-events="none" class="miseye"><ellipse rx="8.5" ry="5" fill="#141414" fill-opacity=".9" stroke="#f0c75e" stroke-width="1.8"/><circle r="2.8" fill="#f0c75e"/></g>`; } } // v332：見据えている相手
   s += planTop;
+  { const me = st.units[G.sel], t = G.phase === 'plan' && me && myU(me) && !me.out ? aimOf(me.id) : null, mp = t && (G.plans[me.id] || []).filter(x => x.c === 'misue').pop(), ey = t && (mp ? mp.v : me.mis) === t.id ? 15 : -15; /* 見据えの目の印と重ねない */ // v667：ねらう相手に赤い輪と「狙」
+    if (t && t.fl === fl && vis.has(t.id)) s += `<g transform="translate(${E.cx(t.i)} ${E.cy(t.i)})" pointer-events="none" class="aimring"><circle r="19.5" fill="none" stroke="#e0402a" stroke-width="3.2"/><circle cx="15" cy="${ey}" r="7" fill="#e0402a" stroke="#14100b" stroke-width="1.2"/><text x="15" y="${ey + 3}" text-anchor="middle" font-size="8.6" font-weight="900" fill="#fff">狙</text></g>`; }
   if (frame) { // 受けの輪と札、いまのカード名
     frame.units.forEach((v, k) => { if (!onFl(v.fl, v.i, fl) || v.out || !seen(k)) return; const g = ({ block: '受', parry: '払', mikiri: '見', nito: '二' })[v.guard];
       if (g) s += `<g transform="translate(${E.cx(v.i)} ${E.cy(v.i)})"><circle r="20.5" fill="none" stroke="#7cc7e8" stroke-width="3" stroke-dasharray="5 3"/><circle cx="14.5" cy="-14.5" r="6" fill="#1e1e1e" stroke="#7cc7e8" stroke-width="1.2"/><text x="14.5" y="-12" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${g}</text></g>`;
@@ -658,7 +660,11 @@ function autoAll() { G.st.units.filter(myU).forEach(u => G.plans[u.id] = E.aiPla
 // ---------- 決定と解決 ----------
 // v458：計画の k 手目が終わったときの場所と向き（遅れの分も数える）
 function segState(u, plan, k) { let t = u.delay || 0; const p = []; for (let j = 0; j < plan.length; j++) { t += E.cT(plan, j); if (t > k) break; p.push(plan[j]); } const s = E.applyPlan(G.st, u, p); return Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir, stance: s.stance }); }
-function commit() { G.losSeg = 0;
+// v667：ねらう相手（ダルマさん 2026-12-24）。その巡だけ、その人の攻め札はこの敵を優先する。決定のときに攻め札へ aim として書く
+function aimOf(id) { const A = G.aim, k = A && A.st === G.st && A.t === G.st.turn ? A.m[id] : null, v = k != null ? G.st.units[k] : null; return v && !v.out ? v : null; }
+function setAim(id, k) { if (!G.aim || G.aim.st !== G.st || G.aim.t !== G.st.turn) G.aim = { st: G.st, t: G.st.turn, m: {} }; if (k == null) delete G.aim.m[id]; else G.aim.m[id] = k; render(); }
+function stampAim() { for (const u of G.st.units) if (myU(u)) { const v = aimOf(u.id); G.plans[u.id] = (G.plans[u.id] || []).map(a => { if (E.CARDS[a.c].k !== 'atk') return a; const b = Object.assign({}, a); delete b.aim; if (v) b.aim = v.id; return b; }); } }
+function commit() { G.losSeg = 0; stampAim();
   if (G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
   closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
   if (G.net) return NET.send();
@@ -1144,10 +1150,11 @@ function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[
   if (!s || s.out || !myU(s) || s.kago || v.out || v.fl !== G.floor) return false;
   const mine = myU(v), items = [];
   if (mine) items.push([`👆 ${v.short || v.name}を選ぶ`, () => { G.sel = id; render(); }]);
+  if (!mine && !G.misPick) { const on = aimOf(s.id) === v; items.push([on ? `🎯 ${v.short || v.name}へのねらいをやめる` : `🎯 ${v.short || v.name}をねらう`, () => setAim(s.id, on ? null : id), 'aim']); }
   if (!mine && E.canAdd(st, s, G.plans[G.sel], { c: 'misue', v: id })) { if (G.misPick) { G.misPick = false; G.msg = ''; addCard({ c: 'misue', v: id }); return true; } items.push([`👁 ${v.short || v.name}を見据える`, () => addCard({ c: 'misue', v: id })]); }
   items.push([mine ? `🚶 ${s.short || s.name}をここへ動かす` : `🚶 ${s.short || s.name}をすぐそばまで動かす`, () => mine ? moveTo(v.fl, v.i) : moveNextTo(v)]);
   const r = g.getBoundingClientRect();
-  popMenu(`<div class="uhead"><span>${v.short || v.name}${mine ? "" : "（敵）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 260);
+  popMenu(`<div class="uhead"><span>${v.short || v.name}${mine ? "" : "（敵）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button ${x[2] ? `class="${x[2]}" ` : ''}data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 260);
   return true; }
 // 敵のとなりのマスのうち、いちばん少ない札で行ける所へ
 function moveNextTo(v) { const u = G.st.units[G.sel], s0 = E.applyPlan(G.st, u, G.plans[G.sel]); if (!s0.ok) return;
