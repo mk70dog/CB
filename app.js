@@ -698,8 +698,14 @@ function pickCol(d, s, who, M, m) { const P = d.pick, nm = G.st.units[who].name,
   const box = my ? `<div class="fhand">${P.hand.map((c, i) => `<button class="fpick${G.fSel === i ? ' on' : ''}" onclick="G.fSel=${i};render()">${fudaHTML(c)}</button>`).join('')}</div><button class="rollbtn" ${G.fSel == null ? 'disabled' : ''} onclick="fudaPut()">この札を出す</button>`
     : `<div class="fhand foe">${fudaHTML(0)}</div><span class="rollwait">${s === 'a' ? '札を伏せて出した' : '相手もこれから1枚出す'}</span>`;
   return `<div class="jpc"><div class="jph">${s === 'a' ? '攻め' : '守り'}<b>${nm}</b></div>${trChip(d, s)}${box}<table class="jpm">${M.map(([n, v]) => `<tr><td>${n}</td><td>${sg(v)}</td></tr>`).join('')}<tr class="sub"><td>修正の計</td><td>${sg(m)}</td></tr></table>${my ? `<div class="fnote">小さいほど強い（一＝${s === 'a' ? '会心' : '紙一重'}）<br>${P.left ? `山 残り${P.left}枚` : `山なし（手札を使い切ると12枚を切り直す）<br>`}　出した札：${P.log.map(c => K[c]).join(' ') || 'なし'}<br>相手が出した札：${P.olog.map(c => K[c]).join(' ') || 'なし'}</div>` : ''}</div>`; }
+// v664（ダルマさん 2026-12-24、見本イ）：勝負札を選ぶ窓のいちばん上に、攻めの札と受けの札（この手に出している実行札）を並べる
+function pickTop(d) { const F = G.part || G.playFrame, now = id => F && F.units[id] && F.units[id].now, sh = id => G.st.units[id].short || G.st.units[id].name;
+  const nmOf = a => a.c === 'cut' ? a.t : a.c === 'stance' ? a.s + 'に構える' : E.CARDS[a.c].n;
+  const side = (id, k) => { const a = now(id), lag = (k === 'a' ? d.aM : d.dM).some(m => /遅れ/.test(m[0])), t = k === 'a' ? d.tech : a ? nmOf(a) : lag ? '遅れ' : '札なし';
+    return `<div class="pt1 ${k}">${a ? `<img src="${cardImg(a)}" alt="${nmOf(a)}">` : `<span class="none">${lag ? '遅れ<br>' : ''}札なし</span>`}<div><small>${k === 'a' ? '攻め' : '守り'}</small><b>${sh(id)}</b><em>${t}</em></div></div>`; };
+  return `<div class="ptop">${side(d.att, 'a')}<i>→</i>${side(d.tgt, 'd')}</div>`; }
 function pickPop(d) { const nm = id => G.st.units[id].name;
-  return `<div class="jpa"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${pickCol(d, 'a', d.att, d.aM, d.am)}<div class="jpvs">対</div>${pickCol(d, 'd', d.tgt, d.dM, d.dm)}</div></div>`; }
+  return `<div class="jpa">${pickTop(d)}<div class="jpcols">${pickCol(d, 'a', d.att, d.aM, d.am)}<div class="jpvs">対</div>${pickCol(d, 'd', d.tgt, d.dM, d.dm)}</div></div>`; }
 function startPlay(res) {
   const st = G.st;
   G.frames = mapFrames(res); G.part = partOf(res); G.jq = []; G.fShown = {};
