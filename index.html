@@ -247,7 +247,7 @@ body #ctip{display:block;width:170px}body #ctip .ctimg{float:left;width:46px;mar
 .syncbox .sr{display:flex;gap:6px}.syncbox .sr button{flex:none;white-space:nowrap}.syncbox .sr button,.syncbox .sg button{background:#0b0f17;color:#e8e2d0;border:1px solid #333;border-radius:8px;padding:10px 12px;font-size:15px}
 .syncbox .sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.syncbox .sg .g{color:#3ccf6a}.syncbox .sd{font-size:13px;color:#b8b2a0;margin:8px 0}
 #floors .tblog{background:#1e1e1e;color:#7cc7e8;border-color:#333333}
-#report{z-index:50}
+#report{z-index:95} /* v663：判定・勝負札の窓より上（下にかくれて送信が押せなかった） */
 #book{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:40}
 #book .bbox{background:var(--paper);width:min(94vw,860px);max-height:90vh;display:flex;flex-direction:column;border-radius:12px;overflow:hidden}
 #book .btabs{display:flex;gap:6px;padding:10px;background:#1e1e1e}#book .btabs button{font-size:17px;padding:8px 16px;border-radius:8px;border:1px solid #333333;background:#121722;color:#cfd6e2}#book .btabs button.on{background:#a3201a;color:#fff}#book .btabs .bx{margin-left:auto}
@@ -454,7 +454,7 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 #rsel .c{background:none;border:0}.rcbk{border-radius:14px}.rcbk .kfbk{border-radius:14px}.rcbk .kfbk b{font-size:58px}.rcfi{width:270px;height:377px}.rcf{background:none;border:0;outline:0;padding:0;box-shadow:none}.rcf .kf{--w:270px;box-shadow:0 10px 30px #000a}
 .jpback .kfbk{width:44px;height:62px;flex:none;border-radius:5px}.jpback .kfbk b{font-size:14px}.kfover{position:absolute;left:0;right:0;top:-46px;text-align:center;font:400 21px 'Reggae One',serif;color:#ffd257;text-shadow:0 2px 4px #000}
 .kfg{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}.kfg .kf{--w:172px}
-#jpop{position:fixed;inset:0;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:flex-end;padding-right:12px;z-index:55}
+#jpop{position:fixed;inset:0;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:flex-end;padding-right:12px;z-index:39}
 .jpw{width:min(640px,92vw);background:radial-gradient(circle at 50% 42%,#07080b 0 1px,#2a2e37 1.4px,transparent 1.8px) 0 0/6px 6px,#1d2029;border-radius:14px;padding:16px 18px;color:#e8eaed;box-shadow:0 10px 40px #000c;font-family:var(--f);outline:1px solid #c9a24a;outline-offset:-6px}
 .jpt{font-size:20px;margin-bottom:10px;font-family:'Reggae One',serif}.jpt b{color:#f0c75e}
 .jpcols{display:flex;gap:10px;align-items:stretch}.jpvs{align-self:center;font-size:22px;font-family:'Reggae One',serif;color:#e04a2a}
@@ -599,7 +599,7 @@ body #panel .hint:not(.tip){background:#0d0e11;border:0;border-left:3px solid #c
 #panel .who:has(.hfuda){flex-wrap:wrap}.hfuda{display:flex;align-items:center;gap:3px;flex:1 0 calc(100% - 60px);min-width:0;margin:3px 0 1px}body #panel .swhint{background:#0d0e11!important;border:0!important;border-left:3px solid #c9a24a!important;border-radius:0 8px 8px 0!important;color:#e8eaed!important;flex:1 0 100%;box-sizing:border-box}body #panel .swhint b{color:#ff8a70!important}.hfuda .fuda{width:23px;height:39px;border-radius:2px;display:block}.hfuda small{font-size:10px;letter-spacing:0;color:#c8ccd2;white-space:nowrap}.hfuda small b{color:#f0c75e;font-size:13px!important;margin:0 1px}
 .kfbk{background-size:cover!important;border-color:#0a0908;box-shadow:none}.kfbk.rk0{background-image:url(rcard/back0.jpg)}.kfbk.rk1{background-image:url(rcard/back1.jpg)}.kfbk.rk2{background-image:url(rcard/back2.jpg)}.kfbk b{display:none}
 /* v643：判定は盤に重ねない。右の欄（たては下）に出して、盤はその分せまくする（見本ア） */
-#jpop{inset:0 48px 0 auto;width:320px;padding:0;background:none;display:block;z-index:55}
+#jpop{inset:0 48px 0 auto;width:320px;padding:0;background:none;display:block;z-index:39}
 body.bar-left #jpop,body.bar-top #jpop,body.bar-bottom #jpop{right:0}body.bar-top #jpop{top:48px}body.bar-bottom #jpop{bottom:48px}
 body.jon #boardwrap{margin-right:320px}body.jon #boardwrap>svg#board{display:inline-block;margin:45vh 40vw!important}
 #jpop .jpw{zoom:1;width:100%;height:100%;min-width:0;max-width:none;max-height:none;box-sizing:border-box;border-radius:0;box-shadow:none;padding:8px 10px 0;overflow-x:hidden}
