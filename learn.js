@@ -9,7 +9,7 @@ var LRN = (function () {
   const save = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-MAX))); } catch (e) {} };
   let shared = []; const GM = new WeakMap(); // 盤の状態（st）には入れない（2台の照らし合わせを変えないため）
   function refresh() { if (typeof E === 'undefined' || !E.LEARN) return; const seen = new Set(), all = [];
-    for (const r of shared.concat(load())) { const k = r.id || (r.kind + r.at); if (seen.has(k)) continue; seen.add(k); all.push(r); }
+    for (const r of shared.concat(load())) { const k = r.id || (r.kind + r.at); if (seen.has(k) || (typeof oldBoard === 'function' && oldBoard(r.kind, r.v))) continue; seen.add(k); all.push(r); }
     E.LEARN.recs = all; }
   function fetchShared() { try { if (location.protocol === 'file:') return; fetch('learn.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(a => { shared = Array.isArray(a) ? a : []; refresh(); }).catch(() => {}); } catch (e) {} }
   // 巡のはじめ（計画を出す前）に呼ぶ。同じ巡は1回だけ
