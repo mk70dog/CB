@@ -249,7 +249,7 @@ const lagsOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1)
 // 各カードで遅れる理由（雪・泥・襖）
 const lagTOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lagT || []);
 // 駒の下の札：1巡5手を1字ずつ（遅れは「遅」、2手以上かかる行動の続きは「…」）
-const PLAN_CH = { fumi: '踏', fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', take: '取', wait: '待', iki: '息', stepr: '横', stepl: '横', mikiri: '見', nito: '二' };
+const PLAN_CH = { fumi: '踏', fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', take: '取', close: '閉', wait: '待', iki: '息', stepr: '横', stepl: '横', mikiri: '見', nito: '二' };
 function planTag(u, plan, sel) {
   const cells = Array(u.delay || 0).fill('遅');
   const lags = lagsOf(u, plan);
@@ -435,7 +435,7 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
 const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi']); // v337：届く範囲の図入りの札
-function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=524' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, wait: 35, iki: 20, thrust: 8, block: 9, parry: 10 }[a.c];
+function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=524' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, wait: 35, iki: 20, thrust: 8, block: 9, parry: 10 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=524';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=524';
   if (['thrust', 'block', 'parry'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
@@ -485,7 +485,7 @@ function renderPanel() {
   h += tl + `<div class="lseg"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 5).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take']], ['特技', u.sp || []],
+  const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take', 'close']], ['特技', u.sp || []],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
     ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
   const left = (G.st.temax || 5) - u.delay - E.planTime(plan) - (s0.lag || 0);
@@ -509,6 +509,7 @@ function renderPanel() {
     const grid = gname === '移動' || gname === '向き', gap = '<span class="hcard hgap"></span>';
     for (const e of list) { if (e === null) { body += gap; continue; } const [k, sd] = Array.isArray(e) ? e : [e]; const c = E.CARDS[k];
       if (OPEN(st.kind) && !st.items.length && k === 'take') { if (grid) body += gap; continue; }
+      if (k === 'close' && !E.SHO[s0.fl].includes(1)) { if (grid) body += gap; continue; } // 戸のない盤では出さない
       if (sd) { body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       // v476：「息を整える」はいつも出す（胆が2以下のときだけ胆＋1）
       if (k === 'fumi') { body += cardBtn(c, { c: k, s: 'l' }, `${c.n}・左前`) + cardBtn(c, { c: k, s: 'r' }, `${c.n}・右前`) + /* v442：左前・右前の2枚 */ '<div class="fplus"><b>＋</b>つぎに攻め<small>（踏み込むのあとは時1・攻め＋1）</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
@@ -999,7 +1000,7 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); G.jScr = null; ren
 { const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); dodgeAll(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（実行札・剣客札の確認） ----------
-const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', ['fumi', ['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'wait', 'iki']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', ['fumi', ['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'close', 'wait', 'iki']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
 let BOOK = { tab: 'card', pick: null };
 const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
 const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
@@ -1249,6 +1250,7 @@ function cardRows(a, u) {
   if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);
   if (['fwd', 'run', 'stepl', 'stepr'].includes(a.c)) rows.push(['注意', '3マス以内の敵に背を見せて動くと、1手遅れる（前の3マス以内に見えている敵がいれば遅れない）']); // v585
   if (a.c === 'back') rows.push(['注意', '続けて置くと、2枚目からは2手']);
+  if (a.c === 'close') rows.push(['使える所', '襖・障子・戸を通った直後だけ（前の巡の最後に通ったときは、次の巡の1手目）'], ['閉じると', '向こうは見えず、斬れない。通るにはまた開けて1手遅れ。向こうに敵が立っていても閉じられる']);
   if (a.c === 'take') rows.push(['使える所', '刀のすぐそばのマス（柄袋の護衛はどこでも）']);
   if (a.c === 'iki') rows.push(['使える時', '胆が2以下のときだけ（1巡に1回）']);
   return rows;
@@ -1349,8 +1351,8 @@ function toraHTML(t) {
       + tb(['山', ...ORD.map(k => RK_NM[k] || k), '計'], RK_LV.map((n, t) => [n, ...C[t].map(v => v || '−'), 18]))
       + RK_LV.map((n, t) => `<h5>${n}の山</h5><div class="kfg">${ORD.map((k, j) => C[t][j] ? rkCard(t, k, { no: `×${C[t][j]}枚` }) : '').join('')}</div>`).join(''); }
   if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '受けが効く'], ['横', sg(1), '受けは効かない'], ['後ろ', sg(2), '結果札の「背」が効く。背を守る地形では＋0']])
-    + tb(['こと', '決まり'], [['閉まった襖・障子・戸', '開けると遅れ1（通ったあとは開いたまま）'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1'], ['続けて後ろへ', '1枚目は時1、2枚目からは時2']])
-    + tb(['足音（聞こえるマス）', ''], [['向きを変えるだけ', '2'], ['前へ・横に移動・刀を取る', '4'], ['後ろへ・踏み込む・階段', '6'], ['走る・襖や戸を開ける', '8'], ['雨', '半分'], ['酔った人', '2倍'], ['構え・斬る・待つ', '音はしない']]);
+    + tb(['こと', '決まり'], [['閉まった襖・障子・戸', '開けると遅れ1（通ったあとは開いたまま）。通った直後なら「閉じる」（1手）で閉じられる'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1'], ['続けて後ろへ', '1枚目は時1、2枚目からは時2']])
+    + tb(['足音（聞こえるマス）', ''], [['向きを変えるだけ', '2'], ['前へ・横に移動・刀を取る・戸を閉じる', '4'], ['後ろへ・踏み込む・階段', '6'], ['走る・襖や戸を開ける', '8'], ['雨', '半分'], ['酔った人', '2倍'], ['構え・斬る・待つ', '音はしない']]);
   return tb(['胆（命の残り）', '中身'], [['はじめ', '剣客札の胆（4〜8）'], ['皮一枚', '胆−2'], ['肉まで', '胆−4（傷の効き目もつく：攻−1・走れないなど）'], ['骨まで', '胆−6'], ['0', '倒れる'], ['胆7・8の人', '「骨まで」1つなら倒れない']])
     + tb(['そのほか', '中身'], [['指揮役が倒れたら', '桜田門外など特別ルールのシナリオだけ：見ていた味方は胆−1（1より下にはならない）'], ['気の上限', '全員3（見据えるでたまる）。走る・振り返る・打つ・相手が見えなくなると0']]);
 }
