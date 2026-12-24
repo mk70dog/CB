@@ -512,7 +512,7 @@ function renderPanel() {
       if (k === 'close' && !E.SHO[s0.fl].includes(1)) { if (grid) body += gap; continue; } // 戸のない盤では出さない
       if (sd) { body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       // v476：「息を整える」はいつも出す（胆が2以下のときだけ胆＋1）
-      if (k === 'fumi') { body += cardBtn(c, { c: k, s: 'l' }, `${c.n}・左前`) + cardBtn(c, { c: k, s: 'r' }, `${c.n}・右前`) + /* v442：左前・右前の2枚 */ '<div class="fplus"><b>＋</b>つぎに攻め<small>（踏み込むのあとは時1・攻め＋1）</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
+      if (k === 'fumi') { body += cardBtn(c, { c: k, s: 'l' }, `${c.n}・左前`) + cardBtn(c, { c: k, s: 'r' }, `${c.n}・右前`) + /* v442：左前・右前の2枚 */ '<div class="fplus"><b>＋</b>つぎに攻め<small>時1・攻め＋1</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
       if (k === 'misue') { const L = misueFoes(u, plan); const a = { c: 'misue', v: L.length ? L[0].id : -1 }; const ok = L.length && E.canAdd(st, u, plan, a);
         body += `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" data-a='${JSON.stringify(a)}' data-l="見据える" onclick='if (!this.classList.contains("off")) misueCard(this)' aria-label="見据える"><img src="${cardImg(a)}" alt="見据える"></button>`; continue; }
       if (k === 'stance') { for (const sv of ['上段', '中段', '下段']) { const a = { c: k, s: sv }; body += cardBtn(c, a, `構える・${sv}`); } continue; }
