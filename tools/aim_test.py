@@ -1,7 +1,7 @@
 # v667 ねらう相手の試し：2人が届くとき、ねらった方を斬るか。届かなければほかを斬るか。画面から選んで決定まで。python3 tools/aim_test.py
 import asyncio
 from playwright.async_api import async_playwright
-ENG='''(()=>{const c=s=>{for(let i=0;i<E.N;i++)if(E.idOf(i)===s)return i};const run=(aim,far)=>{let n={};for(let k=0;k<30;k++){const st=E.scenario('omiya',k+1);const U=st.units,r=U[0];
+ENG='''(()=>{const c=s=>{for(let i=0;i<E.N;i++)if(E.idOf(i)===s)return i};const run=(aim,far)=>{let n={};for(let k=0;k<30;k++){const st=E.scenario('omiya');st.seed=k*7919+13;const U=st.units,r=U[0];
 r.fl=1;r.i=c('AC11');r.dir=0;r.armed=true;r.stance='中段';r.life=30;const a=E.stepTo(1,r.i,E.fdir(0,'l'))[1],b=E.stepTo(1,r.i,E.fdir(0,'r'))[1];
 U[3].fl=1;U[3].i=a;U[3].life=30;U[4].fl=1;U[4].i=far?c('W12'):b;U[4].life=40;U[1].i=c('Y9');for(const u of U){u.delay=0}
 const p={};U.forEach(u=>p[u.id]=[]);p[0]=[Object.assign({c:'cut',t:'小手'},aim==null?{}:{aim})];const R=E.resolveTurn(st,p,{react:()=>null});

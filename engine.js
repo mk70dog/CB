@@ -184,7 +184,7 @@ const ENG = (() => {
   function fudaPair(st, u, v, info) { const ca = fudaPick(st, u.side, 'a', info), cd = fudaPick(st, v.side, 'd', info); return [7 - ca, 7 - cd]; }
   // ---- 結果札（v612・ダルマさん 2026-12-22：紙で作る形をアプリでも同じに）。かすり・軽傷・重傷の3つの山（各18枚）。段が決まったら、その段の山から1枚だけめくる。山は混ぜない ----
   // 狙＝狙いどおり（面→頭・袈裟→肩・小手→利き腕・胴/突き/短筒→胴・逆袈裟→脚）、背＝後ろから斬ったとき（それ以外は胴）、鴨居＝家の中で上段から斬ったとき（それ以外は胴）
-  const DECKS = [{ 狙: 7, 刀: 2, 胴: 1, 脚: 2, 肩: 2, 腕: 1, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 9, 刀: 1, 胴: 2, 脚: 1, 肩: 1, 腕: 1, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 11, 刀: 1, 胴: 1, 脚: 1, 肩: 1, 腕: 1, 背: 1, 鴨居: 1 }].map(c => Object.entries(c).flatMap(([k, n]) => Array(n).fill(k)));
+  const DECKS = [{ 狙: 5, 刀: 2, 胴: 1, 脚: 2, 肩: 2, 腕: 1, 頭: 1, 背: 1, 鴨居: 1, 草履: 1, くしゃみ: 1 }, { 狙: 9, 刀: 1, 胴: 2, 脚: 1, 肩: 1, 腕: 1, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 11, 刀: 1, 胴: 1, 脚: 1, 肩: 1, 腕: 1, 背: 1, 鴨居: 1 }].map(c => Object.entries(c).flatMap(([k, n]) => Array(n).fill(k)));
   // めくった札は対局が終わるまで戻さない（st.rcUsed）。山が尽きたら切り直す。x は 0〜1 の乱数
   function drawCard(st, x, t) { const U = st.rcUsed || (st.rcUsed = [[], [], []]), D = DECKS[t]; if (U[t].length >= D.length) U[t] = []; const left = D.map((_, i) => i).filter(i => !U[t].includes(i)), i = left[Math.min(left.length - 1, Math.floor(x * left.length))]; U[t].push(i); return { t, n: i + 1, k: D[i] }; }
   const spOf = a => a.c === 'cut' && a.t === '小手' ? 2 : CARDS[a.c].sp; // v341：小手は速2（ほかの斬りは速3）
@@ -237,8 +237,15 @@ const ENG = (() => {
     ['肩', 4, ['かすり', 1, '肩口をかすめる'], ['軽傷', 2, '肩から背へ斬られる'], ['重傷', 3, '肩を割られる', { atk: -2 }]],
     ['背', 2, ['かすり', 1, '羽織が裂ける'], ['軽傷', 2, '背中を斬られる'], ['重傷', 4, '背から深く斬られる']],
     ['刀', 3, ['はずれ', 1, '刀と刀がぶつかる'], ['かすり', 1, '刃が鍔元で止まる'], ['軽傷', 2, '押し切られて指を斬る', { atk: -1 }]],
-    ['鴨居', 2, ['はずれ', 1, '切っ先が鴨居に食い込む', { self: 1 }], ['はずれ', 2, '刀が鴨居に食い込んで抜けない', { self: 2 }], ['かすり', 1, '鴨居をかすめて浅く当たる']]
+    ['鴨居', 2, ['はずれ', 1, '切っ先が鴨居に食い込む', { self: 1 }], ['はずれ', 2, '刀が鴨居に食い込んで抜けない', { self: 2 }], ['かすり', 1, '鴨居をかすめて浅く当たる']],
+    // v668（ダルマさん 2026-12-24「結果札に少しユーモア、ドジを追加」）：ドジの札。皮一枚の山に1枚ずつ（傷なし）。短筒のときは胴に当たる
+    ['草履', 0, ['はずれ', 1, '草履が脱げてつまずく', { self: 1 }]],
+    ['くしゃみ', 0, ['はずれ', 1, '二人そろって動きが止まる', { self: 1, both: 1 }]]
   ];
+  const DOJI = ['草履', 'くしゃみ'];
+  // v668：皮一枚のひと言の下に出す、おかしな一言（倒れる一太刀では出さない）。巡・手・人・札の番号で決めるので、2台でも同じ
+  const JOKES = { 頭: ['頭が急に涼しい', '明日から外を歩けない', '床屋の手間がはぶけた', '髷はあとで拾おう'], 利き腕: ['おろしたてだったのに', '風通しがよくなった', '縫うのは自分だ', '片袖だけ短い'], 胴: ['一張羅なのに', 'へそが見えた', 'あとでしかられる', '腹が減っていて助かった'], 脚: ['弁慶でも泣く所だ', '蚊に刺されたことにする', '痛くないと言い張る', 'その場で三度はねた'], 肩: ['肩こりが治った', '虫が止まったかと思った', '襟の形が新しくなった'], 背: ['借り物である', '背中が急に寒い', '本人だけ気づいていない'], 刀: ['手がしびれたが顔には出さない', '研ぎ代がまたかかる', '二人とも目が合ってしまった'], 鴨居: ['家の主人が泣いている', '鴨居は何も悪くない', '大工を呼んでくれ'], 草履: ['草履だけ先に行った', '足袋が片方よごれた', '見なかったことにしてほしい'], くしゃみ: ['だれかが噂をしている', 'へっくしょい', '続きはそのあとで'], 弾: ['耳がきいんと鳴る', '弾は高いのに'] };
+  const jokeOf = (st, k, seg, u, v, n) => { const L = JOKES[k]; return L ? L[(st.turn * 7 + seg * 3 + u.id * 5 + v.id + n) % L.length] : ''; };
 
   // ---- 駕籠の行き先（桜田門の方）。巡の終わりに、浪士がとなりにいなければ1歩進む ----
   // 行列は桜田門の橋の前（SHIFT 行ぶん北）。GOAL は橋のたもと
@@ -932,9 +939,9 @@ const ENG = (() => {
       const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, rc = D.rc = drawCard(st, rcX, tier), cell = rc.k, aim = TECH_PART[tech] || '胴';
       const part = cell === '狙' ? aim : cell === '腕' ? '利き腕' : cell === '背' ? (behind ? '背' : '胴') : cell === '鴨居' ? (!u.kodachi && u.stance === '上段' && !outdoor(u.fl, u.i) ? '鴨居' : '胴') : cell;
       const card = RESULTS.find(x => x[0] === part) || RESULTS[2]; D.tier = tier; D.cell = cell;
-      const row = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4]; const [res, dl, txt, eff = {}] = row;
-      say(`${u.name}の${tech}が${v.name}に当たった「${card[0]}」${RNM[res] || res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
-      if (eff.self) { u.delay += eff.self; return; }
+      const row = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4]; const [res, dl, txt, eff = {}] = row, jk = tier === 0 && (res === 'はずれ' || v.life > DMG[res]) ? jokeOf(st, card[0], seg, u, v, rc.n) : '';
+      say(`${u.name}の${tech}が${v.name}に${DOJI.includes(card[0]) ? '当たる前に' : '当たった'}「${card[0]}」${DOJI.includes(card[0]) ? '傷なし' : RNM[res] || res}：${txt}${jk ? '。' + jk : ''}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, jk, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
+      if (eff.self) { u.delay += eff.self; if (eff.both) v.delay += eff.both; return; }
       v.delay += dl; if (res === 'はずれ') return;
       const over = res === '重傷' && crit && !guardC && diff0 > 5 ? 2 : 0; D.over = over; if (over) say(`会心。${v.name}は致命傷（胆−2 増えて −8）`, seg, 'heavy'); // v279：重傷で会心なら致命傷
       v.life = Math.max(0, v.life - DMG[res] - over); D.life = v.life; if (res === 'かすり' && v.life > 0) return;
@@ -962,10 +969,10 @@ const ENG = (() => {
       if (!alive(v) || !alive(u)) return; say(`銃声が響いた（${u.name}の短筒、のこり${2 - u.spUsed.tanzutsu}発）`, seg, 'info');
       const D = { type: 'atk', att: u.id, tgt: v.id, tech, card: '短筒', ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: FD ? 'fuda' : 'dice', one };
       if (diff <= 0) { say(`${u.name}の短筒は${v.name}をそれた（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); u.delay += 1; return; }
-      const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, rc = D.rc = drawCard(st, rcX, tier), cl = rc.k, pt = cl === '腕' ? '利き腕' : ['狙', '刀', '背', '鴨居'].includes(cl) ? '胴' : cl; // 弾は刀で受けられない
+      const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, rc = D.rc = drawCard(st, rcX, tier), cl = rc.k, pt = cl === '腕' ? '利き腕' : ['狙', '刀', '背', '鴨居', ...DOJI].includes(cl) ? '胴' : cl; // 弾は刀で受けられない
       const card = RESULTS.find(x => x[0] === pt) || RESULTS[2]; D.tier = tier; D.cell = cl;
-      const [res, dl, txt0, eff = {}] = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4], txt = res === 'かすり' ? '弾がかすめる' : txt0;
-      say(`${u.name}の短筒が${v.name}に当たった「${card[0]}」${RNM[res] || res}：${txt}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
+      const [res, dl, txt0, eff = {}] = card[diff <= 2 ? 2 : diff <= 5 ? 3 : 4], txt = res === 'かすり' ? '弾がかすめる' : txt0, jk = res === 'かすり' && v.life > DMG[res] ? jokeOf(st, '弾', seg, u, v, rc.n) : '';
+      say(`${u.name}の短筒が${v.name}に${DOJI.includes(card[0]) ? '当たる前に' : '当たった'}「${card[0]}」${DOJI.includes(card[0]) ? '傷なし' : RNM[res] || res}：${txt}${jk ? '。' + jk : ''}（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, res === '重傷' ? 'heavy' : res === '軽傷' ? 'wound' : 'graze', Object.assign(D, { part: card[0], res, txt, jk, dl, wnd: res === '重傷' ? 2 : res === '軽傷' ? 1 : 0 }));
       v.delay += dl; v.life = Math.max(0, v.life - DMG[res]); D.life = v.life; if (res === 'かすり' && v.life > 0) return;
       v.ki = 0; if (res !== 'かすり') v.wounds += res === '重傷' ? 2 : 1;
       if (eff.atk) v.mods.atk += eff.atk; if (eff.def) v.mods.def += eff.def; if (eff.norun) v.norun = true;
@@ -1642,6 +1649,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { NOISE, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, setPre, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { NOISE, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, setPre, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

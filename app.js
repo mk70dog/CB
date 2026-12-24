@@ -789,11 +789,11 @@ function rcBand(d, k) {
   return `<div class="rcb ${first ? 'anim' : ''} ${d.part === '刀' ? 'kin' : ''}" style="${first && d.res === '重傷' ? `animation-delay:${rcFlipMs()}ms` : ''}">${ri >= 0 ? `<img class="rci" src="${rcImg(d.part, d.res, ['かすり', '軽傷', '重傷'].indexOf(dan))}" alt="">` : ''}<b class="rcp">${d.part}</b><span class="rcs r${d.res}">${RNM(d.res)}</span><span class="rct">${d.txt}</span>${why}</div>`;
 }
 const rcFlipMs = () => Math.round(1700 * Math.min(SPD(), 1.6));
-const RCI = ['頭', '利き腕', '胴', '脚', '肩', '背', '刀', '鴨居'];
+const RCI = ['頭', '利き腕', '胴', '脚', '肩', '背', '刀', '鴨居', '草履', 'くしゃみ']; // 8・9＝ドジ（v668）
 // v625（ダルマさん 2026-12-23：ウ）：傷のある6か所は当たり具合ごとの絵 rcard/rN_0〜2.jpg（tools/rcard_lv.py。Gemini の絵が届いたら入れ替える）
 // 刀・鴨居（6・7）は傷の重さでなく山（当たり具合）で絵を選ぶ（t＝山 0〜2）
 const rcImg = (p, res, t) => { const i = RCI.indexOf(p), l = i >= 6 ? t : ['かすり', '軽傷', '重傷'].indexOf(res); return i < 0 ? '' : l >= 0 && l <= 2 ? `rcard/r${i}_${l}.jpg` : `rcard/r${i}.jpg`; };
-const RC_POS = { 'rcard/r0_0.jpg': '50% 12%', 'rcard/r1_2.jpg': '50% 62%', 'rcard/r2_0.jpg': '50% 40%', 'rcard/r2_1.jpg': '50% 50%', 'rcard/r2_2.jpg': '50% 35%', 'rcard/r3_0.jpg': '50% 80%', 'rcard/r3_1.jpg': '50% 58%', 'rcard/r3_2.jpg': '50% 52%', 'rcard/r4_0.jpg': '50% 48%', 'rcard/r4_1.jpg': '50% 38%', 'rcard/r5_0.jpg': '50% 45%', 'rcard/r5_1.jpg': '50% 40%', 'rcard/r5_2.jpg': '50% 45%', 'rcard/r6_0.jpg': '50% 45%', 'rcard/r6_1.jpg': '50% 40%', 'rcard/r6_2.jpg': '50% 45%', 'rcard/r7_0.jpg': '50% 20%', 'rcard/r7_1.jpg': '50% 20%', 'rcard/r7_2.jpg': '50% 40%' }, rcPos = u => RC_POS[u] ? `;background-position:${RC_POS[u]}` : ''; // 絵ごとの見せる所（めくった札）
+const RC_POS = { 'rcard/r0_0.jpg': '50% 12%', 'rcard/r1_2.jpg': '50% 62%', 'rcard/r2_0.jpg': '50% 40%', 'rcard/r2_1.jpg': '50% 50%', 'rcard/r2_2.jpg': '50% 35%', 'rcard/r3_0.jpg': '50% 80%', 'rcard/r3_1.jpg': '50% 58%', 'rcard/r3_2.jpg': '50% 52%', 'rcard/r4_0.jpg': '50% 48%', 'rcard/r4_1.jpg': '50% 38%', 'rcard/r5_0.jpg': '50% 45%', 'rcard/r5_1.jpg': '50% 40%', 'rcard/r5_2.jpg': '50% 45%', 'rcard/r6_0.jpg': '50% 45%', 'rcard/r6_1.jpg': '50% 40%', 'rcard/r6_2.jpg': '50% 45%', 'rcard/r7_0.jpg': '50% 20%', 'rcard/r7_1.jpg': '50% 20%', 'rcard/r7_2.jpg': '50% 40%', 'rcard/r9_0.jpg': '50% 45%' }, rcPos = u => RC_POS[u] ? `;background-position:${RC_POS[u]}` : ''; // 絵ごとの見せる所（めくった札）
 const rkMark = t => `<b class="kfm">${'■'.repeat(t + 1)}</b>`;
 // v612：結果札（かすり・軽傷・重傷の3つの山、各18枚）。紙で作る札と同じ形。k＝山の中の札（engine の DECKS）、o＝{ no: 右上の字, d: めくった判定（当たった行だけ濃く見せる） }
 const RK_IN = ['かすり', '軽傷', '重傷'], RK_LV = ['皮一枚', '肉まで', '骨まで'], RNM = r => (E.RNM && E.RNM[r]) || r, RK_HP = { はずれ: 0, かすり: 2, 軽傷: 4, 重傷: 6 }, RK_NM = { 狙: '狙いどおり', 腕: '利き腕' };
@@ -804,15 +804,15 @@ function rkCard(t, k, o = {}) {
   const tx = x => x[2].replace('（走れない）', ''), line = x => [`胆−${RK_HP[x[0]]}`, `遅れ${x[1]}`, ...effs(x)].join('・');
   const hd = `<div class="kfh"><span>${RK_LV[t]}</span>${rkMark(t)}<i>${o.no || ''}</i></div>`;
   if (k === '狙') return `<div class="kf rk${t} ${d ? 'pick' : ''}">${hd}<div class="kfn big">狙いどおり</div><table>${RK_AIM.map(([nm, p, T]) => { const x = row(p); return `<tr class="${d && T.includes(d.tech) ? 'on' : ''}"><th>${nm}</th><td><u>${p}</u>　${tx(x)}<s>${line(x)}</s></td></tr>`; }).join('')}</table></div>`;
-  const p = k === '腕' ? '利き腕' : k, x = row(p), self = x[3] && x[3].self, two = { 背: '後ろから斬られたとき', 鴨居: '家の中で上段なら', 刀: '刀で受けた' }[p], alt = two && d && d.part !== p;
-  const chips = [RK_HP[x[0]] ? `<b>胆−${RK_HP[x[0]]}</b>` : '<b>傷なし</b>', `<b>${self ? '斬った側 ' : ''}遅れ${x[1]}</b>`, ...effs(x).map(e => `<b class="e">${e}</b>`)].join('');
-  return `<div class="kf rk${t} ${two ? 'two' : ''} ${d ? (alt ? 'alt' : 'main') : ''}">${hd}<div class="kfb"><div class="kfi" style="background-image:url(${rcImg(p, x[0], t)})"></div><div class="kfn">${p}${two ? `<small>${two}</small>` : ''}</div><p>${tx(x)}</p><div class="kfv">${chips}</div></div>${two ? `<div class="kfa"><small>${p === '刀' ? '短筒なら' : 'それ以外なら'}</small>胴に当たる　${line(row('胴'))}</div>` : ''}</div>`; }
+  const p = k === '腕' ? '利き腕' : k, x = row(p), self = x[3] && x[3].self, two = { 背: '後ろから斬られたとき', 鴨居: '家の中で上段なら', 刀: '刀で受けた', 草履: 'ドジ', くしゃみ: 'ドジ' }[p], both = x[3] && x[3].both, alt = two && d && d.part !== p;
+  const chips = [RK_HP[x[0]] ? `<b>胆−${RK_HP[x[0]]}</b>` : '<b>傷なし</b>', `<b>${both ? '両方 ' : self ? '斬った側 ' : ''}遅れ${x[1]}</b>`, ...effs(x).map(e => `<b class="e">${e}</b>`)].join('');
+  return `<div class="kf rk${t} ${two ? 'two' : ''} ${d ? (alt ? 'alt' : 'main') : ''}">${hd}<div class="kfb"><div class="kfi" style="background-image:url(${rcImg(p, x[0], t)})"></div><div class="kfn">${p}${two ? `<small>${two}</small>` : ''}</div><p>${tx(x)}</p><div class="kfv">${chips}</div></div>${two ? `<div class="kfa"><small>${p === '刀' || E.DOJI.includes(p) ? '短筒なら' : 'それ以外なら'}</small>胴に当たる　${line(row('胴'))}</div>` : ''}</div>`; }
 // v615（ダルマさん 2026-12-23：ア３＋カ）：めくった札（盤の上で見せる）。当たった所の絵を大きく。山の札（紙の形）は rkCard
 function rkHit(t, k, d, no) { const p = d.part, x = E.RESULTS.find(r => r[0] === p)[2 + t], e = x[3] || {}, mn = v => String(v).replace('-', '−'), z = k === '腕' ? '利き腕' : k;
-  const why = k === '狙' ? `狙いどおり・${d.tech}` : z !== p ? `「${z}」の札 → 胴に当たる` : { 背: '後ろから斬った', 鴨居: '家の中で上段', 刀: '刀で受けた' }[p] || (E.TECH_PART[d.tech] === p ? `狙いどおり・${d.tech}` : `狙いは${E.TECH_PART[d.tech] || '胴'}、それて${p}`);
-  const hp = RK_HP[x[0]], chips = [`${e.self ? '斬った側 ' : ''}遅れ${x[1]}`].map(v => `<b>${v}</b>`).concat([e.atk && '攻め' + mn(e.atk), e.def && '守り' + mn(e.def), e.norun && '走れない'].filter(Boolean).map(v => `<b class="e">${v}</b>`)).join('');
+  const why = k === '狙' ? `狙いどおり・${d.tech}` : z !== p ? `「${z}」の札 → 胴に当たる` : { 背: '後ろから斬った', 鴨居: '家の中で上段', 刀: '刀で受けた', 草履: '斬った側のドジ', くしゃみ: '二人そろって' }[p] || (E.TECH_PART[d.tech] === p ? `狙いどおり・${d.tech}` : `狙いは${E.TECH_PART[d.tech] || '胴'}、それて${p}`);
+  const hp = RK_HP[x[0]], chips = [`${e.both ? '両方 ' : e.self ? '斬った側 ' : ''}遅れ${x[1]}`].map(v => `<b>${v}</b>`).concat([e.atk && '攻め' + mn(e.atk), e.def && '守り' + mn(e.def), e.norun && '走れない'].filter(Boolean).map(v => `<b class="e">${v}</b>`)).join('');
   const RS = x[0], low = RS !== RK_IN[t];
-  return `<div class="kf hit rk${t} "><div class="kfh"><span>${RK_LV[t]}${low ? `<u>→ ${RNM(RS)}</u>` : ''}</span>${low ? '' : rkMark(t)}<i>${no}</i></div><div class="kfi" style="background-image:url(${rcImg(p, RS, t)})${rcPos(rcImg(p, RS, t))}"></div><div class="kfw">${why}</div><div class="kfn">${p}<q>${hp ? `胆−${hp}` : '傷なし'}</q></div><p style="--n:${x[2].replace('（走れない）', '').length}">${x[2].replace('（走れない）', '')}</p><div class="kfv">${chips}</div></div>`; }
+  return `<div class="kf hit rk${t} ${d.jk ? 'wjk' : ''}"><div class="kfh"><span>${RK_LV[t]}${low ? `<u>→ ${E.DOJI.includes(p) ? 'ドジ' : RNM(RS)}</u>` : ''}</span>${low ? '' : rkMark(t)}<i>${no}</i></div><div class="kfi" style="background-image:url(${rcImg(p, RS, t)})${rcPos(rcImg(p, RS, t))}"></div><div class="kfw">${why}</div><div class="kfn ${p.length > 3 ? 'long' : ''}">${p}<q>${hp ? `胆−${hp}` : '傷なし'}</q></div><p style="--n:${x[2].replace('（走れない）', '').length}">${x[2].replace('（走れない）', '')}</p>${d.jk ? `<p class="jk">${d.jk}</p>` : ''}<div class="kfv">${chips}</div></div>`; }
 const rkBack = t => `<span class="kfbk rk${t}"><b>${RK_LV[t]}</b></span>`; // 山ごとに色と字のちがう裏
 function rcFace(d) { return `<div class="rcf">${rkHit(d.rc.t, d.rc.k, d, `${d.rc.n}／18`)}${d.over ? '<em class="kfover">会心　致命傷　胆−8</em>' : ''}</div>`; }
 function rcFlip(d) {
@@ -1366,7 +1366,7 @@ function toraHTML(t) {
     return tb(['受けの実行札', ...T, '止められた側'], G2.map(g => [E.CARDS[g].n + (g === 'mikiri' ? '（特技）' : ''), ...T.map(x => E.STOPS[g].includes(x) ? '<b class="p">止める</b>' : '<span class="m">−</span>'), g === 'mikiri' ? '遅れ3・気0' : '遅れ2・気0']))
       + `<p class="tn">受けは同じ手に来た技だけを止める（斬るは2手目に合わせる）。受けが効くのは正面（左右30°）から来た斬りだけ。横・後ろからは受けられず、勝負になる。相手の構えを見て選ぶ：上段は受け止める、下段は払う、八相・中段は読み。見切り（特技）はどの技も止める。</p>`
       ; }
-  if (t === 'rcard') { const ORD = ['狙', '刀', '胴', '脚', '肩', '腕', '頭', '背', '鴨居'], C = E.DECKS.map(D => ORD.map(k => D.filter(x => x === k).length));
+  if (t === 'rcard') { const ORD = ['狙', '刀', '胴', '脚', '肩', '腕', '頭', '背', '鴨居', '草履', 'くしゃみ'], C = E.DECKS.map(D => ORD.map(k => D.filter(x => x === k).length));
     return `<p class="tn">いつものとおり、さいころの差で段（皮一枚・肉まで・骨まで）を決める。決まったら、その段の山からだけ1枚めくる。山は18枚ずつで、混ぜない。めくった札は、対局が終わるまで山に戻さない。</p>`
       + tb(['山', ...ORD.map(k => RK_NM[k] || k), '計'], RK_LV.map((n, t) => [n, ...C[t].map(v => v || '−'), 18]))
       + RK_LV.map((n, t) => `<h5>${n}の山</h5><div class="kfg">${ORD.map((k, j) => C[t][j] ? rkCard(t, k, { no: `×${C[t][j]}枚` }) : '').join('')}</div>`).join(''); }
