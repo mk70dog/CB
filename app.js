@@ -56,7 +56,7 @@ const STALLW = { soba: 74, tempura: 72, chaya: 113, keyaki: 114, ume: 76, matsu:
 function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
   return `<image href="parts/${n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
 function partsSVG(st, fl) {
-  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:brightness(.72) saturate(.95) sepia(.12)">' + E.PROPS.filter(o => !o.art && (!o.sword || st.items.some(t => t.fl === 1 && t.i === o.i))).map(o => { const w = o.cm / 80 * 36 /* v430：1マス80cm */, x = E.cx(o.i), y = E.cy(o.i);
+  if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:brightness(.72) saturate(.95) sepia(.12)">' + E.PROPS.filter(o => !o.art && (!o.sword || st.items.some(t => t.fl === 1 && t.i === o.i))).map(o => { const w = o.cm / (E.F[1].hex.scale_cm || 80) * 36 /* 1マスの長さは盤のデータから */, x = E.cx(o.i), y = E.cy(o.i);
     return `<image href="parts/${o.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
   if (!st.terr || fl !== 2) return '';
   if (st.kind === 'sakurada') { // v188：屋台・木・天水桶は盤の絵（b3）に描きこみ済み。地形の印（雪の山・深い雪・ぬかるみ・凍った地面）だけ、色を抜かずに重ねる
