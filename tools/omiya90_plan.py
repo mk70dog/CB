@@ -160,10 +160,10 @@ AB=lambda r:(chr(65+r-out.R0) if r-out.R0<26 else 'A'+chr(65+r-out.R0-26))
 def grid(f):
   for r in range(out.R0,out.R1):
     for q in range(23):
-      x,y=cen(r,q);z=zone(f,r,q);hs=I(x,y,a,15,e,35) or f==0 and I(x,y,14,5,22,11) or I(x,y,d,N1,e,15);k='#3b3226' if hs else '#e9dfc0'
+      x,y=cen(r,q);z=zone(f,r,q);hs=I(x,y,a,15,e,35) or f==0 and I(x,y,14,5,22,11) or I(x,y,d,N1,e,15);k='#3b3226' if hs and PLAN else '#e9dfc0'
       ex=f==0 and (r,q) in EXIT;P=" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))
-      A(f'<polygon points="{P}" fill="{"#1a1408" if ex else "none" if z or not hs else "url(#ht)"}" fill-opacity="{.8 if ex else 1}" stroke="{"#ffc93c" if ex else k}" stroke-opacity="{1 if ex else .45 if hs else .38 if z else .13}" stroke-width="{1.6 if ex else .6}"/>')
-      if z and not ex:text(x,y-11.5,AB(r)+str(q+1),5,k,'fill-opacity=".8" class="n"')
+      A(f'<polygon points="{P}" fill="{"#1a1408" if ex else "none" if z or not hs or not PLAN else "url(#ht)"}" fill-opacity="{.8 if ex else 1}" stroke="{"#ffc93c" if ex else k}" stroke-opacity="{1 if ex else .45 if hs and PLAN else .3 if z else .1}" stroke-width="{1.6 if ex else .6}"/>')
+      if z and not ex:text(x,y-11.5,AB(r)+str(q+1),5,k,'fill-opacity=".7" class="n"')
       if ex:text(x,y+3.5,'脱出',10.5,'#ffc93c')
 X_=lambda x:(x-13.5)/18
 NM=[[('土蔵',18,8.4),('裏庭',24.3,13),('裏木戸',d,5.45),('北の土間',30,13.6),('通り庭',13.1,18),('かまど',14,20.6),('井戸',14,24.2),('納戸',16,17.6),('奥の間　八畳',21.5,17.6),('床の間',16,21.6),('床脇',16,24),('中の間　八畳',21.5,22.6),('東の板の間',30,26.5),('奥の階段',32,20.8),('表の階段',23,28.2),('中廊下',19.5,26.1),('店の間',22,31),('箪笥',31.8,30),('店先の土間',20.5,34.1),('お堂',X_(257),-1.8),('墓地',36.6,6.5),('池',X_(724.5),-1.3),('庭園',X_(622),-.2),('寺の奥の門',X_(out.PATH),out.R0+1.6),('河原町通',22,40)],
@@ -172,13 +172,16 @@ def dim(x0,y0,x1,y1,t): # 寸法の線
   line(x0,y0,x1,y1,'#b3261e',1.3)
   for x,y in((x0,y0),(x1,y1)):A(f'<circle cx="{x}" cy="{y}" r="2" fill="#b3261e"/>')
   A(f'<text x="{(x0+x1)/2}" y="{(y0+y1)/2-3.5}" font-size="9.5" fill="#b3261e" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3" class="n">{t}</text>')
+PLAN=len(sys.argv)>2 and sys.argv[2]=='plan' # 付けると家の中は図面のまま
 def build(f):
-  S.clear();bg,wl=out.make(f);bh=out.Y(out.R1)-out.TOP;u=lambda e,m:f'data:image/{e};base64,'+base64.b64encode(cv2.imencode('.'+e,m)[1]).decode()
+  S.clear();bg,wl=out.make(f,None if PLAN else o.L1 if f==0 else o.L2);bh=out.Y(out.R1)-out.TOP;u=lambda e,m:f'data:image/{e};base64,'+base64.b64encode(cv2.imencode('.'+e,m)[1]).decode()
   im=lambda h:A(f'<image x="0" y="{out.TOP}" width="{out.BW}" height="{bh}" preserveAspectRatio="none" href="{h}"/>')
-  im(u("jpeg",bg));floor(f)
-  o.walls(f);im(u("png",wl));grid(f)
+  im(u("jpeg",bg))
+  if PLAN:floor(f);o.walls(f)
+  im(u("png",wl));grid(f)
   for t,m,r in NM[f]:text(X(m),Y(r)+4,t,12 if len(t)>3 and '　' in t or t in('店の間','裏庭','通り庭','土蔵') else 10.5,'#2a2118','paint-order="stroke" stroke="#f4ecd8" stroke-width="3" stroke-linejoin="round"')
-  if f==0:dim(X(a),Y(30)+6,X(b),Y(30)+6,'2.25m');dim(X(d),Y(24)+16,X(e-0),Y(24)+16,'3.6m');dim(X(d),Y(21),X(e-4),Y(21),'1.8m');dim(X(e-4),Y(22)+8,X(e),Y(22)+8,'1.8m')
+  if not PLAN:pass
+  elif f==0:dim(X(a),Y(30)+6,X(b),Y(30)+6,'2.25m');dim(X(d),Y(24)+16,X(e-0),Y(24)+16,'3.6m');dim(X(d),Y(21),X(e-4),Y(21),'1.8m');dim(X(e-4),Y(22)+8,X(e),Y(22)+8,'1.8m')
   else:dim(X(d),Y(21),X(e-4),Y(21),'1.8m')
   return ''.join(S)
 if __name__=='__main__':

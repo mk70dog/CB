@@ -10,7 +10,7 @@ TREE=[(1,17),(2,19),(3,21),(-4,18),(-4,21),(3,0),(-1,1),(-4,2)]
 # 寺の庭：池（まん中と、まわりの6マス）・石組・もみじ・灯籠。池と石組・もみじ・灯籠は入れない
 POND=[(-1,19),(-2,19),(-2,20),(-1,18),(-1,20),(0,19),(0,20)];ROCK=[(-3,19),(0,21)];MOMIJI=[(-2,17)];TORO=[(-2,21)]
 HALL=(128.5,-134.5,386.5,13.5);PATH=490.5
-def make(f):
+def make(f,L=None): # L を渡すと、家の中も絵で描く
   A=cv2.imread(str(RT/'art/omiya1f_board.jpg'));H=round((Y(R1)-TOP)*P);W=round(BW*P);C=np.zeros((H,W,3),np.uint8);rnd=np.random.default_rng(4)
   g=lambda x0,y0,x1,y1:A[round(y0*P):round(y1*P),round(x0*P):round(x1*P)]
   def put(im,x0,y0,x1,y1,mask=None,fe=0): # 座標の四角へ。fe＝ふちをぼかす幅
@@ -102,6 +102,7 @@ def make(f):
   for s,t,u,v in((265.5,505,xa,X(24.2)),(505,530,X(24.2),X(25)),(530,668.5,X(25),X(33)),(668.5,679.5,X(33),xe)):put(g(s,1202,t,1226),u,y0,v,y0+28.3)
   put(g(65,1291.2,915.5,1398),0,y1,BW,y1+107);put(g(65,1470,915.5,1508),0,Y(41)-38,BW,Y(41),None,8)
   put(g(65,1508,915.5,1597.5),0,Y(41),BW,Y(44));put(g(400,1496,634,1510),400-65,Y(41)-12,634-65,Y(41)+2)
+  if L:import omiya90_in as IN;IN.rooms(f,put,lambda f:cv2.imread(str(RT/f'art/omiya{f+1}f_board.jpg')),C,P,TOP,L,X,Y,cen)
   # 塀（この上に重ねる）
   B=C.copy();C[:]=0;hw=g(577,159.5,675,183.5);sw=g(237,192,259.5,262);w2=11
   def hwall(x0,x1,y):
@@ -119,6 +120,10 @@ def make(f):
   gate(X(24)-6,X(29)+6,Y(5))
   put(g(237,159.5,261,184),xa-w2,Y(5)-w2,xa+w2,Y(5)+w2);put(g(676.5,159.5,700.5,184),xe-w2,Y(5)-w2,xe+w2,Y(5)+w2)
   al=(C.max(2)>0).astype(np.uint8)*255;al=cv2.morphologyEx(al,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));k=1.35 if not f else .75
-  return cv2.convertScaleAbs(B,alpha=k),np.dstack([cv2.convertScaleAbs(C,alpha=k),al])
+  D=cv2.convertScaleAbs(B,alpha=k)
+  if L and f: # 二階：家の中は明るく、外だけ暗く
+    for x0,y0,x1,y1 in((xa-5,Y(15)-6,xe+5,Y(35)+4),(X(26)-6,Y(12)-6,xe+6,Y(15))):
+      a,b,c,d=[round(v*P) for v in(x0,y0-TOP,x1,y1-TOP)];D[b:d,a:c]=cv2.convertScaleAbs(B[b:d,a:c],alpha=1.35)
+  return D,np.dstack([cv2.convertScaleAbs(C,alpha=k),al])
 if __name__=='__main__':
   b,w=make(0);m=w[:,:,3:]>0;cv2.imwrite('/tmp/omiya/out.jpg',cv2.resize(np.where(m,w[:,:,:3],b),None,fx=.25,fy=.25,interpolation=cv2.INTER_AREA))
