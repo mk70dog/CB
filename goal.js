@@ -1,0 +1,33 @@
+// v672（ダルマさん 2026-12-24：下のバーに、カッコよく）：勝ち負けの条件と「あと何人」を、下のバーのまん中にいつも出す（バーが縦のときや、空きが足りないときは盤の下の段）。決まりのもとは engine.js の checkOver
+// 1つの条件：{ who:'菅野' }＝その人が倒れる ／ { team:側, n:倒れた数, m:いる数, nm:組の名 } ／ { go:'三浦が逃げ切る', n, m }
+function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => u.side === sd), dn = (sd, f) => S(sd).filter(u => u.out && !u.esc && (!f || f(u))).length, nm = u => u.short || u.name;
+  const T = (sd, m, name, n) => ({ team: sd, n: n == null ? dn(sd) : n, m, nm: name }), all = (sd, name) => S(sd).length === 1 ? { who: nm(S(sd)[0]) } : T(sd, S(sd).length, name), W = u => ({ who: nm(u) }), G = (go, n, m) => ({ go, n, m });
+  if (k === 'duel') return { tosa: [all('mima', '西の組')], mima: [all('tosa', '東の組')] };
+  if (k === 'brawl') return { tosa: [all('mima', '新選組')], mima: [all('tosa', '浪人')] };
+  if (k === 'sakurada') return { tosa: [W(U.find(u => u.kago))], mima: [G('駕籠が桜田門へ'), all('tosa', '浪士')] };
+  if (k === 'honma') return { tosa: [G('本間が脱出'), T('mima', 2, '刺客')], mima: [W(U[0])] };
+  if (k === 'sumiya') return { tosa: [G('丹波屋が脱出'), T('mima', 2, '新選組')], mima: [W(U[0]), T('tosa', 2, '志士', dn('tosa', u => !u.merchant))] };
+  if (k === 'sanjo') return { tosa: [W(U.find(u => u.short === '井上')), T('mima', 3, '新選組')], mima: [W(U[0]), T('tosa', 3, '肥後の浪士')] };
+  if (k === 'hanaya') return { tosa: [G('三浦が脱出'), T('mima', 3, '海援隊')], mima: [W(U[0])] };
+  if (k === 'ikedaya') return { tosa: [G('脱出', S('tosa').filter(u => u.esc).length, st.need), T('mima', 3, '新選組')], mima: [T('tosa', S('tosa').length - st.need + 1, '志士')] };
+  if (k === 'yagi' || k === 'yagi2') return { tosa: [G('芹沢が門へ'), T('mima', 2, '刺客')], mima: [W(U[0])] };
+  return { tosa: [G('龍馬が脱出'), all('mima', '見廻組')], mima: [W(U[0])] }; }
+function goalHTML(st, me) { const g = goalsOf(st), op = me === 'tosa' ? 'mima' : 'tosa';
+  const pips = c => c.m > 1 ? `<span class="gp">${Array.from({ length: c.m }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}</span>` : '';
+  const one = (c, win) => { const left = c.m - c.n, hot = c.m > 1 && left === 1 ? ' hot' : '';
+    const t = c.who ? `${c.who}${win ? 'を倒す' : 'が倒れる'}` : c.go ? (c.m > 1 ? `あと<b>${left}</b>人${c.go}` : c.go) : win ? `あと<b>${left}</b>人倒す` : `あと<b>${left}</b>人やられる`;
+    return `<span class="gc${hot}">${t}${pips(c)}</span>`; };
+  const row = (cs, win) => `<div class="gr ${win ? 'gw' : 'gl'}"><em>${win ? '勝' : '負'}</em>${cs.map(c => one(c, win)).join('<u>／</u>')}</div>`;
+  return row(g[me], true) + row(g[op], false); }
+function fitGoal(d, f, min) { const over = () => [...d.children].some(x => x.scrollWidth > x.clientWidth + 1), dn = to => { while (f > to && over()) d.style.fontSize = (f -= .5) + 'px'; }; d.classList.remove('nopip'); d.style.fontSize = f + 'px'; dn(Math.max(min, 12.5)); if (over()) d.classList.add('nopip'); dn(min); return !over(); } // 字を少し縮め、だめなら菱形の印を消し、さらに縮める
+function drawGoal() { document.querySelectorAll('.goalbar').forEach(x => x.remove()); const bw = $('#boardwrap'), gm = $('#game'), fb = $('#floors');
+  if (!(G && G.st && !G.st.over && gm && gm.style.display !== 'none') || document.body.classList.contains('jon')) return;
+  const d = document.createElement('div'); d.className = 'goalbar'; d.innerHTML = goalHTML(G.st, G.me); d.setAttribute('onclick', "typeof showScen==='function'&&showScen()");
+  const up = fb && fb.querySelector('.tbup'); if (up && fb.clientWidth > fb.clientHeight * 3) { const q = up.previousElementSibling, gap = up.getBoundingClientRect().left - (q ? q.getBoundingClientRect().right : fb.getBoundingClientRect().left);
+    if (gap >= 170) { d.classList.add('inbar'); fb.insertBefore(d, up); d.style.width = Math.min(gap - 14, 460) + 'px'; if (fitGoal(d, 14, 10.5)) return; d.classList.remove('inbar'); d.remove(); d.style.width = ''; } }
+  document.body.appendChild(d); d.classList.add('strip'); d.removeAttribute('onclick'); const r = bw.getBoundingClientRect(), p = $('#panel'), q = p && !document.body.classList.contains('pclosed') ? p.getBoundingClientRect() : null;
+  const right = q && q.width && q.left > r.left + 100 && q.top < r.bottom - 40 && q.height > r.height * .6 ? Math.min(r.right, q.left) : r.right, bottom = q && q.width && q.top > r.top + 80 && q.width > r.width * .8 ? Math.min(r.bottom, q.top) : r.bottom;
+  d.style.left = r.left + 'px'; d.style.width = right - r.left + 'px'; d.style.bottom = innerHeight - bottom + 'px'; if (!fitGoal(d, 14, 11.5)) { d.classList.add('gtwo'); fitGoal(d, 14, 10.5); } }
+{ const _r = render; render = function () { _r(); try { drawGoal(); } catch (e) {} }; }
+window.addEventListener('resize', () => setTimeout(() => { try { drawGoal(); } catch (e) {} }, 60));
+{ const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawGoal(); } catch (e) {} }; }

@@ -9,7 +9,7 @@
 - v663（2026-12-24 公開。システムログの窓が判定・勝負札パネルの下にかくれて送信が押せなかったのを直した。#jpop の z-index 39、#report 95）。
 - v662（2026-12-24 公開。八木邸の刺客の分け方を自由に。AI は engine の yagiSplit・YSPLIT で対局ごとに北の人数を変える。刺客の勝ち（AI どうし16局ずつ）：北4人14、1人11、3人10、2人4、0人4）
 - v661（2026-12-24 公開。芹沢鴨暗殺の盤 f4・b4.jpg を90cmで作り直し＝実際の間取り。作り直す順：`python3 tools/yagi90_cells.py && node tools/yagi90_map.js`（図面 yagi90_plan.py・絵 yagi90_art.py）。盤の列＝図面の列＋2（engine の y90）。出口は area 'exit' の X21・Y22・Z21。刺客の AI も aiSmart にした（app・net・strat・play の smart）。つり合い AI どうし：芹沢側23/40。刺客が aiPlan のままだと 46/60 で芹沢側が強すぎた）
-- **返事待ち：勝利条件の帯の見た目 1・2・3**（ダルマさん 12-24 22:36「イ　下段に表示　カッコよく」）。中身は src/wip/goal.js（goalsOf＝場面ごとの条件とあと何人、goalHTML、drawGoal）、3案の CSS は src/wip/goalbar_samples.py の V。決まったら goal.js を本体へ出し、index.html の読み込みと CSS に足して v672。
+- **v672：勝ち・負けの条件とあと何人を、下のバーのまん中に出す**（ダルマさん 12-24 22:55「下のバーに表示」）。goal.js（goalsOf に場面ごとの条件。**新しい場面を足したらここにも足す**）、CSS は index.html の #goalcss。空きが足りない・バーが縦のときは盤の下の段（strip）。押すとシナリオの札。
 - **v671（12-24 夜）寺田屋の盤（1マス90cm）を公開**：図面 tools/terada90_plan.py、絵 tools/terada90_art.py（Gemini 4枚 art/terada90_*_src.jpg）、マス terada90_cells.py → terada90_map.js、点検 `node tools/ikeda90_check.js tera`。f11＝一階・f13＝二階（b9.jpg・b10.jpg）。使う所：花屋町の襲撃・決闘「伏見 寺田屋」。
   - 花屋町：海援隊は一階の店の土間と裏口から始まる（表の通り・裏庭にも置ける）。護衛は月・雪・梅・松の間に分かれる（南に固めると三浦方が20局で18〜20勝）。脱出は浜通りと車町通の東西の端。AI：歩く道のり（haG＝mkW）で測る、道の上でだけ走る（ほかの場面の AI はまだ行きすぎる癖が残る）、一階と階段では止まらない、二階で1〜2手進んで受ける候補。24局で三浦方13・海援隊11。
 - **次の作業：シナリオ「寺田屋」（龍馬の脱出）を新しい盤で仕上げて一覧に足す**（もとは src/wip/engine_teradaya_abura.js）。そのあと角屋、油小路（盤＋シナリオ）。
