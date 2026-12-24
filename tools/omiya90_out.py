@@ -6,8 +6,8 @@ RT=Path(__file__).resolve().parent.parent
 P=4;K=8/9;Y=lambda r:28.5+31.1769*(r-.5);X=lambda m:13.5+18*m;cen=lambda r,q:(22.5+36*q+(18 if r%2 else 0),28.5+31.1769*r)
 BW=850.5;R0,R1=-6,44;TOP=Y(R0)-12
 GRAVE=[(5,18),(5,19),(5,20),(5,21),(7,18),(7,19),(7,20)]
-TREE=[(1,17),(1,20),(3,21),(-3,18),(-4,21),(3,0),(-1,1),(-4,2),(-4,6)]
-HALL=(110.5,-41,368.5,107);PATH=490.5
+TREE=[(1,17),(1,20),(3,21),(-3,18),(-4,21),(3,0),(-1,1),(-4,2)]
+HALL=(128.5,-134.5,386.5,13.5);PATH=490.5
 def make(f):
   A=cv2.imread(str(RT/'art/omiya1f_board.jpg'));H=round((Y(R1)-TOP)*P);W=round(BW*P);C=np.zeros((H,W,3),np.uint8);rnd=np.random.default_rng(4)
   g=lambda x0,y0,x1,y1:A[round(y0*P):round(y1*P),round(x0*P):round(x1*P)]
