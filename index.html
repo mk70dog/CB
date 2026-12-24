@@ -711,7 +711,7 @@ body.jon #boardwrap{margin-right:0;margin-bottom:44vh}#jpop .jpcols{flex-directi
 <p><b>足音</b>：見えていない相手が動くと、近くにいれば足音で分かる（向きを変えるだけ2、前へ・横に移動・刀を取る4、踏み込む・後ろへ・階段6、走る・襖や戸を開ける8マス。構える・斬る・待つは音がしない。ちがう階には、どちらかが階段にいるときだけ聞こえ、1短い）。聞こえた場所に足あとの印が出る（誰の足音かは分からない。1巡たつと薄くなり、その次の巡で消える）。雨の夜は半分しか届かず、酔った人の足音は2倍。</p>
 <button class="big" onclick="$('#help').style.display='none'">閉じる</button></div></div>
 <script>/* アプリ更新：?v=番号 で開くと、プログラムも新しく読み直す（古いものがキャッシュに残らないように） */
-(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','medit.js','engine.js','bio.js','app.js','net.js','log.js','orders.js','vs.js','scen.js','learn.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
+(function(){var v=new URLSearchParams(location.search).get('v')||'';['mapdata.js','medit.js','engine.js','bio.js','app.js','net.js','log.js','review.js','orders.js','vs.js','scen.js','learn.js'].forEach(function(f){document.write('<script src="'+f+(v?'?v='+v:'')+'"><\/script>');});})();</script>
 <script>netKeyInit();$("#appv").textContent="v"+APPV;appCheck();</script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(r){ if (r.active) r.active.postMessage('fill'); }).catch(function(){});</script>
 </body></html>
