@@ -460,7 +460,7 @@ function unitStatus(u) {
 }
 function renderPanel() {
   const st = G.st, P = $('#panel');
-  if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="showTitle()">もう一度</button></div>` + logHTML(); return; }
+  if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="againList()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx - (G.judge && G.judge.length ? 1 : 0)).flatMap(f => f.ev).reverse(); // 判定の途中は、その手の記録を出さない（先に結果が分かってしまう）
     const top = G.judge && G.judge.length ? `<div class="jh2">⚔ ${G.playFrame.seg}手目の判定は画面の中央</div>` : '';
     P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.filter(lateOK).map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
@@ -955,6 +955,7 @@ function goTitle() {
   if (G.phase === 'play') skipPlay();
   closeUnitMenu(); closeMini(); closeCardTip(); saveGame(); showTitle();
 }
+function againList() { showTitle(); $('#pk-list').style.display = 'flex'; } // v658：「もう一度」はシナリオの選択画面へ（ダルマさん 2026-12-24）
 function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
