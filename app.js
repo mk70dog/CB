@@ -5,7 +5,7 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
+const SIDE_NAME2 = { teradaya: { tosa: '龍馬と三吉（裏へ抜ける）', mima: '伏見奉行所（龍馬を捕らえる）' }, duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
 const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -42,7 +42,7 @@ function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !=
   if (['yagi', 'yagi2'].includes(st.kind)) { const mid = st.units[0].i, a = Math.floor(u.i / E.COLS) < Math.floor(mid / E.COLS), b = Math.floor(i / E.COLS) < Math.floor(mid / E.COLS); if (a !== b) u.dir = b ? 1 : 4; } /* v662：北と南を入れ替えたら、家の方を向く */ u.i = i; render(); }
 function turnUnit(k) { const u = G.st.units[G.sel]; if (!u || u.kago) return; u.dir = (u.dir + k + 6) % 6; render(); }
 function resetSetup() { G.st.units.forEach(u => { if (u.side === G.me) Object.assign(u, G.start[u.id]); }); render(); }
-function deployDone(synced) { if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.command(st); noteSeen(st); G.phase = 'plan'; G.terrOn = false; G.msg = null; G.scrollTo = true; render(); }
+function deployDone(synced) { if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.command(st); noteSeen(st); G.phase = 'plan'; G.terrOn = false; G.msg = null; if (st.kind === 'teradaya' && G.me === 'tosa' && !st.awake && myU(st.units[2])) { G.sel = 2; G.floor = st.units[2].fl; } /* v674：はじめに動けるのは、お龍だけ */ G.scrollTo = true; render(); }
 const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.id);
 
 // ---------- 地形 ----------
@@ -981,7 +981,7 @@ function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = '
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 2; // 保存の形を変えたら SAVEV を上げる
-const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）' };
+const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜' };
 const NETK = 'cb_netgame'; // 2台の対戦の途中（v199：更新しても同じ部屋で続けられる）
 function saveGame() {
   if (!G) return false;
@@ -1447,7 +1447,7 @@ const BOOK_ORGS = [
 const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
 let BOOK_PPL = null;
 function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
-  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'hanaya']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
+  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'hanaya', 'teradaya']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
     const ks = Object.keys(E.ROSTER).filter(k => !m.has(E.ROSTER[k].name));
     for (let n = 0; n < ks.length; n += 10) for (const u of E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units) if (!m.has(u.name)) m.set(u.name, u);
   } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }
