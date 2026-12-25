@@ -37,14 +37,17 @@ function noteSeen(st) { E.setView(null); E.kdSync(st); for (const side of ['tosa
 
 // ---------- 配置（開始前） ----------
 function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago || u.stay || (G.coop && G.mine && !G.mine.includes(u.id))) return; /* v566：協力では自分の受け持ちの駒だけ */
-  if (i === u.i) { u.dir = (u.dir + 1) % 6; render(); return; }
-  const Z = E.zoneFor(st, u); if (!Z) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
+  if (i === u.i) { u.dir = (u.dir + 1) % 6; render(); preSend(); return; }
+  const Z = E.zoneFor(st, u); if (!Z) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); preSend(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
   if (G.floor !== u.fl) { flashMsg(`${u.short}は${E.pairOf(u.fl) && E.pairOf(u.fl).hi === u.fl ? '二階' : '一階'}に置きます`); return; }
   if (!Z.includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
   if (st.units.some(w => w !== u && w.side === u.side && w.fl === u.fl && w.i === i)) { flashMsg('そこには味方がいます'); return; }
-  if (['yagi', 'yagi2'].includes(st.kind)) { const rw = st.deploy.mima.map(x => Math.floor(x / E.COLS)), mid = (Math.min(...rw) + Math.max(...rw)) / 2, a = Math.floor(u.i / E.COLS) < mid, b = Math.floor(i / E.COLS) < mid; if (u.side === 'mima' && a !== b) u.dir = b ? 1 : 4; } /* v662：北と南を入れ替えたら、家の方を向く */ if (st.kind === 'omiya' && u.side === 'mima') { const bk = x => E.HXI[0][x].name === '裏庭'; if (bk(u.i) !== bk(i)) u.dir = bk(i) ? 1 : 4; } /* v702：表と裏を入れ替えたら、家の方を向く */ u.i = i; E.pillows(st); render(); }
-function turnUnit(k) { if (!G.pick) return flashMsg('先に駒を選んでください'); const u = G.st.units[G.sel]; if (!u || u.kago) return; u.dir = (u.dir + k + 6) % 6; render(); }
-function resetSetup() { G.st.units.forEach(u => { if (u.side === G.me) Object.assign(u, G.start[u.id]); }); E.pillows(G.st); render(); }
+  if (['yagi', 'yagi2'].includes(st.kind)) { const rw = st.deploy.mima.map(x => Math.floor(x / E.COLS)), mid = (Math.min(...rw) + Math.max(...rw)) / 2, a = Math.floor(u.i / E.COLS) < mid, b = Math.floor(i / E.COLS) < mid; if (u.side === 'mima' && a !== b) u.dir = b ? 1 : 4; } /* v662：北と南を入れ替えたら、家の方を向く */ if (st.kind === 'omiya' && u.side === 'mima') { const bk = x => E.HXI[0][x].name === '裏庭'; if (bk(u.i) !== bk(i)) u.dir = bk(i) ? 1 : 4; } /* v702：表と裏を入れ替えたら、家の方を向く */ u.i = i; E.pillows(st); render(); preSend(); }
+function turnUnit(k) { if (!G.pick) return flashMsg('先に駒を選んでください'); const u = G.st.units[G.sel]; if (!u || u.kago) return; u.dir = (u.dir + k + 6) % 6; render(); preSend(); }
+const preSend = () => { if (G.coop && G.net && G.phase === 'setup' && typeof NET !== 'undefined') NET.preSend(); }; // v705（ダルマさん 2026-12-25 23:39）：協力では、置き直すたびに相方へ場所を送る
+function resetSetup() { const st = G.st, L = st.units.filter(u => (G.coop ? myU(u) : u.side === G.me)), occ = new Set(st.units.filter(u => u.side === G.me && !L.includes(u)).map(u => u.fl * E.N + u.i));
+  if (L.some(u => occ.has(G.start[u.id].fl * E.N + G.start[u.id].i))) { flashMsg('もとの場所に相方の駒がいるので、戻せません'); return; }
+  L.forEach(u => Object.assign(u, G.start[u.id])); E.pillows(st); render(); preSend(); }
 function deployDone(synced) { if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.pillows(st); E.command(st); noteSeen(st); G.phase = 'plan'; G.pick = false; G.terrOn = false; G.msg = null; if (st.kind === 'teradaya' && G.me === 'tosa' && !st.awake && myU(st.units[2])) { G.sel = 2; G.floor = st.units[2].fl; } /* v674：はじめに動けるのは、お龍だけ */ G.scrollTo = true; render(); }
 const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.id);
 
@@ -323,7 +326,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   if (G.terrOn) s += blockSVG(fl) + edgeSVG(st, fl);
   if (G.doorOn) s += doorSVG(fl);
   { let ex = ''; const hx = E.F[fl].hex; if (!['duel', 'brawl'].includes(st.kind)) for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && (st.kind === 'honma' ? fl === 4 && E.honmaExit(i) : E.isExit(fl, i))) { /* v581：本間の逃げ口（四条通・西の路地の端）にも出す */ /* v452：決闘・乱戦は脱出を使わないので出さない */
-      const r = Math.floor(i / E.COLS), c = i % E.COLS, dd = [[c, 180], [hx.cols - 1 - c, 0], [r, 270], [hx.rows - 1 - r, 90]].sort((a, b) => a[0] - b[0])[0][1], x = E.cx(i), y = E.cy(i); /* 矢印は、いちばん近い盤の端の向き */
+      const r = Math.floor(i / E.COLS), c = i % E.COLS, dd = /お堂/.test(E.HXI[fl][i].name) ? 270 : [[c, 180], [hx.cols - 1 - c, 0], [r, 270], [hx.rows - 1 - r, 90]].sort((a, b) => a[0] - b[0])[0][1], x = E.cx(i), y = E.cy(i); /* 矢印は、いちばん近い盤の端の向き。お堂の2マスは、どちらもお堂（上）へ */
       ex += `<path d="${hexPath(i, .9)}" fill="#120e0a" fill-opacity=".8" stroke="#e8c440" stroke-width="1.8"/><text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}">${st.kind === 'sakurada' ? '行先' : '脱出'}</text>`
         + `<path transform="translate(${x.toFixed(1)} ${(y + 8).toFixed(1)}) rotate(${dd})" d="M7 0 L2 -4.5 L2 -1.8 L-7 -1.8 L-7 1.8 L2 1.8 L2 4.5 Z" fill="#e8c440" stroke="#120e0a" stroke-width=".6"/>`; }
     if (ex) s += `<g pointer-events="none" fill="#e8c440" font-size="8.5" font-weight="700" font-family="'Noto Serif JP',serif" text-anchor="middle">${ex}</g>`; } /* v437：番外への脱出マス（黒に金、「脱出」と盤の外への矢印） */
