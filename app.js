@@ -278,17 +278,19 @@ function counterSVG(u, view, opts = {}) {
 }
 // 計画の各カードまでで、深い雪のためによけいにかかる手数
 const lagsOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lag || 0);
+// v689：札の前に入る遅れ（戸を開ける手）。lagsOf の増えた分のうち、札より前に置く数
+const preOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).pre || 0);
 // 各カードで遅れる理由（雪・泥・襖）
 const lagTOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lagT || []);
 // 駒の下の札：1巡5手を1字ずつ（遅れは「遅」、2手以上かかる行動の続きは「…」）
-const PLAN_CH = { fumi: '踏', fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', take: '取', close: '閉', wait: '待', iki: '息', stepr: '横', stepl: '横', mikiri: '見', nito: '二' };
+const PLAN_CH = { fumi: '踏', fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', take: '取', close: '閉', open: '開', wait: '待', iki: '息', stepr: '横', stepl: '横', mikiri: '見', nito: '二' };
 function planTag(u, plan, sel) {
   const cells = Array(u.delay || 0).fill('遅');
-  const lags = lagsOf(u, plan);
-  plan.forEach((a, j) => { for (let q = 0; q < E.cT(plan, j); q++) cells.push(q ? '…' : PLAN_CH[a.c]); for (let q = (lags[j - 1] || 0); q < lags[j]; q++) cells.push('遅'); });
+  const lags = lagsOf(u, plan), pre = preOf(u, plan);
+  plan.forEach((a, j) => { for (let q = 0; q < pre[j]; q++) cells.push('戸'); for (let q = 0; q < E.cT(plan, j); q++) cells.push(q ? '…' : PLAN_CH[a.c]); for (let q = (lags[j - 1] || 0) + pre[j]; q < lags[j]; q++) cells.push('遅'); });
   const x = E.cx(u.i) - 25, y = E.cy(u.i) + 19, c = sel ? '#ffd257' : '#efe2c2';
   return `<g class="plantag" pointer-events="none"><rect x="${x - 1}" y="${y - 1}" width="${(G.st.temax || 5) * 10 + 2}" height="12" rx="2" fill="#14100b"/>` + [0, 1, 2, 3, 4].slice(0, G.st.temax || 5).map(n => { const t = cells[n];
-    return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
+    return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && t !== '遅' && t !== '戸' ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${t === '遅' || t === '戸' ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
 }
 // 剣客札の小窓が開いていれば、選ぶ人を変えたときにその人のカードへ切り替える
 let miniSel = null;
@@ -298,7 +300,7 @@ function preDoors() { E.setPre(null); const st = G && G.st; if (!st || G.phase !
   us.forEach((u, k) => { const o = P[u.id] = {}; D.forEach((d, j) => { if (j !== k) for (const key in d) o[key] = (o[key] || []).concat(d[key]); }); }); E.setPre(P); }
 // 予定の札が、遅れのために間に合わなくなった人（戸を先に開ける人の予定を変えたときなど）
 function planLate() { const st = G.st; for (const u of st.units) { if (!myU(u) || u.out) continue; const p = G.plans[u.id] || []; let lag = 0;
-    for (let k = 0; k < p.length; k++) { const s = E.applyPlan(st, u, p, k + 1); if (!s.ok || (u.delay || 0) + lag + E.planTime(p.slice(0, k + 1)) > (st.temax || 5)) return { u, a: p[k] }; lag = s.lag || 0; } } return null; }
+    for (let k = 0; k < p.length; k++) { const s = E.applyPlan(st, u, p, k + 1); if (!s.ok || (u.delay || 0) + lag + (s.pre || 0) + E.planTime(p.slice(0, k + 1)) > (st.temax || 5)) return { u, a: p[k] }; lag = s.lag || 0; } } return null; }
 function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? null : G.me); /* v684：計画中は、自分の側が知っている戸だけで数える */ if (G && G.st && G.phase !== 'title') preDoors(); try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'undefined' && G.st) { if (G.st.over) LRN.done(G.st); else if (G.phase === 'plan') LRN.tick(G.st); } } catch (e) {}
   if (G && G.st) E.useOpen(G.st);
   if (TIPC && G.phase !== 'plan') closeCardTip();
@@ -479,7 +481,7 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
 const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi']); // v337：届く範囲の図入りの札
-function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=524' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, wait: 35, iki: 20, thrust: 8, block: 9, parry: 10 }[a.c];
+function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=524' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, iki: 20, thrust: 8, block: 9, parry: 10 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=524';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=524';
   if (['thrust', 'block', 'parry'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
@@ -522,14 +524,14 @@ function renderPanel() {
   // タイムライン
   const t4 = (G.st.temax || 5) === 4 ? ' t4' : ''; /* v686（ダルマさん 2026-12-25：ウ）：4手のときは幅いっぱいに4枚、視界のボタンは札のすぐ下 */ let tl = `<div class="tl${t4}">`; let used = 0;
   for (let k = 0; k < u.delay && k < (G.st.temax || 5); k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
-  const lags = lagsOf(u, plan), lagT = lagTOf(u, plan);
-  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0); q < lags[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
+  const lags = lagsOf(u, plan), lagT = lagTOf(u, plan), pre = preOf(u, plan);
+  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < pre[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">戸を<br>開ける</div>`; used++; } for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0) + pre[j]; q < lags[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
   for (let k = used; k < (G.st.temax || 5); k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
   h += tl + `<div class="lseg${t4}"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 5).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take', 'close']], ['特技', u.sp || []],
+  const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take', 'open', 'close']], ['特技', u.sp || []],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
     ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
   const left = (G.st.temax || 5) - u.delay - E.planTime(plan) - (s0.lag || 0);
@@ -554,7 +556,7 @@ function renderPanel() {
     const grid = gname === '移動' || gname === '向き', gap = '<span class="hcard hgap"></span>';
     for (const e of list) { if (e === null) { body += gap; continue; } const [k, sd] = Array.isArray(e) ? e : [e]; const c = E.CARDS[k];
       if (OPEN(st.kind) && !st.items.length && k === 'take') { if (grid) body += gap; continue; }
-      if (k === 'close' && !E.SHO[s0.fl].includes(1)) { if (grid) body += gap; continue; } // 戸のない盤では出さない
+      if ((k === 'close' || k === 'open') && !E.SHO[s0.fl].includes(1)) { if (grid) body += gap; continue; } // 戸のない盤では出さない
       if (sd) { body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       // v476：「息を整える」はいつも出す（胆が2以下のときだけ胆＋1）
       if (k === 'fumi') { body += cardBtn(c, { c: k, s: 'l' }, `${c.n}・左前`) + cardBtn(c, { c: k, s: 'r' }, `${c.n}・右前`) + /* v442：左前・右前の2枚 */ '<div class="fplus"><b>＋</b>つぎに攻め<small>時1・攻め＋1</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
@@ -589,8 +591,8 @@ function lanesHTML() {
   const rows = st.units.filter(u => u.side === G.me ? true : (f && f.vis.has(u.id)) || (G.everSeen && G.everSeen.has(u.id)));
   return '<div class="lanes">' + rows.map(u => { let t = G.delay0[u.id] || 0, cells = '';
     for (let k = 0; k < t && k < 5; k++) cells += `<div class="lc dl">遅</div>`;
-    for (const [j, a] of (G.lastPlans[u.id] || []).entries()) { const c = E.CARDS[a.c], ct = E.cT(G.lastPlans[u.id], j); if (t >= (G.st.temax || 5)) break; const end = t + ct; const open = end <= seg, now = end === seg;
-      for (let q = 0; q < ct && t + q < (G.st.temax || 5); q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}${!q && ct < c.t ? '<i class="tq">時1</i>' : ''}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">雪</div>`; t++; } }
+    for (const [j, a] of (G.lastPlans[u.id] || []).entries()) { const c = E.CARDS[a.c], ct = E.cT(G.lastPlans[u.id], j); if (t >= (G.st.temax || 5)) break; const pr = ((G.pres || [])[u.id] || [])[j] || 0; for (let q = 0; q < pr && t < (G.st.temax || 5); q++) { cells += `<div class="lc dl">戸</div>`; t++; } const end = t + ct; const open = end <= seg, now = end === seg;
+      for (let q = 0; q < ct && t + q < (G.st.temax || 5); q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}${!q && ct < c.t ? '<i class="tq">時1</i>' : ''}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] - pr > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">遅</div>`; t++; } }
     for (let k = t; k < 5; k++) cells += `<div class="lc em"></div>`;
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b>${u.short}</b><div class="lcs">${cells}</div></div>`; }).join('') + '</div>';
 }
@@ -700,7 +702,7 @@ function autoAll() { G.st.units.filter(myU).forEach(u => G.plans[u.id] = E.aiPla
 
 // ---------- 決定と解決 ----------
 // v458：計画の k 手目が終わったときの場所と向き（遅れの分も数える）
-function segState(u, plan, k) { let t = u.delay || 0; const p = []; for (let j = 0; j < plan.length; j++) { t += E.cT(plan, j); if (t > k) break; p.push(plan[j]); } const s = E.applyPlan(G.st, u, p); return Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir, stance: s.stance }); }
+function segState(u, plan, k) { let t = u.delay || 0; const p = []; for (let j = 0; j < plan.length; j++) { const q = E.applyPlan(G.st, u, plan, j + 1); t = (u.delay || 0) + E.planTime(plan.slice(0, j + 1)) + (E.applyPlan(G.st, u, plan, j).lag || 0) + (q.pre || 0); if (t > k) break; p.push(plan[j]); } const s = E.applyPlan(G.st, u, p); return Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir, stance: s.stance }); }
 // v667：ねらう相手（ダルマさん 2026-12-24）。その巡だけ、その人の攻め札はこの敵を優先する。決定のときに攻め札へ aim として書く
 function aimOf(id) { const A = G.aim, k = A && A.st === G.st && A.t === G.st.turn ? A.m[id] : null, v = k != null ? G.st.units[k] : null; return v && !v.out ? v : null; }
 function setAim(id, k) { if (!G.aim || G.aim.st !== G.st || G.aim.t !== G.st.turn) G.aim = { st: G.st, t: G.st.turn, m: {} }; if (k == null) delete G.aim.m[id]; else G.aim.m[id] = k; render(); }
@@ -725,7 +727,7 @@ let SPDI = 1; // v546：再生の速さはいつも「ふつう」
 const SPD = () => SPDS[SPDI][1];
 function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
 function revealThen(plans, go) { E.setView(null);
-  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def })); preDoors(); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay); E.setPre(null);
+  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def })); preDoors(); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.pres = G.st.units.map(u => preOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay); E.setPre(null);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
   G.revealing = true; setTimeout(() => { G.revealing = false; go(); }, 1100 * SPD());
@@ -1061,7 +1063,7 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); G.jScr = null; ren
 { const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); dodgeAll(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（実行札・剣客札の確認） ----------
-const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', ['fumi', ['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'close', 'wait', 'iki']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', ['fumi', ['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'open', 'close', 'wait', 'iki']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
 let BOOK = { tab: 'card', pick: null };
 const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
 const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
@@ -1312,6 +1314,7 @@ function cardRows(a, u) {
   if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);
   if (['fwd', 'run', 'stepl', 'stepr'].includes(a.c)) rows.push(['注意', '3マス以内の敵に背を見せて動くと、1手遅れる（前の3マス以内に見えている敵がいれば遅れない）']); // v585
   if (a.c === 'back') rows.push(['注意', '続けて置くと、2枚目からは2手']);
+  if (a.c === 'open') rows.push(['使える所', '目の前（左前か右前）に、閉まった襖・障子・戸があるとき'], ['開けると', 'その場から中が見える（向こうからも見える）。次からは「前へ」だけで通れる'], ['ちがい', '閉まった戸へ「前へ」を置くと、開ける1手と中へ入る1手が続く（合わせて2手）']);
   if (a.c === 'close') rows.push(['使える所', '襖・障子・戸を通った直後だけ（前の巡の最後に通ったときは、次の巡の1手目）'], ['閉じると', '向こうは見えず、斬れない。通るにはまた開けて1手遅れ。向こうに敵が立っていても閉じられる']);
   if (a.c === 'take') rows.push(['使える所', '刀のすぐそばのマス（柄袋の護衛はどこでも）']);
   if (a.c === 'iki') rows.push(['使える時', '胆が2以下のときだけ（1巡に1回）']);
@@ -1413,7 +1416,7 @@ function toraHTML(t) {
       + tb(['山', ...ORD.map(k => RK_NM[k] || k), '計'], RK_LV.map((n, t) => [n, ...C[t].map(v => v || '−'), 18]))
       + RK_LV.map((n, t) => `<h5>${n}の山</h5><div class="kfg">${ORD.map((k, j) => C[t][j] ? rkCard(t, k, { no: `×${C[t][j]}枚` }) : '').join('')}</div>`).join(''); }
   if (t === 'move') return tb(['相手の位置', '攻め', 'ほか'], [['正面', '±0', '受けが効く'], ['横', sg(1), '受けは効かない'], ['後ろ', sg(2), '結果札の「背」が効く。背を守る地形では＋0']])
-    + tb(['こと', '決まり'], [['閉まった襖・障子・戸', '開けると遅れ1（通ったあとは開いたまま）。通った直後なら「閉じる」（1手）で閉じられる'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1'], ['続けて後ろへ', '1枚目は時1、2枚目からは時2']])
+    + tb(['こと', '決まり'], [['閉まった襖・障子・戸', '「前へ」で開ける1手、次の手で通る（合わせて2手。通ったあとは開いたまま）。「開ける」（1手）なら手前から開けるだけ。通った直後なら「閉じる」（1手）で閉じられる'], ['ぬかるみ・深い雪', '入ると遅れ1。走れない'], ['階段', '前へで上り下り。上にいる間は守り−2、振り返る・後ろへは時間＋1'], ['物陰（樽・大八車など）', '見通しをさえぎる。守り＋2'], ['暗い家の中', '走れない'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1'], ['続けて後ろへ', '1枚目は時1、2枚目からは時2']])
     + tb(['足音（聞こえるマス）', ''], [['向きを変えるだけ', '2'], ['前へ・横に移動・刀を取る・戸を閉じる', '4'], ['後ろへ・踏み込む・階段', '6'], ['走る・襖や戸を開ける', '8'], ['雨', '半分'], ['酔った人', '2倍'], ['構え・斬る・待つ', '音はしない']]);
   return tb(['胆（命の残り）', '中身'], [['はじめ', '剣客札の胆（4〜8）'], ['皮一枚', '胆−2'], ['肉まで', '胆−4（傷の効き目もつく：攻−1・走れないなど）'], ['骨まで', '胆−6'], ['0', '倒れる'], ['胆7・8の人', '「骨まで」1つなら倒れない']])
     + tb(['そのほか', '中身'], [['指揮役が倒れたら', '桜田門外など特別ルールのシナリオだけ：見ていた味方は胆−1（1より下にはならない）'], ['気の上限', '全員3（見据えるでたまる）。走る・振り返る・打つ・相手が見えなくなると0']]);
