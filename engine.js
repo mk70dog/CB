@@ -811,7 +811,15 @@ const ENG = (() => {
   // ---- 視線 ----
   // 視野：正面180°（隣のマスは気配で分かる）
   function inArc(u, i, half = 90.5) { if (i === u.i) return true; const a = Math.atan2(cy(i) - cy(u.i), cx(i) - cx(u.i)) * 180 / Math.PI, f = FA(u.dir); let d = Math.abs(((a - f) % 360 + 540) % 360 - 180); return d <= half; }
-  function canSee(u, fl, i) { return u.fl === fl && (fl !== DARKF || dist(u.i, i) <= 2) && los(fl, u.i, i) && !xobsBlocks(fl, u.i, i) && (dist(u.i, i) <= 1 || inArc(u, i, 90.5)); } // v461：どの場面も前の180°（決闘などの「まわり300°」をやめた）
+  // v710（ダルマさん 2026-12-26 01:04「ア」）：近江屋の屋根・物干し・樽の上と、裏庭（外）の人は、おたがいに見える。見えるだけで、刀・短筒・剣気は同じ階だけ
+  // 線の上を、上の階の外のマスが続く間は上の階の見通しで、そこから先は下の階の見通しで調べる
+  const airUp = i => HXI[1][i] && HXI[1][i].walk && /^(積んだ醤油樽|北の土間の屋根|物干し)$/.test(HXI[1][i].name), airLo = i => HXI[0][i] && HXI[0][i].walk && inFl(0, i) && outdoor(0, i) && !['street'].includes(HXI[0][i].area), airCache = new Map();
+  function airLos(a, b) { const k = a * N + b, c = airCache.get(k); if (c !== undefined) return c; let ok = false; // a＝上のマス、b＝下のマス
+    if (airUp(a) && airLo(b)) { const n = Math.max(1, Math.ceil(Math.hypot(cx(b) - cx(a), cy(b) - cy(a)) / 4)); let e = a, f = b, down = false; ok = true;
+      for (let t = 1; t <= n && ok; t++) { const h = hexAt(cx(a) + (cx(b) - cx(a)) * t / n, cy(a) + (cy(b) - cy(a)) * t / n); if (h < 0 || h === e) continue; if (!down && airUp(h)) { e = h; continue; } if (!down) { down = true; f = h; if (h !== b && !airLo(h) && !(HXI[0][h] && !HXI[0][h].tall)) ok = false; break; } }
+      ok = ok && los(1, a, e) && los(0, f, b); }
+    airCache.set(k, ok); return ok; }
+  function canSee(u, fl, i) { if (u.fl !== fl) return u.fl + fl === 1 && (fl === 0 ? airLos(u.i, i) : airLos(i, u.i)) && (dist(u.i, i) <= 1 || inArc(u, i, 90.5)); return u.fl === fl && (fl !== DARKF || dist(u.i, i) <= 2) && los(fl, u.i, i) && !xobsBlocks(fl, u.i, i) && (dist(u.i, i) <= 1 || inArc(u, i, 90.5)); } // v461：どの場面も前の180°（決闘などの「まわり300°」をやめた）
   // v640 挟み撃ち：v を u と w が挟んでいるか（w は刀を持った u の味方・v から2マス以内・v が視界の中・v から見て u と w が120°以上ひらく）
   const pinAng = (c, a, b) => { const x1 = cx(a) - cx(c), y1 = cy(a) - cy(c), x2 = cx(b) - cx(c), y2 = cy(b) - cy(c); return Math.acos(Math.max(-1, Math.min(1, (x1 * x2 + y1 * y2) / Math.hypot(x1, y1) / Math.hypot(x2, y2)))) * 180 / Math.PI; };
   function pinchOK(st, v, u, w) { return w !== u && w.side === u.side && alive(w) && w.armed && !w.fist && !w.kago && w.fl === v.fl && dist(w.i, v.i) <= 2 && sees(w, v) && pinAng(v.i, u.i, w.i) >= 119.5; }
@@ -1739,11 +1747,11 @@ const ENG = (() => {
   const NOOK = 7 * COLS + 2;
   function nookPlan(st, u) { if (st.kind !== 'yagi2' || !alive(u) || u.side !== 'tosa') return null;
     if (u.id === 2) { // v617：平間は次の間に1人で残らず、奥の間の芹沢のそばへ寄る（同じ対局で、次の間で山南に先に倒された）
-      const V2 = visibleTo(st, u.side); if (st.units.some(v => v.side !== u.side && alive(v) && V2.has(v.id) && dist(v.i, u.i) <= 2)) return null;
+      const V2 = visibleTo(st, u.side); if (st.units.some(v => v.side !== u.side && alive(v) && V2.has(v.id) && v.fl === u.fl && dist(v.i, u.i) <= 2)) return null;
       const se = st.units[0]; if (!alive(se) || dist(u.i, se.i) <= 2) return null; const post = [se.i - 1, se.i + 1, se.i - COLS, se.i + COLS, se.i - COLS - 1, se.i + COLS - 1, se.i - COLS + 1, se.i + COLS + 1].filter(i => i >= 0 && i < N && HXI[u.fl][i] && HXI[u.fl][i].walk && dist(i, se.i) === 1 && !occupied(st, u.fl, i, u)).sort((a, b) => dist(a, u.i) - dist(b, u.i))[0];
       if (post == null) return null; const w = walkTo(st, u, post); return w.length ? w : null; }
     if (u.id !== 0) return null;
-    const V = visibleTo(st, u.side), foes = st.units.filter(v => v.side !== u.side && alive(v) && V.has(v.id)); if (foes.some(v => dist(v.i, u.i) <= 2)) return null;
+    const V = visibleTo(st, u.side), foes = st.units.filter(v => v.side !== u.side && alive(v) && V.has(v.id)); if (foes.some(v => v.fl === u.fl && dist(v.i, u.i) <= 2)) return null;
     const plan = [], fd = (i, dir, to) => { const w = angVert(i, to), r = (w - dir + 6) % 6; return r === 0 ? null : { c: r === 3 ? 'about' : r < 3 ? 'tr' : 'tl' }; };
     const path = u.i === NOOK ? [] : bfs(st, Object.assign({}, u), (f, i) => i === NOOK); if (!path) return null;
     for (let n = 0; n < 8; n++) { const s = applyPlan(st, u, plan), k = path.findIndex(p => p[1] === s.i), nx = path[k + 1]; if (s.i === NOOK || k < 0 || !nx) break;
