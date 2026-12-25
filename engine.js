@@ -718,12 +718,12 @@ const ENG = (() => {
     faceFoe(st, u, n); return n;
   }
   const MOVES = ['fumi', 'fwd', 'back', 'run', 'stepr', 'stepl', 'katate'];
-  // v484：2マスまで。v255→v256：萎縮。巡の終わりに、となりの敵の正面（左右60°）にいると、次の巡の動き出しが1手遅れる。正面どうしで向き合っていて、攻＋胆が相手より上なら、その相手には萎縮しない
+  // v484：2マスまで。v255→v256：萎縮。巡の終わりに、となりの敵の正面（左右60°）にいると、次の巡の動き出しが1手遅れる。正面どうしで向き合っていて、攻＋胆が相手と同じか上なら、その相手には萎縮しない
   const STEPS = ['fwd', 'back', 'run', 'stepr', 'stepl'];
   const nerve = u => u.atk + ((u.mods && u.mods.atk) || 0) + (u.life ?? 0);
   function ishukuBy(st, u) { if (!alive(u) || u.kago || (u.tr && u.tr.includes('hitokiri'))) return null; // v284：人斬りは萎縮しない
     for (const w of st.units) { if (w.side === u.side || !alive(w) || w.kago || w.fist || !w.armed || w.fl !== u.fl || dist(w.i, u.i) > 2 || (dist(w.i, u.i) === 1 ? !cutOK(u.fl, w.i, u.i) : !(los(u.fl, w.i, u.i) && !xobsBlocks(u.fl, w.i, u.i))) || !frontArc(w, u)) continue; // v484：萎縮は2マス（一足一刀の間合い）まで。2マス先は間に壁や物がないこと
-      if (frontArc(u, w) && nerve(u) > nerve(w)) continue; return w; }
+      if (frontArc(u, w) && nerve(u) >= nerve(w)) continue; /* v678（ダルマさん 2026-12-25）：同じなら、どちらも萎縮しない */ return w; }
     return null; }
   const cT = (plan, k) => CARDS[plan[k].c].k === 'atk' && k > 0 && plan[k - 1].c === 'fumi' ? 1 : plan[k].c === 'back' && k > 0 && plan[k - 1].c === 'back' ? 2 : CARDS[plan[k].c].t; // v350：踏み込むのすぐあとの攻めは時1。v585：後ろへを続けると、2枚目からは時2
   const planTime = plan => plan.reduce((t, a, k) => t + cT(plan, k), 0);
