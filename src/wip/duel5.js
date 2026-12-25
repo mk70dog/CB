@@ -4,7 +4,7 @@ const CF=JSON.parse(fs.readFileSync('/tmp/d5cfg.json'));
 const P={fl:{c:'fwd',s:'l'},fr:{c:'fwd',s:'r'},run:{c:'run'},bl:{c:'back',s:'l'},br:{c:'back',s:'r'},tl:{c:'tl'},tr:{c:'tr'},ab:{c:'about'},'上':{c:'stance',s:'上段'},'中':{c:'stance',s:'中段'},'下':{c:'stance',s:'下段'},'面':{c:'cut',t:'面'},'袈':{c:'cut',t:'袈裟'},'逆':{c:'cut',t:'逆袈裟'},'胴':{c:'cut',t:'胴'},'手':{c:'cut',t:'小手'},'突':{c:'thrust'},'受':{c:'block'},'払':{c:'parry'},w:{c:'wait'},sl:{c:'stepl'},sr:{c:'stepr'},pl:{c:'fumi',s:'l'},pr:{c:'fumi',s:'r'},iki:{c:'iki'},'取':{c:'take'}};
 const arg=process.argv.slice(2);// 各局の手 "上,w,w" ; '-'=打たない
 arg.forEach((a,g)=>{if(a&&a!=='-')M[g].push(a)});fs.writeFileSync(F,JSON.stringify(M));
-M.forEach((mv,g)=>{const c=CF[g],st=E.scenario('duel',{map:c.map,tosa:[c.me],mima:[c.ai]});st.seed=700+g;st.temax=4;st.judge='fuda';const R=E.rng(900+g*7),U=st.units,me=U[0],ai=U[1];let last,bad='';
+if(process.env.SEED)0;M.forEach((mv,g)=>{const c=CF[g],st=E.scenario('duel',{map:c.map,tosa:[c.me],mima:[c.ai]});st.seed=800+g;st.temax=4;st.judge='fuda';const R=E.rng(900+g*7),U=st.units,me=U[0],ai=U[1];let last,bad='';
  for(const s of mv){if(st.over)break;const ap=E.aiSmart(st,ai,R),pl=[];bad='';for(const x of s.split(',')){const a=x==='見'?{c:'misue',v:1}:P[x];if(!a||!E.canAdd(st,me,pl,a)){bad+=' ×'+x;continue}pl.push(a)}
   last=E.resolveTurn(st,{0:pl,1:ap},{})}
  const rel=(u,v)=>Math.round(E.relA(u.i,u.dir,v.i));
