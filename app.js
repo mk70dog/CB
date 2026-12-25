@@ -161,7 +161,7 @@ function reachCells(u) { const st0 = G.st, vis = E.visibleTo(st0, u.side), hid =
   for (let h = 0; h < q.length && h < 1500; h++) for (const a of C) { if (!E.canAdd(st, u, q[h][0], a)) continue; const p = q[h][0].concat([a]), e = E.applyPlan(st, u, p); if (!e.ok) continue; const t = E.planTime(p) + (e.lag || 0), key = (e.fl * E.N + e.i) * 6 + e.dir;
     for (const c of e.path) out.add(c[0] * E.N + c[1]); if (best.has(key) && best.get(key) <= t) continue; best.set(key, t); q.push([p, t]); }
   RCH = { st: st0, k, v: out }; return out; }
-function reachSVG(fl) { const u = G.st.units[G.sel]; if (!u || u.out || !myU(u)) return ''; const c = [...reachCells(u)].filter(k => Math.floor(k / E.N) === fl).map(k => k % E.N); return cellsSVG(fl, c); }
+function reachSVG(fl) { const u = G.st.units[G.sel]; if (!u || u.out || !myU(u)) return ''; const c = [...new Set([...reachCells(u)].filter(k => onFl(Math.floor(k / E.N), k % E.N, fl)).map(k => k % E.N))]; /* v707（ログ 2026-12-25 23:56）：階段のマスは、下の階を見ているときも出す */ return cellsSVG(fl, c); }
 // v677：配置では、選んだ駒を置けるマス（置く場所の決まっている場面・駒は、まわりのマス＝向きを変えられる所）
 function setupCells(u) { const st = G.st, z = E.zoneFor(st, u); if (!u || u.side !== G.me || u.kago || u.stay) return []; if (!z) return [...Array(E.N).keys()].filter(i => E.dist(i, u.i) <= 1); return z.filter(i => i === u.i || !st.units.some(w => w !== u && w.side === G.me && w.fl === u.fl && w.i === i)); }
 function cellsSVG(fl, c) { c = c.filter(i => E.inFl(fl, i)); if (!c.length) return '';
