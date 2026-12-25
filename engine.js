@@ -50,7 +50,7 @@ const ENG = (() => {
   }
   const HXI = F.map(f => f.H.map(h => ({ area: h[0], name: h[1], obs: h[2], tall: h[3] === 'tall', low: h[3] === 'low', walk: !!h[4] })));
   // v693（ダルマさん 2026-12-25）：2マス先への攻めは、間のマスを通る。机など低くて入れない物ごしは突きだけ、高い物・決闘の置き物ごしは何も届かない（どの盤も同じ）
-  const overOK = (fl, m, th) => { const h = HXI[fl][m]; if (fl !== 1 && XOBS.has(m)) return false; return h.walk || (h.low && !!th); };
+  const overOK = (fl, m, th) => { const h = HXI[fl][m]; if (fl === 1 && h.name === '積んだ醤油樽') return false; /* 樽の山は段ちがいなので、2マス先（樽ごし）には届かない */ if (fl !== 1 && XOBS.has(m)) return false; return h.walk || (h.low && !!th); };
   // 近江屋の二階の小物（座布団・膳・鍋・火鉢・屏風・文机・刀掛け）は使わない（ダルマさん 2026-12-24）。刀のある所は印で出る。行灯は盤のデータ（H）で入れない
   const PROPS = [];
   const CLUTTER = new Map(PROPS.filter(o => o.slow).map(o => [o.i, o.t]));
@@ -86,6 +86,7 @@ const ENG = (() => {
   const STAIRS = [STAIR, mkStair(10, 12, (my, ymid) => my < ymid ? [[0, -1], [0, 1]] : [[0, 1], [0, -1]] /* v671：寺田屋（90cm）。裏の階段（北）は裏口から上がって二階の板の間へ南に出る、表の階段（南）は店の土間から上がって板の間へ北に出る */, true), mkStair(13, 14, () => [[0, 1], [0, -1]] /* v479：池田屋。どちらも南から上がって北へ出る。v669：90cmの盤は幅2マス */, true), mkStair(9, 16, () => [[0, -1], [0, 1]] /* v689：角屋。どちらも西（盤の上）から上がって東（下）へ出る */, true)];
   for (const f of STAIRS[2].flights) f.foot = f.foot.filter(i => HXI[13][i].name !== '通り土間'); STAIRS[2].foot = STAIRS[2].flights.flatMap(f => f.foot); // 表の階段は表の間から上がる（柱の角を斜めに抜けない）
   for (const S of [STAIRS[1], STAIRS[3]]) { for (const f of S.flights) { const xs = f.cells.map(cx), lo = Math.min(...xs) - 1, hi = Math.max(...xs) + 1; f.foot = f.foot.filter(i => cx(i) > lo && cx(i) < hi); f.top = f.top.filter(i => cx(i) > lo && cx(i) < hi); } S.foot = S.flights.flatMap(f => f.foot); S.top = S.flights.flatMap(f => f.top); } // v671：寺田屋。口の幅の中のマスだけ（壁の角を斜めに抜けない）
+  for (const f of STAIR.flights) f.foot = f.foot.filter(j => f.bots.some(c => dist(c, j) === 1 && !F[0].G.some(g => (g[0] === 'wall' || g[0] === 'window') && segX([cx(c), cy(c)], [cx(j), cy(j)], [g[1], g[2]], [g[3], g[4]])))); // v693：壁のむこう（東の板の間）からは階段に入れない
   // v693（ダルマさん 2026-12-25 17:57）：近江屋の裏の樽は R17（屋根のそば）→R16→Q17（裏庭へ）の3段。この順にしか進めない
   { const T = ['R17', 'R16', 'Q17'].map(t => { for (let i = 0; i < N; i++) if (idOf(i) === t) return i; }), f = STAIR.flights.find(f => T.every(i => f.cells.includes(i)) && HXI[1][T[0]].name === '積んだ醤油樽');
     if (f) { const nb = (fl, i, ok) => [0, 1, 2, 3, 4, 5].map(d => NB[i * 6 + d]).filter(j => j >= 0 && !f.cells.includes(j) && HXI[fl][j].walk && ok(j)); f.chain = T; f.bot = T[2]; f.bots = [T[2]]; f.tc = [T[0]]; f.top = nb(1, T[0], j => HXI[1][j].name === '北の土間の屋根'); f.foot = nb(0, T[2], j => cy(j) < cy(T[2]) - 1); STAIR.foot = STAIR.flights.flatMap(g => g.foot); STAIR.top = STAIR.flights.flatMap(g => g.top); } }
@@ -338,12 +339,12 @@ const ENG = (() => {
     const Nn = [[3, 5], [3, 9], [3, 6], [3, 8]], Ss = [[22, 9], [22, 10], [22, 2], [22, 8]].map(t => t); let a = 0, b = 0; for (const u of O) { const north = a < n, t = north ? Nn[a++] : Ss[b++]; u.i = y90(...t); u.dir = north ? 1 : 4; } }
   // v682（ダルマさん 2026-12-25 11:06）：近江屋のはじめの配置。駒ごとに置ける所がちがう（deploy.per[駒の番号]）。龍馬・中岡＝奥の八畳、藤吉＝一階の中廊下か店の間、見廻組＝店先の土間か、裏庭の裏木戸のそば（奥の階段まで今までと同じくらい遠い L・M の段だけ）
   const OZ = {}; function omiyaZones() { if (!OZ.per) { const z = (f, ns, ok) => [...Array(N).keys()].filter(i => HXI[f][i] && HXI[f][i].walk && inFl(f, i) && ns.includes(HXI[f][i].name) && (!ok || ok(i)));
-      const up = z(1, ['奥の八畳']), dn = z(0, ['中廊下', '店の間']), front = z(0, ['店先の土間']), rear = z(0, ['裏庭'], i => /^[LM]\d/.test(idOf(i))), m = front.concat(rear); Object.assign(OZ, { per: { 0: up, 1: up, 2: dn, 3: m, 4: m, 5: m, 6: m }, front, rear }); }
+      const up = z(1, ['奥の八畳']), dn = z(0, ['中廊下', '店の間']), front = z(0, ['店先の土間']), rear = z(0, ['裏庭'], i => /^[LM]\d/.test(idOf(i))), m = front.concat(rear); /* v693：裏に置けるのは渡辺だけ（二階の出口が階段と樽の2つになり、裏に2人いると龍馬がほとんど逃げられない。AI どうし40局で龍馬2勝） */ Object.assign(OZ, { per: { 0: up, 1: up, 2: dn, 3: front, 4: front, 5: front, 6: m }, front, rear }); }
     return JSON.parse(JSON.stringify({ tosa: [...new Set(OZ.per[0].concat(OZ.per[2]))], mima: OZ.per[3], per: OZ.per })); }
   // その駒を置けるマス（なければ null＝置く場所は決まっている）
   const zoneFor = (st, u) => !st.deploy ? null : st.deploy.per ? st.deploy.per[u.id] || null : st.deploy[u.side] || null;
   // AI が近江屋の側のとき。見廻組は裏へ回る人数、土佐は座る所と藤吉の居場所を、対局ごとに少し変える
-  const OREAR = (typeof process !== 'undefined' && process.env && process.env.OREAR) ? process.env.OREAR.split('').map(Number) : [1, 1, 1, 1, 1, 1, 0, 0, 3, 3]; // 2人ずつは、ゲームの AI が指すと弱い（土佐42勝/60局）
+  const OREAR = (typeof process !== 'undefined' && process.env && process.env.OREAR) ? process.env.OREAR.split('').map(Number) : [1, 1, 1, 1, 1, 1, 1, 1, 0, 0]; // 2人ずつは、ゲームの AI が指すと弱い（土佐42勝/60局）
   function omiyaDeploy(st, side, R, n) { const per = st.deploy.per, used = new Set(), key = u => u.fl * N + u.i, pick = (u, L) => { const c = L.filter(i => !used.has(u.fl * N + i)); if (c.length) u.i = c[Math.floor(R() * c.length)]; used.add(key(u)); };
     if (side === 'mima') { if (n == null) n = OREAR[Math.floor(R() * OREAR.length)]; const M = st.units.filter(u => u.side === 'mima'), rear = M.slice(M.length - n), f0 = STAIR.flights[0].foot[0], g0 = omiyaGate(); // 裏へ回るのは、うしろの番号から（渡辺がはじめ）
       const fr = OZ.front.slice().sort((a, b) => dist(a, M[0].i) - dist(b, M[0].i) || a - b), rr = OZ.rear.slice().sort((a, b) => dist(a, g0) - dist(b, g0) || a - b); for (const u of M) { const L = rear.includes(u) ? rr : fr; u.i = L.find(i => !used.has(i)); used.add(u.i); u.dir = rear.includes(u) ? angVert(u.i, f0) : 4; } return; }
@@ -1720,15 +1721,17 @@ const ENG = (() => {
   function cutCell(rf, ri, uf, ui) { const R0 = walkD(rf, ri), U0 = walkD(uf, ui); let best = null, bd = 1e9; for (const e of EXITS[0]) { const d = R0[e]; if (d < bd) { bd = d; best = e; } } if (best == null || bd >= 999) return null;
     const E0 = walkD(0, best); let c = [rf, ri]; for (let k = 1; k <= bd; k++) { let nx = null; for (let d = 0; d < 6 && !nx; d++) { const t = stepTo(c[0], c[1], d); if (t && t[0] < 2 && E0[t[0] * N + t[1]] === bd - k) nx = t; } if (!nx) return null; c = nx; if (U0[c[0] * N + c[1]] <= k - 1) return c; }
     return null; }
-  // 近江屋の土佐の作戦（2026-12-24、クロードが90cmの盤で指して見つけた手）。対局ごとに種で決める：抜ける 5割・奥へ逃げる 2割・ほかはふつうの AI
-  //   抜ける：龍馬は刀を取って表の六畳（AK14）にひそみ、見廻組が中岡のいる奥の八畳へ向かった5巡めに、表の階段から通りの端へ抜ける
-  //   奥へ逃げる：龍馬は奥の階段から裏木戸を抜けてお堂へ。どちらも中岡は八畳に残って引きつける
-  const omiyaMode = st => { if (st.kind !== 'omiya') return ''; const F0 = typeof process !== 'undefined' && process.env && process.env.OMIYA_MODE; if (F0) return F0 === 'ai' ? '' : F0; const k = (st.seed >>> 0) % 10; return k < 5 ? 'hide' : k < 7 ? 'back' : ''; };
+  // 近江屋の土佐の作戦（v693：二階が昔の図の並びになった盤）。対局ごとに種で決める：表へ抜ける 5割・奥へ逃げる 3割・ほかはふつうの AI
+  //   どちらも、物干し→土間の屋根→樽（R17→R16→Q17）で裏庭へ降りる。表＝通り庭を走って通りの端へ、奥＝裏木戸を抜けてお堂へ
+  //   中岡は階段の口（AE12）で、1人ずつ上がってくる見廻組を止める。裏庭や樽に敵がいるときは、龍馬は屋根の端（S17）で待つ
+  const omiyaMode = st => { if (st.kind !== 'omiya') return ''; const F0 = typeof process !== 'undefined' && process.env && process.env.OMIYA_MODE; if (F0) return F0 === 'ai' ? '' : F0; const k = (st.seed >>> 0) % 10; return k < 5 ? 'hide' : k < 8 ? 'back' : ''; };
+  // 樽の上か、樽の下の裏庭に、見廻組がいる（見えている・2巡のうちに見た・聞いた）
+  function taruFoe(st, V) { return st.units.some(w => { if (w.side !== 'mima' || !alive(w)) return false; const l = V.has(w.id) ? w : (st.last || {})['tosa' + w.id]; if (!l || l.gone || (l !== w && !(l.t >= st.turn - 2))) return false; return taruAt(l.fl, l.i) || (l.fl === 0 && HXI[0][l.i].name === '裏庭' && dist(l.i, STAIR.flights[0].foot[0]) <= 5); }); }
   function omiyaPlan(st, u) { const m = omiyaMode(st); if (!m || u.side !== 'tosa' || !alive(u) || u.id > 1 || st.turn < 2 || !u.armed || !alive(st.units[0])) return null;
     const V = visibleTo(st, u.side), foes = st.units.filter(v => v.side !== u.side && alive(v) && V.has(v.id) && v.fl === u.fl); if (foes.some(v => dist(v.i, u.i) <= 2)) return null; // 間近なら、ふつうの AI が斬り合う
     let tgt, look = null; const P90 = id => at90(0, id);
     if (u.id === 1) { tgt = P90((typeof process !== 'undefined' && process.env && process.env.NK) || 'AE12'); look = P90((typeof process !== 'undefined' && process.env && process.env.NL) || 'AE13'); if (u.fl !== 1) return null; }
-    else if (u.fl === 1 && (() => { const q = i => HXI[0][i].name === '裏庭' && cy(i) > cy(P90('M12')); return st.units.some(w => w.side === 'mima' && alive(w) && (V.has(w.id) || (st.last['tosa' + w.id] && !st.last['tosa' + w.id].gone && st.last['tosa' + w.id].t >= st.turn - 2)) && (() => { const l = V.has(w.id) ? w : st.last['tosa' + w.id]; return taruAt(l.fl, l.i) || (l.fl === 0 && q(l.i)); })()); })()) { tgt = P90('S17'); look = P90('R17'); } // v693：樽や裏庭に敵がいるときは、屋根の端で待って、昇ってくる敵を斬る（樽の上は守り−2）
+    else if (u.fl === 1 && taruFoe(st, V)) { tgt = P90('S17'); look = P90('R17'); } // v693：樽や裏庭に敵がいるときは、屋根の端で待って、昇ってくる敵を斬る（樽の上は守り−2）
     else if (m === 'back') tgt = P90('G7');
     else if (u.fl === 1) tgt = P90('O15'); // v693：表へ抜けるときも、まず樽から裏庭へ降りて、通り庭を走る
     else tgt = P90(Math.floor((st.seed >>> 0) / 10) % 2 ? 'AT23' : 'AT1');
@@ -1737,6 +1740,7 @@ const ENG = (() => {
       let best = null; for (const c of [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'tl' }, { c: 'tr' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'about' }]) { if (!canAdd(st, u, plan, c)) continue; const t = applyPlan(st, u, plan.concat([c])), j = path.findIndex(p => p[0] === t.fl && p[1] === t.i); if (j > k && (!best || j > best[0])) best = [j, c]; }
       if (!best) { const w = dirTo(s.i, nx[1]), r = (w - s.dir + 6) % 6, c = { c: r === 3 ? 'about' : r < 3 ? 'tr' : 'tl' }; if (w < 0 || !canAdd(st, u, plan, c)) break; plan.push(c); continue; }
       plan.push(best[1]); }
+    if (u.id === 0 && u.fl === 1 && taruFoe(st, V) && applyPlan(st, u, plan).i === tgt && canAdd(st, u, plan, { c: 'tanzutsu' }) && st.units.some(w => w.side === 'mima' && alive(w) && V.has(w.id) && taruAt(w.fl, w.i) && w.life <= 6 && dist(w.i, tgt) <= 3)) plan.push({ c: 'tanzutsu' }); // 樽の上の敵には短筒
     if (look != null) for (let n = 0; n < 3; n++) { const t = applyPlan(st, u, plan), r = (angVert(t.i, look) - t.dir + 6) % 6; if (t.i !== tgt || r === 0) break; const c = { c: r === 3 ? 'about' : r < 3 ? 'tr' : 'tl' }; if (!canAdd(st, u, plan, c)) break; plan.push(c); }
     return plan; }
   const CLOSERS = ['omiya', 'yagi', 'yagi2', 'honma', 'sumiya', 'ikedaya', 'hanaya', 'teradaya', 'sanjo'];
@@ -1754,6 +1758,8 @@ const ENG = (() => {
         for (const p of [[]].concat(cands.slice())) for (let k = 0; k <= p.length && nx < 4; k++) { const h = p.slice(0, k); if (!canAdd(st, u, h, { c: 'close' })) continue; const m = h.concat([{ c: 'close' }]); for (const a of p.slice(k)) { if (!canAdd(st, u, m, a)) break; m.push(a); } const key = JSON.stringify(m); if (!seen.has(key)) { seen.add(key); cands.push(m); nx++; } break; } } }
     // v671：花屋町の二階では、1〜2手だけ進んで残りを受けにする手も候補に（暗がりへ走りこんで、無防備のまま斬られるのを防ぐ）
     if (st.kind === 'hanaya' && u.fl === 12 && u.side === 'mima' && HAN_C) for (const p of cands.slice(0, 5)) for (const k of [1, 2]) { if (p.length <= k) continue; const m = p.slice(0, k); while (canAdd(st, u, m, { c: 'block' }) && m.length < 6) m.push({ c: 'block' }); const key = JSON.stringify(m); if (!seen.has(key) && m.length > k) { seen.add(key); cands.push(m); } }
+    // v693：近江屋の龍馬・中岡は、樽や裏庭に敵がいるあいだは樽へ降りない（樽の上は守り−2で、出合いがしらに斬られる）
+    if (st.kind === 'omiya' && u.side === 'tosa' && u.fl === 1 && !taruAt(1, u.i) && taruFoe(st, visibleTo(st, 'tosa'))) for (let k = cands.length - 1; k >= 0; k--) if (applyPlan(st, u, cands[k]).path.some(p => taruAt(p[0], p[1]))) cands.splice(k, 1);
     // 受けて待つ手も必ず候補に（v671：花屋町で攻める側は、一階と階段の途中では、敵が近くにいないかぎり止まらない）
     if (!(['hanaya', 'teradaya'].includes(st.kind) && u.side === 'mima' && (u.fl === 10 || isStairs(u.fl, u.i)) && cands.length && !st.units.some(w => w.side !== u.side && alive(w) && w.fl === u.fl && dist(w.i, u.i) <= (isStairs(u.fl, u.i) ? 2 : 6)))) for (const extra of [[{ c: 'block' }, { c: 'block' }, { c: 'block' }], [{ c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }]]) { const key = JSON.stringify(extra); if (!seen.has(key) && !(extra[0].c === 'oji' && !foeNear(st, u, u.i)) && applyPlan(st, u, extra).ok) { seen.add(key); cands.push(extra); } }
     // 相手と味方の手は、ふつうの AI からいくつか引いておき、どの候補にも同じものを当てる（比べやすく）
