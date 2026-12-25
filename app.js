@@ -501,7 +501,7 @@ function swordHint(u) {
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
   if (u.delay) parts.push(`遅れ${u.delay}`); if (u.life < u.mor && !u.out) parts.push(`胆${u.life}/${u.mor}`); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}巡）`); if (u.out) parts.push('倒れた');
-  if (G.phase === 'plan' && !u.out && u.ishukuW != null) { const w = G.st.units[u.ishukuW]; parts.push(`萎縮（${w.short || w.name}の前。動き出しが遅れ1）`); } if (G.phase === 'plan' && !u.out && u.ishukuW == null && u.ishukuNo != null) { const w = G.st.units[u.ishukuNo]; parts.push(`人斬り（${w.short || w.name}の前でも萎縮しない）`); }
+  if (G.phase === 'plan' && !u.out && u.ishukuW != null) parts.push('萎縮'); if (G.phase === 'plan' && !u.out && u.ishukuW == null && u.ishukuNo != null) { const w = G.st.units[u.ishukuNo]; parts.push(`人斬り（${w.short || w.name}の前でも萎縮しない）`); }
   return parts.join('・');
 }
 function renderPanel() {
@@ -521,6 +521,8 @@ function renderPanel() {
   if (u.out) { h += `<p>${u.name}は${u.esc ? '逃げ切った' : '倒れている'}。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
   h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.life}/${u.mor}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">剣客札</button>` : ''}</div>`;
   if (st.judge === 'fuda' && !G.net) { const f = E.fudaSide(st, G.me), n = f.h.length, row = `<span class="hfuda"><small>勝負札</small>${f.h.slice().sort((a, b) => a - b).map(c => fudaHTML(c)).join('')}<small>残り<b>${f.d.length}</b></small></span>`; h = h.replace(/(<button class="pcb")/, row + '$1'); if (!h.includes('hfuda')) h += `<div class="who">${row}</div>`; } // v644：いまの手札3枚と、山の残り（見本ウ）
+  // v695（ダルマさん 2026-12-25 19:56「イ」）：萎縮の訳と防ぎ方。選んでいる人が萎縮しているときだけ
+  { const y = !u.out && u.ishukuW != null ? E.ishukuWhy(st, u) : null, wn = y && (y.w.short || y.w.name); if (y) h += `<div class="isy"><b>萎縮（1手遅れ）</b><span>${wn}の正面、2マス以内</span><span>${y.face ? `攻＋胆　${u.short || u.name} ${y.me} ＜ ${wn} ${y.him}` : `${wn}の方を向いていない`}</span><em>防ぐ：${!y.face && y.me >= y.him ? `${wn}の方を向く` : '正面を外す／3マス離れる'}</em></div>`; }
   // タイムライン
   const t4 = (G.st.temax || 5) === 4 ? ' t4' : ''; /* v686（ダルマさん 2026-12-25：ウ）：4手のときは幅いっぱいに4枚、視界のボタンは札のすぐ下 */ let tl = `<div class="tl${t4}">`; let used = 0;
   for (let k = 0; k < u.delay && k < (G.st.temax || 5); k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
