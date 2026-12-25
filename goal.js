@@ -13,10 +13,11 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'ikedaya') return { tosa: [G('脱出', S('tosa').filter(u => u.esc).length, st.need), T('mima', 3, '新選組')], mima: [T('tosa', S('tosa').length - st.need + 1, '志士')] };
   if (k === 'yagi' || k === 'yagi2') return { tosa: [G('芹沢が門へ'), T('mima', 2, '刺客')], mima: [W(U[0])] };
   return { tosa: [G('龍馬が脱出'), all('mima', '見廻組')], mima: [W(U[0])] }; }
-function goalHTML(st, me) { const g = goalsOf(st), op = me === 'tosa' ? 'mima' : 'tosa';
+function goalHTML(st, me, short) { // short＝狭いバー用の短い言い方（v704）
+  const g = goalsOf(st), op = me === 'tosa' ? 'mima' : 'tosa';
   const pips = c => c.m > 1 ? `<span class="gp">${Array.from({ length: c.m }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}</span>` : '';
   const one = (c, win) => { const left = c.m - c.n, hot = c.m > 1 && left === 1 ? ' hot' : '';
-    const t = c.who ? `${c.who}${win ? 'を倒す' : 'が倒れる'}` : c.go ? (c.m > 1 ? `あと<b>${left}</b>人${c.go}` : c.go) : win ? `あと<b>${left}</b>人倒す` : `あと<b>${left}</b>人やられる`;
+    const t = c.who ? `${c.who}${win ? 'を倒す' : 'が倒れる'}` : c.go ? (c.m > 1 ? `あと<b>${left}</b>人${c.go}` : c.go) : short ? `あと<b>${left}</b>人` : win ? `あと<b>${left}</b>人倒す` : `あと<b>${left}</b>人やられる`;
     return `<span class="gc${hot}">${t}${pips(c)}</span>`; };
   const row = (cs, win) => `<div class="gr ${win ? 'gw' : 'gl'}"><em>${win ? '勝' : '負'}</em>${cs.map(c => one(c, win)).join('<u>／</u>')}</div>`;
   return row(g[me], true) + row(g[op], false); }
@@ -26,7 +27,7 @@ function drawGoal() { document.querySelectorAll('.goalbar').forEach(x => x.remov
   if (!(G && G.st && !G.st.over && gm && gm.style.display !== 'none') || document.body.classList.contains('jon')) return;
   const d = document.createElement('div'); d.className = 'goalbar'; d.innerHTML = goalHTML(G.st, G.me); d.setAttribute('onclick', "typeof showScen==='function'&&showScen()");
   const up = fb && fb.querySelector('.tbup'); if (up && fb.clientWidth > fb.clientHeight * 3) { const q = up.previousElementSibling, gap = up.getBoundingClientRect().left - (q ? q.getBoundingClientRect().right : fb.getBoundingClientRect().left);
-    if (gap >= 170) { d.classList.add('inbar'); fb.insertBefore(d, up); d.style.width = Math.min(gap - 14, 460) + 'px'; if (fitGoal(d, 14, 10.5)) return; d.classList.remove('inbar'); d.remove(); d.style.width = ''; } }
+    if (gap >= 110) { d.classList.add('inbar'); fb.insertBefore(d, up); d.style.width = Math.min(gap - 14, 460) + 'px'; if (fitGoal(d, 14, 11)) return; d.classList.add('tight'); d.innerHTML = goalHTML(G.st, G.me, true); if (fitGoal(d, 14, 9.5)) return; /* v704（ログ 2026-12-25 23:32「バーの中では？」）：入らなければ、短い言い方にしてバーに収める */ d.innerHTML = goalHTML(G.st, G.me); d.classList.remove('tight'); d.classList.remove('inbar'); d.remove(); d.style.width = ''; } }
   document.body.appendChild(d); d.classList.add('strip'); d.removeAttribute('onclick'); const r = bw.getBoundingClientRect(), p = $('#panel'), q = p && !document.body.classList.contains('pclosed') ? p.getBoundingClientRect() : null;
   const right = q && q.width && q.left > r.left + 100 && q.top < r.bottom - 40 && q.height > r.height * .6 ? Math.min(r.right, q.left) : r.right, bottom = q && q.width && q.top > r.top + 80 && q.width > r.width * .8 ? Math.min(r.bottom, q.top) : r.bottom;
   d.style.left = r.left + 'px'; d.style.width = right - r.left + 'px'; d.style.bottom = innerHeight - bottom + 'px'; if (!fitGoal(d, 14, 11.5)) { d.classList.add('gtwo'); fitGoal(d, 14, 10.5); } }
