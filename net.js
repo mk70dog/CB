@@ -71,6 +71,13 @@ const NET = (() => {
   function start(seed, mySide, kind, mine, judge, cfg, temax) { preKey = ''; newGame(mySide, seed, kind, cfg); G.net = true; G.st.judge = judge === 'fuda' ? 'fuda' : 'dice'; G.st.temax = temax || 5; /* v639：手数は部屋を作った側に合わせる */ G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     vsInit(); listen(); verCheck(); render(); }
+  // v706：決定を取り消して、置き直せる画面へ戻る。相手（相方）がまだ決定していないときだけ。確かめの途中なら終わるのを待つ
+  async function cancel() { if (!room || !(myPayload || mySetup)) return; for (let k = 0; busy && k < 60; k++) await new Promise(z => setTimeout(z, 100)); if (busy || !(myPayload || mySetup) || G.phase !== 'wait') return; busy = true; const w = coop ? '相方' : '相手';
+    try { const set = !!G.setupWait, [A, B] = coop ? ['h', 'g'] : ['tosa', 'mima'], other = slot === A ? B : A, p = set ? `/g/${room}/setup` : `/g/${room}/turns/${G.st.turn}/commit`, c = await fbReq('GET', p) || {};
+      if (c[other]) { flashMsg(`${w}も決定したので、中止できません`); setTimeout(check, 50); return; }
+      const keep = [myPayload, salt, mySetup]; myPayload = salt = mySetup = null; try { await fbReq('DELETE', `${p}/${slot}`); } catch (e) { [myPayload, salt, mySetup] = keep; throw e; }
+      G.netMsg = `部屋 ${room}`; if (set) { G.setupWait = false; G.phase = 'setup'; } else G.phase = 'plan'; G.panelOpen = true; sysLog('通信', set ? '配置を取り消した' : `T${G.st.turn} 決定を取り消した`); render(); }
+    catch (e) { flashMsg('中止できませんでした。もう一度押してください'); sysLog('エラー', 'cancel ' + e.message); } finally { busy = false; } }
   let mySetup = null, preT = null, preKey = '';
   // v705（ダルマさん 2026-12-25 23:39）：協力の配置中、自分の駒の場所と向きを相方へ送り（pre/<slot>）、相方の駒を自分の盤にもすぐ出す。同じマスには置けなくなる
   function preSend() { if (!coop || !room) return; clearTimeout(preT); preT = setTimeout(() => { const p = {}; G.st.units.filter(u => u.side === side && G.mine.includes(u.id)).forEach(u => { p[u.id] = { i: u.i, dir: u.dir }; }); fbReq('PUT', `/g/${room}/pre/${slot}`, p).catch(e => sysLog('エラー', 'pre ' + e.message)); }, 250); }
@@ -152,7 +159,7 @@ const NET = (() => {
   function rolledMine(key) { if (!room || coop || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/roll/${slot}/${key}`, true).catch(e => sysLog('エラー', 'roll ' + e.message)); }
   // v700：自分が選んだ札を部屋に置く（何番目の札か＝k）。送れるまでくり返す
   function fudaPut(k, c) { const p = `/g/${room}/turns/${G.playT}/fuda/k${k}`, rm = room, go = n => fbReq('PUT', p, c).catch(e => { sysLog('エラー', 'fuda ' + e.message); if (n < 60 && room === rm) setTimeout(() => go(n + 1), 2000); }); go(0); }
-  return { preSend, sumCheck, fudaPut, rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
+  return { cancel, get canCancel() { return !!(myPayload || mySetup); }, preSend, sumCheck, fudaPut, rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
 // ---- 2台で遊ぶの窓（v194：1台目＝部屋を作る、2台目＝部屋に入る）----

@@ -518,7 +518,7 @@ function renderPanel() {
     P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.filter(lateOK).map(e => `<div class="ev ${e.kind}">${e.seg}　${evText(e)}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'vswait') { P.innerHTML = VS.html() + logHTML(); VS.tick(); return; }
-  if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p><button class="big" onclick="NET.check()">⟳ もう一度確かめる</button>` + logHTML(); return; }
+  if (G.phase === 'wait') { P.innerHTML = waitHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
   let h = `<div class="head"><b>${st.turn}巡目${' / ' + (st.maxTurn || E.turnMax(st))}</b><span class="hn">${st.kind === 'duel' ? 'チャンバラ　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
@@ -614,6 +614,11 @@ function cardBtn(c, a, label) {
 // v692（ダルマさん 2026-12-25「ア」）：「後ろへ」を続けると2枚目から2手。札の「時1」を金色の「時2」に変える
 const T2 = '<em class="t2">時<b>2</b></em>';
 const bkMark = (k, plan, h) => k === 'back' && plan.length && plan[plan.length - 1].c === 'back' ? h.replace('</button>', T2 + '</button>') : h;
+// v706（ダルマさん 2026-12-25 23:47「イ」）：2台で決定を待つあいだ、自分が出した札を見せ、下に「決定を中止」を置く
+function waitHTML() { const w = G.coop ? '相方' : '相手', T = G.st.temax || 5, can = G.net && typeof NET !== 'undefined' && NET.canCancel, set = !!G.setupWait, rm = G.net && typeof NET !== 'undefined' && NET.room;
+  const msg = G.netMsg && !/を待っています$/.test(G.netMsg) ? G.netMsg : rm ? `部屋 ${rm}` : '';
+  const rows = set || !can ? '' : G.st.units.filter(u => myU(u) && !u.out && !u.kago).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += '<i>遅</i>'; const P = G.plans[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
+  return `<div class="wwrap"><div class="wt">${w}の${set ? (G.st.deploy ? '配置' : '向き') : '決定'}を待っています…</div>${msg ? `<div class="ws">${msg}</div>` : ''}${rows}${can ? `<div class="ws">${w}が決めるまでは、中止して直せます</div>` : ''}${logHTML()}<div class="wfoot">${can ? '<button class="wcan" onclick="NET.cancel()">決定を中止</button>' : ''}<button class="wre" onclick="NET.check()">⟳ もう一度確かめる</button></div></div>`; }
 function bottomButtons(u) {
   let tags = '';
   return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
