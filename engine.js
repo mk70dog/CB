@@ -344,7 +344,7 @@ const ENG = (() => {
   // その駒を置けるマス（なければ null＝置く場所は決まっている）
   const zoneFor = (st, u) => !st.deploy ? null : st.deploy.per ? st.deploy.per[u.id] || null : st.deploy[u.side] || null;
   // AI が近江屋の側のとき。見廻組は裏へ回る人数、土佐は座る所と藤吉の居場所を、対局ごとに少し変える
-  const OREAR = (typeof process !== 'undefined' && process.env && process.env.OREAR) ? process.env.OREAR.split('').map(Number) : [1, 1, 1, 1, 1, 1, 1, 1, 0, 0]; // 2人ずつは、ゲームの AI が指すと弱い（土佐42勝/60局）
+  const OREAR = (typeof process !== 'undefined' && process.env && process.env.OREAR) ? process.env.OREAR.split('').map(Number) : [2, 2, 2, 2, 2, 2, 2, 1, 1, 3]; // v703（ダルマさん 2026-12-25「龍馬でやったら簡単に勝てた」）：裏へは2人が多め。渡辺が樽の下、もう1人が裏木戸をふさぐ
   function omiyaDeploy(st, side, R, n) { const per = st.deploy.per, used = new Set(), key = u => u.fl * N + u.i, pick = (u, L) => { const c = L.filter(i => !used.has(u.fl * N + i)); if (c.length) u.i = c[Math.floor(R() * c.length)]; used.add(key(u)); };
     if (side === 'mima') { if (n == null) n = OREAR[Math.floor(R() * OREAR.length)]; const M = st.units.filter(u => u.side === 'mima'), rear = M.slice(M.length - n), f0 = STAIR.flights[0].foot[0], g0 = omiyaGate(); // 裏へ回るのは、うしろの番号から（渡辺がはじめ）
       const fr = OZ.front.slice().sort((a, b) => dist(a, M[0].i) - dist(b, M[0].i) || a - b), rr = OZ.rear.slice().sort((a, b) => dist(a, g0) - dist(b, g0) || a - b); for (const u of M) { const L = rear.includes(u) ? rr : fr; u.i = L.find(i => !used.has(i)); used.add(u.i); u.dir = rear.includes(u) ? angVert(u.i, f0) : 4; } return; }
@@ -1615,10 +1615,11 @@ const ENG = (() => {
       if (st.kind === 'omiya' && u.side === 'mima' && !goal) { // v303：見廻組のいちばん後ろのひとりは、龍馬の逃げ道（奥の階段・裏口）で見張る。v260 の物干しの見張りはやめた
         const ms = st.units.filter(w => w.side === 'mima' && alive(w)).sort((x, y) => x.id - y.id), gk = ms.length >= 3 && !((typeof process !== 'undefined' && process.env && process.env.NOGK)) ? ms[ms.length - 1] : null;
         const okF = STAIR.flights[0], mode = OMIYA_LOOK === 'auto' ? ((st.last['mima0'] ? st.last['mima0'].fl === 1 : true) ? 'bot' : 'gate') /* v518：龍馬は二階にいると分かっているので、渡辺ははじめから奥の階段の下へ（Claude が見廻組で指して2局とも5巡で勝った形） */ : OMIYA_LOOK; /* v490：二階に見廻組が上がったら、見張りは奥の階段の下へ回って逃げ道をふさぐ */
+        const gk2 = (ms.length >= 3 && ms[ms.length - 2] === u || (gk === u || ms.length < 3) && u.id !== 6 && ms[ms.length - 1] === u) && u.fl === 0 && cy(u.i) < cy(20 * COLS) ? u : null, md = gk2 ? 'gate' : mode; // v703：裏にいる2人目は、裏木戸をふさぐ（渡辺が倒れても離れない）
         let pf = 0, post = okF.foot[0], look = okF.bot;
-        if (mode === 'bot') { pf = 1; post = okF.bot; look = okF.cells.find(c => c !== okF.bot && dist(c, okF.bot) === 1) || okF.bot; } // 奥の階段のいちばん下の段に立ってふさぐ
-        else if (mode === 'gate') { const gp = omiyaGate(); if (gp != null) { post = gp; look = okF.foot[0]; } }
-        if (gk === u) {
+        if (md === 'bot') { pf = 1; post = okF.bot; look = okF.cells.find(c => c !== okF.bot && dist(c, okF.bot) === 1) || okF.bot; } // 奥の階段のいちばん下の段に立ってふさぐ
+        else if (md === 'gate') { const gp = omiyaGate(); if (gp != null) { post = gp; look = okF.foot[0]; } }
+        if (gk === u || gk2) {
           if (s.fl === pf && s.i === post) { const GKR = +((typeof process !== 'undefined' && process.env && process.env.GK_R) || 2), rk = known.find(k => k.v.id === 0 && k.fl === pf && dist(k.i, s.i) <= GKR), t = rk ? rk.i : look;
             if (rk && dist(rk.i, s.i) > 1 && Math.abs(relA(s.i, s.dir, rk.i)) <= 30.5 && add({ c: 'cut', t: Object.keys(TECH).find(x => TECH[x].includes(s.stance)) || '面' })) continue; /* v490：龍馬が下りてきたら、持ち場で斬りつけ続ける（横を走り抜けられないように） */ /* 龍馬が来たら、持ち場から動かずに斬る */
             if (rk && dist(rk.i, s.i) === 1 && cutOK(pf, s.i, rk.i) && Math.abs(relA(s.i, s.dir, rk.i)) <= 30.5 && add({ c: 'cut', t: Object.keys(TECH).find(x => TECH[x].includes(s.stance)) || '面' })) continue;
