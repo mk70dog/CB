@@ -496,7 +496,7 @@ function swordHint(u) {
   if (u.armed || u.fist || u.out || u.merchant || !G.st.items) return '';
   const it = G.st.items.find(t => t.what.startsWith(u.short)) || G.st.items[0]; if (!it) return '';
   const d = it.fl === u.fl ? E.dist(u.i, it.i) : null, where = it.what.replace(/.*（|）/g, '');
-  return `<div class="swhint"><b>⚔ 刀は${where}</b>（${d === null ? '別の階' : d <= 1 ? 'すぐそば' : 'あと' + (d - 1) + 'マス'}）<br>${d !== null && d <= 1 ? '今「刀を取る」が使えます（他のタブ）' : 'すぐそばまで行って「刀を取る」（他のタブ）'}</div>`;
+  return `<div class="swhint"><b>⚔ 刀は${where}</b>（${d === null ? '別の階' : d <= 1 ? 'すぐそば' : 'あと' + (d - 1) + 'マス'}）<br>${d !== null && d <= 1 ? '今「刀を取る」が使えます（向き・他のタブ）' : 'すぐそばまで行って「刀を取る」（向き・他のタブ）'}</div>`;
 }
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.fist ? '素手' : '刀なし'), `気${u.ki}`];
@@ -525,15 +525,15 @@ function renderPanel() {
   const t4 = (G.st.temax || 5) === 4 ? ' t4' : ''; /* v686（ダルマさん 2026-12-25：ウ）：4手のときは幅いっぱいに4枚、視界のボタンは札のすぐ下 */ let tl = `<div class="tl${t4}">`; let used = 0;
   for (let k = 0; k < u.delay && k < (G.st.temax || 5); k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
   const lags = lagsOf(u, plan), lagT = lagTOf(u, plan), pre = preOf(u, plan);
-  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < pre[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">戸を<br>開ける</div>`; used++; } for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0) + pre[j]; q < lags[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
+  plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < pre[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">戸を<br>開ける</div>`; used++; } for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}${!q && E.cT(plan, j) > c.t ? T2 : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0) + pre[j]; q < lags[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
   for (let k = used; k < (G.st.temax || 5); k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
   h += tl + `<div class="lseg${t4}"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 5).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take', 'open', 'close']],
+  const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
-    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
+    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'take', 'open', 'close']]] /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
   const left = (G.st.temax || 5) - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
@@ -557,7 +557,7 @@ function renderPanel() {
     for (const e of list) { if (e === null) { body += gap; continue; } const [k, sd] = Array.isArray(e) ? e : [e]; const c = E.CARDS[k];
       if (OPEN(st.kind) && !st.items.length && k === 'take') { if (grid) body += gap; continue; }
       if ((k === 'close' || k === 'open') && !E.SHO[s0.fl].includes(1)) { if (grid) body += gap; continue; } // 戸のない盤では出さない
-      if (sd) { body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
+      if (sd) { body += bkMark(k, plan, cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`)); continue; }
       // v476：「息を整える」はいつも出す（胆が2以下のときだけ胆＋1）
       if (k === 'fumi') { body += cardBtn(c, { c: k, s: 'l' }, `${c.n}・左前`) + cardBtn(c, { c: k, s: 'r' }, `${c.n}・右前`) + /* v442：左前・右前の2枚 */ '<div class="fplus"><b>＋</b>つぎに攻め<small>時1・攻め＋1</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
       if (k === 'misue') { const L = misueFoes(u, plan); const a = { c: 'misue', v: L.length ? L[0].id : -1 }; const ok = L.length && E.canAdd(st, u, plan, a);
@@ -571,7 +571,7 @@ function renderPanel() {
     if (fbox) body += '</div>';
     if (body.replace(/<span class="hcard hgap"><\/span>/g, '')) shown.push([gname, body]); }
   const cur = shown.find(g => g[0] === G.ctab) || shown.find(g => g[0] === '攻め') || shown[0];
-  h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === 'その他' ? '他' : g[0]}</button>`).join('')}</div>`;
+  h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === '向き' ? '向き・他' : g[0]}</button>`).join('')}</div>`;
   // 酔い：移動のタブで、動く実行札がもう出せないときだけ、札の上に帯を出す
   if (cur[0] === '移動' && u.drunk > 0 && plan.filter(x => E.MOVES.includes(x.c)).length >= 2) h += `<div class="drunkbar">🍶 酔い：動く実行札は1巡に2枚まで（あと${u.drunk}巡）</div>`;
   h += `<div class="cards"><div class="cg ${cur[0] === '移動' || cur[0] === '向き' ? 'g3' : ''}">${cur[1]}</div></div>`;
@@ -603,6 +603,9 @@ function cardBtn(c, a, label) {
   const ok = E.canAdd(G.st, G.st.units[G.sel], G.plans[G.sel], a);
   return `<button class="hcard ${ok ? '' : 'off'}" aria-disabled="${!ok}" data-a='${JSON.stringify(a)}' data-l="${label}" onclick='if (!this.classList.contains("off")) addCard(${JSON.stringify(a)}, this)' aria-label="${label}"><img src="${cardImg(a)}" alt="${label}">${sideBadge(a)}</button>`;
 }
+// v692（ダルマさん 2026-12-25「ア」）：「後ろへ」を続けると2枚目から2手。札の「時1」を金色の「時2」に変える
+const T2 = '<em class="t2">時<b>2</b></em>';
+const bkMark = (k, plan, h) => k === 'back' && plan.length && plan[plan.length - 1].c === 'back' ? h.replace('</button>', T2 + '</button>') : h;
 function bottomButtons(u) {
   let tags = '';
   return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
