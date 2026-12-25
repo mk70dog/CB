@@ -21,7 +21,7 @@ const VS = {
     const s = JSON.parse(JSON.stringify(st)); delete s.seed; // さいころの種は送らない
     // v463：Claude の側から見えていないダルマさんの駒は隠す（場所・傷・遅れ・気を出さない）。覚えているのは Claude の側の「最後に見た所」だけ。記録も送らない
     { const vis = new Set(E.visibleTo(st, G.vs.side)); s.units = s.units.map(u => u.side === G.me && !u.out && !vis.has(u.id) ? Object.assign(u, { hidden: true, fl: -1, i: -1, life: u.mor, wounds: 0, delay: 0, ki: 0, misue: null, mis: null, stance: '?' }) : u);
-      s.last = Object.fromEntries(Object.entries(s.last || {}).filter(([k]) => k.startsWith(G.vs.side))); s.log = []; if (G.vs.side === 'mima') { s.items = (s.items || []).filter(it => !/枕元/.test(it.what)); delete s.srch; delete s.found; } } // v680：枕元の刀で寝所が分からないように
+      s.last = Object.fromEntries(Object.entries(s.last || {}).filter(([k]) => k.startsWith(G.vs.side))); s.log = []; if (G.vs.side === 'mima') { s.items = (s.items || []).filter(it => !/枕元/.test(it.what)); delete s.srch; delete s.found; } if (s.kd) { const K = s.kd[G.vs.side]; s.open = Object.keys(K); s.kd = { [G.vs.side]: K }; } } // v684：クロードの側が知っている戸だけを送る // v680：枕元の刀で寝所が分からないように
     const body = { gid: G.vs.gid, kind: st.kind, coop: !!G.net, turn: t, prev, strat: G.vs.strat ? { why, orders: G.vs.orders || {} } : undefined, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
     if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
     try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = (G.vs.strat ? '送りました（' + why + '）。チャットで「作戦」と送ってください。' : '送りました。チャットで「手番」と送ってください。'); }
@@ -36,12 +36,12 @@ const VS = {
       if (r.status === 404) { G.vs.msg = G.vs.msg && !/^⚠/.test(G.vs.msg) ? 'まだ Claude の札はありません。チャットで「手番」と送ってください。' : G.vs.msg; render(); return; } if (!r.ok) { G.vs.msg = `⚠ 読めませんでした（${r.status}）`; render(); return; }
       const j = JSON.parse(VS.un64((await r.json()).content)); VS.got(j); } catch (e) { G.vs.msg = '⚠ ' + e.message; render(); } },
   tick() { const el = document.getElementById('vsel'); if (el) el.textContent = Math.round((Date.now() - G.vs.t0) / 1000) + '秒'; },
-  got(j) { if (G.phase !== 'vswait') return; clearTimeout(VS.timer); const st = G.st, plans = {}, bad = [];
+  got(j) { if (G.phase !== 'vswait') return; clearTimeout(VS.timer); const st = G.st, plans = {}, bad = []; E.setView(G.vs.side); // v684：クロードの札は、クロードの側が知っている戸で確かめる
     for (const u of st.units) { if (u.side === G.me) { plans[u.id] = (G.vs.mine[u.id] || []).slice(); continue; }
       if (G.vs.strat) { plans[u.id] = null; continue; }
       let p = (j.plans || {})[u.id] || []; const ok = p.every((a, k) => E.canAdd(st, u, p.slice(0, k), a)) && E.applyPlan(st, u, p).ok;
       if (!ok) { bad.push(u.short || u.name); p = E.aiPlan(st, u, AIR); } plans[u.id] = p; }
-    if (G.vs.strat) { // 作戦を足して（書き換えるまで続く）、作戦どおりに札を作る
+    E.setView(null); if (G.vs.strat) { // 作戦を足して（書き換えるまで続く）、作戦どおりに札を作る
       if (!j.keep) { const o = Object.assign({}, j.orders || {}), pl = o['配置']; delete o['配置'];
         if (pl && st.turn === 1) ORD.place(st, G.vs.side, pl); // v565：はじめの巡だけ、クロードが自分の駒を置き直せる（八木邸の刺客など）
         G.vs.orders = Object.assign({}, G.vs.orders || {}, o); G.vs.mem = ORD.memo(st, G.vs.side); }

@@ -134,7 +134,7 @@ def build():
     LL.append((k,X(b)+SH,Y(c),X(d)+SH,Y(e),[(t,(Y(s) if b==d else X(s)+SH),(Y(v) if b==d else X(v)+SH)) for t,s,v in op]))
   sh=lambda t:tuple([t[0]]+[t[1]+SH,t[2],t[3]+SH,t[4]])
   HS=[(X(6)+SH,Y(5),X(24)+SH,Y(12)),(X(8)+SH,Y(12),X(24)+SH,Y(21)),(X(4)+SH,Y(12),X(8)+SH,Y(21)),(X(a.G0)+SH,Y(a.GATE[0]),X(a.G1)+SH,Y(a.GATE[1]))]
-  im=W3.draw(Image.fromarray(cv2.cvtColor(C,cv2.COLOR_BGR2RGB)),LL,0,0,P,HS,[sh(t) for t in ob],[(x+SH,y,r) for x,y,r in lamp],amb=.40);C[:]=cv2.cvtColor(np.asarray(im),cv2.COLOR_RGB2BGR)
+  im=W3.draw(Image.fromarray(cv2.cvtColor(C,cv2.COLOR_BGR2RGB)),LL,0,0,P,HS,[sh(t) for t in ob],[(x+SH,y,r) for x,y,r in lamp],amb=.40,seam=1);C[:]=cv2.cvtColor(np.asarray(im),cv2.COLOR_RGB2BGR)
   for b,c,d,e,t,s,v in door: # 出入りする板戸は、橙がかった明るい色で見分ける
     x0,y0,x1,y1=(X(b)-9,Y(s)+3.5,X(b)+9,Y(v)-3.5) if b==d else (X(s)+3.5,Y(c)-9,X(v)-3.5,Y(c)+9);i=box(x0,y0,x1,y1);u=C[i[1]:i[3],i[0]:i[2]];h=u.astype(np.float32);m=((h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18)).astype(np.uint8);wd=np.zeros(m.shape,np.uint8);w_=round(3.4*P)
     if b==d:j=m.shape[1]//2;wd[:,j-w_:j+w_]=1

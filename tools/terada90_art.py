@@ -56,7 +56,7 @@ def finish(C,f):
   for k,a,b,c,d,op in q.LL[f]:
     if k=='g':continue # 二階の縁の手すりは絵のまま
     L.append((k,a,b,c,d,op))
-  C=cv2.cvtColor(np.asarray(W3.draw(Image.fromarray(im),L,0,0,P,HS,ob,lamps,amb=.42)),cv2.COLOR_RGB2BGR)
+  C=cv2.cvtColor(np.asarray(W3.draw(Image.fromarray(im),L,0,0,P,HS,ob,lamps,amb=.42,seam=-1)),cv2.COLOR_RGB2BGR)
   for k,a,b,c,d,op in L: # 出入りする板戸は、橙がかった明るい色で見分ける
     for t,s,v in op:
       if t!='d':continue

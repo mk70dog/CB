@@ -31,7 +31,9 @@ function newGame(me, seed, kind, cfg) {
 }
 
 // 開始時点で見えている敵を記録
-function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i }; E.markGone(st); }
+// v684：自分の側が知っている戸。再生中はその手のとき、終わったあとは全部
+function knownDoors() { const st = G.st, f = G.phase === 'play' && G.playFrame, K = st.over && !f ? null : f && f.kd ? f.kd[G.me] : st.kd && st.kd[G.me]; return K || Object.fromEntries(((f && f.open) || st.open || []).map(k => [k, 1])); }
+function noteSeen(st) { E.setView(null); E.kdSync(st); for (const side of ['tosa', 'mima']) for (const id of E.visibleTo(st, side)) st.last[side + id] = { fl: st.units[id].fl, i: st.units[id].i }; E.markGone(st); }
 
 // ---------- 配置（開始前） ----------
 function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago || u.stay || (G.coop && G.mine && !G.mine.includes(u.id))) return; /* v566：協力では自分の受け持ちの駒だけ */
@@ -79,11 +81,12 @@ function edgeList(fl) { if (EDGE_C[fl]) return EDGE_C[fl]; const md = MAPDATA['f
     let t = null; for (const g of md.G) if (hit(a, b, [g[1], g[2]], [g[3], g[4]]) && (!t || EPRI[g[0]] > EPRI[t])) t = g[0]; if (t) out.push({ i, j, d, t }); } // v413：重なったら 壁＞窓＞襖＞戸
   return EDGE_C[fl] = out; }
 // v422：地形の表示は「影と光」（見本3）。壁・襖のきわに黒い影、その上に細い光の線（壁＝クリーム、襖・障子＝薄い青、戸＝だいだい、窓＝灰）
-function edgeSVG(st, fl) { const L = edgeList(fl); if (!L.length) return '';
+const dkey = (fl, a, b) => fl + ':' + Math.min(a, b) + ':' + Math.max(a, b);
+function edgeSVG(st, fl) { const L = edgeList(fl), KD = knownDoors(); if (!L.length) return '';
   const S = E.S || 20.78, PL = EDGE_PAL;
   let sh = '', s = '';
   for (const e of L) { const x = E.cx(e.i), y = E.cy(e.i), p = [-30, 30].map(t => { const r = (e.d * 60 + t) * Math.PI / 180; return [x + S * Math.cos(r), y + S * Math.sin(r)]; });
-    const open = e.t !== 'wall' && E.isOpen && E.isOpen(fl, e.i, e.j), xy = `x1="${p[0][0].toFixed(1)}" y1="${p[0][1].toFixed(1)}" x2="${p[1][0].toFixed(1)}" y2="${p[1][1].toFixed(1)}"`;
+    const open = e.t !== 'wall' && !!KD[dkey(fl, e.i, e.j)], xy = `x1="${p[0][0].toFixed(1)}" y1="${p[0][1].toFixed(1)}" x2="${p[1][0].toFixed(1)}" y2="${p[1][1].toFixed(1)}"`;
     if (!open) sh += `<line ${xy}/>`;
     s += open ? `<line ${xy} stroke="#f0c75e" stroke-width="1.2" stroke-dasharray="2 3" opacity=".5"/>` /* v444：開いた所は金の細い点線（C） */ : `<line ${xy} stroke="${PL[e.t][0]}" stroke-width="${PL[e.t][1]}" opacity="${PL[e.t][2]}"/>`; }
   return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity="${.22 * PL.sh}" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity="${.35 * PL.sh}" stroke-width="7">${sh}</g>${s}</g>`; }
@@ -95,8 +98,8 @@ function doorList(fl) { if (DOOR_C[fl]) return DOOR_C[fl]; const md = MAPDATA['f
   const L = edgeList(fl).filter(e => DOOR_COL[e.t]); // どのマスの境が、どの戸の線にのっているか（開いた所を点線にするため）
   for (const g of G2) { g.es = []; for (const e of L) { if (e.t !== g.t) continue; const x = (E.cx(e.i) + E.cx(e.j)) / 2, y = (E.cy(e.i) + E.cy(e.j)) / 2, off = Math.abs((g.h ? y : x) - g.at), c = g.h ? x : y; if (off > S * .8 || c < g.a - S * .5 || c > g.b + S * .5) continue; const w = g.h ? [.45, .25][+(e.d % 3 === 0)] : .75; g.es.push({ i: e.i, j: e.j, c, w: S * w }); } }
   return DOOR_C[fl] = G2.filter(g => g.es.length && g.b - g.a > 4); }
-function doorSVG(fl) { let sh = '', s = '', tg = ''; const ln = (g, a, b) => g.h ? `x1="${a.toFixed(1)}" y1="${g.at}" x2="${b.toFixed(1)}" y2="${g.at}"` : `x1="${g.at}" y1="${a.toFixed(1)}" x2="${g.at}" y2="${b.toFixed(1)}"`;
-  for (const g of doorList(fl)) { const c = DOOR_COL[g.t], op = g.es.filter(e => E.isOpen && E.isOpen(fl, e.i, e.j)).map(e => [Math.max(g.a, e.c - e.w), Math.min(g.b, e.c + e.w)]).sort((x, y) => x[0] - y[0]), cut = []; for (const o of op) { const l = cut[cut.length - 1]; if (l && o[0] <= l[1] + 4) l[1] = Math.max(l[1], o[1]); else cut.push(o.slice()); }
+function doorSVG(fl) { const KD = knownDoors(); let sh = '', s = '', tg = ''; const ln = (g, a, b) => g.h ? `x1="${a.toFixed(1)}" y1="${g.at}" x2="${b.toFixed(1)}" y2="${g.at}"` : `x1="${g.at}" y1="${a.toFixed(1)}" x2="${g.at}" y2="${b.toFixed(1)}"`;
+  for (const g of doorList(fl)) { const c = DOOR_COL[g.t], op = g.es.filter(e => KD[dkey(fl, e.i, e.j)]).map(e => [Math.max(g.a, e.c - e.w), Math.min(g.b, e.c + e.w)]).sort((x, y) => x[0] - y[0]), cut = []; for (const o of op) { const l = cut[cut.length - 1]; if (l && o[0] <= l[1] + 4) l[1] = Math.max(l[1], o[1]); else cut.push(o.slice()); }
     let a = g.a + 2, all = true; for (const o of cut.concat([[g.b - 2, g.b - 2]])) { if (o[0] - a > 5) { all = false; const xy = ln(g, a, o[0]); sh += `<line ${xy}/>`; s += `<line ${xy} stroke="${c}" stroke-width="4.6"/>`; } a = Math.max(a, o[1]); }
     for (const o of cut) s += `<line ${ln(g, o[0], o[1])} stroke="#f0c75e" stroke-width="2" stroke-dasharray="2 5" opacity=".9"/>`;
     const m = (g.a + g.b) / 2, x = g.h ? m : g.at, y = g.h ? g.at : m; tg += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${all ? ' opacity=".55"' : ''}><rect x="-9.5" y="-9.5" width="19" height="19" rx="4" fill="#14110d" stroke="${c}" stroke-width="1.8"/><text y="4.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="${c}">${g.t === 'shoji' ? '襖' : '戸'}</text></g>`; }
@@ -190,7 +193,7 @@ function doorTile(x, y, ang, len, href, th = 14) { return `<image href="${href}"
 function openSVG(st, fl) {
   const GO = E.F[fl].GO || [], off = (gi, g) => { const L = Math.hypot(g[3] - g[1], g[4] - g[2]), d = GO[gi] || 0; return [-(g[4] - g[2]) / L * d, (g[3] - g[1]) / L * d]; };
   // 開いた所：どの線の何枚目の戸か
-  const opened = {}; for (const key of st.open || []) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue;
+  const KD = knownDoors(), opened = {}; for (const key in KD) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue;
     const A = [E.cx(a), E.cy(a)], B = [E.cx(b), E.cy(b)];
     for (const [gi, g] of E.F[fl].G.entries()) { if (!E.isTo(g)) continue;
       const dx = B[0] - A[0], dy = B[1] - A[1], ex = g[3] - g[1], ey = g[4] - g[2], den = dx * ey - dy * ex; if (!den) continue;
@@ -211,11 +214,11 @@ function openSVG(st, fl) {
       /* v486：「開」の印は下で、開いた所の北側のマスの角の内側に置く */
     } });
   /* v486：「開」の印。開いた所でとなり合う2マスのうち北側のマスの、開いた所にいちばん近い角の内側に小さく */
-  for (const key of st.open || []) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue; const px = (E.cx(a) + E.cx(b)) / 2, py = (E.cy(a) + E.cy(b)) / 2, S0 = E.S || 20.78;
+  for (const key in KD) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue; const px = (E.cx(a) + E.cx(b)) / 2, py = (E.cy(a) + E.cy(b)) / 2, S0 = E.S || 20.78;
     const c = E.cy(a) < E.cy(b) || (E.cy(a) === E.cy(b) && E.cx(a) < E.cx(b)) ? a : b, cx = E.cx(c), cy = E.cy(c); let best = null, bd = 1e9;
     for (let k = 0; k < 6; k++) { const an = (60 * k - 90) * Math.PI / 180, vx = cx + S0 * Math.cos(an), vy = cy + S0 * Math.sin(an), dd = Math.hypot(vx - px, vy - py); if (dd < bd) { bd = dd; best = [vx, vy]; } }
     const x = cx + (best[0] - cx) * .6, y = cy + (best[1] - cy) * .6;
-    top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="4.6" fill="#f0c75e" stroke="#2a1d12" stroke-width=".8"/><text y="1.96" text-anchor="middle" font-size="5.6" font-family="'Reggae One',serif" fill="#2a1d12">開</text></g>`; }
+    top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${KD[key] === 2 ? `<circle r="5" fill="#14110d" stroke="#f0c75e" stroke-width="1" stroke-dasharray="1.8 1.2"/>` : `<circle r="4.6" fill="#f0c75e" stroke="#2a1d12" stroke-width=".8"/>`}<text y="1.96" text-anchor="middle" font-size="5.6" font-family="'Reggae One',serif" fill="${KD[key] === 2 ? '#f0c75e' : '#2a1d12'}">${KD[key] === 2 ? '音' : '開'}</text></g>`; } // v684：聞こえただけの戸は「音」
   return s + top + '</g>'; }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
 // 名前は駒といっしょに回る（下を向いた駒で、左から右へ読める向き）
@@ -296,7 +299,7 @@ function preDoors() { E.setPre(null); const st = G && G.st; if (!st || G.phase !
 // 予定の札が、遅れのために間に合わなくなった人（戸を先に開ける人の予定を変えたときなど）
 function planLate() { const st = G.st; for (const u of st.units) { if (!myU(u) || u.out) continue; const p = G.plans[u.id] || []; let lag = 0;
     for (let k = 0; k < p.length; k++) { const s = E.applyPlan(st, u, p, k + 1); if (!s.ok || (u.delay || 0) + lag + E.planTime(p.slice(0, k + 1)) > (st.temax || 5)) return { u, a: p[k] }; lag = s.lag || 0; } } return null; }
-function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'undefined' && G.st) { if (G.st.over) LRN.done(G.st); else if (G.phase === 'plan') LRN.tick(G.st); } } catch (e) {}
+function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? null : G.me); /* v684：計画中は、自分の側が知っている戸だけで数える */ if (G && G.st && G.phase !== 'title') preDoors(); try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'undefined' && G.st) { if (G.st.over) LRN.done(G.st); else if (G.phase === 'plan') LRN.tick(G.st); } } catch (e) {}
   if (G && G.st) E.useOpen(G.st);
   if (TIPC && G.phase !== 'plan') closeCardTip();
   if (MINI) { if (MINI.st !== G.st) closeMini(); else fillMini(); }
@@ -504,7 +507,7 @@ function renderPanel() {
   if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="againList()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx - (G.judge && G.judge.length ? 1 : 0)).flatMap(f => f.ev).reverse(); // 判定の途中は、その手の記録を出さない（先に結果が分かってしまう）
     const top = G.judge && G.judge.length ? `<div class="jh2">⚔ ${G.playFrame.seg}手目の判定は画面の中央</div>` : '';
-    P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.filter(lateOK).map(e => `<div class="ev ${e.kind}">${e.seg}　${e.t}</div>`).join('')}</div>`; return; }
+    P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.filter(lateOK).map(e => `<div class="ev ${e.kind}">${e.seg}　${evText(e)}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'vswait') { P.innerHTML = VS.html() + logHTML(); VS.tick(); return; }
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p><button class="big" onclick="NET.check()">⟳ もう一度確かめる</button>` + logHTML(); return; }
@@ -601,10 +604,13 @@ function bottomButtons(u) {
   let tags = '';
   return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
 // v654：間に合わなかった札の知らせは、味方の分だけ出す
-const lateOK = e => e.kind !== 'late' || !e.d || !G.st.units[e.d.who] || G.st.units[e.d.who].side === G.me;
+// v684：見えていない相手の戸の開け閉めは、聞こえたときだけ、だれとは言わずに知らせる
+const doorHid = e => e.d && e.d.type === 'dr' && !G.st.over && G.st.units[e.d.by].side !== G.me && e.d.h !== 1;
+const evText = e => doorHid(e) ? `どこかで戸の${e.d.shut ? '閉まる' : '開く'}音がした` : e.t;
+const lateOK = e => !(doorHid(e) && !e.d.h) && (e.kind !== 'late' || !e.d || !G.st.units[e.d.who] || G.st.units[e.d.who].side === G.me);
 function logHTML(open) {
   const L = G.st.log.filter(lateOK).slice(-40).reverse();
-  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${e.t}</div>`).join('')}</details><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;
+  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${evText(e)}</div>`).join('')}</details><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;
 }
 function addCard(a, el) {
   const r0 = el ? el.getBoundingClientRect() : null; G.plans[G.sel].push(a); G.pick = true; G.justAdded = true; render(); G.justAdded = false;
@@ -697,7 +703,7 @@ function segState(u, plan, k) { let t = u.delay || 0; const p = []; for (let j =
 function aimOf(id) { const A = G.aim, k = A && A.st === G.st && A.t === G.st.turn ? A.m[id] : null, v = k != null ? G.st.units[k] : null; return v && !v.out ? v : null; }
 function setAim(id, k) { if (!G.aim || G.aim.st !== G.st || G.aim.t !== G.st.turn) G.aim = { st: G.st, t: G.st.turn, m: {} }; if (k == null) delete G.aim.m[id]; else G.aim.m[id] = k; render(); }
 function stampAim() { for (const u of G.st.units) if (myU(u)) { const v = aimOf(u.id); G.plans[u.id] = (G.plans[u.id] || []).map(a => { if (E.CARDS[a.c].k !== 'atk') return a; const b = Object.assign({}, a); delete b.aim; if (v) b.aim = v.id; return b; }); } }
-function commit() { G.losSeg = 0; stampAim();
+function commit() { G.losSeg = 0; stampAim(); E.setView(null);
   if (G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
   closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
   if (G.net) return NET.send();
@@ -716,7 +722,7 @@ const SPDS = [['はやい', 1], ['ふつう', 1.6], ['ゆっくり', 2.3], ['と
 let SPDI = 1; // v546：再生の速さはいつも「ふつう」
 const SPD = () => SPDS[SPDI][1];
 function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
-function revealThen(plans, go) {
+function revealThen(plans, go) { E.setView(null);
   G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def })); preDoors(); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay); E.setPre(null);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));

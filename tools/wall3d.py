@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw,ImageFilter
 WOOD=(92,66,56);WOODL=(118,84,70);INK=(18,13,14);PL=(196,188,176);PAPER=(226,212,184)
 BAND=(6.6,8.0) # 壁の面の幅（いちばん細い所, 太い所。単位は盤の座標、1マス=36）。梁の半分3.3は下に隠れるので、見えるのは3.3〜4.7。広げるとマスがせまく見える（ダルマさん 12-23）
 def band_w(d):return max(BAND[0],min(BAND[1],BAND[0]-.4+d*.025))
-def draw(im,L,x0,y0,k,houses,objs=(),lamps=(),beam=6.6,amb=.62,seed=5):
+def draw(im,L,x0,y0,k,houses,objs=(),lamps=(),beam=6.6,amb=.62,seed=5,seam=0):
   SS=2;W,H=im.size;q=k*SS;rnd=random.Random(seed)
   ov=Image.new('RGB',(W*SS,H*SS));al=Image.new('L',(W*SS,H*SS));o=ImageDraw.Draw(ov);dkI=Image.new('L',(W*SS,H*SS));dk=ImageDraw.Draw(dkI);m=ImageDraw.Draw(al)
   X=lambda x:(x-x0)*q;YY=lambda y:(y-y0)*q
@@ -23,6 +23,13 @@ def draw(im,L,x0,y0,k,houses,objs=(),lamps=(),beam=6.6,amb=.62,seed=5):
       S,E=max(s0,r[I[2]]),min(e0,r[I[3]]);cc=(r[I[0]]+r[I[1]])/2;o2=[(t,max(u,S),min(z,E)) for t,u,z in sorted(op,key=lambda z:z[1]) if min(z,E)-max(u,S)>1]
       ws.append(dict(v=v,p=p,s=S,e=E,dir=1 if cc>=p else -1,w=band_w(abs(cc-p)),op=o2,ct=(r[I[2]]+r[I[3]])/2))
       if s0>=r[I[2]]-1 and e0<=r[I[3]]+1:break
+  # 家の四角の境目の壁は、両側の四角から描かれて、面が両側に付いてしまう。seam（1＝下・右向き、-1＝上・左向き）で片側だけにする（八木邸・ダルマさん 2026-12-25）
+  opp=lambda:[(w,u) for w in ws for u in ws if w['v']==u['v'] and abs(w['p']-u['p'])<1 and w['dir']>0>u['dir'] and min(w['e'],u['e'])-max(w['s'],u['s'])>5]
+  if not seam and opp():print('wall3d：面が両側に付く壁',[('縦' if w['v'] else '横',round(w['p'],1),round(max(w['s'],u['s'])),round(min(w['e'],u['e']))) for w,u in opp()])
+  while seam and opp(): # 重なった所だけ消す（はみ出した所は残す）
+    w,u=opp()[0];z,g=(u,w) if seam>0 else (w,u);ws=[t for t in ws if t is not z]
+    for S,E in((z['s'],g['s']),(g['e'],z['e'])):
+      if E-S>5:ws.append(dict(z,s=S,e=E,op=[(t,max(a,S),min(b,E)) for t,a,b in z['op'] if min(b,E)-max(a,S)>1]))
   P=lambda w,t,off:(w['p']+off,t) if w['v'] else (t,w['p']+off)
   nodes=set();beams=[]
   for w in ws:
