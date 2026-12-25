@@ -34,17 +34,55 @@ def f2():
   o.L2=seg(W);o.walls(1);line(xb,Y(24),xk,Y(24),'#b3261e',1.6,'stroke-dasharray="5 3"')
   def ok(x,y):return xb<x<xk and Y(13)<y<Y(33) and not(X(x0)<x<X(x1) and Y(y0)<y<Y(y1)) or xk<x<xd and (Y(13)<y<Y(15) or Y(17.6)<y<Y(20) or Y(24)<y<Y(33))
   hexs(1,ok)
-  for m,r,t in((20.5,14,'物干し'),(19.5,17.4,'奥の八畳'),(25,16.4,'床の間'),(19.5,22,'六畳'),(25,21.1,'押入'),(25,23.1,'仏壇'),(20.3,26.3,'六畳'),(25,26.4,'階段'),(16,24.6,'明り取り'),(25,24.4,'板の間'),(19.5,30.5,'表の八畳'),(21,34,'庇'),(31,26,'平屋の屋根'),(12.5,26,'屋根')):T(m,r,t,9 if r in(24.6,24.4) else 11)
+  for m,r,t in((20.5,14,'物干し'),(19.5,15.8,'奥の八畳'),(25,16.4,'床の間'),(19.5,20.7,'六畳'),(25,21.1,'押入'),(25,23.1,'仏壇'),(20.3,24.7,'六畳'),(25,26.4,'階段'),(16,24.6,'明り取り'),(25,24.4,'板の間'),(19.5,28.7,'表の八畳'),(21,34,'庇'),(31,26,'平屋の屋根'),(12.5,26,'屋根')):T(m,r,t,9 if r in(24.6,24.4) else 11)
   text(X(27.2),Y(24)+4,'段差',9.5,'#b3261e','paint-order="stroke" stroke="#fff" stroke-width="3" class="n"')
   return ''.join(S)
-def f1():
-  P.ST=[('階段',K,25,d,28,'v')];P.NM[0]=[x for x in P.NM[0] if '階段' not in x[0]]+[('階段',25,26.5)]
-  P.dim=lambda *z:0
-  s=P.build(0);return s
-y0,y1=Y(11.5),Y(36);xs,xe=X(8.5),X(35.5);w=700;H=w*(y1-y0)/(xe-xs);im=[]
-for n,f in(('n2',f2),('n1',f1)):o.shot(o.html(f(),xs,y0,xe,y1,w),w,H,f'/tmp/_{n}.png');im.append(Image.open(f'/tmp/_{n}.png').convert('RGB'))
-import os
-old=Image.open('/tmp/om90_2.png').convert('RGB');s=old.width/out.BW;im.insert(0,old.crop((int(xs*s),int((y0-out.TOP)*s),int(xe*s),int((y1-out.TOP)*s))).resize(im[0].size))
-o_=Image.new('RGB',(im[0].width*3+60,im[0].height+80),'#efe6d0');D=ImageDraw.Draw(o_);F=ImageFont.truetype('/home/claude/cb/fonts/YujiSyuku-Regular.ttf',52)
-for k,(i,t) in enumerate(zip(im,('いまの二階','新しい二階（昔の図の並び）','一階（変わるのは階段だけ）'))):o_.paste(i,(k*(i.width+30),80));D.text((k*(i.width+30)+20,12),t,font=F,fill='#2a2118')
-o_.resize((o_.width//2,o_.height//2)).save(OUT)
+def tab(r,m,kind='机',n=2): # 大きな机など。段 r の、中心 m から東西に n マス（入れない・向こうは見える）
+  y=cen(r,0)[1];x0,x1=X(m)-15,X(m+2*(n-1))+15
+  for i in range(n): # 入れないマス
+    x=X(m+2*i);A('<polygon points="'+" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))+'" fill="#000" fill-opacity=".13" stroke="#b3261e" stroke-width="1.3" stroke-dasharray="4 2"/>')
+  if kind=='樽':
+    for i in range(n):
+      x=X(m+2*i)
+      for dx,dy in((-7,-6),(8,-6),(0,8)):A(f'<circle cx="{x+dx}" cy="{y+dy}" r="8.2" fill="#a06a3a" stroke="#2f1c0e" stroke-width="1.3"/><circle cx="{x+dx}" cy="{y+dy}" r="5.6" fill="#7c4e28" stroke="#3f2814" stroke-width=".7"/>')
+    return
+  rect(x0+2,y-9,x1+3,y+13,'#0005');rect(x0,y-12,x1,y+10,'#7a4a28','#2a170b',1.6,'rx="2"')
+  for k in(-7,-2,3,7):line(x0+3,y+k-1,x1-3,y+k-1,'#5d3519',.6)
+  if kind=='机':rect(x0+8,y-7,x0+22,y+3,'#efe6cf','#6b5a40',.6);rect(x1-20,y-6,x1-9,y+4,'#2b2b2e','#111',.6);line(x1-25,y-7,x1-24,y+5,'#1c1410',1.6)
+  if kind=='膳':
+    for t in(.2,.5,.8):A(f'<circle cx="{x0+(x1-x0)*t}" cy="{y-1}" r="4.6" fill="#ece4d2" stroke="#6b5a40" stroke-width=".7"/>')
+  if kind=='帳':rect(x0+8,y-7,x0+24,y+4,'#dcd0b0','#6b5a40',.6);rect(x1-26,y-6,x1-8,y+3,'#c99a55','#3f2814',.7)
+def ar(P_,k='#e23a2e'):
+  A(f'<polyline points="{" ".join(f"{X(m):.1f},{Y(r):.1f}" for m,r in P_)}" fill="none" stroke="#fff" stroke-width="6.5" stroke-linejoin="round" stroke-opacity=".75"/><polyline points="{" ".join(f"{X(m):.1f},{Y(r):.1f}" for m,r in P_)}" fill="none" stroke="{k}" stroke-width="3.4" stroke-linejoin="round" marker-end="url(#ah)"/>')
+MK='<defs><marker id="ah" markerWidth="5" markerHeight="5" refX="3" refY="2.5" orient="auto"><path d="M0,0L5,2.5L0,5z" fill="#e23a2e"/></marker></defs>'
+def ex(r,q):
+  x,y=cen(r,q);A('<polygon points="'+" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))+'" fill="#1a1408" fill-opacity=".85" stroke="#ffc93c" stroke-width="2"/>');text(x,y+4,'脱出',11,'#ffc93c')
+def ladder():
+  x=X(17);rect(x-8,Y(11.9),x+8,Y(13.3),'none','#3a2614',2.4)
+  for k in range(5):line(x-8,Y(12.05+.27*k),x+8,Y(12.05+.27*k),'#c89a5c',2.2)
+TT=lambda m,r,t,s=11:text(X(m),Y(r)+4,t,s,'#7a120c','paint-order="stroke" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"')
+def g2():
+  f2();A(MK)
+  for r in(15,16): # 平屋の屋根の上の道
+    for q in range(12,17):
+      x,y=cen(r,q)
+      if X(26)<x<X(34):A('<polygon points="'+" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))+'" fill="#ffd257" fill-opacity=".16" stroke="#ffd257" stroke-width="1.2"/>')
+  ladder()
+  for r,m,k in((17,19.5,'膳'),(22,18.5,'机'),(26,18.5,'机'),(30,18.5,'膳')):tab(r,m,k)
+  ex(15,17);ex(16,17);ar([(23,14.3),(26.5,14.7),(33.4,15.6)]);ar([(18.8,14.2),(17,13.6),(17,11.6)])
+  TT(30,17.6,'屋根づたいに井筒屋へ',10.5);TT(21.5,12.2,'はしごで裏庭へ',10.5)
+  for r,t in((18.4,'大きな座卓'),(23.4,'文机'),(27.4,'文机'),(31.4,'大きな座卓')):TT(19.5,r-.05,t,8.5)
+  return ''.join(S)
+def g1():
+  P.ST=[('階段',K,25,d,28,'v')];P.NM[0]=[x for x in P.NM[0] if '階段' not in x[0] and x[0] not in('奥の間　八畳','中の間　八畳','店の間','東の板の間','店先の土間')]+[('階段',25,26.5),('奥の間',19,15.7),('中の間',19,20.7),('店の間',20,29.7),('東の板の間',30,24),('店先の土間',21.8,34.4)]
+  P.dim=lambda *z:0;P.build(0);A(MK);ladder()
+  for r,m,k,n in((17,19.5,'膳',2),(22,20.5,'机',2),(31,23.5,'帳',2),(20,30.5,'机',2),(27,29.5,'樽',2),(33,17.5,'樽',2)):tab(r,m,k,n)
+  for r,m,t in((18.4,20.5,'大きな座卓'),(23.4,21.5,'大きな文机'),(32.4,24.5,'帳場机'),(21.4,31.5,'作業台'),(28.4,30.5,'醤油樽'),(34.4,17.6,'醤油樽')):TT(m,r-.05,t,8.5)
+  ar([(17,12.6),(22.6,11.9),(24.6,9.4),(26.4,5.9)]);ar([(17,12.6),(12.8,14),(11.7,18),(12.4,30),(12.4,36.2)])
+  TT(17,14.3,'降りる所',10.5);TT(29.5,7.4,'裏木戸から',10.5);TT(14.2,36.8,'表から',10.5)
+  return ''.join(S)
+y0,y1=Y(4),Y(38.5);xs,xe=X(8.5),X(37);w=800;H=w*(y1-y0)/(xe-xs);im=[]
+for n,f in(('n2',g2),('n1',g1)):o.shot(o.html(f(),xs,y0,xe,y1,w),w,H,f'/tmp/_{n}.png');im.append(Image.open(f'/tmp/_{n}.png').convert('RGB'))
+o_=Image.new('RGB',(im[0].width*2+30,im[0].height+80),'#efe6d0');D=ImageDraw.Draw(o_);F=ImageFont.truetype('/home/claude/cb/fonts/YujiSyuku-Regular.ttf',52)
+for k,(i,t) in enumerate(zip(im,('二階（机と、物干しからの逃げ道）','一階（机と、裏庭からの逃げ道）'))):o_.paste(i,(k*(i.width+30),80));D.text((k*(i.width+30)+20,12),t,font=F,fill='#2a2118')
+o_.resize((o_.width*6//10,o_.height*6//10),Image.LANCZOS).save(OUT)
