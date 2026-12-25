@@ -74,10 +74,10 @@ const NET = (() => {
   // v706：決定を取り消して、置き直せる画面へ戻る。相手（相方）がまだ決定していないときだけ。確かめの途中なら終わるのを待つ
   async function cancel() { if (!room || !(myPayload || mySetup)) return; for (let k = 0; busy && k < 60; k++) await new Promise(z => setTimeout(z, 100)); if (busy || !(myPayload || mySetup) || G.phase !== 'wait') return; busy = true; const w = coop ? '相方' : '相手';
     try { const set = !!G.setupWait, [A, B] = coop ? ['h', 'g'] : ['tosa', 'mima'], other = slot === A ? B : A, p = set ? `/g/${room}/setup` : `/g/${room}/turns/${G.st.turn}/commit`, c = await fbReq('GET', p) || {};
-      if (c[other]) { flashMsg(`${w}も決定したので、中止できません`); setTimeout(check, 50); return; }
+      if (c[other]) { flashMsg(`${w}も決定したので、取り消せません`); setTimeout(check, 50); return; }
       const keep = [myPayload, salt, mySetup]; myPayload = salt = mySetup = null; try { await fbReq('DELETE', `${p}/${slot}`); } catch (e) { [myPayload, salt, mySetup] = keep; throw e; }
       G.netMsg = `部屋 ${room}`; if (set) { G.setupWait = false; G.phase = 'setup'; } else G.phase = 'plan'; G.panelOpen = true; sysLog('通信', set ? '配置を取り消した' : `T${G.st.turn} 決定を取り消した`); render(); }
-    catch (e) { flashMsg('中止できませんでした。もう一度押してください'); sysLog('エラー', 'cancel ' + e.message); } finally { busy = false; } }
+    catch (e) { flashMsg('取り消せませんでした。もう一度押してください'); sysLog('エラー', 'cancel ' + e.message); } finally { busy = false; } }
   let mySetup = null, preT = null, preKey = '';
   // v705（ダルマさん 2026-12-25 23:39）：協力の配置中、自分の駒の場所と向きを相方へ送り（pre/<slot>）、相方の駒を自分の盤にもすぐ出す。同じマスには置けなくなる
   function preSend() { if (!coop || !room) return; clearTimeout(preT); preT = setTimeout(() => { const p = {}; G.st.units.filter(u => u.side === side && G.mine.includes(u.id)).forEach(u => { p[u.id] = { i: u.i, dir: u.dir }; }); fbReq('PUT', `/g/${room}/pre/${slot}`, p).catch(e => sysLog('エラー', 'pre ' + e.message)); }, 250); }

@@ -15,8 +15,8 @@ const VS = {
     // v549：「アプリAI＋クロード」— 止まる所（はじめ・新しい敵・傷・3巡）でなければ、クロードに聞かずに作戦どおりアプリの AI が札を出す
     let why = ''; if (G.vs.strat) { why = ORD.stopWhy(st, G.vs.side, G.vs.mem); if (!why) { G.vs.mine = mine; G.vs.turn = t; G.phase = 'vswait'; G.vs.t0 = Date.now(); return VS.got({ orders: {}, keep: true }); } }
     const salt = Math.random().toString(36).slice(2), h = await VS.hash(JSON.stringify(mine) + salt);
-    const prev = G.vs.mine && G.vs.turn === t - 1 ? { turn: t - 1, plans: G.vs.mine, pos: G.vs.pos || {} } : null; /* v482：前の巡にダルマさんが出した札（もう開いた札）と、その巡の始めの場所。Claude がくせを覚えるため */
-    G.vs.pos = {}; st.units.forEach(u => { if (u.side === G.me && !u.out) G.vs.pos[u.id] = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance }; });
+    const prev = G.vs.turn === t ? G.vs.prev || null : G.vs.mine && G.vs.turn === t - 1 ? { turn: t - 1, plans: G.vs.mine, pos: G.vs.pos || {} } : null; /* v482：前の巡にダルマさんが出した札（もう開いた札）と、その巡の始めの場所。Claude がくせを覚えるため */
+    G.vs.prev = prev; G.vs.pos = {}; st.units.forEach(u => { if (u.side === G.me && !u.out) G.vs.pos[u.id] = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance }; });
     G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; if (G.net) G.netMsg = '部屋 ' + G.vs.room + '：Claude の札を待っています'; render(); try { saveGame(); } catch (e) {}
     const s = JSON.parse(JSON.stringify(st)); delete s.seed; // さいころの種は送らない
     // v463：Claude の側から見えていないダルマさんの駒は隠す（場所・傷・遅れ・気を出さない）。覚えているのは Claude の側の「最後に見た所」だけ。記録も送らない
@@ -54,10 +54,14 @@ const VS = {
     if (j.say) G.vs.say = j.say; G.vs.msg = bad.length ? `⚠ ${bad.join('・')}の札がルールに合わないので、AI の手にした` : '';
     sysLog && sysLog('操作', `Claude の札を受け取った ${st.turn}巡目` + (bad.length ? '（合わない札あり）' : ''));
     G.phase = 'plan'; revealThen(plans, () => { if (st.judge === 'fuda') return fudaStart(plans, () => null); const res = E.resolveTurn(st, plans, { react: () => null }); startPlay(res); }); },
+  // v712：Claude の札が届くまでは「決定を取り消す」で札を並べ直せる（2人で協力のときは部屋の取り消しを使う）
+  async cancel() { if (G.phase !== 'vswait' || G.net) return; const t = G.vs.turn; try { const r = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}/contents/logs/${VS.path(t, 'c')}?ref=${LGR.br}&t=${Date.now()}`, { headers: lgH(), cache: 'no-store' }); if (r.ok) { G.vs.msg = 'Claude の札がもう届いているので、取り消せません。'; render(); setTimeout(() => VS.check(), 1200); return; } if (r.status !== 404) throw new Error(r.status); }
+    catch (e) { G.vs.msg = '⚠ 取り消せませんでした。もう一度押してください（' + e.message + '）'; render(); return; }
+    if (G.phase !== 'vswait') return; clearTimeout(VS.timer); G.st.units.forEach(u => { if (u.side === G.me) G.plans[u.id] = (G.vs.mine[u.id] || []).slice(); }); G.phase = 'plan'; G.panelOpen = true; sysLog && sysLog('操作', `Claude との対戦：${t}巡目の決定を取り消した`); flashMsg('決定を取り消しました'); },
   giveUp() { if (!confirm('この巡は Claude を待たずに、AI に札を決めさせますか？')) return; clearTimeout(VS.timer); VS.got({ plans: {} , ai: true }); },
   html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 Claude の${v.strat ? '作戦' : '手番'}を待っています（${v.turn}巡目）</div>
     <p class="vsm">${v.msg || ''}</p><p class="vst">待ち時間 <b id="vsel">0秒</b>　アプリに戻った時と、1分ごとに見に行きます（10分で止まる）</p><p class="vst">この巡で見に行った回数 ${v.n || 0}${v.rate ? '　GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p>
-    <button class="big" onclick="VS.check()">⟳ いま確かめる</button><button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button></div>`; },
+    <button class="big" onclick="VS.check()">⟳ いま確かめる</button>${G.net ? '' : '<button class="repbtn" onclick="VS.cancel()">決定を取り消す</button>'}<button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button></div>`; },
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof G !== 'undefined' && G && G.phase === 'vswait') VS.check(); }); // チャットからアプリに戻った時に1回見る
 setInterval(() => { if (typeof G !== 'undefined' && G && G.phase === 'vswait') VS.tick(); }, 1000);
