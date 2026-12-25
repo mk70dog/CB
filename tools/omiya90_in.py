@@ -46,18 +46,22 @@ def rooms(f,put,src,C,P,TOP,L,X,Y,cen):
     v=(y1-y0)>(x1-x0);t=np.rot90(TOP_) if v else TOP_;im=cv2.resize(t,(c-a,d-b),interpolation=cv2.INTER_CUBIC);C[b:d,a:c]=cv2.convertScaleAbs(im,alpha=1.12);cv2.rectangle(C,(a,b),(c,d),INK,6);cv2.rectangle(C,(a+7,b+7),(c-7,d-7),(38,46,74),2)
   def taru(x,y,r,k=1.): # 樽ひとつ（ふた・たが・影）
     u,v,n=round(x*P),round((y-TOP)*P),round(r*P);z=n//2;q=C[v-n-4:v+n+z+6,u-n-4:u+n+z+6];M=np.zeros(q.shape[:2],np.uint8);cv2.circle(M,(n+4+z//2,n+4+z//2),n,255,-1);M=cv2.blur(M,(9,9))[...,None].astype(np.float32)/255*.6;q[:]=(q*(1-M)).astype(np.uint8)
-    im=cv2.convertScaleAbs(cv2.resize(TOP_,(2*n,2*n),interpolation=cv2.INTER_CUBIC),alpha=1.35*k);im=np.uint8(np.clip(im*np.float32([.95,1.12,1.02]),0,255));M=np.zeros((2*n,2*n),np.uint8);cv2.circle(M,(n,n),n-1,255,-1);D=C[v-n:v+n,u-n:u+n];D[M>0]=im[M>0]
+    im=cv2.convertScaleAbs(cv2.resize(TOP_,(2*n,2*n),interpolation=cv2.INTER_CUBIC),alpha=1.12*k);im=np.uint8(np.clip(im*np.float32([1.02,1.08,.95]),0,255));M=np.zeros((2*n,2*n),np.uint8);cv2.circle(M,(n,n),n-1,255,-1);D=C[v-n:v+n,u-n:u+n];D[M>0]=im[M>0]
     for g_ in(-.45,-.05,.38):h=int(n*np.sqrt(max(0,.62-g_*g_)));cv2.line(C,(u-h,v+round(g_*n)),(u+h,v+round(g_*n)),(30,38,58),3)
-    cv2.circle(C,(u,v),round(n*.8),(26,30,46),3);cv2.circle(C,(u,v),round(n*.9),(52,86,104),5);cv2.circle(C,(u,v),n,INK,5)
-  def pile(): # 北の土間の外の樽の山（R17 高い3段・R16 中2段・Q17 低い1段）
-    x,y=cen(10,16)
-    for dx,dy in((0,-8.5),(-8.6,5),(8.6,5)):taru(x+dx,y+dy,8.4,.8)
-    x,y=cen(11,15)
-    for dx,dy in((-8.8,-8),(8.4,-8),(-8.8,8.6),(8.4,8.6)):taru(x+dx,y+dy,8.6,.74)
-    for dx in(-7.6,7.6):taru(x+dx,y+.5,9.4,1.04)
-    x,y=cen(11,16)
-    for dx,dy in((-8.4,-8),(7,-8),(-8.4,8.6),(7,8.6)):taru(x+dx,y+dy,8.6,.66)
-    taru(x-5.5,y-3.5,9.6,.92);taru(x+3.5,y+5,9.6,.92);taru(x-1,y-.5,10.6,1.28)
+    cv2.circle(C,(u,v),round(n*.8),(24,28,42),3);cv2.circle(C,(u,v),round(n*.9),tuple(int(z*k) for z in(50,74,96)),5);cv2.circle(C,(u,v),n,INK,5)
+  def pile(): # 北の土間の外の樽の山（R17 高い・R16 中・Q17 低い）。すのこの上に積む。となりの屋根（x=625）と土間の壁（y=387）にかからないように寄せる（ダルマさん 18:32）
+    def grd(x0,y0,x1,y1): # 地面の影と、すのこ
+      a,b,c,d=[round(v*P) for v in(x0,y0-TOP,x1,y1-TOP)];z=60;q=C[b-z:d+z,a-z:min(c+z,round(X(34)*P)-3)];M=np.zeros(q.shape[:2],np.uint8);cv2.rectangle(M,(z-14,z-14),(c-a+z+14,q.shape[0]-z+14),255,-1);M=cv2.blur(cv2.blur(M,(25,25)),(25,25))[...,None]/255*.6;q[:]=(q*(1-M)).astype(np.uint8)
+      n=max(3,round((y1-y0)/6))
+      for k in range(n):u,v=round(b+(d-b)*k/n)+2,round(b+(d-b)*(k+1)/n)-3;cv2.rectangle(C,(a,u),(c,v),(30,40,56),-1);cv2.rectangle(C,(a,u),(c,v),INK,2)
+    def tier(pts,lv,k): # lv 段。下の段が左上に少しのぞく
+      for t in range(lv-1,0,-1):
+        for x,y in pts:taru(x-.6*t,y-2.6*t,7.9,k*.55)
+      for x,y in pts:taru(x,y,7.9,k)
+    grd(581,314,616,346);grd(560,347,623,380)
+    tier([(590.5,336.5),(606.5,336.5),(598.5,322.5)],1,.62)
+    tier([(570.5,356),(586.5,356),(570.5,371.6),(586.5,371.6)],2,.74)
+    tier([(601.4,355.6),(614.6,355.6),(601.4,371.4),(614.6,371.4)],3,.9)
   def tawara(x,y,a,b,k=1.): # 米俵
     q=lambda u,v:(round(u*P),round((v-TOP)*P));u,v=q(x,y);A_,B_=round(a*P),round(b*P);cv2.ellipse(C,(u+8,v+10),(A_,B_),0,0,360,(14,16,20),-1)
     c1=tuple(int(z*k) for z in(62,112,134));cv2.ellipse(C,(u,v),(A_,B_),0,0,360,c1,-1)

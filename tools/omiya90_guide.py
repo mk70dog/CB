@@ -4,7 +4,7 @@ import sys,os,cv2,numpy as np
 OUT=sys.argv[1];sys.argv=sys.argv[:1]
 import omiya90_plan as p,omiya90_out as out
 os.makedirs(OUT,exist_ok=True)
-BOX=[(0,'1_ikkai_ue',0,-187,850,380),(0,'2_ikkai_naka',0,330,850,897),(0,'3_ikkai_shita',0,818,850,1385),(1,'4_nikai',128,293,690,1136)] # 階・名前・範囲（図面の座標）
+BOX=[(0,'1_ikkai_ue',0,-187,850,380),(0,'2_ikkai_naka',0,290,850,857),(0,'3_ikkai_shita',0,818,850,1385),(1,'4_nikai',128,293,690,1136)] # 階・名前・範囲（図面の座標）
 COL={'s':(214,120,40),'d':(30,110,235),'g':(60,170,80)}
 def full(f):
   L=p.o.L1 if f==0 else p.o.L2;bg,w=out.make(f,L);m=w[:,:,3]>0;bg[m]=w[:,:,:3][m];bg=cv2.convertScaleAbs(bg,alpha=1.12);q=lambda x,y:(round(x*4),round((y-out.TOP)*4))
