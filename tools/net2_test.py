@@ -48,17 +48,24 @@ async def main():
     print('A wait',await A.evaluate("G.phase+' '+!!G.setupWait"))
     for k in range(8): await A.evaluate("NET.check()"); await B.evaluate("NET.check()"); await A.wait_for_timeout(300)
     for n,pg in (('A',A),('B',B)): print(n,'after setup',await pg.evaluate("G.phase+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir).join(',')"))
-    for t in range(2):
+    for t in range(int(os.environ.get('TURNS','2'))):
         await A.evaluate("autoAll();commit()"); await B.evaluate("autoAll();commit()")
         for k in range(10):
             await A.evaluate("NET.check()"); await B.evaluate("NET.check()"); await A.wait_for_timeout(300)
             if os.environ.get('STRAT') and await A.evaluate("G.phase==='vswait'&&!!G.vs.mine"): print('T',t+1,'クロード待ち'); await A.evaluate(os.environ['STRAT'] if t==0 else "VS.got({orders:{}})")
-        for pg in (A,B):
-            for _ in range(120):
+        if os.environ.get('SHOT') and not os.path.exists('/tmp/ws.png'):
+            for _ in range(40):
+                for x,y in ((A,B),(B,A)):
+                    if await x.evaluate('!!(G.asking&&G.fudaPend&&fudaMyTurn())') and await y.evaluate('!!(G.asking&&G.fudaPend&&!fudaMyTurn())'): await x.screenshot(path='/tmp/ps.png'); await y.screenshot(path='/tmp/ws.png')
+                    elif not await x.evaluate('!!G.asking'): await x.evaluate("G.phase==='play'&&skipPlay()")
+                if os.path.exists('/tmp/ws.png'): break
+                await A.wait_for_timeout(300)
+        for pg in (A,B)*30:
+            for _ in range(4):
                 if await pg.evaluate(f"(G.st.turn>{t+1}&&G.phase!=='play')||!!G.st.over"): break
-                await pg.evaluate("typeof skipPlay==='function'&&skipPlay()"); await pg.evaluate("NET.check()"); await pg.wait_for_timeout(200)
+                await pg.evaluate("if(G.asking&&G.fudaPend&&fudaMyTurn()){G.fSel=(G.fudaK*7+G.st.turn)%G.fudaPend.hand.length;window.PICKN=(window.PICKN||0)+1;fudaPut()}else if(typeof skipPlay==='function')skipPlay()"); await pg.evaluate("NET.check()"); await pg.wait_for_timeout(200)
     print("見返しの記録",await A.evaluate("(G.hist||[]).map(h=>h.t).join()"),await B.evaluate("(G.hist||[]).map(h=>h.t).join()"),errs[:3])
     a=await A.evaluate("G.st.turn+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir+(u.out?'x':'')).join(',')"); bb=await B.evaluate("G.st.turn+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir+(u.out?'x':'')).join(',')")
-    print('same' if a==bb else 'DIFF', a[:160]); print('warn',await A.evaluate("G.netWarn||''"),await B.evaluate("G.netWarn||''"),errs[:3])
+    print('same' if a==bb else 'DIFF', a[:160]); print('判定',await A.evaluate("G.st.judge+' 選んだ札'+(window.PICKN||0)"),await B.evaluate("G.st.judge+' 選んだ札'+(window.PICKN||0)")); print('warn',await A.evaluate("G.netWarn||''"),await B.evaluate("G.netWarn||''"),errs[:3])
     await b.close()
 asyncio.run(main())

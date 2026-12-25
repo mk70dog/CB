@@ -337,9 +337,9 @@ const ENG = (() => {
   const YSPLIT = [2, 2, 2, 2, 1, 1, 3, 3, 4, 0];
   function yagiSplit(st, R, n) { if (n == null) n = YSPLIT[Math.floor(R() * YSPLIT.length)]; const M = st.units.filter(u => u.side === 'mima'), O = M.slice(); for (let k = O.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [O[k], O[j]] = [O[j], O[k]]; }
     const Nn = [[3, 5], [3, 9], [3, 6], [3, 8]], Ss = [[22, 9], [22, 10], [22, 2], [22, 8]].map(t => t); let a = 0, b = 0; for (const u of O) { const north = a < n, t = north ? Nn[a++] : Ss[b++]; u.i = y90(...t); u.dir = north ? 1 : 4; } }
-  // v682（ダルマさん 2026-12-25 11:06）：近江屋のはじめの配置。駒ごとに置ける所がちがう（deploy.per[駒の番号]）。龍馬・中岡＝奥の八畳、藤吉＝一階の中廊下か店の間、見廻組＝店先の土間か、裏庭の裏木戸のそば（奥の階段まで今までと同じくらい遠い L・M の段だけ）
+  // v682（ダルマさん 2026-12-25 11:06）：近江屋のはじめの配置。駒ごとに置ける所がちがう（deploy.per[駒の番号]）。龍馬・中岡＝表の八畳（v700。前は奥の八畳）、藤吉＝一階の中廊下か店の間、見廻組＝店先の土間か、裏庭の裏木戸のそば（奥の階段まで今までと同じくらい遠い L・M の段だけ）
   const OZ = {}; function omiyaZones() { if (!OZ.per) { const z = (f, ns, ok) => [...Array(N).keys()].filter(i => HXI[f][i] && HXI[f][i].walk && inFl(f, i) && ns.includes(HXI[f][i].name) && (!ok || ok(i)));
-      const up = z(1, ['奥の八畳']), dn = z(0, ['中廊下', '店の間']), front = z(0, ['店先の土間']), rear = z(0, ['裏庭'], i => /^[LM]\d/.test(idOf(i))), m = front.concat(rear); /* v693：裏に置けるのは渡辺だけ（二階の出口が階段と樽の2つになり、裏に2人いると龍馬がほとんど逃げられない。AI どうし40局で龍馬2勝） */ Object.assign(OZ, { per: { 0: up, 1: up, 2: dn, 3: front, 4: front, 5: front, 6: m }, front, rear }); }
+      const up = z(1, ['表の八畳']), dn = z(0, ['中廊下', '店の間']), front = z(0, ['店先の土間']), rear = z(0, ['裏庭'], i => /^[LM]\d/.test(idOf(i))), m = front.concat(rear); /* v693：裏に置けるのは渡辺だけ（二階の出口が階段と樽の2つになり、裏に2人いると龍馬がほとんど逃げられない。AI どうし40局で龍馬2勝） */ Object.assign(OZ, { per: { 0: up, 1: up, 2: dn, 3: front, 4: front, 5: front, 6: m }, front, rear }); }
     return JSON.parse(JSON.stringify({ tosa: [...new Set(OZ.per[0].concat(OZ.per[2]))], mima: OZ.per[3], per: OZ.per })); }
   // その駒を置けるマス（なければ null＝置く場所は決まっている）
   const zoneFor = (st, u) => !st.deploy ? null : st.deploy.per ? st.deploy.per[u.id] || null : st.deploy[u.side] || null;
@@ -666,8 +666,8 @@ const ENG = (() => {
     XOBS.clear(); const free = new Set();
     const pickNear = (fl, area, nearPred, n = 1) => { const out = []; for (let i = 0; i < N && out.length < n; i++) { const h = HXI[fl][i]; if (h.name === area && h.walk && !free.has(fl * N + i) && nearPred(i)) { free.add(fl * N + i); out.push(i); } } return out; };
     const adjTo = (fl, test) => i => { for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && test(HXI[fl][j], j)) return true; } return false; };
-    const toko = at90(1, 'W13'), nkS = at90(1, 'Z8'); // 奥の八畳の床の間（右）と、中岡の刀のある所（左の手前の角。昔の図の屏風のかげ）
-    const rI = at90(1, 'W12'), nI = at90(1, 'Y9'); // v693：昔の図のとおり、龍馬は床の間を背に、中岡は向かい（左）に座る
+    const toko = at90(1, 'AK13'), nkS = at90(1, 'AL8'); // v700（ダルマさん 2026-12-25 22:37）：始めの部屋は、二階のいちばん南の表の八畳。龍馬の刀は右の壁ぎわ、中岡の刀は左の壁ぎわ
+    const rI = at90(1, 'AK12'), nI = at90(1, 'AK9'); // 座卓をはさんで、龍馬は右、中岡は左に座る
     const stairsI = STAIR.foot[0];
     let mI = [];
     if (TEST_NEAR_STAIRS) { // 試作テスト用：見廻組を階段の近くから始める
@@ -697,7 +697,7 @@ const ENG = (() => {
     ];
     U.forEach((u, k) => { u.id = k; });
     { const gp = omiyaGate(); if (gp != null && !TEST_NEAR_STAIRS) { const w = U[6]; w.i = gp; w.dir = angVert(gp, STAIR.flights[0].foot[0]); } } /* v434：渡辺は始めから裏木戸の内側で見張る（ダルマさん：見張りを置く） */
-    const items = [{ fl: 1, i: toko, what: '龍馬の刀（床の間）' }, { fl: 1, i: nkS, what: '中岡の刀（畳の上）' }];
+    const items = [{ fl: 1, i: toko, what: '龍馬の刀（右の壁ぎわ）' }, { fl: 1, i: nkS, what: '中岡の刀（左の壁ぎわ）' }];
     cutRoof();
     return Object.assign({ kind, units: U, items, turn: 1, maxTurn: 0, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } }, TEST_NEAR_STAIRS ? {} : { deploy: omiyaZones() });
   }
