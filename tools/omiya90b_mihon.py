@@ -5,7 +5,7 @@ from omiya90_plan import X,Y,a,b,c,d,e,cen,R
 from omiya_plan import S,A,rect,line,text,boards,stairs
 from PIL import Image,ImageDraw,ImageFont
 K=24 # 北の半間（階段・押入・仏壇・床）の始まり
-W=[('w',b,15,d,15,[('s',b+1,K-1)]),('w',b,15,b,33,[]),('w',d,15,d,33,[]),('w',b,33,d,33,[('g',b+1,d-1)]),('g',b,13,d,13,[]),('g',b,13,b,15,[]),('g',d,13,d,15,[]),
+W=[('w',b,15,d,15,[('s',b+1,K-1)]),('w',b,15,b,33,[]),('w',d,15,d,33,[]),('w',b,33,d,33,[('g',b+1,d-1)]),('g',b,13,d,13,[]),('g',b,13,b,15,[]),
  ('w',b,20,d,20,[('s',b+1,K-1)]),('w',b,24,d,24,[('s',b+1,K-1)]),('w',b,28,d,28,[('s',b+1,K-1)]),
  ('w',K,20,K,24,[('s',20.2,23.8)]),('w',K,25,K,28,[]),('w',K,15.3,d,15.3,[]),('w',K,17.6,d,17.6,[])]
 AK=(b,24,b+2,25.2) # 明り取り（手すり）
@@ -24,7 +24,7 @@ def f2():
   S.clear();bg(1);xb,xk,xd=X(b),X(K),X(d)
   for r in range(15*2,35*2): # 平屋の屋根（瓦の線だけの仮の絵）
     rect(X(a),Y(r/2),X(e),Y(r/2+.5),'#2f3a5c','#1c233a',.7)
-  rect(X(28),Y(12),X(e),Y(15),'#2f3a5c','#1c233a',.7)
+  [rect(X(d),Y(r/2),X(e),Y(r/2+.5),'#2f3a5c','#1c233a',.7) for r in range(24,30)] # 北の土間の屋根（一階の土間と同じ幅。物干しとつながる）
   rect(xb,Y(13),xd,Y(35),'#0006');boards(xb,Y(13),xd,Y(15),True,'#a98c63',12);boards(xb,Y(15),xd,Y(33),k='#8a6d50')
   o.mats(xb,Y(15),xk,Y(20),4,4,o.M8);o.mats(xb,Y(20),xk,Y(24),4,3,M6h);o.mats(xb,Y(24),xk,Y(28),4,3,M6h);o.mats(xb,Y(28),xk,Y(33),4,4,o.M8)
   boards(xk,Y(24),xd,Y(25));rect(xk,Y(15.3),xd,Y(17.6),'#d8c48c','#4b3a28',1)
@@ -63,14 +63,14 @@ def ladder():
 TT=lambda m,r,t,s=11:text(X(m),Y(r)+4,t,s,'#7a120c','paint-order="stroke" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"')
 def g2():
   f2();A(MK)
-  for r in(15,16): # 平屋の屋根の上の道
+  for r in(13,14): # 平屋の屋根の上の道
     for q in range(12,17):
       x,y=cen(r,q)
-      if X(26)<x<X(34):A('<polygon points="'+" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))+'" fill="#ffd257" fill-opacity=".16" stroke="#ffd257" stroke-width="1.2"/>')
+      if X(26)<=x<X(34):A('<polygon points="'+" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))+'" fill="#ffd257" fill-opacity=".16" stroke="#ffd257" stroke-width="1.2"/>')
   ladder()
   for r,m,k in((17,19.5,'膳'),(22,18.5,'机'),(26,18.5,'机'),(30,18.5,'膳')):tab(r,m,k)
-  ex(15,17);ex(16,17);ar([(23,14.3),(26.5,14.7),(33.4,15.6)]);ar([(18.8,14.2),(17,13.6),(17,11.6)])
-  TT(30,17.6,'屋根づたいに井筒屋へ',10.5);TT(21.5,12.2,'はしごで裏庭へ',10.5)
+  ex(13,17);ex(14,17);ar([(23,14.6),(26.5,14.1),(33.2,14)]);ar([(18.8,14.2),(17,13.6),(17,11.6)])
+  TT(30,15.7,'屋根づたいに井筒屋へ',10.5);TT(30,12.5,'北の土間の屋根',10);TT(21.5,12.2,'はしごで裏庭へ',10.5)
   for r,t in((18.4,'大きな座卓'),(23.4,'文机'),(27.4,'文机'),(31.4,'大きな座卓')):TT(19.5,r-.05,t,8.5)
   return ''.join(S)
 def g1():
