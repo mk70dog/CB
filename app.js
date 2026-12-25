@@ -773,7 +773,7 @@ const judgeOf = f => f.ev.filter(e => e.d && ['atk', 'guard', 'rx'].includes(e.d
 function fudaAsk() { const P = G.fudaPend; if (G.fudaNet) { const c = (G.fudaRemote || {})['k' + G.fudaK]; if (P.moot || c != null) { G.fudaPicks[G.fudaK] = P.moot ? P.hand[Math.min(1, P.hand.length - 1)] : c; return fudaGo(); } } G.asking = true; // v700：もう届いている札はそのまま使う
   const last = G.playFrame || { units: G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, stance: u.stance, armed: u.armed, life: u.life })) };
   G.fSel = null; G.jStep = (G.jStep || 0) + 1; G.playFrame = Object.assign({ vis: E.visibleTo(G.st, G.me) }, last, { seg: P.seg, ev: [] }); G.judge = [{ t: '', d: Object.assign({ type: 'atk', mode: 'pick', pick: P }, P) }];
-  const A = last.units[P.att], T = last.units[P.tgt]; G.judgeLine = A && T ? { fl: A.fl, a: A.i, b: T.i } : null; if (A) G.floor = A.fl; G.panelOpen = false; render(); if (G.judgeLine) judgeScroll(G.judgeLine); }
+  const A = last.units[P.att], T = last.units[P.tgt]; const jf = duoFl(A, T); G.judgeLine = A && T ? { fl: jf, a: A.i, b: T.i } : null; if (A) G.floor = jf; G.panelOpen = false; render(); if (G.judgeLine) judgeScroll(G.judgeLine); }
 function fudaPut() { const P = G.fudaPend; if (!P || G.fSel == null) return; if (!fudaMyTurn()) return; const c = P.hand[G.fSel]; G.fudaPicks[G.fudaK] = c; if (G.fudaNet) NET.fudaPut(G.fudaK, c); G.fSel = null; fudaGo(); }
 function fudaKick() { if (G && G.phase === 'play' && G.fudaNet && G.asking && G.fudaPend && (G.fudaRemote || {})['k' + G.fudaK] != null) fudaAsk(); } // 相手の札が届いた
 function fudaGo() { G.asking = false; G.waitRoll = null; G.autoPend = false; G.apTok = (G.apTok || 0) + 1; G.rolled = null; const res = fudaResolve(); G.fudaPend = res.pending || null; G.frames = mapFrames(res); G.part = partOf(res); G.jq = []; G.judge = null; G.judgeLine = null; playStep(); }
@@ -815,8 +815,9 @@ function playStep() {
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   { const L = judgeOf(f), L2 = L.slice(G.fShown[f.seg] || 0), Q = []; G.fShown[f.seg] = L.length; for (const e of L2) { if (!Q.length || !G.net && e.d && ['atk', 'guard'].includes(e.d.type)) Q.push([]); Q[Q.length - 1].push(e); } G.jq = Q.slice(1); G.judge = Q[0] || []; G.jStep = (G.jStep || 0) + 1; G.jScr = null; } // v643：斬り合いは1つずつ見せる（2台の対戦は、振る順の合図があるので今までどおりまとめて）
   playFloor(from, f); judgeShow(f, from); }
+const duoFl = (A, T) => !A ? G.floor : !T || A.fl === T.fl ? A.fl : (E.pairOf(A.fl) || { lo: A.fl }).lo; // v711：段の下と上の斬り合いは、2人とも映る下の階の盤で見せる
 function judgeShow(f, from) {
-  if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
+  if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; const jf = duoFl(A, T); G.judgeLine = { fl: jf, a: A.i, b: T.i }; G.floor = jf; } else G.judgeLine = null;
     G.panelOpen = false; render(); if (G.judgeLine) judgeScroll(G.judgeLine); /* v253：判定のときは行動パネルを閉じ、斬り合う2人を判定の画面（右）にかからない左側へ */ if (from) animSeg(from, f); duelStart(f, 700 * SPD() + 150); return; } // 札の対決は、駒がすべり終わったらすぐ
   G.judgeLine = null; G.panelOpen = false; render(); const dur = animSeg(from, f); playTimer = setTimeout(playStep, dur + (f.ev.length ? 1100 : 500) * SPD());
 }
@@ -1492,7 +1493,7 @@ function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人
 
 // v332：見据える。計画のその時点で見えている敵（いま見据えている相手を先に、近い順）
 function misueFoes(u, plan) { const st = G.st, s = E.applyPlan(st, u, plan), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
-  return st.units.filter(v => v.side !== u.side && !v.out && v.fl === s.fl && E.sees(me, v)).sort((p, q) => (q.id === u.mis) - (p.id === u.mis) || E.dist(s.i, p.i) - E.dist(s.i, q.i)); }
+  return st.units.filter(v => v.side !== u.side && !v.out && E.near(s, v) && E.sees(me, v)).sort((p, q) => (q.id === u.mis) - (p.id === u.mis) || E.dist(s.i, p.i) - E.dist(s.i, q.i)); }
 function misueCard(el) { const u = G.st.units[G.sel], L = misueFoes(u, G.plans[G.sel]); if (!L.length) return;
   if (L.length === 1) { addCard({ c: 'misue', v: L[0].id }, el); return; }
   G.misPick = true; G.msg = '<b>見据える相手を選ぶ</b>（ボタンか、金の輪の駒を押す）' + L.map(v => `<button class="mispick" onclick="pickMisue(${v.id})">👁 ${v.short || v.name}を見据える</button>`).join(''); render(); }
