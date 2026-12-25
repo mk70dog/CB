@@ -531,7 +531,7 @@ function renderPanel() {
   h += tl + `<div class="lseg${t4}"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 5).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take', 'open', 'close']], ['特技', u.sp || []],
+  const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take', 'open', 'close']],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
     ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', [null, null, null, 'tl', 'about', 'tr']]];
   const left = (G.st.temax || 5) - u.delay - E.planTime(plan) - (s0.lag || 0);
@@ -567,6 +567,7 @@ function renderPanel() {
       if (k === 'fwd' || k === 'back') { for (const sd of ['l', 'r']) body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       if (k === 'thrust' && (u.tr || []).includes('yari')) { body += cardBtn(c, { c: k, y: 1 }, '槍突き'); continue; } // v519：槍の人の突きは「槍突き」の札
       body += cardBtn(c, { c: k }, c.n); }
+    { const spk = gname === '攻め' ? 'atk' : gname === '受け' ? 'def' : ''; if (spk) for (const k of u.sp || []) if (E.CARDS[k].k === spk) body += cardBtn(E.CARDS[k], { c: k }, E.CARDS[k].n).replace('class="hcard', 'class="hcard spc'); } // v691（ダルマさん 2026-12-25 15:28「イ」）：特技の札は攻め・受けのタブに、印を付けて入れる
     if (fbox) body += '</div>';
     if (body.replace(/<span class="hcard hgap"><\/span>/g, '')) shown.push([gname, body]); }
   const cur = shown.find(g => g[0] === G.ctab) || shown.find(g => g[0] === '攻め') || shown[0];
