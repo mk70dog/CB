@@ -339,7 +339,7 @@ const ENG = (() => {
     const Nn = [[3, 5], [3, 9], [3, 6], [3, 8]], Ss = [[22, 9], [22, 10], [22, 2], [22, 8]].map(t => t); let a = 0, b = 0; for (const u of O) { const north = a < n, t = north ? Nn[a++] : Ss[b++]; u.i = y90(...t); u.dir = north ? 1 : 4; } }
   // v682（ダルマさん 2026-12-25 11:06）：近江屋のはじめの配置。駒ごとに置ける所がちがう（deploy.per[駒の番号]）。龍馬・中岡＝表の八畳（v700。前は奥の八畳）、藤吉＝一階の中廊下か店の間、見廻組＝店先の土間か、裏庭の裏木戸のそば（奥の階段まで今までと同じくらい遠い L・M の段だけ）
   const OZ = {}; function omiyaZones() { if (!OZ.per) { const z = (f, ns, ok) => [...Array(N).keys()].filter(i => HXI[f][i] && HXI[f][i].walk && inFl(f, i) && ns.includes(HXI[f][i].name) && (!ok || ok(i)));
-      const up = z(1, ['表の八畳']), dn = z(0, ['中廊下', '店の間']), front = z(0, ['店先の土間']), rear = z(0, ['裏庭'], i => /^[LM]\d/.test(idOf(i))), m = front.concat(rear); /* v693：裏に置けるのは渡辺だけ（二階の出口が階段と樽の2つになり、裏に2人いると龍馬がほとんど逃げられない。AI どうし40局で龍馬2勝） */ Object.assign(OZ, { per: { 0: up, 1: up, 2: dn, 3: front, 4: front, 5: front, 6: m }, front, rear }); }
+      const up = z(1, ['表の八畳']), dn = z(0, ['中廊下', '店の間']), front = z(0, ['店先の土間']), rear = z(0, ['裏庭'], i => /^[LM]\d/.test(idOf(i))), m = front.concat(rear); /* v702（ダルマさん 2026-12-25 23:14）：4人とも、表と裏のどちらにも置ける（v693 では渡辺だけだった）。ゲームの AI は今までどおり裏へ1人か0人（OREAR） */ Object.assign(OZ, { per: { 0: up, 1: up, 2: dn, 3: m, 4: m, 5: m, 6: m }, front, rear }); }
     return JSON.parse(JSON.stringify({ tosa: [...new Set(OZ.per[0].concat(OZ.per[2]))], mima: OZ.per[3], per: OZ.per })); }
   // その駒を置けるマス（なければ null＝置く場所は決まっている）
   const zoneFor = (st, u) => !st.deploy ? null : st.deploy.per ? st.deploy.per[u.id] || null : st.deploy[u.side] || null;
