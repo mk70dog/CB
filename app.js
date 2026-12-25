@@ -607,7 +607,9 @@ function bottomButtons(u) {
 // v684：見えていない相手の戸の開け閉めは、聞こえたときだけ、だれとは言わずに知らせる
 const doorHid = e => e.d && e.d.type === 'dr' && !G.st.over && G.st.units[e.d.by].side !== G.me && e.d.h !== 1;
 const evText = e => doorHid(e) ? `どこかで戸の${e.d.shut ? '閉まる' : '開く'}音がした` : e.t;
-const lateOK = e => !(doorHid(e) && !e.d.h) && (e.kind !== 'late' || !e.d || !G.st.units[e.d.who] || G.st.units[e.d.who].side === G.me);
+// v685：見えていない相手の動き（進めない・ぬかるみ・刀を取った・構えた・萎縮など）は、対局が終わるまで記録に出さない
+const moveHid = e => e.w != null && !e.z && !G.st.over && !(e.d && e.d.type === 'dr') && G.st.units[e.w].side !== G.me;
+const lateOK = e => !moveHid(e) && !(doorHid(e) && !e.d.h) && (e.kind !== 'late' || !e.d || !G.st.units[e.d.who] || G.st.units[e.d.who].side === G.me);
 function logHTML(open) {
   const L = G.st.log.filter(lateOK).slice(-40).reverse();
   return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${evText(e)}</div>`).join('')}</details><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;

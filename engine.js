@@ -832,6 +832,7 @@ const ENG = (() => {
     for (let seg = 1; seg <= TEMAX; seg++) { while (k < plan.length && t + cT(plan, k) <= seg) { t += cT(plan, k); k++; s = applyPlan(st, u, plan, k); if (!s.ok) break; } out.push([s.fl, s.i]); }
     return out; }
   function resolveTurn(st, plans, hooks = {}) { FHOOK = hooks.pick || null; const v0 = VIEW; VIEW = null; try { return resolveTurn0(st, plans, hooks); } catch (e) { if (e && e.fudaPend) return { pending: e.fudaPend, frames: PF ? PF.frames : [], ev: PF ? PF.ev : [], part: PF ? PF.part : null }; throw e; } finally { FHOOK = null; VIEW = v0; } }
+  function logWho(st, ev, seg) { if (!st.kd) return; const vis = { tosa: visibleTo(st, 'mima'), mima: visibleTo(st, 'tosa') }; for (const e of ev) { if (e.w != null || (seg && e.seg !== seg) || /^(see|hear|hit|graze|wound|heavy|guard|out|drop|esc)$/.test(e.kind) || (e.d && ['atk', 'guard', 'rx', 'late'].includes(e.d.type))) continue; const w = st.units.find(u => e.t.startsWith(u.name)); if (w) { e.w = w.id; e.z = (seg && !w.hidden) || vis[w.side].has(w.id) ? 1 : 0; } } }
   function resolveTurn0(st, plans, hooks) { useOpen(st);
     const R = rng((st.seed * 7919 + st.turn * 104729) >>> 0);
     const ev = []; const say = (t, seg, kind = 'info', d = null) => { ev.push({ seg, t, kind, d }); };
@@ -892,6 +893,8 @@ const ENG = (() => {
       for (const u of U) if (u.mis != null && (!alive(u) || !alive(U[u.mis]) || U[u.mis].fl !== u.fl || !sees(u, U[u.mis]))) { if (u.ki && alive(u)) say(`${u.name}は${U[u.mis].name}を見失った（気0）`, seg, 'info'); u.mis = null; u.ki = 0; } // v332：見えなくなると見据えは消える
       if (st.kind === 'ikedaya') for (const u of U) if (u.side === 'tosa' && alive(u) && isExit(u.fl, u.i)) { u.out = true; u.esc = true; say(`${u.name}が夜の町へ逃げ切った`, seg, 'esc'); } // v568
       if (st.kind === 'teradaya' && !st.awake) { const o = U[2], up = o.fl === 12 && alive(o); if (up || o.out || U.some(w => w.side === 'mima' && alive(w) && w.fl === 12)) { st.awake = true; for (const w of [U[0], U[1]]) w.delay = 0; say(up ? 'お龍が二階へ駆け上がって知らせた。龍馬と三吉が身構えた' : '物音で、龍馬と三吉が気づいた', seg, 'see'); } } // v674
+      // v685（ダルマさん 2026-12-25）：見えていない人の動きを、相手の記録に出さないための印。w＝動いた人、z＝相手から見えていたか（手の始めか終わりに）
+      logWho(st, ev, seg);
       if (st.kd) { kdSync(st); for (const e of ev) if (e.seg === seg && e.d && e.d.type === 'dr' && e.d.h !== 1) { const w = U[e.d.by], foe = w.side === 'tosa' ? 'mima' : 'tosa'; if (now && U.some(x => x.side === foe && sees(x, w))) e.d.h = 1; } } // 開けた人が見えていれば、記録にも出す
       markGone(st); yagiSeen(st);
       frames.push(snap(seg, now));
@@ -910,6 +913,7 @@ const ENG = (() => {
     st.turn++; checkOver(st);
     if (!st.over) for (const u of command(st)) say(`${u.name}は指揮が届かず、次の動き出しが遅れる`, 5, 'info');
     for (const u of U) { const w = st.over ? null : ishukuBy(st, u); u.ishukuW = w ? w.id : null; u.ishukuNo = null; if (w) { u.delay += 1; say(`${u.name}は${w.name}の剣気に萎縮した（次の巡の動き出しが遅れ1）`, 5, 'info'); } else if (!st.over && u.tr && u.tr.includes('hitokiri')) { const w2 = ishukuBy(st, Object.assign({}, u, { tr: [] })); if (w2) { u.ishukuNo = w2.id; say(`${u.name}は人斬り。${w2.name}の剣気にも萎縮しない`, 5, 'info'); } } } // v256：萎縮は巡のはじめ、どの動作も1手遅れる
+    logWho(st, ev, 0); // 巡の終わりの知らせ（萎縮・酔いなど）
     st.log.push(...ev.map(e => Object.assign({ turn: st.turn - 1 }, e)));
     return { ev, frames };
   }
