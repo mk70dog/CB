@@ -152,7 +152,7 @@ const NET = (() => {
   }
   // 途中保存と、更新後のつなぎ直し（v199）
   function snapshot() { return room ? { room, side, slot, coop, mine: G.mine || null, payload: myPayload, salt, wait: G.phase === 'wait', setup: G.setupWait ? mySetup : null } : null; }
-  function resume(n) { room = n.room; side = n.side; slot = n.slot; coop = n.coop || null; myPayload = n.payload || null; salt = n.salt || null; mySetup = n.setup || null; if (mySetup) { G.setupWait = true; G.phase = 'wait'; }
+  function resume(n) { doneT = null; /* v709：同じ巡の途中で題へ戻って「続きから」のとき、もう一度解けるように */ room = n.room; side = n.side; slot = n.slot; coop = n.coop || null; myPayload = n.payload || null; salt = n.salt || null; mySetup = n.setup || null; if (mySetup) { G.setupWait = true; G.phase = 'wait'; }
     G.net = true; G.mateDone = false; if (coop) { G.coop = coop; G.mine = (n.mine || []).slice(); }
     G.netMsg = `部屋 ${room}`; if (myPayload && n.wait) { G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; }
     vsInit(); listen(); verCheck(); check(); }

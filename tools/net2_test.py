@@ -64,6 +64,8 @@ async def main():
             for _ in range(300):
                 fin=True
                 for nm,pg,ot in (('A',A,B),('B',B,A)):
+                    if os.environ.get('TITLE') and nm=='A' and not pg.__dict__.get('td') and await pg.evaluate("G.phase==='play'&&!!G.asking"):  # v709：札を選ぶ途中で題へ戻り、続きから
+                        pg.__dict__['td']=1; await pg.evaluate("window.confirm=()=>true;goTitle()"); await pg.wait_for_timeout(1600); await pg.screenshot(path='/tmp/title.png'); print('題へ T',t+1,await pg.evaluate("[!!document.getElementById('jpop'),document.querySelector('#resume small').textContent,G.phase].join(' ')"),flush=True); await pg.evaluate("resumeGame()"); await pg.wait_for_timeout(600)
                     r=await pg.evaluate("""(t)=>{ if((G.st.turn>t&&G.phase!=='play')||G.st.over&&G.phase!=='play')return 'fin';
                       if(G.asking&&G.fudaPend){if(fudaMyTurn()){G.fSel=0;fudaPut();}return '';}
                       const rs=document.querySelector('#rsel .c');if(rs){if(!document.querySelector('#rsel.go'))rs.click();return '';}

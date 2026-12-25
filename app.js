@@ -1049,6 +1049,9 @@ function goTitle() {
   if (G.revealing) return; // カードを伏せている一瞬は待つ
   if (G.net && !G.st.over && !confirm('最初のメニューに戻りますか？（2台の対戦は、あとで「続きから」で戻れます）')) return;
   if (G.phase === 'play') skipPlay();
+  if (G.phase === 'play') { // v709（ダルマさん 2026-12-26 00:26）：2台で札を選んでいる途中は飛ばせず、判定の欄が題の上に残っていた。ここで畳む（「続きから」で、同じ巡を出した札のまま最初からやり直す）
+    clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.apTok = (G.apTok || 0) + 1; Object.assign(G, { asking: false, fudaPend: null, fudaNet: false, waitRoll: null, autoPend: false, rolled: null, rolling: false, jq: [], judge: null, judgeLine: null, playFrame: null, frames: null, part: null, fSel: null, phase: 'plan' }); render(); }
+  for (const id of ['jpop', 'rsel', 'rcflip']) { const e = document.getElementById(id); if (e) e.remove(); } duelGone();
   closeUnitMenu(); closeMini(); closeCardTip(); saveGame(); showTitle();
 }
 function againList() { showTitle(); $('#pk-list').style.display = 'flex'; } // v658：「もう一度」はシナリオの選択画面へ（ダルマさん 2026-12-24）
@@ -1086,7 +1089,7 @@ function resumeGame() {
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
 }
 function showResume() {
-  const d = savedGame(), box = $('#resume'); if (!box) return; box.classList.toggle('off', !d); box.querySelector('small').textContent = !d ? '保存なし' : `${d.net ? `2台の対戦・部屋 ${d.net.room}　` : ''}${KINDN[d.st.kind] || ''}　${d.st.turn}巡目 / ${d.st.maxTurn}`;
+  const d = savedGame(), box = $('#resume'); if (!box) return; box.classList.toggle('off', !d); box.querySelector('small').textContent = !d ? '保存なし' : `${d.net ? `2台の対戦・部屋 ${d.net.room}　` : ''}${KINDN[d.st.kind] || ''}　${d.st.turn}巡目 / ${d.st.maxTurn || E.turnMax(d.st)}`;
 }
 window.addEventListener('load', () => { let go = false; try { go = sessionStorage.getItem('cb_resume') === '1'; sessionStorage.removeItem('cb_resume'); } catch (e) {} showResume(); if (go) resumeGame(); });
 window.addEventListener('pagehide', () => saveGame());
