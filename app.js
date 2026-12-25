@@ -352,14 +352,13 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   s += '</g>'; }
   // 階段：入口（黄色）と、入れない所（階段の下・吹き抜け）。横は壁、入れる辺だけ開いている
   if (E.pairOf(fl)) { const ST = E.pairOf(fl), up = fl === ST.hi, ents = up ? ST.top : ST.foot, lab = up ? '一階へ' : '二階へ', ar = up ? '↓' : '↑'; /* v477：階段のある盤ならどこでも */
-    { for (const i of ST.cells) s += `<path d="${hexPath(i)}" fill="#e3b341" fill-opacity=".14" stroke="#e3b341" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+    { // v683（ダルマさん 2026-12-25：ウ）：階段は盤の絵で見せる。マスの線はやめ、薄い矢印と札だけ
       for (const ent of ents) { const x = E.cx(ent), y = E.cy(ent), nx = ST.cells.reduce((a, b) => (Math.hypot(E.cx(b) - x, E.cy(b) - y) < Math.hypot(E.cx(a) - x, E.cy(a) - y) ? b : a));
         const ang = Math.atan2(E.cy(nx) - y, E.cx(nx) - x) * 180 / Math.PI;
-        s += `<path d="${hexPath(ent, .9)}" fill="#e3b341" fill-opacity=".25" stroke="#e3b341" stroke-width="2"/>`;
-        s += `<g transform="translate(${x} ${y}) rotate(${ang}) scale(${STSC.a})"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`; }
-      for (const f of ST.flights) { const es = fl ? f.top : f.foot; if (!es.length) continue; /* v438：「二階へ」札は階段ごとに、その上り口のとなりに出す */
+        s += `<g transform="translate(${x} ${y}) rotate(${ang}) scale(${STSC.a * .85})" opacity=".6"><path d="M-8 -5 L4 -5 L4 -9 L12 0 L4 9 L4 5 L-8 5 Z" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/></g>`; }
+      for (const f of ST.flights) { const es = up ? f.top : f.foot; if (!es.length) continue; /* v438：「二階へ」札は階段ごとに、その上り口のとなりに出す */
       const lx = Math.min(...es.map(E.cx)), ly = es.reduce((a, i) => a + E.cy(i), 0) / es.length;
-      s += `<g transform="translate(${lx - STSC.dx} ${ly}) scale(${STSC.l})"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; } }
+      s += `<g transform="translate(${lx - STSC.dx} ${ly}) scale(${STSC.l})" opacity=".6"><rect x="-24" y="-9" width="48" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">${lab}${ar}</text></g>`; } }
   }
   // 行動の予定：道すじ・行き先・向きは味方全員ぶん、5手の札は選んでいる人だけ
   let planTop = '';
@@ -534,7 +533,7 @@ function renderPanel() {
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
   else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2マス先の相手には「踏み込む」＋攻め（合わせて時2・攻め＋1）。受けは相手の構えを見て選ぶ：上段（面・袈裟）は「受け止める」、下段（逆袈裟・突き）は「払う」、八相・中段は読み。駒は角（マスの頂点）を向き、正面は角の両わきの2マス。横に動いて相手の横から打つと攻め＋1で受けも効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から打つと不意打ち（受けが効かない）。'];
-  else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは、黄色の「二階へ」の上り口から階段を「前へ」で上ります。二階のマスをタップすると、道すじの実行札が並びます。';
+  else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは、「二階へ」の札のある上り口（矢印のマス）から階段を「前へ」で上ります。二階のマスをタップすると、道すじの実行札が並びます。';
   if (u.late && !plan.length) hint = `<b>前の巡：${u.late.w}は間に合いませんでした（遅れ${u.late.n}）。</b>` + (hint ? '<br>' + hint : '');
   { const bw = E.backWarn(st, u, plan); if (bw) hint = `${bw.name}に背を見せて動きます。3マス以内で見られていると、1歩ごとに1手遅れます（前の3マス以内に見えている敵がいれば遅れません）。`; } // v585
   { // 計画の道すじ：敵のいるマスへは進めない。味方とは同じマスで同じときに重なると、ひと息待つ
