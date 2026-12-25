@@ -719,7 +719,7 @@ function fudaAsk() { const P = G.fudaPend, last = G.playFrame || { units: G.st.u
   G.fSel = null; G.jStep = (G.jStep || 0) + 1; G.playFrame = Object.assign({ vis: E.visibleTo(G.st, G.me) }, last, { seg: P.seg, ev: [] }); G.judge = [{ t: '', d: Object.assign({ type: 'atk', mode: 'pick', pick: P }, P) }];
   const A = last.units[P.att], T = last.units[P.tgt]; G.judgeLine = A && T ? { fl: A.fl, a: A.i, b: T.i } : null; if (A) G.floor = A.fl; G.panelOpen = false; render(); if (G.judgeLine) judgeScroll(G.judgeLine); }
 function fudaPut() { const P = G.fudaPend; if (!P || G.fSel == null) return; G.fudaPicks[G.fudaK] = P.hand[G.fSel]; G.fSel = null; fudaGo(); }
-function fudaGo() { const res = fudaResolve(); G.fudaPend = res.pending || null; G.frames = mapFrames(res); G.part = partOf(res); G.jq = []; G.judge = null; G.judgeLine = null; playStep(); }
+function fudaGo() { G.waitRoll = null; G.autoPend = false; G.apTok = (G.apTok || 0) + 1; G.rolled = null; const res = fudaResolve(); G.fudaPend = res.pending || null; G.frames = mapFrames(res); G.part = partOf(res); G.jq = []; G.judge = null; G.judgeLine = null; playStep(); }
 function fudaFinish() { if (!G.fudaPend) return; G.fudaAuto = true; const res = fudaResolve(); G.fudaPend = null; G.fudaAuto = false; return res; } // 飛ばすときは、残りの札を AI が選ぶ
 // 札の絵（見本ア：手本引きふう。一だけ朱の字）
 const fudaHTML = (n, cls = '') => `<img class="fuda ${cls}" src="fuda/${n ? 'f' + n : 'back'}.png?v=649" alt="${n || '裏'}">`; // v636：手本引きふうの札（tools/fuda_cards.py）
@@ -790,7 +790,8 @@ const rollKey = (k, s) => `${G.playIdx}_${k}${s}`;
 const remoteOK = n => !(G.net && !(NET.coop)) || (G.rollRemote && (G.rollRemote[rollKey(n.k, n.s)] || G.rollRemote.skip)) || (G.waitRoll && G.waitRoll.key === rollKey(n.k, n.s) && Date.now() - G.waitRoll.at > 20000);
 function judgeKick() { if (G && G.phase === 'play') judgeAfterRender(); }
 function judgeAfterRender() { rcAfter(); duelCheck(); if (G.phase !== 'play' || !G.judge || G.rolling || G.autoPend) return; const n = nextDie(); if (!n || G.st.units[n.who].side === G.me) { G.waitRoll = null; return; }
-  G.autoPend = true; setTimeout(function go() { if (G.phase !== 'play' || !G.judge) { G.autoPend = false; return; } const m = nextDie(); if (!m || m.k !== n.k || m.s !== n.s) { G.autoPend = false; return; }
+  const tok = G.apTok = (G.apTok || 0) + 1, step = G.jStep; // v679：前の画面の待ちが残っていると、次の画面で相手の結果札がめくられずに止まっていた
+  G.autoPend = true; setTimeout(function go() { if (G.apTok !== tok) return; if (G.phase !== 'play' || !G.judge) { G.autoPend = false; return; } const m = nextDie(); if (!m || m.k !== n.k || m.s !== n.s || G.jStep !== step) { G.autoPend = false; return judgeAfterRender(); }
     if (document.getElementById('rcflip')) return setTimeout(go, 300); // 結果札を見せている間は、相手のサイコロを待つ
     if (!remoteOK(n)) { const key = rollKey(n.k, n.s); if (!G.waitRoll || G.waitRoll.key !== key) { G.waitRoll = { key, at: Date.now() }; render(); } return setTimeout(go, 400); }
     G.waitRoll = null; G.autoPend = false; rollDie(n.k, n.s); }, 350 * SPD()); } // 結果札を見せている間は、相手のサイコロを待つ
