@@ -85,11 +85,8 @@ def make(f,L=None): # L を渡すと、家の中も絵で描く
   vwall(xa,Y(5),Y(13));vwall(xe,Y(5),Y(8));hwall(xa,X(24)-6,Y(5));hwall(X(29)+6,xe,Y(5))
   gate(X(24)-6,X(29)+6,Y(5))
   put(g(237,159.5,261,184),xa-w2,Y(5)-w2,xa+w2,Y(5)+w2);put(g(676.5,159.5,700.5,184),xe-w2,Y(5)-w2,xe+w2,Y(5)+w2)
-  al=(C.max(2)>0).astype(np.uint8)*255;al=cv2.morphologyEx(al,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));k=1.35 if not f else .75
+  al=(C.max(2)>0).astype(np.uint8)*255;al=cv2.morphologyEx(al,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));k=1.35 # 二階も外は一階と同じ明るさ（v688）
   D=cv2.convertScaleAbs(B,alpha=k)
-  if L and f: # 二階：家の中は明るく、外だけ暗く
-    for x0,y0,x1,y1 in((xa-5,Y(15)-6,xe+5,Y(35)+4),(X(26)-6,Y(12)-6,xe+6,Y(15))):
-      a,b,c,d=[round(v*P) for v in(x0,y0-TOP,x1,y1-TOP)];D[b:d,a:c]=cv2.convertScaleAbs(B[b:d,a:c],alpha=1.35)
   return D,np.dstack([cv2.convertScaleAbs(C,alpha=k),al])
 if __name__=='__main__':
   b,w=make(0);m=w[:,:,3:]>0;cv2.imwrite('/tmp/omiya/out.jpg',cv2.resize(np.where(m,w[:,:,:3],b),None,fx=.25,fy=.25,interpolation=cv2.INTER_AREA))

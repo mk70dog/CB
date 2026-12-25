@@ -34,7 +34,7 @@ def base2(C1,p):
   while y>b:y0=max(b,y-n);C[y0:y,a:c]=s[n-(y-y0):];y-=n
   cv2.rectangle(C,(a,b),(c,round(Y(20)*P)),K.INK,5)
   paste(C,B,17.8,Y(20)-4,Y(42.22));sides(C);shade(C,X(0),Y(42.22),X(E),Y(42.22)+10,.6);return C
-def finish(C,f):
+def finish(C,f,F1=None):
   R=lambda a,b,c,d:(X(a),Y(b),X(c),Y(d));im=cv2.cvtColor(C,cv2.COLOR_BGR2RGB)
   HS=[R(0,12,E,20),R(9,3,E,12),R(10,16,22,20),R(0,20,E,41)] if f==0 else [R(0,20,E,41)]
   LP=[(X(m),Y(t)) for m,t in q.LAMP[f]];lamps=[(x,y,78) for x,y in LP];ob=[('行灯',x-7.5,y-7.5,x+7.5,y+7.5) for x,y in LP]
@@ -52,6 +52,7 @@ def finish(C,f):
   up=lambda m:cv2.resize(m,(W,H),interpolation=cv2.INTER_LINEAR)[...,None];lit,ins=up(lit),up(ins);o,d,n=[np.float32(v) for v in K.NIGHT]
   for y in range(0,H,512):
     s=slice(y,y+512);im[s]=np.clip(im[s]*(lit[s]*n+(1-lit[s])*(ins[s]*d+(1-ins[s])*o)),0,255).astype(np.uint8)
+  if F1 is not None:im=K.below(im,F1,[(-.3,2.8,E+.3,12),(-.3,19.7,E+.3,42.4)],[(0,12,E,19.7)],[(9.85,15.95,22.15,19.75)],X,Y)
   L=[]
   for k,a,b,c,d,op in q.LL[f]:
     if k=='g':continue # 二階の縁の手すりは絵のまま
@@ -65,6 +66,6 @@ def finish(C,f):
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);u[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return C
-def build():p=pics();C1=base1(p);return finish(C1.copy(),0),finish(base2(C1,p),1)
+def build():p=pics();C1=base1(p);F1=finish(C1.copy(),0);return F1,finish(base2(C1,p),1,F1)
 if __name__=='__main__':
   for n,C in zip(('b9','b10'),build()):cv2.imwrite(f'{sys.argv[1]}/{n}.jpg',cv2.resize(C,(round(BW*3.4),round(BH*3.4)),interpolation=cv2.INTER_AREA),[1,88])

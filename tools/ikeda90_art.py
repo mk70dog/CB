@@ -47,7 +47,15 @@ def base2(C1):
   paste(C,B,18.1,Y(22.2),Y(25),X(11)+3,X(15)-3,soft=26) # 渡り廊下の板をなじませる
   sides(C);shade(C,X(0),Y(39.13),X(E),Y(39.13)+10,.6);return C
 NIGHT=((.46,.52,.68),(.58,.63,.74),(1.12,1.02,.9)) # R,G,B：外・灯の届かない部屋・灯の近く
-def finish(C,f):
+def below(im,F1,keep,void,over,X,Y): # 二階の絵の、家の外と吹き抜けに、一階の仕上がった絵を敷く。吹き抜けは少し暗くし、ふちに影（ダルマさん 2026-12-25「イ」）。keep＝二階のまま残す所、over＝吹き抜けの中の屋根
+  def reg(rs):
+    m=np.zeros((H,W),np.uint8)
+    for x0,y0,x1,y1 in rs:e=box(X(x0),Y(y0),X(x1),Y(y1));m[e[1]:e[3],e[0]:e[2]]=255
+    return m
+  o=reg(over);z=reg(void);z[o>0]=0;m=(reg(keep)==0)|(z>0);m&=o==0;G=cv2.cvtColor(F1,cv2.COLOR_BGR2RGB);b=lambda v:cv2.blur(v,(17,17))
+  t=cv2.resize(b(b(cv2.resize(z,None,fx=.25,fy=.25))),(W,H)).astype(np.float32)/255;f=np.where(z>0,.82*(.45+.55*np.clip((t-.5)*2,0,1)),1)
+  im=im.copy();im[m]=(G*f[...,None]).astype(np.uint8)[m];return im
+def finish(C,f,F1=None):
   R=lambda a,b,c,d:(X(a),Y(b),X(c),Y(d));im=cv2.cvtColor(C,cv2.COLOR_BGR2RGB)
   HS=[R(0,3,E,7),R(0,7,E,24),R(0,28,E,39)] if f==0 else [R(0,9,E,24),R(11,24,15,28),R(0,28,E,38)]
   LP=[(X(m),Y(t)) for m,t in q.LAMP[f]];lamps=[(x,y,78) for x,y in LP];ob=[('行灯',x-7.5,y-7.5,x+7.5,y+7.5) for x,y in LP]
@@ -64,6 +72,7 @@ def finish(C,f):
   up=lambda m:cv2.resize(m,(W,H),interpolation=cv2.INTER_LINEAR)[...,None];lit,ins=up(lit),up(ins);o,d,n=[np.float32(v) for v in NIGHT]
   for y in range(0,H,512):
     s=slice(y,y+512);im[s]=np.clip(im[s]*(lit[s]*n+(1-lit[s])*(ins[s]*d+(1-ins[s])*o)),0,255).astype(np.uint8)
+  if F1 is not None:im=below(im,F1,[(-.3,7.05,E+.3,39.3)],[(0,24,11,28),(15,19,E,33)],[],X,Y)
   L=[]
   for k,a,b,c,d,op in (q.o.L1,q.o.L2)[f]:
     if k=='g':
@@ -80,6 +89,6 @@ def finish(C,f):
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);u[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return C
-def build():C1=base1();return finish(C1.copy(),0),finish(base2(C1),1)
+def build():C1=base1();F1=finish(C1.copy(),0);return F1,finish(base2(C1),1,F1)
 if __name__=='__main__':
   for n,C in zip(('b17','b18'),build()):cv2.imwrite(f'{sys.argv[1]}/{n}.jpg',cv2.resize(C,(round(BW*3.4),round(BH*3.4)),interpolation=cv2.INTER_AREA),[1,88])

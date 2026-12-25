@@ -2,7 +2,7 @@
 # python3 tools/omiya90_cells.py && node tools/omiya90_map.js   （絵を作らないときは NOART=1）
 import json,sys,os,math
 sys.argv=sys.argv[:1]
-import omiya90_plan as p,omiya90_out as out,cv2
+import omiya90_plan as p,omiya90_out as out,cv2,numpy as np
 from omiya90_plan import cen,X,Y,I,a,b,c,d,e
 R0=out.R0;ROWS=out.R1-R0;COLS=23;VOID=['void','盤の外',None,None,0]
 near=lambda x,y,F=None:min(((r,q) for r in range(R0,out.R1) for q in range(COLS)),key=lambda t:(cen(*t)[0]-x)**2+(cen(*t)[1]-y)**2)
@@ -55,6 +55,12 @@ json.dump({'H':H,'L':L,'W':W,'HH':HH,'cols':COLS,'rows':ROWS},open('/tmp/omiya90
 if not os.environ.get('NOART'):
   for f in(0,1):
     bg,w=out.make(f,p.o.L1 if f==0 else p.o.L2);m=w[:,:,3:]>0;bg[m[:,:,0]]=w[:,:,:3][m[:,:,0]]
-    im=bg[:HH*4,:W*4];im=cv2.convertScaleAbs(im,alpha=1/1.35) if f==0 else cv2.convertScaleAbs(im,alpha=1/1.35) # アプリの夜の明るさ（図面だけ1.35倍にして見せている）
+    im=cv2.convertScaleAbs(bg[:HH*4,:W*4],alpha=1/1.35) # アプリの夜の明るさ（図面だけ1.35倍にして見せている）
+    if f==0:F1=im.copy()
+    else: # 通り庭の吹き抜け：一階の土間を少し暗く敷き、ふちと梁の下に影、梁は二階の絵のまま（v688）
+      x0,x1=round((X(a)+5)*4),round((X(b)-5.5)*4);y0,y1=round((S(Y(15))+5)*4),round((S(Y(35))-5)*4);U=im[y0:y1,x0:x1].copy();h_,w_=U.shape[:2]
+      mc=np.median(U[:,int(w_*.45):int(w_*.9)].astype(np.float32),1);bm=(mc[:,2]>mc[:,0]*1.22)&(mc[:,2]>30);bm=cv2.morphologyEx(bm.astype(np.uint8)[:,None],cv2.MORPH_CLOSE,np.ones((9,1),np.uint8));bm=cv2.dilate(cv2.morphologyEx(bm,cv2.MORPH_OPEN,np.ones((9,1),np.uint8)),np.ones((9,1),np.uint8))[:,0]>0
+      yy,xx=np.mgrid[0:h_,0:w_].astype(np.float32);ed=np.minimum(np.minimum(xx,w_-xx),np.minimum(yy,h_-yy))/4;k_=.82*(.45+.55*np.clip(ed/12,0,1));sh=np.roll(bm.astype(np.float32),26);sh=cv2.blur(sh[:,None],(1,25));k_=k_*(1-.35*sh)
+      V=(F1[y0:y1,x0:x1]*k_[...,None]).astype(np.uint8);V[bm]=U[bm];im[y0:y1,x0:x1]=V
     cv2.imwrite(f'b{f+1}.jpg',cv2.resize(im,(W*3,HH*3),interpolation=cv2.INTER_AREA),[1,88])
 print(W,HH,COLS,ROWS)
