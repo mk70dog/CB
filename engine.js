@@ -1210,6 +1210,7 @@ const ENG = (() => {
       if (!rev) { rev = new Map(); for (const f of fs) for (let j = 0; j < N; j++) if (HXI[f][j] && HXI[f][j].walk) for (let d = 0; d < 6; d++) { const t = stepTo(f, j, d); if (!t) continue; const k = t[0] * N + t[1]; if (!rev.has(k)) rev.set(k, []); rev.get(k).push(f * N + j); } }
       D = new Map([[K, 0]]); const q = [K]; for (let h = 0; h < q.length; h++) for (const p of rev.get(q[h]) || []) if (!D.has(p)) { D.set(p, D.get(q[h]) + 1); q.push(p); } C.set(K, D); }
     const v = D.get(f1 * N + a); return v == null ? 60 : v; }; };
+  const TD_C = ENVN('TD_C', 1), tdLost = (st, known, s) => { const k = known.find(q => q.v.id === 0); return !!(k && k.fl === 10 && cy(k.i) < cy(13 * COLS) && !visibleTo(st, 'mima').has(0) && (k.gone || dist(k.i, s.i) > 3)); };
   const haG = mkW([10, 12]), TD_X = ENVN('TD_X', 2.2), TDB = ['木田', '庄助', '留吉'] /* v674：寺田屋で、通り庭から裏庭へ回る組 */, TD_R = ENVN('TD_R', 8), HAN_W = ENVN('HAN_W', 1), HAN_C = ENVN('HAN_C', 1), HAN_M = ENVN('HAN_M', 1), HAN_P = ENVN('HAN_P', 2.5), HAN_A = ENVN('HAN_A', 1.6);
   const smW = mkW([9, 16]), SM_GATE = [L2I('D14'), L2I('J14')], SM_CHO = [L2I('AN10'), L2I('AH14')], SM_LOOK = [[16, L2I('AB14')], [16, L2I('AC19')], [9, L2I('AI13')], [9, L2I('N18')], [9, L2I('J14')], [16, L2I('AU12')]]; // v689：角屋。本当の道のり・裏木戸の内・帳場・探す所
   const ikD = mkD(13, [13, 14]), haD = mkD(10, [10, 12]), tdD = mkD(10, [10, 12], j => HXI[10][j].name === '車町通'); // 池田屋・花屋町：逃げ口までの歩数
@@ -1487,8 +1488,13 @@ const ENG = (() => {
           else if (mi.fl !== s.fl || dist(mi.i, s.i) > 3) ikGoal = [2, 3, 4].map(r => (fl, i) => fl === mi.fl && dist(i, mi.i) <= r && fr(fl, i)); else { add({ c: 'wait' }); continue; } }
         else if (!near.length && u.side === 'mima' && s.fl === 10 && st.turn < HAN_W && cy(s.i) < cy(20 * COLS) && !live.some(k => k.fl === 10)) { // v671：裏から入る者は、裏の階段の下でそろい、表の組と同じころに上がる（少しずつ上がって順に斬られるのを防ぐ）
           const ft = STAIRS[1].flights.map(f => f.foot).sort((a, b) => cy(a[0]) - cy(b[0]))[0]; if (!ft.includes(s.i)) ikGoal = [(fl, i) => fl === 10 && ft.includes(i) && fr(fl, i), (fl, i) => fl === 10 && ft.some(j => dist(i, j) <= 1) && fr(fl, i)]; else { add({ c: 'wait' }); continue; } }
+        else if (!near.length && st.kind === 'teradaya' && u.side === 'mima' && s.fl === 10 && TD_C && alive(mi) && tdLost(st, known, s)) { // v697（ログ 12-25 20:45）：裏へ逃げた龍馬を見失ったら、戻らずに、裏の通りの東西の端へ手分けして追う
+          const M = st.units.filter(w => w.side === 'mima' && alive(w) && w.fl === 10).sort((a, b) => cy(a.i) - cy(b.i) || a.id - b.id), k = M.indexOf(u), l = known.find(q => q.v === mi), e = (k + (l.i % COLS > 12 ? 0 : 1)) % 2 ? 1 * COLS + 3 : 1 * COLS + 20;
+          if (dist(s.i, e) <= 1) { add({ c: 'tr' }) || add({ c: 'wait' }); continue; } ikGoal = [0, 1, 2, 3, 5].map(r => (fl, i) => fl === 10 && dist(i, e) <= r && fr(fl, i)); }
         else if (!near.length && st.kind === 'teradaya' && u.side === 'mima' && TDB.includes(u.short) && s.fl === 10 && !live.some(k => k.fl === 10 && (k.v === mi || dist(k.i, s.i) <= 4))) { // v674：裏へ回る組。龍馬が見えるまでは裏庭、そのあと裏の家と裏の通りを押さえる
-          const TP = [14 * COLS + 12, 9 * COLS + 16, 1 * COLS + 14], t = st.turn < TD_R ? (Math.floor(s.i / COLS) > 22 ? 21 * COLS + 17 /* 通り庭を抜ける（戸が1つですむ） */ : TP[0]) : TP[(Math.floor((st.turn - TD_R) / 3) + u.id) % 3]; if (dist(s.i, t) <= 1) { add({ c: 'tr' }) || add({ c: 'wait' }); continue; } ikGoal = [1, 2, 3].map(r => (fl, i) => fl === 10 && dist(i, t) <= r && fr(fl, i)); }
+          // v697（ログ 12-25 20:45）：見回らず、裏の家へ抜ける2つの戸の前に立ってふさぐ（木田＝西の戸、庄助＝東の戸、留吉＝間）。庭と裏口の方を向いて待つ
+          const TP = [12 * COLS + 11, 12 * COLS + 16, 12 * COLS + 13], tk = TDB.indexOf(u.short), t = Math.floor(s.i / COLS) > 22 ? 21 * COLS + 17 /* 通り庭を抜ける（戸が1つですむ） */ : TP[tk];
+          if (dist(s.i, t) === 0) { const dd = angDir(s.i, 16 * COLS + 11 + tk % 2 * 4); if (s.dir !== dd && add({ c: ((dd - s.dir + 6) % 6) <= 3 ? 'tr' : 'tl' })) continue; add({ c: 'stance', s: s.stance }) || add({ c: 'wait' }); continue; } ikGoal = [0, 1, 2, 3].map(r => (fl, i) => fl === 10 && dist(i, t) <= r && fr(fl, i)); }
         else if (!near.length) { const mk = live.find(k => k.v === mi), crowd = k => 3 * st.units.filter(w => w !== u && w.side === u.side && alive(w) && w.fl === k.fl && dist(w.i, k.i) <= 1).length;
           const wt = k => u.side === 'mima' ? dK(k) - (k.v === mi ? 7 : 0) + crowd(k) : dK(k) + (alive(mi) ? (k.fl !== mi.fl ? 12 : 0) + dist(k.i, mi.i) : 0) * .6 + crowd(k), T = live.slice().sort((a, b) => wt(a) - wt(b));
           const seenBy = T.length && visibleTo(st, u.side).has(T[0].v.id);
