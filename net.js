@@ -156,7 +156,7 @@ function netTab(t) { document.querySelectorAll('#net-tab button').forEach((b, k)
 function vsKind(k) { COOP.vsKind = k; $('#net-kind').innerHTML = netKinds().map(([x, n]) => `<button class="${x === k ? 'on' : ''}" onclick="vsKind('${x}')">${n}</button>`).join('');
   $('#net-duel').style.display = k === 'duel' ? '' : 'none'; if (k === 'duel') duelDraw(); vsSide(COOP.vsSide || 'tosa'); }
 // v567：2台で選べる場面＝題の「シナリオ」の一覧にあるものすべて（scen.js の SCN の順）。新しい場面も、一覧に足せば2台で選べる
-function netKinds() { const L = (window.SCN || []).filter(x => document.querySelector(`.sclist [onclick*="pk-${x.k}'"]`)).map(x => [x.k, x.t]); return L.length ? L : [['omiya', '近江屋事件'], ['duel', '決闘']]; }
+function netKinds() { const L = (window.SCN || []).filter(x => document.querySelector(`.sclist [onclick*="pk-${x.k}'"]`)).map(x => [x.k, x.t]); return L.length ? L : [['omiya', '近江屋事件'], ['duel', 'チャンバラ']]; }
 function vsSide(s) { COOP.vsSide = s; const k = COOP.vsKind || 'omiya'; $('#vs-side').innerHTML = [['tosa', sideName(k, 'tosa')], ['mima', sideName(k, 'mima')]].map(([k, n]) => `<button class="${k === s ? 'on' : ''}" onclick="vsSide('${k}')">${n}</button>`).join(''); }
 function netMake() { if (COOP.mode === 'coop') netCreateCoop(); else netCreate(COOP.vsSide || 'tosa'); }
 // 部屋を作ったら番号を大きく出し、相手が入るまで待ってから始める
@@ -170,7 +170,7 @@ async function netCreate(mySide) {
   const dk = COOP.vsKind === 'duel', cfg = dk ? duelCfg() : null; if (dk && !duelReady()) { $('#netinfo').textContent = '東と西に、1人以上ずつ入れてください'; return; }
   const kd = COOP.vsKind || 'omiya', kn = (netKinds().find(x => x[0] === kd) || [, ''])[1];
   try { const r = await NET.create(mySide, null, { kind: kd, cfg }), other = sideName(kd, mySide === 'tosa' ? 'mima' : 'tosa');
-    netWait(r, dk ? `対戦・決闘（${E.DUEL_MAPS[cfg.map].t}）　あなたは <b style="color:#f0c75e">${mySide === 'tosa' ? '東' : '西'}</b>　${duelNames(cfg)}` : `対戦・${kn}　あなたは <b style="color:#f0c75e">${sideName(kd, mySide)}</b>　相手は${other}`, () => NET.start(r.seed, mySide, r.kind, undefined, r.judge, r.cfg, r.temax)); }
+    netWait(r, dk ? `対戦・チャンバラ（${E.DUEL_MAPS[cfg.map].t}）　あなたは <b style="color:#f0c75e">${mySide === 'tosa' ? '東' : '西'}</b>　${duelNames(cfg)}` : `対戦・${kn}　あなたは <b style="color:#f0c75e">${sideName(kd, mySide)}</b>　相手は${other}`, () => NET.start(r.seed, mySide, r.kind, undefined, r.judge, r.cfg, r.temax)); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 // ---- 協力プレーの部屋づくり ----

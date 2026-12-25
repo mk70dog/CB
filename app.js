@@ -518,7 +518,7 @@ function renderPanel() {
   if (G.phase === 'wait') { P.innerHTML = `<div class="seg">${G.coop ? '相方' : '相手'}の決定を待っています…</div><p>${G.netMsg || ''}</p><button class="big" onclick="NET.check()">⟳ もう一度確かめる</button>` + logHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];
-  let h = `<div class="head"><b>${st.turn}巡目${' / ' + (st.maxTurn || E.turnMax(st))}</b><span class="hn">${st.kind === 'duel' ? '決闘　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
+  let h = `<div class="head"><b>${st.turn}巡目${' / ' + (st.maxTurn || E.turnMax(st))}</b><span class="hn">${st.kind === 'duel' ? 'チャンバラ　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m)).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${G.pick && m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `pickUnit(${m.id})` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
   if (u.out) { h += `<p>${u.name}は${u.esc ? '逃げ切った' : '倒れている'}。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
@@ -1036,7 +1036,7 @@ function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = '
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 2; // 保存の形を変えたら SAVEV を上げる
-const KINDN = { omiya: '近江屋事件', duel: '決闘', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜' };
+const KINDN = { omiya: '近江屋事件', duel: 'チャンバラ', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜' };
 const NETK = 'cb_netgame'; // 2台の対戦の途中（v199：更新しても同じ部屋で続けられる）
 function saveGame() {
   if (!G) return false;
@@ -1305,7 +1305,7 @@ function fillMini() {
 let TIPC = null;
 function closeCardTip() { if (TIPC) TIPC.remove(); TIPC = null; }
 const PART_TIP = { '短筒': '胴・頭・腕・脚・肩（刀や鴨居には当たらない）', '面': '頭が多い（「肉まで」で攻撃−1）', '袈裟': '肩が多い（「骨まで」で攻撃−2）', '逆袈裟': '脚が多い（「肉まで」で走れない）', '胴': '胴が多い（「骨まで」は遅れ4）', '小手': '利き腕が多い（「肉まで」で攻撃−1、「骨まで」で刀を落とす）', '突き': '胴が多い（「骨まで」は遅れ4）' };
-const STANCE_TIP = { '上段': '中段に攻め＋3／下段には−1。面はさらに＋1', '八相': '中段に攻め＋3／下段には−1（鴨居の下の上段）', '中段': '下段とは五分／上段・八相には−1。踏み込んできた相手に守り＋1', '下段': '上段・八相に攻め＋3／中段には−1' };
+const STANCE_TIP = { '上段': '中段に攻め＋2／下段には−1。面はさらに＋1', '八相': '中段に攻め＋2／下段には−1（鴨居の下の上段）', '中段': '下段とは五分／上段・八相には−1。踏み込んできた相手に守り＋1', '下段': '上段・八相に攻め＋2／中段には−1' };
 function cardRows(a, u) {
   const techs = Object.keys(E.TECH), rows = [];
   if (a.c === 'cut' || a.c === 'thrust') {
@@ -1314,7 +1314,7 @@ function cardRows(a, u) {
     rows.push(['机や樽ごし', a.c === 'thrust' ? '届く' : '届かない（突きと短筒だけ届く）']);
     rows.push(['届く所', a.c === 'thrust' ? '1マス先の2マス（左前・右前）と、真正面の2マス先' + ((u.tr || []).includes('yari') ? '。槍突きは2マス先の3マスと3マス先の2マスまで' : '') : '1マス先の2マス（左前・右前）と、真正面の2マス先。' + (['小手', '胴'].includes(a.t) ? '1マス先は近間で攻め＋1' : '1マス先は近すぎで攻め−1')]);
     rows.push(['当たる所', PART_TIP[t]], ['止められる', stopBy(t)]);
-    const VS = { '上段': '中段の相手に＋3、下段の相手に−1', '八相': '中段の相手に＋3、下段の相手に−1', '中段': '上段・八相の相手に−1', '下段': '上段・八相の相手に＋3、中段の相手に−1' };
+    const VS = { '上段': '中段の相手に＋2、下段の相手に−1', '八相': '中段の相手に＋2、下段の相手に−1', '中段': '上段・八相の相手に−1', '下段': '上段・八相の相手に＋2、中段の相手に−1' };
     rows.push(['構えの相性', E.TECH[t].map(s => `${s}から打つと、${VS[s]}`).join('<br>')]);
     if (a.c === 'thrust') rows.push(['注意', '攻め−1。空を突く・しのがれると遅れ1']);
   } else if (E.STOPS[a.c]) {
@@ -1412,10 +1412,10 @@ function toraHTML(t) {
     + `<p class="tn">さいころは1つ。出目は小さいほど良い。攻める側の1は会心（段を1つ上げる。「骨まで」なら致命傷で胆−8）、守る側の1は紙一重（段を1つ下げる）。両方1なら打ち消し。段が決まったら、その段の結果札の山から1枚めくって、当たった所を決める（狙いどおりが出やすい）。</p>`
     + tb(['差', '当たる', '「肉まで」以上', '一太刀で倒す'], [[-2, '22%', '8%', '3%'], [0, '42%', '22%', '8%'], [2, '69%', '42%', '17%'], [4, '86%', '69%', '31%'], [6, '94%', '83%', '58%']].map(r => [r[0] > 0 ? '＋' + r[0] : r[0], r[1], r[2], r[3]]))
     + `<p class="tn">差は（攻＋攻めの修正）−（守＋守りの修正）。サイコロを振る前の見込み。</p>`;
-  if (t === 'mods') return `<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（見据えるたびに＋1、その相手だけ）', '＋気'], ['後ろから', sg(2)], ['横から', sg(1)], ['挟み撃ち（2マス以内で反対側に味方。2人とも相手が視界の中）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない', sg(2)], ['構えの相性：上段（八相）→中段、下段→上段（八相）', sg(3)], ['構えの相性：弱い側が攻める', sg(-1)], ['踏み込むのすぐあとの攻め', sg(1)], ['突き', sg(-1)], ['酒に酔っている', sg(-1)], ['雪の山の上から', sg(2)], ['凍った足場', sg(-2)]])
+  if (t === 'mods') return `<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（見据えるたびに＋1、その相手だけ）', '＋気'], ['後ろから', sg(2)], ['横から', sg(1)], ['挟み撃ち（2マス以内で反対側に味方。2人とも相手が視界の中）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない', sg(2)], ['構えの相性：上段（八相）→中段、下段→上段（八相）', sg(2)], ['構えの相性：弱い側が攻める', sg(-1)], ['踏み込むのすぐあとの攻め', sg(1)], ['突き', sg(-1)], ['酒に酔っている', sg(-1)], ['雪の山の上から', sg(2)], ['凍った足場', sg(-2)]])
     + `</div><div><h5>守りに足す</h5>` + tb(['こと', '値'], [['物陰・雪の山', sg(2)], ['中段で、踏み込んできた相手に', sg(1)], ['駕籠の中', sg(4)], ['階段の上', sg(-2)], ['刀を持っていない', sg(-2)], ['ぬかるみ・凍った足場', sg(-2)], ['遅れて札がない手', sg(-1)], ['酒に酔っている', sg(-1)], ['傷（結果札）', '−1〜−2']])
     + `<h5>特技の実行札</h5>` + tb(['札', '値'], [['抜き打ち・兜割り', sg(2)], ['片手打ち', sg(-1)], ['三段突き 2本目／3本目', '−1／−2'], ['短筒', '攻撃力の代わりに5。4マス以上は−1、その手に動いている相手は−1']]) + `</div></div>`;
-  if (t === 'tech') return tb(['構え', '出せる技', '強い相手', '弱い相手'], [['上段', '面・袈裟', '中段 ＋3', '下段 −1'], ['八相', '袈裟・小手', '中段 ＋3', '下段 −1'], ['中段', '胴・小手・突き', '−', '上段・八相 −1'], ['下段', '逆袈裟・突き', '上段・八相 ＋3', '中段 −1']])
+  if (t === 'tech') return tb(['構え', '出せる技', '強い相手', '弱い相手'], [['上段', '面・袈裟', '中段 ＋2', '下段 −1'], ['八相', '袈裟・小手', '中段 ＋2', '下段 −1'], ['中段', '胴・小手・突き', '−', '上段・八相 −1'], ['下段', '逆袈裟・突き', '上段・八相 ＋2', '中段 −1']])
     + `<p class="tn">上段は大技で攻める：面は攻め＋1。<br>八相は鴨居の下・天井の低い所の上段（上段を選ぶと八相になる）。面は打てないが隙もない。<br>中段は剣先で制する：踏み込んできた相手に守り＋1。胴・小手・突きのどれが来るか読まれにくい。<br>下段は下から：逆袈裟・突き。逆袈裟は脚をねらう。<br>上段（八相）と下段は直接変えられない（中段を通る）。</p>`
     + tb(['技', '当たりやすい所'], Object.keys(E.TECH).map(k => [k, PART_TIP[k] || '']));
   if (t === 'guard') { const T = Object.keys(E.TECH), G2 = ['block', 'parry', 'mikiri'];

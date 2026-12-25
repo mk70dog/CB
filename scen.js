@@ -21,7 +21,7 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
         ['mima', '刺客　芹沢を討つ', ['土方', '沖田', '山南', '原田'], '芹沢を倒す']],
       note: { 芹沢: '寝込み・刀は枕元', 平山: '寝込み・刀は枕元', 平間: '寝込み・次の間', 土方: '隊長・前の庭', 沖田: '前の庭', 山南: '北の庭', 原田: '北の庭' },
       rules: ['芹沢鴨暗殺を、横9×縦16マスの小さな盤で遊ぶ', '門の手前の垣根は、通れないし越しに斬れない（向こうは見える）。左の端を回る', '次の間から板戸を抜けて土間へ出られる', '芹沢側は寝込み：はじめの巡は3手遅れ、刀を取るまで素手', '酒に酔っていて、3巡のあいだ攻め・守り−1、1巡に2歩まで、足音が大きい', '襖・障子ははじめ閉まっている：通れるが見えず斬れない。1手で開け、次の手で通る。手前から「開ける」こともできる。音が雨でも響く', '暗い家の中では誰も走れない（庭と縁側は走れる）', '雨で足音が半分しか届かない', '土砂降りで庭はぬかるみ：走れず、一歩ごとに1手遅れ、守り−2', '文机につまずくと1手遅れる', '襖・障子の敷居の上では上段に構えられない'] },
-    { k: 'duel', t: '決闘', date: '慶応三年　秋の夕暮れ', map: 'b1.jpg?v=693', pos: '50% 84%/150%',
+    { k: 'duel', t: 'チャンバラ', date: '慶応三年　秋の夕暮れ', map: 'b1.jpg?v=693', pos: '50% 84%/150%',
       story: '河原町通の往来で、坂本龍馬と佐々木只三郎が向かい合う。間合いを読み合う一対一の勝負。',
       sides: [['tosa', '坂本龍馬', ['龍馬'], '佐々木を倒す'], ['mima', '佐々木只三郎', ['佐々木'], '龍馬を倒す']],
       note: { 龍馬: '北辰一刀流', 佐々木: '小太刀の名手' },
@@ -77,7 +77,7 @@ var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catc
   for (const x of S) {
     if (x.k === 'duel') { // v213：決闘は、盤と人物を選ぶ
       const box = document.querySelector('#pk-duel>div'); box.className = 'scard';
-      box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-duel').style.display='none'">✕</button><div class="sbody"><h3 style="margin:4px 0 6px;font:400 26px 'Reggae One',serif;color:#f0c75e">決闘　盤と人物を選ぶ</h3>
+      box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-duel').style.display='none'">✕</button><div class="sbody"><h3 style="margin:4px 0 6px;font:400 26px 'Reggae One',serif;color:#f0c75e">チャンバラ　盤と人物を選ぶ</h3>
         <p class="dlead">東と西に1〜5人。全員倒れたら負け（20巡で引き分け）。</p><div class="duelpick"></div></div>
         <div class="sfoot"><div class="duelai">${duelAIHTML()}</div><div class="sides"><button style="background:${BLUE}" onclick="duelStartSolo('tosa')">東で遊ぶ<small>西は${DUELC.ai === 'claude' ? ' クロード' : DUELC.ai === 'strat' ? ' AI＋クロード' : 'AI'}</small></button><button style="background:${RED}" onclick="duelStartSolo('mima')">西で遊ぶ<small>東は${DUELC.ai === 'claude' ? ' クロード' : DUELC.ai === 'strat' ? ' AI＋クロード' : 'AI'}</small></button></div>
         <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div>`;
