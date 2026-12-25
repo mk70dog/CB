@@ -68,21 +68,29 @@ def ar(P_,k='#e23a2e'):
 MK='<defs><marker id="ah" markerWidth="5" markerHeight="5" refX="3" refY="2.5" orient="auto"><path d="M0,0L5,2.5L0,5z" fill="#e23a2e"/></marker></defs>'
 def ex(r,q):
   x,y=cen(r,q);A('<polygon points="'+" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))+'" fill="#1a1408" fill-opacity=".85" stroke="#ffc93c" stroke-width="2"/>');text(x,y+4,'脱出',11,'#ffc93c')
-def ladder():
-  x=X(17);rect(x-8,Y(11.9),x+8,Y(13.3),'none','#3a2614',2.4)
-  for k in range(5):line(x-8,Y(12.05+.27*k),x+8,Y(12.05+.27*k),'#c89a5c',2.2)
+def tl(x,y,r,k='#a06a3a'): # 樽ひとつ（真上）
+  A(f'<circle cx="{x+2.5}" cy="{y+3}" r="{r}" fill="#0006"/><circle cx="{x}" cy="{y}" r="{r}" fill="{k}" stroke="#2f1c0e" stroke-width="1.4"/><circle cx="{x}" cy="{y}" r="{r*.72}" fill="#8a5a30" stroke="#3f2814" stroke-width=".8"/>');[line(x-r*.6,y+q,x+r*.6,y+q,'#5d3a1c',.6) for q in(-r*.3,0,r*.3)]
+def hx(r,m,st='#ffd257',fl='#ffd257',o_=.16):
+  x,y=X(m),cen(r,0)[1];A('<polygon points="'+" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))+f'" fill="{fl}" fill-opacity="{o_}" stroke="{st}" stroke-width="2"/>')
+def ladder(): # 積んだ醤油樽：高い所（11段）と低い所（10段）
+  x,y=X(27.5),cen(11,0)[1]
+  for dx,dy in((-9,-8),(9,-8),(-9,9),(9,9)):tl(x+dx,y+dy,9)
+  tl(x,y,10.5,'#c08a50')
+  x,y=X(26.5),cen(10,0)[1]
+  for dx,dy in((-8,4),(8,4),(0,-9)):tl(x+dx,y+dy,8.6)
+  hx(11,27.5);hx(10,26.5)
 TT=lambda m,r,t,s=11:text(X(m),Y(r)+4,t,s,'#7a120c','paint-order="stroke" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"')
 def g2():
   f2();A(MK)
-  for r in(13,14): # 平屋の屋根の上の道
+  for r in(12,13,14): # 平屋の屋根の上の道
     for q in range(12,17):
       x,y=cen(r,q)
       if X(26)<=x<X(34):A('<polygon points="'+" ".join(f"{x+R*math.cos(math.radians(t)):.2f},{y+R*math.sin(math.radians(t)):.2f}" for t in(-90,-30,30,90,150,210))+'" fill="#ffd257" fill-opacity=".16" stroke="#ffd257" stroke-width="1.2"/>')
   ladder()
   for r,m,k in((22,18.5,'机'),(26,18.5,'机')):tab(r,m,k)
   vt([],19.5,16.05,18.95,28,'膳');vt([(17,19.5)],19.5,17,17,0,'');vt([(29,19.5),(30,20.5),(31,19.5)],20,29.05,31.95,13,'膳')
-  ex(13,17);ex(14,17);ar([(23,14.6),(26.5,14.1),(33.2,14)]);ar([(18.8,14.2),(17,13.6),(17,11.6)])
-  TT(30,15.7,'屋根づたいに井筒屋へ',10.5);TT(30,12.5,'北の土間の屋根',10);TT(21.5,12.2,'はしごで裏庭へ',10.5)
+  ex(13,17);ex(14,17);ar([(23,14.6),(26.5,14.1),(33.2,14)]);ar([(24.5,14),(27.5,12.9),(27.6,11.6),(26.4,10.4),(26.2,8.6)])
+  TT(30,15.7,'屋根づたいに井筒屋へ',10.5);TT(31,12.1,'北の土間の屋根',10);TT(22,10.8,'樽をつたって裏庭へ',10.5);TT(30.3,11.5,'積んだ醤油樽',10)
   for r,t in((19.35,'大きな座卓（入れないのは中央の1マス）'),(23.4,'文机'),(27.4,'文机'),(32.35,'座卓　3マス')):TT(19.5,r-.05,t,8.5)
   return ''.join(S)
 def g1():
@@ -90,8 +98,8 @@ def g1():
   P.dim=lambda *z:0;P.build(0);A(MK);ladder()
   for r,m,k,n in((17,19.5,'膳',3),(22,20.5,'机',2),(31,23.5,'帳',2),(20,30.5,'机',2),(27,29.5,'樽',2),(33,17.5,'樽',2)):tab(r,m,k,n)
   for r,m,t in((18.4,21.5,'大きな座卓　3マス'),(23.4,21.5,'大きな文机'),(32.4,24.5,'帳場机'),(21.4,31.5,'作業台'),(28.4,30.5,'醤油樽'),(34.4,17.6,'醤油樽')):TT(m,r-.05,t,8.5)
-  ar([(17,12.6),(22.6,11.9),(24.6,9.4),(26.4,5.9)]);ar([(17,12.6),(12.8,14),(11.7,18),(12.4,30),(12.4,36.2)])
-  TT(17,14.3,'降りる所',10.5);TT(29.5,7.4,'裏木戸から',10.5);TT(14.2,36.8,'表から',10.5)
+  ar([(26.2,9.6),(26.4,5.9)]);ar([(25.6,10.2),(20,12.4),(12.8,14),(11.7,18),(12.4,30),(12.4,36.2)])
+  TT(30.6,11.5,'積んだ醤油樽',10);TT(29.5,7.4,'裏木戸から',10.5);TT(14.2,36.8,'表から',10.5)
   return ''.join(S)
 y0,y1=Y(4),Y(38.5);xs,xe=X(8.5),X(37);w=800;H=w*(y1-y0)/(xe-xs);im=[]
 for n,f in(('n2',g2),('n1',g1)):o.shot(o.html(f(),xs,y0,xe,y1,w),w,H,f'/tmp/_{n}.png');im.append(Image.open(f'/tmp/_{n}.png').convert('RGB'))
