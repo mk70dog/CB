@@ -86,6 +86,20 @@ function edgeSVG(st, fl) { const L = edgeList(fl); if (!L.length) return '';
     if (!open) sh += `<line ${xy}/>`;
     s += open ? `<line ${xy} stroke="#f0c75e" stroke-width="1.2" stroke-dasharray="2 3" opacity=".5"/>` /* v444：開いた所は金の細い点線（C） */ : `<line ${xy} stroke="${PL[e.t][0]}" stroke-width="${PL[e.t][1]}" opacity="${PL[e.t][2]}"/>`; }
   return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity="${.22 * PL.sh}" stroke-width="12">${sh}</g><g stroke="#000" stroke-opacity="${.35 * PL.sh}" stroke-width="7">${sh}</g>${s}</g>`; }
+// v681（ダルマさん 2026-12-25：ウ）：襖・障子（青）と戸（だいだい）だけを、絵の戸の位置にまっすぐな線と「襖」「戸」の札で出す。開いた所は点線
+const DOOR_C = {}, DOOR_COL = { shoji: '#7fc4ff', door: '#ff9a3c' };
+function doorList(fl) { if (DOOR_C[fl]) return DOOR_C[fl]; const md = MAPDATA['f' + (fl + 1)], S = E.S || 20.78; if (!md || !md.G || !md.G.length) return DOOR_C[fl] = [];
+  const G2 = md.G.filter(q => DOOR_COL[q[0]]).map(q => { const h = Math.abs(q[2] - q[4]) < Math.abs(q[1] - q[3]), k = h ? 2 : 1, m = 3 - k; return { t: q[0], h, at: (q[k] + q[k + 2]) / 2, a: Math.min(q[m], q[m + 2]), b: Math.max(q[m], q[m + 2]) }; });
+  for (let go = true; go;) { go = false; for (let i = 0; i < G2.length && !go; i++) for (let j = i + 1; j < G2.length && !go; j++) { const p = G2[i], q = G2[j]; if (p.t !== q.t || p.h !== q.h || Math.abs(p.at - q.at) > 4 || q.a > p.b + 3 || p.a > q.b + 3) continue; p.a = Math.min(p.a, q.a); p.b = Math.max(p.b, q.b); G2.splice(j, 1); go = true; } } // 続いている線は1本に
+  const L = edgeList(fl).filter(e => DOOR_COL[e.t]); // どのマスの境が、どの戸の線にのっているか（開いた所を点線にするため）
+  for (const g of G2) { g.es = []; for (const e of L) { if (e.t !== g.t) continue; const x = (E.cx(e.i) + E.cx(e.j)) / 2, y = (E.cy(e.i) + E.cy(e.j)) / 2, off = Math.abs((g.h ? y : x) - g.at), c = g.h ? x : y; if (off > S * .8 || c < g.a - S * .5 || c > g.b + S * .5) continue; const w = g.h ? [.45, .25][+(e.d % 3 === 0)] : .75; g.es.push({ i: e.i, j: e.j, c, w: S * w }); } }
+  return DOOR_C[fl] = G2.filter(g => g.es.length && g.b - g.a > 4); }
+function doorSVG(fl) { let sh = '', s = '', tg = ''; const ln = (g, a, b) => g.h ? `x1="${a.toFixed(1)}" y1="${g.at}" x2="${b.toFixed(1)}" y2="${g.at}"` : `x1="${g.at}" y1="${a.toFixed(1)}" x2="${g.at}" y2="${b.toFixed(1)}"`;
+  for (const g of doorList(fl)) { const c = DOOR_COL[g.t], op = g.es.filter(e => E.isOpen && E.isOpen(fl, e.i, e.j)).map(e => [Math.max(g.a, e.c - e.w), Math.min(g.b, e.c + e.w)]).sort((x, y) => x[0] - y[0]), cut = []; for (const o of op) { const l = cut[cut.length - 1]; if (l && o[0] <= l[1] + 4) l[1] = Math.max(l[1], o[1]); else cut.push(o.slice()); }
+    let a = g.a + 2, all = true; for (const o of cut.concat([[g.b - 2, g.b - 2]])) { if (o[0] - a > 5) { all = false; const xy = ln(g, a, o[0]); sh += `<line ${xy}/>`; s += `<line ${xy} stroke="${c}" stroke-width="4.6"/>`; } a = Math.max(a, o[1]); }
+    for (const o of cut) s += `<line ${ln(g, o[0], o[1])} stroke="#f0c75e" stroke-width="2" stroke-dasharray="2 5" opacity=".9"/>`;
+    const m = (g.a + g.b) / 2, x = g.h ? m : g.at, y = g.h ? g.at : m; tg += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${all ? ' opacity=".55"' : ''}><rect x="-9.5" y="-9.5" width="19" height="19" rx="4" fill="#14110d" stroke="${c}" stroke-width="1.8"/><text y="4.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="${c}">${g.t === 'shoji' ? '襖' : '戸'}</text></g>`; }
+  return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity=".55" stroke-width="8.6">${sh}</g>${s}${tg}</g>`; }
 // v611：入れないマス（屋根・塀の中・川など）。境目に線を引き、中に斜線。向こうが見えない物（屋根など）は壁と同じ線、見える物（川・井戸など）は灰色の点線
 const blockAt = (fl, i) => { const h = i >= 0 && E.inFl(fl, i) ? E.HXI[fl][i] : null; return h && !h.walk && h.area !== 'void' ? h : null; };
 const BLOCK_C = {};
@@ -301,6 +315,7 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += blockSVG(fl) + edgeSVG(st, fl);
+  if (G.doorOn) s += doorSVG(fl);
   { let ex = ''; const hx = E.F[fl].hex; if (!['duel', 'brawl'].includes(st.kind)) for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && (st.kind === 'honma' ? fl === 4 && E.honmaExit(i) : E.isExit(fl, i))) { /* v581：本間の逃げ口（四条通・西の路地の端）にも出す */ /* v452：決闘・乱戦は脱出を使わないので出さない */
       const r = Math.floor(i / E.COLS), c = i % E.COLS, dd = [[c, 180], [hx.cols - 1 - c, 0], [r, 270], [hx.rows - 1 - r, 90]].sort((a, b) => a[0] - b[0])[0][1], x = E.cx(i), y = E.cy(i); /* 矢印は、いちばん近い盤の端の向き */
       ex += `<path d="${hexPath(i, .9)}" fill="#120e0a" fill-opacity=".8" stroke="#e8c440" stroke-width="1.8"/><text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}">${st.kind === 'sakurada' ? '行先' : '脱出'}</text>`
@@ -426,12 +441,13 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
       + (st.terr || edgeList(G.floor).length || hasBlock(G.floor) ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
+      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '')
       + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
       + ($('#pk-' + st.kind) && st.kind !== 'duel' ? bar('scen', 'シナリオ', 'showScen()') : '') + bar('gear', '設定', 'showSettings()') + bar('tora', '目録', 'showTora()') + bar('book', '札', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
   renderPanel();
 }
 // 右のバーの絵（線の絵）
-const BAR_ICONS = { scen: '<path d="M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7z"/><path d="M7 4a2 2 0 00-2 2v1h2M10 9h6M10 13h6M10 17h4"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
+const BAR_ICONS = { door: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M7.5 4v16M16.5 4v16M3 12h9"/>', scen: '<path d="M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7z"/><path d="M7 4a2 2 0 00-2 2v1h2M10 9h6M10 13h6M10 17h4"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
   coord: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="1.5"/>', eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>', ruler: '<path d="M4 18L18 4l2 2L6 20zM8 14l2 2M11 11l2 2M14 8l2 2"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', tora: '<path d="M4 5h13v14H4z"/><path d="M17 5a2 2 0 014 0v14a2 2 0 01-4 0"/><path d="M7 9h7M7 12h7M7 15h5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',

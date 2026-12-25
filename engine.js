@@ -608,7 +608,7 @@ const ENG = (() => {
       XOBS.clear(); const Y2 = kind === 'yagi2', YF = Y2 ? 15 : 3, yi = (o, r, c) => Y2 ? r * COLS + c : y90(...o); // v613：八木邸（新）は A4 の小さい盤
       const U = [
         P('芹沢鴨', 'tosa', YF, yi([9, 8], 4, 6), 1, 7, 5, 10, 2, { short: '芹沢', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg00' }),
-        P('平山五郎', 'tosa', YF, yi([10, 10], 6, 7), 1, 5, 4, 8, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
+        P('平山五郎', 'tosa', YF, yi([10, 10], 6, 7), 1, 4, 4, 7, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
         P('平間重助', 'tosa', YF, yi([15, 10], 5, 1), 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
         P('土方歳三', 'mima', YF, yi([22, 9], 14, 3), 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
         P('沖田総司', 'mima', YF, yi([22, 10], 14, 4), 4, 7, 5, 8, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
