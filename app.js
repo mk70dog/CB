@@ -1114,7 +1114,7 @@ const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd'
 function showBook(tab) { if (tab) BOOK.tab = tab; BOOK.pick = null; drawBook(); }
 function drawBook() {
   let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
-  const tabs = `<div class="btabs"><button class="${BOOK.tab === 'card' ? 'on' : ''}" onclick="showBook('card')">実行札</button><button class="${BOOK.tab === 'char' ? 'on' : ''}" onclick="showBook('char')">剣客札</button><button class="bx" onclick="$('#book').remove()">✕</button></div>`;
+  const tabs = `<div class="btabs"><button class="${BOOK.tab === 'card' ? 'on' : ''}" onclick="showBook('card')">実行札</button><button class="${BOOK.tab === 'char' ? 'on' : ''}" onclick="showBook('char')">剣客札</button><button class="${BOOK.tab === 'rcard' ? 'on' : ''}" onclick="showBook('rcard')">結果札</button><button class="bx" onclick="$('#book').remove()">✕</button></div>`;
   let h = '';
   if (BOOK.tab === 'card') {
     if (BOOK.pick) { const [c, x] = BOOK.pick, a = bookA(c, x), d = E.CARDS[c];
@@ -1123,6 +1123,9 @@ function drawBook() {
       h = `<div class="bdet"><span class="bimg"><img src="${cardImg(a)}">${sideBadge(a)}</span><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}手（約${(d.t * .4).toFixed(1)}秒）</b>　<b>速さ ${E.spOf(a)}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<table class="brows">${cardRows(a, (G && G.st && G.st.units[G.sel]) || { stance: '中段' }).map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table><p class="bnote">時間＝何手かかるか。速＝同じ手で終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
     else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = bookA(c, x), d = E.CARDS[c];
       return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${E.spOf(a)}</small></button>`; }).join('')}</div>`).join('');
+  } else if (BOOK.tab === 'rcard') { // v714（ダルマさん 2026-12-26 08:02）：結果札。3つの山から1つ選んで、中の札をぜんぶ見せる
+    const t = BOOK.pile || 0, D = E.DECKS[t], ORD = ['狙', '刀', '胴', '脚', '肩', '腕', '頭', '背', '鴨居', '草履', 'くしゃみ'].filter(k => D.includes(k)), CL = ['#7a6a4e', '#b0641c', '#a3201a'];
+    h = `<div class="borgs">${RK_LV.map((n, k) => `<button class="borg" style="padding:6px 16px;border-radius:16px;border:2px solid ${CL[k]};background:${k === t ? CL[k] : 'transparent'};color:${k === t ? '#fff' : '#f0e6cc'};font-size:16px;width:auto;height:auto;display:inline-block" onclick="BOOK.pile=${k};drawBook()">${n}</button>`).join('')}</div><p class="bnote">斬り合いで当たると、差で山が決まり、その山から1枚めくります。めくった札で、当たった所と効き目が決まります。山は18枚ずつで、右上はその札の枚数です。</p><div class="kfg">${ORD.map(k => rkCard(t, k, { no: `×${D.filter(x => x === k).length}枚` })).join('')}</div>`;
   } else {
     // v545：剣客札は藩・組ごと（案B：上の札で組を選ぶ）。場面に出ない人も札の数値で並べる
     const m = bookPeople(), sel = BOOK.org || 0, [gn, col] = BOOK_ORGS[sel], us = BOOK_ORGS[sel][2].map(n => m.get(n)).filter(Boolean);
