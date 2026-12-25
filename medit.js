@@ -1,6 +1,6 @@
 // v267：盤の編集（マス・壁・襖障子）。編集した盤はこの端末に保存。「この盤で遊ぶ」を入れると、読みこみのときに盤のデータを差しかえる
 // 読みこみ時（engine.js より前）：差しかえ
-const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12', 'f13', 'f14', 'f15', 'f16']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
+const MAPDATA_ORIG = {}; for (const k of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12', 'f13', 'f14', 'f15', 'f16', 'f17']) if (MAPDATA[k]) MAPDATA_ORIG[k] = { H: JSON.parse(JSON.stringify(MAPDATA[k].H)), G: JSON.parse(JSON.stringify(MAPDATA[k].G)) };
 (function () { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (s && s.use && s.maps && s.gv === 430) for (const k in s.maps) if (MAPDATA[k] && s.maps[k].H && s.maps[k].H.length === MAPDATA[k].H.length && s.base && s.base[k] === meSig(k)) { MAPDATA[k].H = s.maps[k].H; MAPDATA[k].G = s.maps[k].G; } } catch (e) {} })();
 
 const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall', undo: [], st: null, am: 'cut', clip: null, inkw: 6, aundo: [], wm: 'tap', hm: 'one', hexv: true }; // v425：「囲いを塗る」はなくした（いつも1マスずつ） // v419：壁などはマスで見るのがふつう
@@ -8,7 +8,7 @@ const ME = { fl: 'f1', tab: 'lay', op: .45, area: 'wood', name: '', wall: 'wall'
 const ME_UIK = ['fl', 'tab', 'op', 'area', 'wall', 'wm', 'zm', 'am', 'inkw'];
 try { const u = JSON.parse(localStorage.getItem('cb_meui') || 'null'); if (u) for (const k of ME_UIK) if (u[k] !== undefined) ME[k] = u[k]; if (u && u.sc) ME.sc = u.sc; ME.hexv = true; if (ME.wm === 'move') ME.wm = 'tap'; } catch (e) {} // v428：直線の表示はなくした（いつもマスで見る）
 function meUISave() { try { const bd = $('#mebd'), u = {}; for (const k of ME_UIK) u[k] = ME[k]; if (bd) u.sc = [bd.scrollLeft, bd.scrollTop]; localStorage.setItem('cb_meui', JSON.stringify(u)); } catch (e) {} }
-const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg?v=426', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null], ['f10', '島原 角屋', 'b15.jpg', null], ['f11', '寺田屋 一階', 'b9.jpg', 'f13'], ['f12', '油小路', 'b16.jpg', null], ['f13', '寺田屋 二階', 'b10.jpg', 'f11'], ['f14', '池田屋 一階', 'b17.jpg', 'f15'], ['f15', '池田屋 二階', 'b18.jpg', 'f14'], ['f16', '八木邸（新）', 'b19.jpg', null]];
+const ME_FLOORS = [['f1', '近江屋 1階', 'b1.jpg', 'f2'], ['f2', '近江屋 2階', 'b2.jpg', 'f1'], ['f3', '桜田門外', 'b3.jpg', null], ['f4', '八木邸', 'b4.jpg', null], ['f5', '先斗町', 'b5.jpg', null], ['f6', '河原町（高瀬川）', 'b6.jpg', null], ['f7', '木屋町', 'b12.jpg?v=426', null], ['f8', '五条大橋', 'b13.jpg', null], ['f9', '荒れ神社', 'b14.jpg', null], ['f10', '島原 角屋 一階', 'b15.jpg', 'f17'], ['f11', '寺田屋 一階', 'b9.jpg', 'f13'], ['f12', '油小路', 'b16.jpg', null], ['f13', '寺田屋 二階', 'b10.jpg', 'f11'], ['f14', '池田屋 一階', 'b17.jpg', 'f15'], ['f15', '池田屋 二階', 'b18.jpg', 'f14'], ['f16', '八木邸（新）', 'b19.jpg', null], ['f17', '島原 角屋 二階', 'b11.jpg', 'f10']];
 const ME_AREAS = [['tatami', '畳', '#a9cf5e', 1], ['wood', '板の間', '#c98a45', 1], ['doma', '土間', '#b8a98a', 1], ['garden', '庭', '#3f9e8a', 1], ['stairs', '階段', '#9c4f2a', 1], ['neighbor', '入れない', '#555', 0], ['exit', '脱出（番外へ）', '#e8c440', 1]]; // v435：脱出マス（ここに出たら番外へ逃げ切り）
 const ME_WALLS = [['wall', '壁', '#ffffff'], ['shoji', '襖・障子', '#3fa0ff'], ['window', '窓', '#b0b4bc'], ['door', '戸', '#ffa040'], ['erase', '消す', '#d0261a']]; // v409：壁は白＋黒ふち（暗い盤でも見える）
 const ME_COL = Object.fromEntries(ME_AREAS.map(a => [a[0], a[2]]));
@@ -115,7 +115,7 @@ function meEdgeSVG(G) { const fi = ME_FLOORS.findIndex(x => x[0] === ME.fl), cr 
 function meStretch(g, end, p) { const [fx, fy, mx, my] = end === 1 ? [g[3], g[4], g[1], g[2]] : [g[1], g[2], g[3], g[4]], L = Math.hypot(mx - fx, my - fy) || 1, ux = (mx - fx) / L, uy = (my - fy) / L;
   const t = Math.max(4, (p[0] - fx) * ux + (p[1] - fy) * uy), nx = fx + ux * t, ny = fy + uy * t; return end === 1 ? [g[0], nx, ny, g[3], g[4]] : [g[0], g[1], g[2], nx, ny]; }
 /* v480：盤の名前を押すと、盤の絵の一覧から選べる（見本A） */
-const ME_ORDER = ['f1', 'f2', 'f11', 'f13', 'f14', 'f15', 'f4', 'f16', 'f10', 'f3', 'f5', 'f6', 'f7', 'f8', 'f9', 'f12'];
+const ME_ORDER = ['f1', 'f2', 'f11', 'f13', 'f14', 'f15', 'f4', 'f16', 'f10', 'f17', 'f3', 'f5', 'f6', 'f7', 'f8', 'f9', 'f12'];
 function mePick() { const old = document.getElementById('mepick'); if (old) { old.remove(); return; }
   const fls = ME_FLOORS.filter(x => MAPDATA[x[0]]).sort((a, b) => (ME_ORDER.indexOf(a[0]) + 99) % 199 - (ME_ORDER.indexOf(b[0]) + 99) % 199), d = document.createElement('div'); d.id = 'mepick';
   d.innerHTML = `<div class="mpt">盤を選ぶ<button onclick="document.getElementById('mepick').remove()">✕</button></div><div class="mpg">${fls.map(f => `<button class="${f[0] === ME.fl ? 'on' : ''}" onclick="meSetFl('${f[0]}')"><i style="background-image:url('${(typeof meArtGet === 'function' && meArtGet(f[0])) || f[2]}')"></i><span>${f[1]}</span></button>`).join('')}</div>`;
@@ -182,7 +182,7 @@ async function meSend() { const m = $('#memsg'); if (!lgTok()) { m.textContent =
 
 // ---- 絵のつぎはぎ：盤の絵を切り取って、ほかの所にはる・墨の線を引く。絵は端末に保存（cb_mapart_f1 など） ----
 function meArtGet(fl) { try { return localStorage.getItem('cb_mapart_' + fl); } catch (e) { return null; } }
-function meArtSrc(idx) { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (!s || !s.use) return null; return meArtGet(['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12', 'f13', 'f14', 'f15', 'f16'][idx]); } catch (e) { return null; } }
+function meArtSrc(idx) { try { const s = JSON.parse(localStorage.getItem('cb_mapedit') || 'null'); if (!s || !s.use) return null; return meArtGet(['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12', 'f13', 'f14', 'f15', 'f16', 'f17'][idx]); } catch (e) { return null; } }
 function meCanvas(cb) { const fd = ME_FLOORS.find(x => x[0] === ME.fl), im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); cb(c); }; im.src = meArtGet(ME.fl) || fd[2]; }
 const meK = c => c.width / MAPDATA[ME.fl].hex.W;
 function meArtPut(c) { const prev = meArtGet(ME.fl); ME.aundo.push([ME.fl, prev]); if (ME.aundo.length > 8) ME.aundo.shift();
