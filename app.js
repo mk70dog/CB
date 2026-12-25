@@ -36,9 +36,10 @@ function noteSeen(st) { for (const side of ['tosa', 'mima']) for (const id of E.
 // ---------- 配置（開始前） ----------
 function setupTap(i) { const st = G.st, u = st.units[G.sel]; if (!u || u.side !== G.me || u.kago || u.stay || (G.coop && G.mine && !G.mine.includes(u.id))) return; /* v566：協力では自分の受け持ちの駒だけ */
   if (i === u.i) { u.dir = (u.dir + 1) % 6; render(); return; }
-  if (!st.deploy || !st.deploy[G.me]) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
-  if (!st.deploy[G.me].includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
-  if (st.units.some(w => w !== u && w.i === i)) { flashMsg('そこには味方がいます'); return; }
+  const Z = E.zoneFor(st, u); if (!Z) { const d = E.dirTo(u.i, i); if (d >= 0) { u.dir = d; render(); } else flashMsg('この場面では、置く場所は変えられません（向きだけ）。駒のまわりのマスをタップすると、そちらを向きます'); return; }
+  if (G.floor !== u.fl) { flashMsg(`${u.short}は${E.pairOf(u.fl) && E.pairOf(u.fl).hi === u.fl ? '二階' : '一階'}に置きます`); return; }
+  if (!Z.includes(i)) { flashMsg('そこには置けません（黄色の枠の中に置いてください）'); return; }
+  if (st.units.some(w => w !== u && w.side === u.side && w.fl === u.fl && w.i === i)) { flashMsg('そこには味方がいます'); return; }
   if (['yagi', 'yagi2'].includes(st.kind)) { const rw = st.deploy.mima.map(x => Math.floor(x / E.COLS)), mid = (Math.min(...rw) + Math.max(...rw)) / 2, a = Math.floor(u.i / E.COLS) < mid, b = Math.floor(i / E.COLS) < mid; if (u.side === 'mima' && a !== b) u.dir = b ? 1 : 4; } /* v662：北と南を入れ替えたら、家の方を向く */ u.i = i; E.pillows(st); render(); }
 function turnUnit(k) { if (!G.pick) return flashMsg('先に駒を選んでください'); const u = G.st.units[G.sel]; if (!u || u.kago) return; u.dir = (u.dir + k + 6) % 6; render(); }
 function resetSetup() { G.st.units.forEach(u => { if (u.side === G.me) Object.assign(u, G.start[u.id]); }); E.pillows(G.st); render(); }
@@ -156,7 +157,7 @@ function reachCells(u) { const st0 = G.st, vis = E.visibleTo(st0, u.side), hid =
   RCH = { st: st0, k, v: out }; return out; }
 function reachSVG(fl) { const u = G.st.units[G.sel]; if (!u || u.out || !myU(u)) return ''; const c = [...reachCells(u)].filter(k => Math.floor(k / E.N) === fl).map(k => k % E.N); return cellsSVG(fl, c); }
 // v677：配置では、選んだ駒を置けるマス（置く場所の決まっている場面・駒は、まわりのマス＝向きを変えられる所）
-function setupCells(u) { const st = G.st, z = st.deploy && st.deploy[G.me]; if (!u || u.side !== G.me || u.kago || u.stay) return []; if (!z) return [...Array(E.N).keys()].filter(i => E.dist(i, u.i) <= 1); return z.filter(i => i === u.i || !st.units.some(w => w !== u && w.side === G.me && w.i === i)); }
+function setupCells(u) { const st = G.st, z = E.zoneFor(st, u); if (!u || u.side !== G.me || u.kago || u.stay) return []; if (!z) return [...Array(E.N).keys()].filter(i => E.dist(i, u.i) <= 1); return z.filter(i => i === u.i || !st.units.some(w => w !== u && w.side === G.me && w.fl === u.fl && w.i === i)); }
 function cellsSVG(fl, c) { c = c.filter(i => E.inFl(fl, i)); if (!c.length) return '';
   return `<path d="${c.map(i => hexPath(i)).join('')}" fill="#e8c46a" fill-opacity=".07" stroke="#c9bfa6" stroke-opacity=".75" stroke-width="1" pointer-events="none"/>` + (G.showIds ? `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#e9dfc6" fill-opacity=".6" pointer-events="none">${c.map(i => `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`).join('')}</g>` : ''); }
 const pickUnit = id => { const u = G.st.units[id]; if (G.pick && G.sel === id) G.pick = false; else { G.sel = id; G.pick = true; G.floor = u.fl; G.scrollTo = true; } render(); }; // 右の顔：もう一度押すと、選ぶのをやめる
@@ -311,7 +312,7 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
   const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=669' : fl === 13 ? 'b17.jpg?v=669' : fl === 12 ? 'b10.jpg?v=671' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=671' : fl === 9 ? 'b15.jpg?v=470' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=661' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=659' : 'b1.jpg?v=659'); // v268：編集した絵
   let s = '';
   if (G.phase !== 'plan' && G.phase !== 'setup') G.pick = false; // v676：巡のはじめは、だれも選んでいない
-  if (G.pick && G.phase === 'setup') s += cellsSVG(fl, setupCells(st.units[G.sel])); else if (G.pick && G.phase === 'plan') s += reachSVG(fl); // v677：配置のあいだも、選んだときだけ
+  if (G.pick && G.phase === 'setup') s += st.units[G.sel].fl === fl ? cellsSVG(fl, setupCells(st.units[G.sel])) : ''; else if (G.pick && G.phase === 'plan') s += reachSVG(fl); // v677：配置のあいだも、選んだときだけ
   s += partsSVG(st, fl);
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += blockSVG(fl) + edgeSVG(st, fl);
@@ -322,7 +323,8 @@ function render() { if (G && G.st && G.phase !== 'title') preDoors(); try { sync
         + `<path transform="translate(${x.toFixed(1)} ${(y + 8).toFixed(1)}) rotate(${dd})" d="M7 0 L2 -4.5 L2 -1.8 L-7 -1.8 L-7 1.8 L2 1.8 L2 4.5 Z" fill="#e8c440" stroke="#120e0a" stroke-width=".6"/>`; }
     if (ex) s += `<g pointer-events="none" fill="#e8c440" font-size="8.5" font-weight="700" font-family="'Noto Serif JP',serif" text-anchor="middle">${ex}</g>`; } /* v437：番外への脱出マス（黒に金、「脱出」と盤の外への矢印） */
   s += openSVG(st, fl);
-  if (G.phase === 'setup' && st.deploy && st.deploy[G.me]) s += `<path d="${outline(st.deploy[G.me])}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
+  const dz = G.phase === 'setup' && st.deploy && st.deploy[G.me] ? st.deploy.per ? [...new Set(st.units.filter(u => u.side === G.me && u.fl === fl && (!G.pick || u.id === G.sel)).flatMap(u => st.deploy.per[u.id]))] : st.deploy[G.me] : []; // v682：近江屋は駒ごと
+  if (dz.length) s += `<path d="${outline(dz)}" fill="none" stroke="#e09a00" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
   // 霧：味方の誰からも見えないマスは灰色（解決中はその場面の位置で）
   { const eyesAll = (frame ? st.units.map((u, k) => Object.assign({}, u, frame.units[k])) : st.units).filter(u => u.side === G.me && !u.out);
     const segE = G.losSeg && !frame && G.phase === 'plan' && st.units[G.sel] ? segState(st.units[G.sel], G.plans[G.sel] || [], G.losSeg) : null; // v458：計画のその手のときの場所から見える範囲
@@ -574,7 +576,7 @@ function setupHTML() {
   const st = G.st, mine = st.units.filter(u => u.side === G.me && !u.kago), u = st.units[G.sel], far = outOfCommand(st), lead = mine.find(m => m.lead);
   return `<div class="pmain"><div class="head"><b>${st.deploy && st.deploy[G.me] ? '配置' : '向き'}</b>　${sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>
     <div class="roster">${mine.map(m => `<button class="seal ${G.pick && m.id === G.sel ? 'on' : ''}" onclick="pickUnit(${m.id})"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${!st.command ? '' : m.lead ? '隊長' : far.includes(m.id) ? '指揮外（遅れ1）' : '指揮内'}</small></button>`).join('')}</div>
-    <div class="hint">${G.msg || !(st.deploy && st.deploy[G.me]) ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、まわりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead && st.command ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}${st.kind === 'yagi' && G.me === 'tosa' ? '<br><b>4つの部屋のどこで寝ていてもかまいません。</b>刀は枕元（すぐそばのマス）へ、いっしょに動きます。刺客には、見つかるまで居場所は分かりません。' : ''}${['yagi', 'yagi2'].includes(st.kind) && G.me === 'mima' ? '<br><b>北の庭と南の庭、どちらにも置けます。</b>4人の分け方は自由です（4人とも片側でもかまいません）。' : ''}`}</div>
+    <div class="hint">${G.msg || !(st.deploy && st.deploy[G.me]) ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、まわりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead && st.command ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}${st.kind === 'omiya' ? G.me === 'tosa' ? '<br><b>龍馬と中岡は二階の奥の八畳、藤吉は一階の中廊下か店の間</b>に置けます。刀は、龍馬のものが床の間、中岡のものが畳の上にあり、動きません。離れて座ると、取りに行くまで素手です。' : '<br><b>表（店先の土間）と裏（裏木戸のそば）</b>に、4人を自由に分けられます。表の階段は店の奥、奥の階段は裏庭の側にあります。' : ''}${st.kind === 'yagi' && G.me === 'tosa' ? '<br><b>4つの部屋のどこで寝ていてもかまいません。</b>刀は枕元（すぐそばのマス）へ、いっしょに動きます。刺客には、見つかるまで居場所は分かりません。' : ''}${['yagi', 'yagi2'].includes(st.kind) && G.me === 'mima' ? '<br><b>北の庭と南の庭、どちらにも置けます。</b>4人の分け方は自由です（4人とも片側でもかまいません）。' : ''}`}</div>
     <div class="inkbtns"><button onclick="turnUnit(-1)">左を<br>向く</button><button onclick="turnUnit(1)">右を<br>向く</button><button onclick="resetSetup()">最初の<br>配置</button></div>
     ${G.pick && u && st.terr && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
     ${st.terr ? `<div class="hint">${Object.keys(TERR).filter(k => Object.values(st.terr).includes(k)).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>` : ''}

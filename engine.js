@@ -314,6 +314,18 @@ const ENG = (() => {
   const YSPLIT = [2, 2, 2, 2, 1, 1, 3, 3, 4, 0];
   function yagiSplit(st, R, n) { if (n == null) n = YSPLIT[Math.floor(R() * YSPLIT.length)]; const M = st.units.filter(u => u.side === 'mima'), O = M.slice(); for (let k = O.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [O[k], O[j]] = [O[j], O[k]]; }
     const Nn = [[3, 5], [3, 9], [3, 6], [3, 8]], Ss = [[22, 9], [22, 10], [22, 2], [22, 8]].map(t => t); let a = 0, b = 0; for (const u of O) { const north = a < n, t = north ? Nn[a++] : Ss[b++]; u.i = y90(...t); u.dir = north ? 1 : 4; } }
+  // v682（ダルマさん 2026-12-25 11:06）：近江屋のはじめの配置。駒ごとに置ける所がちがう（deploy.per[駒の番号]）。龍馬・中岡＝奥の八畳、藤吉＝一階の中廊下か店の間、見廻組＝店先の土間か、裏庭の裏木戸のそば（奥の階段まで今までと同じくらい遠い L・M の段だけ）
+  const OZ = {}; function omiyaZones() { if (!OZ.per) { const z = (f, ns, ok) => [...Array(N).keys()].filter(i => HXI[f][i] && HXI[f][i].walk && inFl(f, i) && ns.includes(HXI[f][i].name) && (!ok || ok(i)));
+      const up = z(1, ['奥の八畳']), dn = z(0, ['中廊下', '店の間']), front = z(0, ['店先の土間']), rear = z(0, ['裏庭'], i => /^[LM]\d/.test(idOf(i))), m = front.concat(rear); Object.assign(OZ, { per: { 0: up, 1: up, 2: dn, 3: m, 4: m, 5: m, 6: m }, front, rear }); }
+    return JSON.parse(JSON.stringify({ tosa: [...new Set(OZ.per[0].concat(OZ.per[2]))], mima: OZ.per[3], per: OZ.per })); }
+  // その駒を置けるマス（なければ null＝置く場所は決まっている）
+  const zoneFor = (st, u) => !st.deploy ? null : st.deploy.per ? st.deploy.per[u.id] || null : st.deploy[u.side] || null;
+  // AI が近江屋の側のとき。見廻組は裏へ回る人数、土佐は座る所と藤吉の居場所を、対局ごとに少し変える
+  const OREAR = [1, 1, 1, 1, 1, 1, 0, 0, 3, 3]; // 2人ずつは、ゲームの AI が指すと弱い（土佐42勝/60局）
+  function omiyaDeploy(st, side, R, n) { const per = st.deploy.per, used = new Set(), key = u => u.fl * N + u.i, pick = (u, L) => { const c = L.filter(i => !used.has(u.fl * N + i)); if (c.length) u.i = c[Math.floor(R() * c.length)]; used.add(key(u)); };
+    if (side === 'mima') { if (n == null) n = OREAR[Math.floor(R() * OREAR.length)]; const M = st.units.filter(u => u.side === 'mima'), rear = M.slice(M.length - n), f0 = STAIR.flights[0].foot[0], g0 = omiyaGate(); // 裏へ回るのは、うしろの番号から（渡辺がはじめ）
+      const fr = OZ.front.slice().sort((a, b) => dist(a, M[0].i) - dist(b, M[0].i) || a - b), rr = OZ.rear.slice().sort((a, b) => dist(a, g0) - dist(b, g0) || a - b); for (const u of M) { const L = rear.includes(u) ? rr : fr; u.i = L.find(i => !used.has(i)); used.add(u.i); u.dir = rear.includes(u) ? angVert(u.i, f0) : 4; } return; }
+    const [a, b, c] = st.units, nr = (Z, k) => Z.filter(i => dist(i, st.items[k].i) <= 1); used.add(key(a)); /* 龍馬は床の間の正面のまま（1マスずれるだけで、AI の龍馬は逃げ出しが間に合わず、勝ちが27%に落ちる） */ pick(b, nr(per[1], 1)); const ft = STAIR.flights.slice().sort((x, y) => cy(y.bot) - cy(x.bot))[0].foot; pick(c, per[2].filter(i => ft.includes(i))); c.dir = 1; } // 藤吉は表の階段の上り口（離れると足止めにならず、AI の土佐の勝ちが15%に落ちる）
   // v680（ダルマさん 2026-12-25：イ）：芹沢側は、家の中の4部屋のどこにでも寝かせられる（文机の H8 は除く）。刀は枕元へいっしょに動く
   const YPRI = { 奥の間: 3, 中の間: 1 };
   const YROOM = ['奥の間', '中の間', '西の部屋', '四の部屋'], yagiZone = () => { const o = []; for (let i = 0; i < N; i++) if (HXI[3][i].walk && inFl(3, i) && YROOM.includes(HXI[3][i].name) && idOf(i) !== 'H8') o.push(i); return o; };
@@ -340,6 +352,7 @@ const ENG = (() => {
   // 開始前の配置（AI の側）：浪士は隊長の近くに集まって駕籠を向き、護衛は駕籠のまわりで外を向く
   function deploy(st, side, R) {
     if (st.kind === 'yagi' && side === 'mima' && st.deploy && st.deploy.mima) return yagiSplit(st, R);
+    if (st.kind === 'omiya' && st.deploy && st.deploy.per) return omiyaDeploy(st, side, R);
     if (st.kind === 'yagi' && side === 'tosa' && st.deploy && st.deploy.tosa) return yagiSleep(st, R);
     if (!st.deploy || !st.deploy[side] || ['yagi', 'yagi2', 'ikedaya', 'sanjo', 'hanaya', 'teradaya'].includes(st.kind)) return; const kago = st.units.find(u => u.kago), Z = st.deploy[side]; // v565：八木邸の AI の刺客は、はじめの置き場所（北2人・南2人）のまま
     const mine = st.units.filter(u => u.side === side && !u.kago).sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
@@ -664,7 +677,7 @@ const ENG = (() => {
     { const gp = omiyaGate(); if (gp != null && !TEST_NEAR_STAIRS) { const w = U[6]; w.i = gp; w.dir = angVert(gp, STAIR.flights[0].foot[0]); } } /* v434：渡辺は始めから裏木戸の内側で見張る（ダルマさん：見張りを置く） */
     const items = [{ fl: 1, i: toko, what: '龍馬の刀（床の間）' }, { fl: 1, i: nkS, what: '中岡の刀（畳の上）' }];
     cutRoof();
-    return { kind, units: U, items, turn: 1, maxTurn: 0, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } };
+    return Object.assign({ kind, units: U, items, turn: 1, maxTurn: 0, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 1, i: rI } }, TEST_NEAR_STAIRS ? {} : { deploy: omiyaZones() });
   }
   const kiCap = u => u.armed ? 3 : 0; // v223：反応をなくし、気の上限は全員3
   const alive = u => !u.out;
@@ -1725,6 +1738,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { NOISE, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, pillows, yagiSleep, setPre, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { NOISE, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, pillows, yagiSleep, zoneFor, omiyaDeploy, setPre, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart, stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan, aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

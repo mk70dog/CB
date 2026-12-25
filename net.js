@@ -80,7 +80,7 @@ const NET = (() => {
     if (!need.every(k => all[k])) return;
     const st = G.st, want = []; for (const k of need) for (const [id, v] of Object.entries(all[k])) if (st.units[id] && v) want.push([+id, v]); want.sort((a, b) => a[0] - b[0]);
     const mv = new Set(want.map(w => w[0])), occ = new Set(st.units.filter(u => !mv.has(u.id)).map(u => u.fl * E.N + u.i)); let bump = '';
-    for (const [id, v] of want) { const u = st.units[id], Z = st.deploy && st.deploy[u.side], s0 = G.start && G.start[id]; let c = (Z && Z.includes(v.i)) || (s0 && s0.i === v.i) ? v.i : s0 ? s0.i : u.i;
+    for (const [id, v] of want) { const u = st.units[id], Z = E.zoneFor(st, u), s0 = G.start && G.start[id]; let c = (Z && Z.includes(v.i)) || (s0 && s0.i === v.i) ? v.i : s0 ? s0.i : u.i;
       if (occ.has(u.fl * E.N + c) && Z) { const c0 = c, f = Z.filter(x => !occ.has(u.fl * E.N + x)).sort((a, b) => E.dist(a, c0) - E.dist(b, c0) || a - b)[0]; if (f != null) { c = f; bump += (bump ? '・' : '') + u.short; } } // 協力の2人が同じマスに置いたら、あとの駒を近い空きへ（両方の端末で同じ）
       occ.add(u.fl * E.N + c); u.i = c; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; }
     G.setupWait = false; mySetup = null; G.netMsg = `部屋 ${room}`; sysLog('通信', '両方の配置がそろった'); deployDone(true); if (bump) { G.msg = `相方と同じマスに置いたので、${bump}を近くの空きマスへずらしました`; render(); } }

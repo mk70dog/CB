@@ -30,5 +30,6 @@ function drawGoal() { document.querySelectorAll('.goalbar').forEach(x => x.remov
   const right = q && q.width && q.left > r.left + 100 && q.top < r.bottom - 40 && q.height > r.height * .6 ? Math.min(r.right, q.left) : r.right, bottom = q && q.width && q.top > r.top + 80 && q.width > r.width * .8 ? Math.min(r.bottom, q.top) : r.bottom;
   d.style.left = r.left + 'px'; d.style.width = right - r.left + 'px'; d.style.bottom = innerHeight - bottom + 'px'; if (!fitGoal(d, 14, 11.5)) { d.classList.add('gtwo'); fitGoal(d, 14, 10.5); } }
 { const _r = render; render = function () { _r(); try { drawGoal(); } catch (e) {} }; }
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => setTimeout(() => { try { drawGoal(); } catch (e) {} }, 30)); // v682：字が後から届くと、幅が合わず端が切れていた
 window.addEventListener('resize', () => setTimeout(() => { try { drawGoal(); } catch (e) {} }, 60));
 { const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawGoal(); } catch (e) {} }; }
