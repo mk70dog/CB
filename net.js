@@ -128,7 +128,7 @@ const NET = (() => {
         const plans = {}, react = {}; G.st.units.forEach(u => { plans[u.id] = (all[u.id] || {}).plan || []; react[u.id] = (all[u.id] || {}).react || 'keep'; });
         // 協力：相手の側は AI。部屋を作った方が置いた札（turns/<t>/ai）を両方で使う
         const ai = u => coop && u.side !== side;
-        if (coop && coop.claude) { const cp = JSON.parse(cur.claude.p || '{}'); if (t === 1 && cp.__pos) for (const [k, v] of Object.entries(cp.__pos)) { const u = G.st.units[k]; if (u) { u.i = v.i; u.dir = v.dir; } } /* v566 */ for (const u of G.st.units) if (ai(u)) plans[u.id] = cp[u.id] || []; G.vsSay = cur.claude.say || ''; if (G.vs) { G.vs.mine = null; G.vs.say = G.vsSay; } }
+        if (coop && coop.claude) { const cp = JSON.parse(cur.claude.p || '{}'); if (t === 1 && cp.__pos) for (const [k, v] of Object.entries(cp.__pos)) { const u = G.st.units[k]; if (u) { u.i = v.i; u.dir = v.dir; } if (E.pillows) E.pillows(G.st); } /* v566 */ for (const u of G.st.units) if (ai(u)) plans[u.id] = cp[u.id] || []; G.vsSay = cur.claude.say || ''; if (G.vs) { G.vs.mine = null; G.vs.say = G.vsSay; } }
         else if (coop) { const ap = JSON.parse(cur.ai.p || '{}'); for (const u of G.st.units) if (ai(u)) plans[u.id] = ap[u.id] || []; }
         myPayload = null; G.mateDone = false; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
         G.playT = t; G.rollRemote = {}; revealThen(plans, () => { const res = E.resolveTurn(G.st, plans, { react: () => null }); sumCheck(t); startPlay(res); });

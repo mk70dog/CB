@@ -49,7 +49,7 @@
         if (taken.has(c) && u.i !== c) { bad.push(`${k}：そこには駒がいる`); continue; }
         taken.delete(u.i); u.i = c; taken.add(c); const f = typeof v === 'object' && v.face ? id(v.face) : null;
         if (f != null) { const d = E.angVert(c, f); if (d != null) u.dir = d; } }
-      return bad; }
+      if (E.pillows) E.pillows(st); return bad; }
     // 命令が正しいか（駒の名・マスの名）。まちがいの文を返す
     function check(st, side, orders) { const bad = []; const ok = c => /^[A-Z]+\d+$/.test(c) && id(c) >= 0 && id(c) < E.N;
       for (const [k, o] of Object.entries(orders || {})) { if (k === '配置') { const S = JSON.parse(JSON.stringify(st)); bad.push(...place(S, side, o)); if (st.turn !== 1) bad.push('配置：はじめの巡だけ'); continue; } const u = st.units.find(x => x.side === side && (x.short === k || x.name === k)); if (!u) { bad.push(`${k}：この側にいない`); continue; }
