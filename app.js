@@ -520,13 +520,13 @@ function renderPanel() {
   h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.life}/${u.mor}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">剣客札</button>` : ''}</div>`;
   if (st.judge === 'fuda' && !G.net) { const f = E.fudaSide(st, G.me), n = f.h.length, row = `<span class="hfuda"><small>勝負札</small>${f.h.slice().sort((a, b) => a - b).map(c => fudaHTML(c)).join('')}<small>残り<b>${f.d.length}</b></small></span>`; h = h.replace(/(<button class="pcb")/, row + '$1'); if (!h.includes('hfuda')) h += `<div class="who">${row}</div>`; } // v644：いまの手札3枚と、山の残り（見本ウ）
   // タイムライン
-  let tl = '<div class="tl">'; let used = 0;
+  const t4 = (G.st.temax || 5) === 4 ? ' t4' : ''; /* v686（ダルマさん 2026-12-25：ウ）：4手のときは幅いっぱいに4枚、視界のボタンは札のすぐ下 */ let tl = `<div class="tl${t4}">`; let used = 0;
   for (let k = 0; k < u.delay && k < (G.st.temax || 5); k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
   const lags = lagsOf(u, plan), lagT = lagTOf(u, plan);
   plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0); q < lags[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
   for (let k = used; k < (G.st.temax || 5); k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
-  h += tl + `<div class="lseg"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 5).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
+  h += tl + `<div class="lseg${t4}"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 5).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']], ['その他', ['take', 'close']], ['特技', u.sp || []],
