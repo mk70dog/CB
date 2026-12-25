@@ -60,6 +60,24 @@ async def main():
                     elif not await x.evaluate('!!G.asking'): await x.evaluate("G.phase==='play'&&skipPlay()")
                 if os.path.exists('/tmp/ws.png'): break
                 await A.wait_for_timeout(300)
+        if os.environ.get('NATURAL'):  # v708：飛ばさずに、持ち主が「めくる」を押す
+            for _ in range(300):
+                fin=True
+                for nm,pg,ot in (('A',A,B),('B',B,A)):
+                    r=await pg.evaluate("""(t)=>{ if((G.st.turn>t&&G.phase!=='play')||G.st.over&&G.phase!=='play')return 'fin';
+                      if(G.asking&&G.fudaPend){if(fudaMyTurn()){G.fSel=0;fudaPut();}return '';}
+                      const rs=document.querySelector('#rsel .c');if(rs){if(!document.querySelector('#rsel.go'))rs.click();return '';}
+                      const n=G.judge&&nextDie();const b=document.querySelector('.jpw .rollbtn:not(.wait)');
+                      if(n&&b){const w=G.st.units[n.who];b.click();return (myU(w)?'自分':'!!ほかの人')+'の「'+b.textContent.trim()+'」 '+w.short;}
+                      if(n&&G.waitRoll&&G.st.units[n.who].side===G.me)return '待ち '+G.st.units[n.who].short+' '+[...document.querySelectorAll('.rollwait')].map(x=>x.textContent).join('/')+' '+document.querySelector('.jpw .big.go').textContent;
+                      const g=document.querySelector('.jpw .big.go:not([disabled])');if(g)g.click();return '';}""",t+1)
+                    if r!='fin': fin=False
+                    if r and r!='fin': print('T',t+1,nm,r,flush=True)
+                    if _%60==59: print('T',t+1,nm,_,await pg.evaluate("[G.phase,G.st.turn,!!G.asking,G.fudaK,!!G.fudaPend,G.playIdx,(G.frames||[]).length,G.rolling,!!document.getElementById('rcflip'),(document.querySelector('.jpw .big.go')||{}).textContent].join(' ')"),flush=True)
+                    if r.startswith('待ち') and not os.path.exists('/tmp/w8.png'): await pg.screenshot(path='/tmp/w8.png'); await ot.screenshot(path='/tmp/o8.png')
+                    await pg.evaluate("NET.check()")
+                if fin: break
+                await A.wait_for_timeout(350)
         for pg in (A,B)*30:
             for _ in range(4):
                 if await pg.evaluate(f"(G.st.turn>{t+1}&&G.phase!=='play')||!!G.st.over"): break

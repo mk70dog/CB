@@ -119,7 +119,7 @@ const NET = (() => {
       if (G.phase === 'setup') return;
       if (G.setupWait) { await setupCheck(); return; }
       if (G.phase === 'play' && G.fudaNet && G.fudaPend) { const f = await fbReq('GET', `/g/${room}/turns/${G.playT}/fuda`); if (f) { G.fudaRemote = Object.assign({}, G.fudaRemote, f); fudaKick(); } } // v700：相手が選んだ札
-      if (G.phase === 'play' && G.playT != null && !coop) { const o = slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); } } // v210：相手が振ったサイコロ・めくった結果札
+      if (G.phase === 'play' && G.playT != null) { const o = coop ? (slot === 'h' ? 'g' : 'h') : slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); } } // v210：相手が振ったサイコロ・めくった結果札
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`);
       // 決定を送れていなかったら送り直す（v201）
       if (G.phase === 'wait' && myPayload && !(cur && cur.commit && cur.commit[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送り直した`); return; }
@@ -156,7 +156,7 @@ const NET = (() => {
     G.net = true; G.mateDone = false; if (coop) { G.coop = coop; G.mine = (n.mine || []).slice(); }
     G.netMsg = `部屋 ${room}`; if (myPayload && n.wait) { G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; }
     vsInit(); listen(); verCheck(); check(); }
-  function rolledMine(key) { if (!room || coop || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/roll/${slot}/${key}`, true).catch(e => sysLog('エラー', 'roll ' + e.message)); }
+  function rolledMine(key) { if (!room || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/roll/${slot}/${key}`, true).catch(e => sysLog('エラー', 'roll ' + e.message)); }
   // v700：自分が選んだ札を部屋に置く（何番目の札か＝k）。送れるまでくり返す
   function fudaPut(k, c) { const p = `/g/${room}/turns/${G.playT}/fuda/k${k}`, rm = room, go = n => fbReq('PUT', p, c).catch(e => { sysLog('エラー', 'fuda ' + e.message); if (n < 60 && room === rm) setTimeout(() => go(n + 1), 2000); }); go(0); }
   return { cancel, get canCancel() { return !!(myPayload || mySetup); }, preSend, sumCheck, fudaPut, rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };

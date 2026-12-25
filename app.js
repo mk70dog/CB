@@ -536,7 +536,7 @@ function renderPanel() {
   plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < pre[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q] === 'またぐ' ? '人を<br>またぐ' : '戸を<br>開ける'}</div>`; used++; } for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}${!q && E.cT(plan, j) > c.t ? T2 : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0) + pre[j]; q < lags[j] && used < (G.st.temax || 5); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
   for (let k = used; k < (G.st.temax || 5); k++) tl += `<div class="slot empty">${k + 1}</div>`;
   tl += '</div>';
-  h += tl + `<div class="lseg${t4}"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 5).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
+  h += tl + `<div class="lseg${t4}"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 5).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];followFloor();render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'misue', 'wait', 'iki']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']],
@@ -633,8 +633,17 @@ function logHTML(open) {
   const L = G.st.log.filter(lateOK).slice(-40).reverse();
   return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${evText(e)}</div>`).join('')}</details><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;
 }
+// v708（ダルマさん 2026-12-26 00:03）：上ったら二階、下りたら一階を自動で出す（計画の札を足す・戻すとき、再生のとき）
+// 階段・積んだ樽の上では：二階につながる段＝二階、一階につながる段＝一階。中ほどと、両方につながる段は、下から来たら二階・上から来たら一階
+const offStair = v => !!v && !E.isStairs(v.fl, v.i);
+const stepKind = v => { let hi = false, lo = null; for (let d = 0; d < 6; d++) { const t = E.stepTo(v.fl, v.i, d); if (!t || E.isStairs(t[0], t[1])) continue; if (t[0] === v.fl) hi = true; else lo = t[0]; } return { hi, lo }; };
+function floorOf(v, from) { if (offStair(v)) return v.fl; const K = stepKind(v); if (K.hi && K.lo == null) return v.fl; if (!K.hi && K.lo != null) return K.lo;
+  if (!from || (from.fl === v.fl && from.i === v.i)) return null; const low = E.pairOf(v.fl) ? E.pairOf(v.fl).lo : 0, F = stepKind(from);
+  if (offStair(from)) return from.fl === v.fl ? low : v.fl; return F.lo != null && !F.hi ? v.fl : F.hi && F.lo == null ? low : null; }
+function followFloor() { const u = G.st.units[G.sel]; if (!u || u.out || G.phase !== 'plan') return false; const P = G.plans[G.sel] || [], s = E.applyPlan(G.st, u, P); if (!s.ok) return false; const fl = floorOf(s, P.length ? E.applyPlan(G.st, u, P.slice(0, -1)) : null); if (fl == null || fl === G.floor) return false; G.floor = fl; G.scrollTo = true; return true; }
+function playFloor(from, f) { let hit = null, fl = null; f.units.forEach((v, k) => { const o = from && from[k]; if (!o || !myU(G.st.units[k]) || v.out || (o.fl === v.fl && o.i === v.i) || (offStair(o) && offStair(v) && o.fl === v.fl)) return; const x = floorOf(v, o); if (x != null && (hit == null || k === G.sel)) { hit = k; fl = x; } }); if (hit != null && fl !== G.floor) { G.floor = fl; if (hit === G.sel) G.scrollTo = true; } }
 function addCard(a, el) {
-  const r0 = el ? el.getBoundingClientRect() : null; G.plans[G.sel].push(a); G.pick = true; G.justAdded = true; render(); G.justAdded = false;
+  const r0 = el ? el.getBoundingClientRect() : null; G.plans[G.sel].push(a); G.pick = true; followFloor(); G.justAdded = true; render(); G.justAdded = false;
   const slots = document.querySelectorAll('.cardslot:not(.cont)'), dst = slots[slots.length - 1]; if (!r0 || !dst) return;
   const r1 = dst.getBoundingClientRect(), f = document.createElement('img'); f.src = cardImg(a); f.className = 'flycard';
   Object.assign(f.style, { left: r0.left + 'px', top: r0.top + 'px', width: r0.width + 'px', height: r0.height + 'px' }); document.body.appendChild(f);
@@ -687,8 +696,9 @@ function pushCards(u, plan, cards) { let added = 0, climbed = false;
   return { added, climbed, rest: cards.length - added, restT: cards.slice(added).reduce((t, a) => t + E.CARDS[a.c].t, 0) }; }
 function afterStairs(u, plan, r) {
   const s1 = E.applyPlan(G.st, u, plan);
+  const ff = followFloor();
   if (r.climbed && E.isStairs(s1.fl, s1.i)) flashMsg('階段を上っています（守り−2）');
-  else if (r.climbed) { G.floor = s1.fl; const hi = E.pairOf(s1.fl) && E.pairOf(s1.fl).hi === s1.fl; flashMsg(`${hi ? '二階へ上がります' : '一階へ下ります'}。盤を${hi ? '二階' : '一階'}に切り替えました`); }
+  else if (ff) { const hi = E.pairOf(G.floor) && E.pairOf(G.floor).hi === G.floor; flashMsg(`${hi ? '二階へ上がります' : '一階へ下ります'}。盤を${hi ? '二階' : '一階'}に切り替えました`); }
   else if (r.rest) flashMsg(`この巡はここまで。続きはあと${Math.ceil(r.restT / 5)}巡ほど`);
 }
 function moveTo(fl, goal) {
@@ -711,8 +721,8 @@ function turnAtEnd(u, plan, s0) {
   const keep = plan.splice(k); for (const a of cards) { if (!E.canAdd(G.st, u, plan, a)) { plan.splice(k); plan.push(...keep); flashMsg('時間が足りません'); return; } plan.push(a); }
   render(); }
 function flashMsg(t) { G.msg = t; render(); setTimeout(() => { G.msg = null; render(); }, 1500); }
-function removeAt(j) { G.plans[G.sel].splice(j); render(); }
-function undoCard() { G.plans[G.sel].pop(); render(); }
+function removeAt(j) { G.plans[G.sel].splice(j); followFloor(); render(); }
+function undoCard() { G.plans[G.sel].pop(); followFloor(); render(); }
 const AIR = E.rng(Date.now() & 0xffffff);
 function autoPlan(id) { G.pick = true; G.plans[id] = E.aiPlan(G.st, G.st.units[id], AIR); render(); }
 function autoAll() { G.st.units.filter(myU).forEach(u => G.plans[u.id] = E.aiPlan(G.st, u, AIR)); render(); }
@@ -804,7 +814,7 @@ function playStep() {
   const mineFl = f.units.filter((v, k) => G.st.units[k].side === G.me && !v.out).map(v => v.fl);
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
   { const L = judgeOf(f), L2 = L.slice(G.fShown[f.seg] || 0), Q = []; G.fShown[f.seg] = L.length; for (const e of L2) { if (!Q.length || !G.net && e.d && ['atk', 'guard'].includes(e.d.type)) Q.push([]); Q[Q.length - 1].push(e); } G.jq = Q.slice(1); G.judge = Q[0] || []; G.jStep = (G.jStep || 0) + 1; G.jScr = null; } // v643：斬り合いは1つずつ見せる（2台の対戦は、振る順の合図があるので今までどおりまとめて）
-  judgeShow(f, from); }
+  playFloor(from, f); judgeShow(f, from); }
 function judgeShow(f, from) {
   if (G.judge.length) { const d = G.judge.find(e => e.d && e.d.att != null); if (d) { const A = f.units[d.d.att], T = f.units[d.d.tgt]; G.judgeLine = { fl: A.fl, a: A.i, b: T.i }; G.floor = A.fl; } else G.judgeLine = null;
     G.panelOpen = false; render(); if (G.judgeLine) judgeScroll(G.judgeLine); /* v253：判定のときは行動パネルを閉じ、斬り合う2人を判定の画面（右）にかからない左側へ */ if (from) animSeg(from, f); duelStart(f, 700 * SPD() + 150); return; } // 札の対決は、駒がすべり終わったらすぐ
@@ -823,7 +833,7 @@ const rolled = (k, s) => (s !== 'c' && s !== 'p' && G.judge && G.judge[k] && G.j
 function nextDie() { return diceQueue().find(x => !rolled(x.k, x.s)); }
 function rollDie(k, s) {
   if (G.rolling) return; const x = diceQueue().find(y => y.k === k && y.s === s); if (!x) return;
-  if (G.net && G.st.units[x.who].side === G.me) NET.rolledMine(rollKey(k, s)); // v210：自分が振った・めくったことを相手に知らせる
+  if (G.net && myU(G.st.units[x.who])) NET.rolledMine(rollKey(k, s)); // v210：自分が振った・めくったことを相手に知らせる
   if (s === 'c') { G.rolled = G.rolled || {}; G.rolled[k + 'c'] = true; rcFlip(G.judge[k].d); render(); return; } // 結果札をめくる：盤の上で大きく裏返す
   const box = document.getElementById(`dice-${k}${s}`); G.rolling = true;
   const cm = G.judge && G.judge[k] && G.judge[k].d && G.judge[k].d.mode === 'card';
@@ -833,10 +843,12 @@ function rollDie(k, s) {
 }
 // 画面を描いたあと：次に振るのが相手なら自動で転がす
 // v210：2台の対戦では、相手が自分の iPad で「振る」「めくる」を押してから転がす（20秒たっても来なければ自動）
-const rollKey = (k, s) => `${G.playIdx}_${k}${s}`;
-const remoteOK = n => !(G.net && !(NET.coop)) || (G.rollRemote && (G.rollRemote[rollKey(n.k, n.s)] || G.rollRemote.skip)) || (G.waitRoll && G.waitRoll.key === rollKey(n.k, n.s) && Date.now() - G.waitRoll.at > 20000);
+// v708（ログ 2026-12-26 00:00）：2人協力でも、「振る」「めくる」は駒の持ち主だけ。相方が押すのを待つ（相手＝AI の分は自動）。合図の名は手・攻め・受け・差で作る（場面の番号は、飛ばすと2台でずれる）
+const rollKey = (k, s) => { const d = (G.judge && G.judge[k] && G.judge[k].d) || {}; return `${(G.playFrame || {}).seg}_${d.att}_${d.tgt}_${d.diff}${s}`; };
+const whoSide = id => NET.coop && G.st.units[id].side === G.me ? '相方' : '相手';
+const remoteOK = n => !G.net || (NET.coop && G.st.units[n.who].side !== G.me) || (G.rollRemote && (G.rollRemote[rollKey(n.k, n.s)] || G.rollRemote.skip)) || (G.waitRoll && G.waitRoll.key === rollKey(n.k, n.s) && Date.now() - G.waitRoll.at > 20000);
 function judgeKick() { if (G && G.phase === 'play') judgeAfterRender(); }
-function judgeAfterRender() { rcAfter(); duelCheck(); if (G.phase !== 'play' || !G.judge || G.rolling || G.autoPend) return; const n = nextDie(); if (!n || G.st.units[n.who].side === G.me) { G.waitRoll = null; return; }
+function judgeAfterRender() { rcAfter(); duelCheck(); if (G.phase !== 'play' || !G.judge || G.rolling || G.autoPend) return; const n = nextDie(); if (!n || myU(G.st.units[n.who])) { G.waitRoll = null; return; }
   const tok = G.apTok = (G.apTok || 0) + 1, step = G.jStep; // v679：前の画面の待ちが残っていると、次の画面で相手の結果札がめくられずに止まっていた
   G.autoPend = true; setTimeout(function go() { if (G.apTok !== tok) return; if (G.phase !== 'play' || !G.judge) { G.autoPend = false; return; } const m = nextDie(); if (!m || m.k !== n.k || m.s !== n.s || G.jStep !== step) { G.autoPend = false; return judgeAfterRender(); }
     if (document.getElementById('rcflip')) return setTimeout(go, 300); // 結果札を見せている間は、相手のサイコロを待つ
@@ -956,7 +968,7 @@ function judgeHTML() {
   const mods = L => L.map(([t, v]) => `<span>${t}${v >= 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
   const row = (e, k, s) => { const d = e.d, who = s === 'a' ? d.att : d.tgt, dv = s === 'a' ? d.aD : d.dD, m = s === 'a' ? d.am : d.dm, ok = rolled(k, s), turn = nx && nx.k === k && nx.s === s;
     const dice = d.one ? (ok ? dieHTML(FACE(dv[0])) : dieHTML(0, 'blank')) : ok ? dieHTML(dv[0]) + dieHTML(dv[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank');
-    const btn = !ok && mine(who) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : (!ok ? `<span class="rollwait">${turn ? '相手が振っています…' : '相手'}</span>` : '');
+    const btn = !ok && myU(U[who]) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : (!ok ? `<span class="rollwait">${turn ? whoSide(who) + 'が振っています…' : whoSide(who)}</span>` : '');
     return `<div class="jr"><em>${s === 'a' ? '攻め' : '守り'}</em><span class="dbox" id="dice-${k}${s}">${dice}</span>${ok ? (d.one ? `<i class="mod">${m}</i><span class="op">−${FACE(dv[0])}＝</span><b class="tot">${m - FACE(dv[0])}</b>` : `<span class="op">${dv[0] + dv[1]}＋</span><i class="mod">${m}</i><span class="op">＝</span><b class="tot">${dv[0] + dv[1] + m}</b>`) : `<span class="op">＋</span><i class="mod">${m}</i>${btn}`}<div class="ml"><b>${nm(who)}</b>　${mods(s === 'a' ? d.aM : d.dM)}</div></div>`; };
   return G.judge.map((e, k) => { const d = e.d;
     if (d && d.type === 'atk' && d.mode === 'pick') return pickPop(d);
@@ -983,7 +995,7 @@ function jpopSync() { let el = document.getElementById('jpop'); const on = G.pha
       if (us[0].fl !== G.floor && !(E.upOf(G.floor) === us[0].fl && E.isStairs(us[0].fl, us[0].i))) { G.floor = us[0].fl; render(); }
       jCenter(us.map(u => u.i)); } catch (err) {} }, 30); } }
   const done = judgeDiceDone();
-  const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.judge && G.judge.some(e => e.d && e.d.mode === 'pick') ? (fudaMyTurn() ? '札を1枚えらんでください' : `${NET.coop ? '相方' : '相手'}の札を待っています`) : G.st.judge === 'fuda' ? '結果札をめくってください' : 'サイコロを振ってください')}</button></div>`;
+  const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.judge && G.judge.some(e => e.d && e.d.mode === 'pick') ? (fudaMyTurn() ? '札を1枚えらんでください' : `${NET.coop ? '相方' : '相手'}の札を待っています`) : (n => n && !myU(G.st.units[n.who]) ? `${whoSide(n.who)}を待っています` : null)(nextDie()) || (G.st.judge === 'fuda' ? '結果札をめくってください' : 'サイコロを振ってください'))}</button></div>`;
   if (el._h !== h && !G.rolling) { el._h = h; const w0 = el.querySelector('.jpw'), y = w0 ? w0.scrollTop : 0; el.innerHTML = h; const w = el.querySelector('.jpw'); // v252：書き直しても、見ていた所から動かさない（2段目を振ると1段目へ戻っていた）
     if (w) { w.scrollTop = y; const b = w.querySelector('.rollbtn:not(.wait)') || (done && w.querySelector('.big.go')); if (b) { const r = b.getBoundingClientRect(), R = w.getBoundingClientRect(); if (r.bottom > R.bottom || r.top < R.top) b.scrollIntoView({ block: 'nearest' }); } } } } // 中身が変わったときだけ書き直す（押した指がそれないように）
 const trChip = (d, s) => (d.tr || []).filter(t => t[0] === s).map(t => `<div class="jtr"><i>性</i><b>${t[1]}</b><small>${t[2]}</small></div>`).join(''); // v283：いつも効く性質の札
@@ -994,13 +1006,13 @@ function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name
   const DH = d.mode === 'fuda' ? fudaHTML : dieHTML, DM = d.mode === 'fuda' ? '札' : '出目';
   const col = s => { const who = s === 'a' ? d.att : d.tgt, D = s === 'a' ? d.aD : d.dD, M = s === 'a' ? d.aM : d.dM, m = s === 'a' ? d.am : d.dm, ok = rolled(k, s), turn = nx && nx.k === k && nx.s === s;
     if (d.mode === 'pick') return pickCol(d, s, who, M, m);
-    const btn = ok ? '' : mine(who) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : `<span class="rollwait">${turn ? '相手が振っています…' : '相手'}</span>`;
+    const btn = ok ? '' : myU(U[who]) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : `<span class="rollwait">${turn ? whoSide(who) + 'が振っています…' : whoSide(who)}</span>`;
     return `<div class="jpc">${jcard(who, k + s, s === 'a' ? .1 : .35, s === 'a' ? 14 : -14)}<div class="jph">${s === 'a' ? '攻め' : '守り'}<b>${nm(who)}</b></div>${trChip(d, s)}<div class="jpd" id="dice-${k}${s}">${d.one ? (ok ? DH(FACE(D[0]), s === 'a' && d.crit ? 'crit' : s === 'd' && d.guardC ? 'save' : '') + (s === 'a' && d.crit ? '<span class="ctag crit">会心</span>' : s === 'd' && d.guardC ? '<span class="ctag save">紙一重</span>' : '') : DH(0, 'blank')) : ok ? dieHTML(D[0]) + dieHTML(D[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank')}</div>${btn}
       <table class="jpm">${M.map(([n, v]) => `<tr${trRows(d).includes(n) ? ' class="trt"' : ''}><td>${n}</td><td>${sg(v)}</td></tr>`).join('')}<tr class="sub"><td>修正の計</td><td>${sg(m)}</td></tr>${ok ? (d.one ? `<tr class="tot"><td>${s === 'a' ? '攻め' : '守り'} ${m} − ${DM} ${FACE(D[0])}</td><td>${m - FACE(D[0])}</td></tr>` : `<tr class="tot"><td>出目 ${D[0] + D[1]} ＋ 修正 ${m}</td><td>${D[0] + D[1] + m}</td></tr>`) : ''}</table></div>`; };
   const at = d.one ? d.am - FACE(d.aD[0]) : d.aD[0] + d.aD[1] + d.am, dt = d.one ? d.dm - FACE(d.dD[0]) : d.dD[0] + d.dD[1] + d.dm, dn = x => x > 0 ? RNM(danOf(x)) : 'はずれ';
   const step = d.over ? '　→　会心で致命傷' : d.one && (d.crit || d.guardC) && dn(d.diff0) !== dn(d.diff) ? `　→　<s>${dn(d.diff0)}</s>　→　${d.crit && !d.guardC ? '会心で一段上げ' : !d.crit && d.guardC ? '紙一重で一段下げ' : ''}` : '';
   const cOk = rolled(k, 'c'), cTurn = nx && nx.k === k && nx.s === 'c';
-  const card = d.diff <= 0 ? '' : !cOk ? `<div class="jpback">${rkBack(d.tier ?? 0)}<div>${RNM(danOf(d.diff))}の山から1枚めくる。当たった所は、めくるまで分からない</div>${mine(d.att) ? `<button class="rollbtn ${cTurn ? '' : 'wait'}" ${cTurn ? `onclick="rcPick(${k},'c')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${cTurn ? '相手がめくります…' : ''}</span>`}</div>`
+  const card = d.diff <= 0 ? '' : !cOk ? `<div class="jpback">${rkBack(d.tier ?? 0)}<div>${RNM(danOf(d.diff))}の山から1枚めくる。当たった所は、めくるまで分からない</div>${myU(U[d.att]) ? `<button class="rollbtn ${cTurn ? '' : 'wait'}" ${cTurn ? `onclick="rcPick(${k},'c')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${cTurn ? whoSide(d.att) + 'がめくります…' : ''}</span>`}</div>`
     : `<div class="jpline">${RNM(danOf(d.diff))}の札「${RK_NM[d.rc.k] || d.rc.k}」：<b>${d.part}</b>・<b class="${d.res === 'はずれ' ? 'ok' : 'ng'}">${RNM(d.res)}</b>　${d.txt || ''}${hit ? `　→ ${nm(d.tgt)}：${d.life !== undefined ? `胆−${(({ かすり: 2, 軽傷: 4, 重傷: 6 })[d.res] || 0) + (d.over || 0)}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・` : ''}遅れ${d.dl}` : d.dl ? `　→ ${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`;
   const res = !done ? '' : `<div class="jpr">攻め <span>${at}</span>　守り <span>${dt}</span>　<b>差は${kanN(d.one ? (d.diff0 ?? at - dt) : (d.diff ?? at - dt))}</b>${step}　→　${d.diff > 0 ? `<em>${RNM(danOf(d.diff))}の段</em>` : '<em class="ok">はずれ（しのいだ）</em>'}</div>${(d.tr || []).filter(t => t[4]).map(t => `<div class="jtnote">◆ ${t[4]}</div>`).join('')}<div class="jpn">${RES_NOTE}</div>${card}`;
   const fin = done && (d.diff <= 0 || cOk);
@@ -1009,9 +1021,9 @@ function jstamp(k, hit) { const el = janim('st' + k), d = (G.judge[k] || {}).d |
   if (hit) return `<div class="jseal" style="--dl:${(-el).toFixed(2)}s"><b>斬</b><small>${d.over ? '致命傷' : d.diff > 0 ? RNM(danOf(d.diff)) : ''}</small></div>`;
   return `<div class="jstamp" style="--dl:${(-el).toFixed(2)}s">しのいだ</div>`; }
 // 胆の判定の枠：2d6 を振って「胆−不利＋隊長」以下なら耐える
-function skipPlay() { if (G.fudaNet && G.fudaPend) { if (G.asking) return; clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.apTok = (G.apTok || 0) + 1; G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.jq = []; G.playIdx = G.frames.length; G.part = null; return fudaAsk(); } /* 2台では、札を選ぶ所まで飛ばす */ fudaFinish(); if (G.net && G.phase === 'play') NET.rolledMine('skip'); G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
+function skipPlay() { if (G.fudaNet && G.fudaPend) { if (G.asking) return; if (G.net) NET.rolledMine('skip'); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.apTok = (G.apTok || 0) + 1; G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.jq = []; G.playIdx = G.frames.length; G.part = null; return fudaAsk(); } /* 2台では、札を選ぶ所まで飛ばす */ fudaFinish(); if (G.net && G.phase === 'play') NET.rolledMine('skip'); G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
 function endPlay() { G.waitRoll = null; G.autoPend = false; G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
-  const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; render(); }
+  const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; followFloor(); render(); }
 
 // 設定の窓（最初の画面）。選んだものは端末に覚える
 function showSettings() {

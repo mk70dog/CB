@@ -880,9 +880,9 @@ const ENG = (() => {
         for (const [u, a] of g.list) if (alive(u) && CARDS[a.c].k === 'atk') { u.thr = null; atks.push([u, a]); }
         while (acts.length) { let k = acts.findIndex(([u, a]) => { const j = moveTarget(st, u, a); return j < 0 || !acts.some(([w]) => w !== u && posOf(w) === j); }); if (k < 0) k = 0; order.push(acts.splice(k, 1)[0]); }
         for (const [u, a] of order) { if (!alive(u)) continue;
-          // 味方にふさがれたら、その一歩はなくさず、次の手へ持ち越す（1回まで）
+          // 味方にふさがれたら、その一歩はなくさず、次の手へ持ち越す。v708（ログ 2026-12-26 00:06）：続きの札も移動なら、道が空くまで待つ（一歩だけ捨てて残りを進めると、横へずれていた）。続きが斬る・受けるなどの札なら1回まで
           const j = moveTarget(st, u, a), mate = j >= 0 && st.units.find(w => w !== u && alive(w) && w.side === u.side && posOf(w) === j);
-          if (mate && !a.carried) { a.carried = true; a.prog = (a.tt || CARDS[a.c].t) - 1; u.queue.unshift(a); say(`${u.name}は${mate.name}に道をふさがれて、ひと息待った`, seg); continue; }
+          if (mate && (!a.carried || !u.queue.length || ['move', 'turn'].includes(CARDS[u.queue[0].c].k))) { const again = a.carried; a.carried = true; a.prog = (a.tt || CARDS[a.c].t) - 1; u.queue.unshift(a); if (!again) say(`${u.name}は${mate.name}に道をふさがれて、ひと息待った`, seg); continue; }
           const p0 = u.fl * N + u.i; u.opened = false; const op0 = (st.open || []).slice(), ev0 = ev.length, nz = Math.max((NOISE[a.c] || 0) * (u.drunk > 0 ? 2 : 1), a.c === 'close' ? 0 : NZ_OPEN); doAction(st, u, a, seg, say, R);
           if (st.kd) { const kh = kdHear(st, u, op0, nz); if (kh) for (const e of ev.slice(ev0)) if (/(開けた|打ち破った|閉じた)/.test(e.t)) e.d = { type: 'dr', by: u.id, h: kh.h, shut: kh.shut }; }
           if (NOISE[a.c] && (u.fl * N + u.i !== p0 || NZ_STILL.includes(a.c))) noisy.push([u, Math.max(NOISE[a.c] * (u.drunk > 0 ? 2 : 1), u.opened ? NZ_OPEN : 0, u.fl * N + u.i !== p0 && (isStairs(u.fl, u.i) || isStairs(Math.floor(p0 / N), p0 % N)) ? NZ_STAIR : 0)]); }
