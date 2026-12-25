@@ -21,7 +21,8 @@ function goalHTML(st, me) { const g = goalsOf(st), op = me === 'tosa' ? 'mima' :
   const row = (cs, win) => `<div class="gr ${win ? 'gw' : 'gl'}"><em>${win ? '勝' : '負'}</em>${cs.map(c => one(c, win)).join('<u>／</u>')}</div>`;
   return row(g[me], true) + row(g[op], false); }
 function fitGoal(d, f, min) { const over = () => [...d.children].some(x => x.scrollWidth > x.clientWidth + 1), dn = to => { while (f > to && over()) d.style.fontSize = (f -= .5) + 'px'; }; d.classList.remove('nopip'); d.style.fontSize = f + 'px'; dn(Math.max(min, 12.5)); if (over()) d.classList.add('nopip'); dn(min); return !over(); } // 字を少し縮め、だめなら菱形の印を消し、さらに縮める
-function drawGoal() { document.querySelectorAll('.goalbar').forEach(x => x.remove()); const bw = $('#boardwrap'), gm = $('#game'), fb = $('#floors');
+function drawGoal() { document.querySelectorAll('.goalbar').forEach(x => x.remove()); const bw = $('#boardwrap'), gm = $('#game'), fb = $('#floors'), ti = $('#title');
+  if (ti && getComputedStyle(ti).display !== 'none') return; // v694（ログ 2026-12-25 19:43）：題の画面では出さない（メニューにかぶっていた）
   if (!(G && G.st && !G.st.over && gm && gm.style.display !== 'none') || document.body.classList.contains('jon')) return;
   const d = document.createElement('div'); d.className = 'goalbar'; d.innerHTML = goalHTML(G.st, G.me); d.setAttribute('onclick', "typeof showScen==='function'&&showScen()");
   const up = fb && fb.querySelector('.tbup'); if (up && fb.clientWidth > fb.clientHeight * 3) { const q = up.previousElementSibling, gap = up.getBoundingClientRect().left - (q ? q.getBoundingClientRect().right : fb.getBoundingClientRect().left);
@@ -33,3 +34,4 @@ function drawGoal() { document.querySelectorAll('.goalbar').forEach(x => x.remov
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => setTimeout(() => { try { drawGoal(); } catch (e) {} }, 30)); // v682：字が後から届くと、幅が合わず端が切れていた
 window.addEventListener('resize', () => setTimeout(() => { try { drawGoal(); } catch (e) {} }, 60));
 { const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawGoal(); } catch (e) {} }; }
+{ const _t = typeof showTitle === 'function' ? showTitle : null; if (_t) showTitle = function () { _t(); document.querySelectorAll('.goalbar').forEach(x => x.remove()); }; } // v694（ログ 2026-12-25 19:43）：題へ戻ったら帯を消す
