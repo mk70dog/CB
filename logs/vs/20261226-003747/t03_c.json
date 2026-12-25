@@ -1,0 +1,1 @@
+{"gid": "20261226-003747", "turn": 3, "plans": {"3": [{"c": "fwd", "s": "r"}, {"c": "fwd", "s": "r"}, {"c": "fwd", "s": "r"}, {"c": "wait"}], "4": [{"c": "fumi", "s": "r"}, {"c": "thrust"}, {"c": "thrust"}, {"c": "block"}], "5": [{"c": "wait"}, {"c": "wait"}, {"c": "wait"}, {"c": "wait"}], "6": [{"c": "wait"}, {"c": "wait"}, {"c": "wait"}, {"c": "wait"}]}, "say": "藤吉、そこを退け。"}
