@@ -235,8 +235,8 @@ const ENG = (() => {
     block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '上の受け。正面から来た面・袈裟・胴を止める' }, // v348：受けは上下2枚。相手の構えを読んで選ぶ
     parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '下の受け。正面から来た逆袈裟・小手・突きを止める' },
     take: { n: '刀を取る', t: 2, sp: 4, k: 'etc', d: 'すぐそばにある刀を取る（中段になる）' },
-    open: { n: '開ける', t: 1, sp: 4, k: 'etc', d: '目の前（左前・右前）の閉まった襖・障子・戸を、その場で開ける。中が見え、次からは手数を増やさずに通れる' }, // v689（ダルマさん 2026-12-25 14:33）
-    close: { n: '閉じる', t: 1, sp: 4, k: 'etc', d: '通った直後の襖・障子・戸を閉じる。向こうから見えず、斬れなくなる。追う敵は、また開けて1手遅れる' }, // v660
+    open: { n: '開ける', t: 1, sp: 4, k: 'etc', d: '左前か右前の戸を開ける（中へは入らない）' }, // v689（ダルマさん 2026-12-25 14:33）
+    close: { n: '閉じる', t: 1, sp: 4, k: 'etc', d: '通ったばかりの戸を閉じる' }, // v660
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない。1手あける' }, // v518：「待つ」と「息を整える」を分けた（ダルマさん）
     iki: { n: '息を整える', t: 2, sp: 4, k: 'etc', d: '胆が2以下のときだけ使える。胆を3にする（1巡に1回）。その2手は無防備' },
     fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '左前か右前（札で選ぶ）へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。最後の手には置けない。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
@@ -362,7 +362,7 @@ const ENG = (() => {
     pillows(st); }
   // 刺客の AI の見当：見えていない芹沢側は、最後に見た・聞いた所にいるものとする。手がかりのない芹沢は、まだ見ていない寝所のうち、自分にいちばん近い所にいるものとして探す
   function yagiGuess(st, u) { if (st.kind !== 'yagi' || u.side !== 'mima' || st.__bel || !st.deploy || !st.deploy.tosa) return null; const vis = visibleTo(st, 'mima'); if (st.units.every(v => v.side === 'mima' || !alive(v) || vis.has(v.id))) return null;
-    const b = JSON.parse(JSON.stringify(st)); b.__bel = true; const seen = new Set(st.srch || []);
+    const b = JSON.parse(JSON.stringify(st)); b.__bel = true; b.bod = bodies(st); /* いないことにした人を、倒れた人と数えない */ const seen = new Set(st.srch || []);
     for (const v of b.units) { if (v.side === 'mima' || !alive(v) || vis.has(v.id) || (v.id === 0 && st.found)) continue; /* いちど見つけた芹沢は、今までどおり追い続ける */ const l = (st.last || {})['mima' + v.id], busy = i => b.units.some(w => w !== v && alive(w) && w.fl === 3 && w.i === i);
       if (l && !l.gone && l.i >= 0 && !busy(l.i)) { v.fl = l.fl; v.i = l.i; continue; }
       if (v.id !== 0) { v.out = true; continue; }
@@ -739,11 +739,15 @@ const ENG = (() => {
   // 走る順：右前→左前が基本。ふさがっていて、左前→右前の方が先へ進めるなら入れ替える（着くマスは同じ）
   function runFirst(st, u, fl, i, dir) { const reach = first => { let k = i, n = 0; for (const sd of [first, other(first)]) { const d = fdir(dir, sd), j = NB[k * 6 + d]; if (j < 0 || !mvOK(fl, k, d) || occupied(st, fl, j, u)) break; k = j; n++; if (soft(st, fl, k)) break; } return n; };
     return reach('l') > reach('r') ? 'l' : 'r'; }
+  // v696（ダルマさん 2026-12-25「倒れた人のマスは＋1手で侵入」）：先に1手またいで、次の手で入る。その巡に倒れたばかりの人は、次の巡から数える（st.bod＝巡の始めに倒れていた人のマス。解決のあいだだけ）
+  const bodies = st => { const o = new Set(); for (const v of st.units) if (v.out && !v.esc && v.i >= 0 && terrAt(st, v.fl, v.i) !== 'moat') o.add(v.fl * N + v.i); return [...o]; };
+  const bodyAt = (st, fl, i) => st.bod ? st.bod.includes(fl * N + i) : st.units.some(v => v.out && !v.esc && v.fl === fl && v.i === i && terrAt(st, fl, i) !== 'moat');
   function stepSim(st, u, s, a) {
+    let bp = 0, bq = 0; // 倒れた人をまたぐ手（bp＝札の前、bq＝走る2歩目）
     const c = CARDS[a.c]; const n = Object.assign({}, s), thr0 = n.thr; n.thr = null; /* thr＝いま通ったばかりの戸 [もとのマス, いまのマス] */ faceFoe(st, u, n);
     let door = 0, pre = 0, doorN = '襖'; // 閉まった襖・障子・戸を開けると1手遅れ（同じ襖は一度だけ）
     const cross = j => { n.thr = null; const d = dirTo(n.i, j); if (d < 0 || !SHO[n.fl][n.i * 6 + d]) return; n.thr = [n.i, j]; const k = okey(n.fl, n.i, j); if ((openOf(st).includes(k) && !(n.cl || []).includes(k)) || (n.op || []).includes(k) || (preOpen(u, k, s.at) && !(n.cl || []).includes(k))) return; n.op = (n.op || []).concat([k]); if (n.i === i0) pre += doorPen(st, n.fl, n.i, j); else door += doorPen(st, n.fl, n.i, j); doorN = toName(n.fl, n.i, j); };
-    const mv = d => { const t = stepTo(n.fl, n.i, d); if (!t) return false; if (t[0] === n.fl) cross(t[1]); else n.thr = null; n.fl = t[0]; n.i = t[1]; return true; };
+    const mv = d => { const t = stepTo(n.fl, n.i, d); if (!t) return false; if (bodyAt(st, t[0], t[1])) { if (n.i === i0) bp++; else bq++; } if (t[0] === n.fl) cross(t[1]); else n.thr = null; n.fl = t[0]; n.i = t[1]; return true; };
     const onS = isStairs(n.fl, n.i);
     const i0 = n.i;
     switch (a.c) {
@@ -759,7 +763,7 @@ const ENG = (() => {
       case 'cut': if (!n.armed || u.fist || !TECH[a.t] || !TECH[a.t].includes(n.stance)) return null; break;
       case 'thrust': if (!n.armed || !['中段', '下段'].includes(n.stance)) return null; break;
       case 'block': case 'parry': case 'nito': if (!n.armed) return null; break;
-      case 'stepr': case 'stepl': { const j = stepHex(n.fl, n.i, n.dir, a.c === 'stepr' ? 1 : -1); if (j < 0) return null; cross(j); n.i = j; break; }
+      case 'stepr': case 'stepl': { const j = stepHex(n.fl, n.i, n.dir, a.c === 'stepr' ? 1 : -1); if (j < 0) return null; if (bodyAt(st, n.fl, j)) bp++; cross(j); n.i = j; break; }
       case 'katate': if (!n.armed || u.fist || !['上段', '八相'].includes(n.stance)) return null; if (!REACH2 && !st.units.some(v => alive(v) && v.side !== u.side && v.fl === n.fl && dist(n.i, v.i) === 1 && frontArc(n, v))) mv(fdir(n.dir, lungeSide(st, u, n.fl, n.i, n.dir))); break;
       case 'kodachi': if (!n.armed || u.fist || !['中段', '下段'].includes(n.stance)) return null; break;
       case 'nukiuchi': if (!n.armed || u.fist || !['中段', '下段'].includes(n.stance)) return null; break; // v523：中段・下段からだけ（ダルマさん）
@@ -773,7 +777,7 @@ const ENG = (() => {
       case 'take': if (n.armed || !(u.fukuro || st.items.some(it => it.fl === n.fl && dist(it.i, n.i) <= 1))) return null; n.armed = true; n.stance = '中段'; break;
     }
     if (n.stance === '上段' && lowC(n.fl, n.i, u)) n.stance = '八相'; else if (n.stance === '八相' && !lowC(n.fl, n.i, u)) n.stance = '上段'; // v215：鴨居の下では上段は八相に
-    if (!c) return null; n.lagT = []; n.pre = pre; n.dn = pre + (a.c === 'open' ? 0 : door); if (pre) { n.lag = (n.lag || 0) + pre; for (let q = 0; q < pre; q++) n.lagT.push(doorN); } if (n.i !== i0 && taruUp(s.fl, i0, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push('昇る'); } if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push(isRoof(st, n.fl, n.i) ? '屋根' : terrAt(st, n.fl, n.i) === 'mud' ? '泥' : '雪'); } if (door) { n.lag = (n.lag || 0) + door; for (let q = 0; q < door; q++) n.lagT.push(doorN); }
+    if (!c) return null; n.lagT = []; n.pre = pre + bp; n.dn = pre + bp + bq + (a.c === 'open' ? 0 : door); if (pre) { n.lag = (n.lag || 0) + pre; for (let q = 0; q < pre; q++) n.lagT.push(doorN); } if (bp + bq) { n.lag = (n.lag || 0) + bp + bq; for (let q = 0; q < bp + bq; q++) n.lagT.push('またぐ'); } if (n.i !== i0 && taruUp(s.fl, i0, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push('昇る'); } if (MOVES.includes(a.c) && n.i !== i0 && soft(st, n.fl, n.i)) { n.lag = (n.lag || 0) + 1; n.lagT.push(isRoof(st, n.fl, n.i) ? '屋根' : terrAt(st, n.fl, n.i) === 'mud' ? '泥' : '雪'); } if (door) { n.lag = (n.lag || 0) + door; for (let q = 0; q < door; q++) n.lagT.push(doorN); }
     if (onS && (a.c === 'about' || a.c === 'back')) { n.lag = (n.lag || 0) + 1; n.lagT.push('階段'); }
     faceFoe(st, u, n); return n;
   }
@@ -845,12 +849,12 @@ const ENG = (() => {
   function segPath(st, u, plan) { TEMAX = st.temax || 5; const out = []; let k = 0, s = applyPlan(st, u, plan, 0), n = null; const end = () => { if (k >= plan.length) return 99; n = applyPlan(st, u, plan, k + 1); return n.ok ? (u.delay || 0) + planTime(plan.slice(0, k + 1)) + (s.lag || 0) + (n.pre || 0) : 99; };
     let e = end(); for (let seg = 1; seg <= TEMAX; seg++) { while (e <= seg) { s = n; k++; e = end(); } out.push([s.fl, s.i]); } /* v689：遅れと、戸を開ける手も数える */
     return out; }
-  function resolveTurn(st, plans, hooks = {}) { FHOOK = hooks.pick || null; const v0 = VIEW; VIEW = null; try { return resolveTurn0(st, plans, hooks); } catch (e) { if (e && e.fudaPend) return { pending: e.fudaPend, frames: PF ? PF.frames : [], ev: PF ? PF.ev : [], part: PF ? PF.part : null }; throw e; } finally { FHOOK = null; VIEW = v0; } }
+  function resolveTurn(st, plans, hooks = {}) { FHOOK = hooks.pick || null; const v0 = VIEW; VIEW = null; try { return resolveTurn0(st, plans, hooks); } catch (e) { if (e && e.fudaPend) return { pending: e.fudaPend, frames: PF ? PF.frames : [], ev: PF ? PF.ev : [], part: PF ? PF.part : null }; throw e; } finally { FHOOK = null; VIEW = v0; delete st.bod; } }
   function logWho(st, ev, seg) { if (!st.kd) return; const vis = { tosa: visibleTo(st, 'mima'), mima: visibleTo(st, 'tosa') }; for (const e of ev) { if (e.w != null || (seg && e.seg !== seg) || /^(see|hear|hit|graze|wound|heavy|guard|out|drop|esc)$/.test(e.kind) || (e.d && ['atk', 'guard', 'rx', 'late'].includes(e.d.type))) continue; const w = st.units.find(u => e.t.startsWith(u.name)); if (w) { e.w = w.id; e.z = (seg && !w.hidden) || vis[w.side].has(w.id) ? 1 : 0; } } }
   function resolveTurn0(st, plans, hooks) { useOpen(st);
     const R = rng((st.seed * 7919 + st.turn * 104729) >>> 0);
     const ev = []; const say = (t, seg, kind = 'info', d = null) => { ev.push({ seg, t, kind, d }); };
-    const U = st.units;
+    const U = st.units; st.bod = bodies(st);
     U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; u.lagN = -(u.delay || 0); u.late = null; });
     const seen0 = { tosa: visibleTo(st, 'tosa'), mima: visibleTo(st, 'mima') };
     const frames = []; PF = { ev, frames, part: null };
@@ -943,12 +947,15 @@ const ENG = (() => {
     // v689：閉まった戸を通る一歩は、この手で開けて、次の手で通る。o＝次の手に続ける札
     const openFirst = (d, o) => { const t = stepTo(u.fl, u.i, d), j = NB[u.i * 6 + d]; if (!t || t[0] !== u.fl || !SHO[u.fl][u.i * 6 + d] || isOpen(u.fl, u.i, j)) return false; const w = st.units.find(x => alive(x) && x.side !== u.side && x.fl === u.fl && x.i === j), pen = doorPen(st, u.fl, u.i, j), nm = toName(u.fl, u.i, j), sy = doorSay(st, u.fl, u.i, j);
       openShoji(st, u.fl, u.i, j); u.opened = true; say(`${u.name}は${nm}を${sy}${w ? `。すぐ前に${w.name}がいた` : ''}`, seg, 'info'); u.delay += pen - 1; u.lagN = (u.lagN || 0) + 1; u.queue.unshift(o); return true; };
+    // v696：倒れた人のマスへ入る一歩は、この手でまたぎ、次の手で入る（上に誰か立っていれば、またがない）
+    const stride = (d, o) => { const t = stepTo(u.fl, u.i, d); if (o.over || !t || !bodyAt(st, t[0], t[1]) || occupied(st, t[0], t[1], u)) return false; const w = st.units.find(x => x.out && !x.esc && x.fl === t[0] && x.i === t[1]); say(`${u.name}は倒れた${w ? w.name : '人'}をまたぐ（1手多くかかる）`, seg, 'info'); u.lagN = (u.lagN || 0) + 1; u.queue.unshift(Object.assign(o, { over: 1, prog: (o.tt || CARDS[o.c].t) - 1 })); return true; };
     { const d1 = a.c === 'fwd' ? fdir(u.dir, a.s) : a.c === 'fumi' ? fdir(u.dir, a.s || lungeSide(st, u, u.fl, u.i, u.dir)) : a.c === 'back' ? bdir(u.dir, a.s) : a.c === 'stepr' ? (u.dir + 2) % 6 : a.c === 'stepl' ? (u.dir + 5) % 6 : a.c === 'run' && !soft(st, u.fl, u.i) && !(st.dark && !outdoor(u.fl, u.i)) ? fdir(u.dir, runFirst(st, u, u.fl, u.i, u.dir)) : -1;
-      if (d1 >= 0 && openFirst(d1, Object.assign(a, { prog: (a.tt || c.t) - 1 }))) return; }
+      if (d1 >= 0 && openFirst(d1, Object.assign(a, { prog: (a.tt || c.t) - 1 }))) return;
+      if (d1 >= 0 && stride(d1, a)) return; }
     switch (a.c) {
       case 'fwd': if (!mv(fdir(u.dir, a.s))) say(`${u.name}は進めない`, seg); break;
       case 'fumi': if (!mv(fdir(u.dir, a.s || lungeSide(st, u, u.fl, u.i, u.dir)))) say(`${u.name}は踏み込めない`, seg); else say(`${u.name}は踏み込んだ`, seg); break;
-      case 'run': { if (soft(st, u.fl, u.i)) { say(`${u.name}は足元が悪くて走れない`, seg); break; } if (st.dark && !outdoor(u.fl, u.i)) { say(`${u.name}は暗くて走れない`, seg); break; } u.ki = 0; u.mis = null; const f = runFirst(st, u, u.fl, u.i, u.dir); if (!mv(fdir(u.dir, f)) || soft(st, u.fl, u.i) || (!openFirst(fdir(u.dir, other(f)), { c: 'fwd', s: other(f), prog: 0, tt: 1 }) && !mv(fdir(u.dir, other(f))))) say(`${u.name}は途中で止まった`, seg); break; }
+      case 'run': { if (soft(st, u.fl, u.i)) { say(`${u.name}は足元が悪くて走れない`, seg); break; } if (st.dark && !outdoor(u.fl, u.i)) { say(`${u.name}は暗くて走れない`, seg); break; } u.ki = 0; u.mis = null; const f = runFirst(st, u, u.fl, u.i, u.dir); if (!mv(fdir(u.dir, f)) || soft(st, u.fl, u.i) || (!openFirst(fdir(u.dir, other(f)), { c: 'fwd', s: other(f), prog: 0, tt: 1 }) && !stride(fdir(u.dir, other(f)), { c: 'fwd', s: other(f), tt: 1 }) && !mv(fdir(u.dir, other(f))))) say(`${u.name}は途中で止まった`, seg); break; }
       case 'back': mv(bdir(u.dir, a.s)); break;
       case 'tr': u.dir = (u.dir + 1) % 6; break;
       case 'tl': u.dir = (u.dir + 5) % 6; break;
@@ -1576,6 +1583,10 @@ const ENG = (() => {
       }
       // 目標：見廻組は龍馬へ。土佐は刀を取って近くの敵へ、いなければ待ち構える
       let goal = ikGoal;
+      if (!goal && st.kind === 'omiya' && u.side === 'mima' && alive(st.units[0])) { // v696（ログ 12-25 20:11）：龍馬が樽か一階で消えたら、もういない所に集まらず、手分けして近い出口へ追う（樽の上で3人が詰まって動けなくなっていた）
+        const k0 = known.find(k => k.v.id === 0); if (k0 && k0.gone && (k0.fl === 0 || taruAt(k0.fl, k0.i))) {
+          const near = [...EXITS[0]].sort((a, b) => dist(a, k0.i) - dist(b, k0.i) || a - b), ex = near.filter((e, k) => near.findIndex(q => dist(q, e) <= 2) === k).slice(0, 2), me = st.units.filter(w => w.side === 'mima' && alive(w)).sort((a, b) => a.id - b.id).indexOf(u), e = ex[me % ex.length];
+          goal = [1, 2, 4].map(D => (fl, i) => fl === 0 && dist(i, e) <= D && !occupied(st, fl, i, u)); } }
       if (st.kind === 'omiya' && u.side === 'mima' && !goal) { // v303：見廻組のいちばん後ろのひとりは、龍馬の逃げ道（奥の階段・裏口）で見張る。v260 の物干しの見張りはやめた
         const ms = st.units.filter(w => w.side === 'mima' && alive(w)).sort((x, y) => x.id - y.id), gk = ms.length >= 3 && !((typeof process !== 'undefined' && process.env && process.env.NOGK)) ? ms[ms.length - 1] : null;
         const okF = STAIR.flights[0], mode = OMIYA_LOOK === 'auto' ? ((st.last['mima0'] ? st.last['mima0'].fl === 1 : true) ? 'bot' : 'gate') /* v518：龍馬は二階にいると分かっているので、渡辺ははじめから奥の階段の下へ（Claude が見廻組で指して2局とも5巡で勝った形） */ : OMIYA_LOOK; /* v490：二階に見廻組が上がったら、見張りは奥の階段の下へ回って逃げ道をふさぐ */
@@ -1794,6 +1805,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { NOISE, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, pillows, yagiSleep, zoneFor, omiyaDeploy, setPre, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, ishukuWhy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart: withTruth(aiSmart), setView: s => { VIEW = s; }, kdSync: withTruth(kdSync), stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan: withTruth(aiPlan), aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { NOISE, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, pillows, yagiSleep, zoneFor, omiyaDeploy, setPre, bodyAt, bodies, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, ishukuWhy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart: withTruth(aiSmart), setView: s => { VIEW = s; }, kdSync: withTruth(kdSync), stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan: withTruth(aiPlan), aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
