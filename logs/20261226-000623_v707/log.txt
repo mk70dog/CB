@@ -1,0 +1,2010 @@
+真昼のチャンバラ システムログ v707　2026/12/26 0:06:23
+コメント：階段を登るはずがぶつかって横にズレる
+端末：Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15
+画面：944x364 向き=横
+場面：plan T5 自分=mima 階=1 選択=4 通信対戦 115
+同期：つながり=true 受け取り40 送信9 
+
+--- ログ（新しいものが下）---
+12/22 11:57:35 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:57:37 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:35 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:36 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:37 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:38 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:38 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:39 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:40 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:40 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:41 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:41 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:42 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:43 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:44 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:44 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:45 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:47 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:48 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:48 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 11:58:49 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:04:06 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:04:07 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:04:08 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:04:08 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:04:09 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:04:18 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:05:56 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:05:56 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:05:57 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:05:57 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:06:07 [操作] T1 決定 {"本間":["fwd:l,fwd:l","keep"]}
+12/22 12:06:09 [解決] T1
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+1 田中新兵衛は上段に構えた
+3 本間が岡田以蔵を見つけた
+12/22 12:07:20 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:07:23 [操作] T2 決定 {"本間":["fwd:l,stepl","keep"]}
+12/22 12:07:25 [解決] T2
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+1 田中新兵衛は上段に構えた
+1 平井収二郎は中段に構えた
+1 島村衛吉は中段に構えた
+12/22 12:08:26 [操作] T3 決定 {"本間":["tl,run,run,run,run","keep"]}
+12/22 12:08:28 [解決] T3
+1 島村衛吉は中段に構えた
+1 田中新兵衛は上段に構えた
+1 平井収二郎は中段に構えた
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+3 田辺豪次郎は中段に構えた
+12/22 12:10:04 [操作] T4 決定 {"本間":["fwd:l,fwd:l,fwd:l,fwd:l","keep"]}
+12/22 12:10:06 [解決] T4
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+1 田辺豪次郎は中段に構えた
+1 島村衛吉は中段に構えた
+1 平井収二郎は中段に構えた
+1 田中新兵衛は上段に構えた
+3 岡田以蔵は中段に構えた
+3 本間が島村衛吉を見つけた
+4 本間が岡田以蔵を見つけた
+4 本間が平井収二郎を見つけた
+12/22 12:10:49 [操作] T5 決定 {"本間":["run,run,run,run,run","keep"]}
+12/22 12:10:51 [解決] T5
+1 岡田以蔵は本間精一郎を見据えた（気1）
+1 平井収二郎は本間精一郎を見据えた（気1）
+1 田中新兵衛は上段に構えた
+1 島村衛吉は本間精一郎を見据えた（気1）
+1 田辺豪次郎は中段に構えた
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+3 島村衛吉は本間精一郎を見失った（気0）
+4 岡田以蔵は本間精一郎を見失った（気0）
+12/22 12:11:30 [操作] T6 決定 {"本間":["run,run,run,run,tr","keep"]}
+12/22 12:11:32 [解決] T6
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+1 田中新兵衛は上段に構えた
+1 田辺豪次郎は中段に構えた
+1 岡田以蔵は中段に構えた
+1 平井収二郎は見据える相手を見失った
+1 島村衛吉は中段に構えた
+1 平井収二郎は本間精一郎を見失った（気0）
+4 本間が田中新兵衛を見つけた
+12/22 12:15:56 [操作] T7 決定 {"本間":["misue,misue,misue,stepr,block","keep"]}
+12/22 12:15:58 [解決] T7
+1 本間精一郎は田中新兵衛を見据えた（気1）
+1 平井収二郎は中段に構えた
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+1 田辺豪次郎は中段に構えた
+1 島村衛吉は中段に構えた
+1 岡田以蔵は中段に構えた
+1 田中新兵衛は本間精一郎を見据えた（気1）
+2 本間精一郎は田中新兵衛を見据えた（気2）
+3 本間精一郎は田中新兵衛を見据えた（気3）
+12/22 12:17:28 [操作] T8 決定 {"本間":["fwd:l,fwd:r,fwd:r,block,block","keep"]}
+12/22 12:17:30 [解決] T8
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+1 田中新兵衛は本間精一郎を見据えた（気2）
+1 平井収二郎は中段に構えた
+1 田辺豪次郎は中段に構えた
+1 島村衛吉は中段に構えた
+1 岡田以蔵は中段に構えた
+2 本間が田辺豪次郎を見つけた
+12/22 12:18:23 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:30 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:30 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:32 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:32 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:32 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:34 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:34 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:38 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:39 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:18:46 [操作] T9 決定 {"本間":["fumi:r,thrust,thrust,parry","keep"]}
+12/22 12:18:48 [解決] T9
+1 島村衛吉は中段に構えた
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+1 田辺豪次郎は本間精一郎を見据えた（気1）
+1 岡田以蔵は中段に構えた
+1 平井収二郎は中段に構えた
+2 本間精一郎は踏み込めない
+3 田中新兵衛の面を本間精一郎がしのいだ（攻め3 対 守り4）
+3 本間精一郎の突きが田中新兵衛に当たった「胴」重傷：袈裟懸けに深く斬られる（攻め6 対 守り0）
+4 本間精一郎の突きを田中新兵衛がしのいだ（攻め-1 対 守り-1）
+12/22 12:19:55 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:19:56 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:19:56 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:19:58 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:19:59 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:20:04 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:20:04 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:20:05 [エラー] TypeError: undefined is not an object (evaluating 'E.CARDS[k].n') @app.js?u=51b9268048f1:1164:124
+@https://mk70dog.github.io/CB/app.js:1164:124
+map@[native code]
+stops@https://mk70dog.github.io/CB/app.js:1164:108
+tipLines@https://mk70dog.github.io/CB/app.js:1170:54
+showCardTip@https://mk70dog.github.io/CB/app.js:1189:105
+@https://mk70dog.github.io/CB/app.js:1195:142
+12/22 12:20:21 [操作] T10 決定 {"本間":["cut:胴,thrust,run,run","keep"]}
+12/22 12:20:23 [解決] T10
+1 弘瀬健太は八相に構えた
+1 弘瀬健太は鴨居の下を出て、八相から上段に構えた
+1 岡田以蔵は中段に構えた
+1 平井収二郎は中段に構えた
+1 田辺豪次郎は本間精一郎を見据えた（気2）
+1 島村衛吉は中段に構えた
+2 本間精一郎の胴を田中新兵衛がしのいだ（攻め0 対 守り1）
+3 本間精一郎の突きを田中新兵衛がしのいだ（攻め1 対 守り3）
+3 田中新兵衛の面が本間精一郎に当たった「胴」かすり：着物が裂ける（攻め5 対 守り3）
+5 田中新兵衛の面が本間精一郎に当たった「頭」重傷：眉間を深く斬られる（攻め6 対 守り-1）
+5 会心。本間精一郎は致命傷（胆−2 増えて −8）
+5 本間精一郎は倒れた
+5 田辺豪次郎は本間精一郎を見失った（気0）
+終わり：本間精一郎を討ち取った
+12/22 12:21:07 [操作] アプリを更新 v580→v582
+12/22 12:21:14 [起動] v582 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 12:23:13 [操作] 新しいゲーム tosa 種=919612349
+12/22 12:44:07 [操作] T1 決定 {"本間":["tl,run,run","keep"]}
+12/22 12:44:09 [解決] T1
+1 田中新兵衛は上段に構えた
+3 本間が岡田以蔵を見つけた
+5 本間が弘瀬健太を見つけた
+12/22 12:44:34 [操作] T2 決定 {"本間":["run,run","keep"]}
+12/22 12:44:36 [解決] T2
+1 島村衛吉は中段に構えた
+1 平井収二郎は中段に構えた
+1 田中新兵衛は上段に構えた
+2 本間が弘瀬健太を見つけた
+12/22 12:45:01 [操作] T3 決定 {"本間":["run,run,run,fwd:l,fwd:l","keep"]}
+12/22 12:45:02 [解決] T3
+1 島村衛吉は中段に構えた
+1 平井収二郎は中段に構えた
+1 田中新兵衛は上段に構えた
+3 田辺豪次郎は中段に構えた
+4 本間が島村衛吉を見つけた
+4 刺客が本間精一郎を見つけた
+5 本間が岡田以蔵を見つけた
+5 本間が平井収二郎を見つけた
+12/22 12:45:49 [操作] T4 決定 {"本間":["run,run,run,run,run","keep"]}
+12/22 12:45:50 [解決] T4
+1 田中新兵衛は上段に構えた
+1 田辺豪次郎は中段に構えた
+1 平井収二郎は本間精一郎を見据えた（気1）
+1 島村衛吉は本間精一郎を見据えた（気1）
+3 岡田以蔵は本間精一郎を見据えた（気1）
+3 弘瀬健太は中段に構えた
+3 島村衛吉は本間精一郎を見失った（気0）
+4 岡田以蔵は本間精一郎を見失った（気0）
+12/22 12:46:42 [操作] T5 決定 {"本間":["run,run,run,run,tr","keep"]}
+12/22 12:46:44 [解決] T5
+1 島村衛吉は中段に構えた
+1 岡田以蔵は中段に構えた
+1 田中新兵衛は上段に構えた
+1 田辺豪次郎は中段に構えた
+1 弘瀬健太は中段に構えた
+1 平井収二郎は見据える相手を見失った
+1 平井収二郎は本間精一郎を見失った（気0）
+2 本間が弘瀬健太を見つけた
+2 刺客が本間精一郎を見つけた
+4 本間が田中新兵衛を見つけた
+12/22 12:47:38 [操作] T6 決定 {"本間":["fwd:l,stepl,fwd:l,stepl,fwd:l","keep"]}
+12/22 12:47:40 [解決] T6
+1 弘瀬健太は本間精一郎を見据えた（気1）
+1 平井収二郎は中段に構えた
+1 田辺豪次郎は中段に構えた
+1 島村衛吉は中段に構えた
+1 田中新兵衛は本間精一郎を見据えた（気1）
+1 岡田以蔵は中段に構えた
+4 弘瀬健太は本間精一郎を見失った（気0）
+12/22 12:48:11 [操作] T7 決定 {"本間":["fwd:l,stepl,stepl,fwd:l,fwd:l","keep"]}
+12/22 12:48:13 [解決] T7
+1 弘瀬健太は中段に構えた
+1 島村衛吉は中段に構えた
+1 岡田以蔵は中段に構えた
+1 平井収二郎は中段に構えた
+1 田辺豪次郎は中段に構えた
+1 本間が田辺豪次郎を見つけた
+5 本間が田辺豪次郎を見つけた
+12/22 12:48:55 [操作] T8 決定 {"本間":["tl,run,run,misue,misue","keep"]}
+12/22 12:48:57 [解決] T8
+1 田辺豪次郎は本間精一郎を見据えた（気1）
+1 弘瀬健太は中段に構えた
+1 島村衛吉は中段に構えた
+1 平井収二郎は中段に構えた
+1 岡田以蔵は中段に構えた
+4 本間精一郎は田辺豪次郎を見据えた（気1）
+5 本間精一郎は田辺豪次郎を見据えた（気2）
+12/22 12:49:31 [操作] T9 決定 {"本間":["misue,fwd:r,fwd:r,fwd:r,run","keep"]}
+12/22 12:49:32 [解決] T9
+1 平井収二郎は中段に構えた
+1 本間精一郎は田辺豪次郎を見据えた（気3）
+1 岡田以蔵は中段に構えた
+1 田辺豪次郎は本間精一郎を見据えた（気2）
+1 島村衛吉は中段に構えた
+1 弘瀬健太は中段に構えた
+12/22 12:49:53 [操作] T10 決定 {"本間":["run","keep"]}
+12/22 12:49:55 [解決] T10
+1 田中新兵衛は鴨居が低く、上段から八相に構えた
+1 弘瀬健太は中段に構えた
+1 岡田以蔵は中段に構えた
+1 島村衛吉は中段に構えた
+1 平井収二郎は中段に構えた
+1 田中新兵衛は本間精一郎を見失った（気0）
+2 田中新兵衛は鴨居の下を出て、八相から上段に構えた
+4 田辺豪次郎の胴は空を斬った
+12/22 12:50:36 [操作] T11 決定 {"本間":["back:l,fwd:l","keep"]}
+12/22 12:50:38 [解決] T11
+1 平井収二郎は中段に構えた
+1 弘瀬健太は中段に構えた
+1 岡田以蔵は中段に構えた
+1 島村衛吉は中段に構えた
+終わり：本間が四条通へ逃げ切った
+12/22 12:51:13 [操作] Claude に送った 20261222-125108_v582
+12/22 13:24:14 [操作] 盤の編集を送った logs/20261222-132410_v582_map/
+12/22 13:56:10 [操作] 盤の編集を送った logs/20261222-135606_v582_map/
+12/22 14:10:51 [操作] アプリを更新 v582→v585
+12/22 14:10:56 [起動] v585 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 17:46:10 [起動] v585 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x605
+12/22 17:46:17 [操作] アプリを更新 v585→v604
+12/22 17:47:11 [起動] v604 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 17:53:35 [操作] アプリを更新 v604→v605
+12/22 17:53:39 [起動] v605 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 19:12:41 [起動] v605 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 19:12:44 [操作] アプリを更新 v605→v609
+12/22 19:12:51 [起動] v609 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 19:18:43 [操作] 新しいゲーム tosa 種=400867675
+12/22 19:26:13 [操作] アプリを更新 v609→v609
+12/22 19:26:15 [起動] v609 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 19:26:16 [操作] 新しいゲーム tosa 種=400867675
+12/22 19:27:13 [操作] アプリを更新 v609→v610
+12/22 19:27:15 [起動] v610 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 19:27:15 [操作] 新しいゲーム tosa 種=400867675
+12/22 20:08:06 [操作] アプリを更新 v610→v611
+12/22 20:08:08 [起動] v611 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 20:08:09 [操作] 新しいゲーム tosa 種=400867675
+12/22 22:44:36 [操作] アプリを更新 v611→v613
+12/22 22:44:49 [起動] v613 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/22 22:45:52 [操作] 新しいゲーム tosa 種=770039023
+12/22 22:49:55 [操作] 新しいゲーム tosa 種=13086533
+12/22 22:50:39 [操作] 新しいゲーム tosa 種=758639623
+12/22 22:56:07 [操作] 新しいゲーム tosa 種=440755485
+12/22 22:57:04 [操作] T1 決定 {"芹沢":["take","keep"],"平山":["take","keep"],"平間":["take","keep"]}
+12/22 22:57:05 [解決] T1
+1 原田左之助はぬかるみに足を取られた
+1 山南敬助は途中で止まった
+1 山南敬助はぬかるみに足を取られた
+1 土方歳三は途中で止まった
+1 土方歳三はぬかるみに足を取られた
+1 沖田総司は途中で止まった
+1 沖田総司はぬかるみに足を取られた
+4 原田左之助はぬかるみに足を取られた
+4 沖田総司は襖を開けた（1手遅れ）
+4 土方歳三は襖を開けた（1手遅れ）
+5 山南敬助は襖を開けた（1手遅れ）
+5 芹沢鴨は芹沢の刀（枕元）を取った
+5 平間重助は平間の刀（枕元）を取った
+5 平山五郎は平山の刀（枕元）を取った
+5 刺客が芹沢鴨を見つけた
+5 刺客が平山五郎を見つけた
+12/22 23:00:20 [操作] T2 決定 {"芹沢":["back:l,back:l,tr","keep"],"平山":["tr,tr,fwd:r,fwd:r,thrust","keep"],"平間":["tl,stepl,back:l,parry,parry","keep"]}
+12/22 23:00:21 [解決] T2
+1 芹沢側が山南敬助を見つけた
+2 沖田総司は襖を開けた（1手遅れ）
+3 原田左之助はぬかるみに足を取られた
+3 土方歳三は襖を開けた（1手遅れ）
+3 芹沢鴨は襖を開けた（1手遅れ）
+3 芹沢側が土方歳三を見つけた
+4 山南敬助の小手は空を斬った
+5 山南敬助が払うで平山五郎の突きを止めた
+5 芹沢側が原田左之助を見つけた
+12/22 23:04:23 [操作] T3 決定 {"芹沢":["cut:胴,stepl,fwd:l,thrust","keep"],"平山":["back:l,stepl,thrust","keep"],"平間":["stepl,fwd:l,cut:胴","keep"]}
+12/22 23:04:24 [解決] T3
+1 平間重助は襖を開けた（1手遅れ）
+1 刺客が平間重助を見つけた
+2 沖田総司は文机につまずいた
+2 芹沢鴨の胴を山南敬助がしのいだ（攻め2 対 守り3）
+3 山南敬助の胴を平山五郎がしのいだ（攻め2 対 守り2）
+4 平山五郎は敵に背を向けて動いた（1手遅れ）
+4 刺客が平間重助を見つけた
+5 平間重助の胴は空を斬った
+5 原田左之助の胴は空を斬った
+5 芹沢鴨の突きを土方歳三がしのいだ（攻め0 対 守り0）
+5 土方歳三の突きを芹沢鴨がしのいだ（攻め0 対 守り3）
+5 山南敬助の胴を芹沢鴨がしのいだ（攻め5 対 守り3）
+12/22 23:09:19 [操作] T4 決定 {"芹沢":["stepl,cut:胴,fwd:l,fwd:l","keep"],"平山":["back:l,tr,thrust,thrust","keep"],"平間":["fwd:r,fwd:l,thrust,thrust,fwd:r","keep"]}
+12/22 23:09:21 [解決] T4
+1 芹沢鴨は敵に背を向けて動いた（1手遅れ）
+2 山南敬助は敵に背を向けて動いた（1手遅れ）
+3 沖田総司は文机につまずいた
+3 平間重助の突きは空を斬った
+4 土方歳三の小手は空を斬った
+4 芹沢鴨の胴が土方歳三に当たった「胴」軽傷：脇腹を斬られる（攻め6 対 守り1）
+4 平山五郎の突きが土方歳三に当たった「胴」軽傷：脇腹を斬られる（攻め4 対 守り1）
+4 土方歳三は倒れた
+5 原田左之助の小手が芹沢鴨に当たった「利き腕」重傷：刀を落とす（攻め6 対 守り2）
+5 芹沢鴨は刀を落とした
+5 芹沢鴨は敵に背を向けて動いた（1手遅れ）
+5 平山五郎の突きは空を斬った
+5 山南敬助の胴は空を斬った
+5 平間重助の突きは空を斬った
+12/22 23:13:47 [操作] T5 決定 {"芹沢":["take,fwd:l","keep"],"平山":["back:l,back:r,tl","keep"],"平間":["fumi:l,cut:胴,fumi:l,cut:胴,thrust","keep"]}
+12/22 23:13:49 [解決] T5
+1 平間重助は踏み込んだ
+2 沖田総司は襖を開けた（1手遅れ）
+2 原田左之助は敵に背を向けて動いた（1手遅れ）
+2 山南敬助は敵に背を向けて動いた（1手遅れ）
+2 平間重助の胴が山南敬助に当たった「胴」軽傷：脇腹を斬られる（攻め4 対 守り1）
+2 芹沢側が沖田総司を見つけた
+3 平間重助は踏み込んだ
+4 平間重助の胴が山南敬助に当たった「胴」軽傷：脇腹を斬られる（攻め7 対 守り2）
+4 山南敬助は倒れた
+4 原田左之助は芹沢鴨を見据えた（気1）
+4 沖田総司は上段に構えた
+4 沖田総司は鴨居が低く、上段から八相に構えた
+4 芹沢鴨は芹沢鴨の刀を取った
+終わり：刺客が2人倒れて、引き上げた
+12/22 23:16:34 [操作] Claude に送った 20261222-231628_v613
+12/22 23:32:52 [起動] v613 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 00:08:04 [操作] 新しいゲーム mima 種=802184395
+12/23 00:08:33 [操作] 新しいゲーム mima 種=333043786
+12/23 00:14:59 [操作] 新しいゲーム tosa 種=839691249
+12/23 00:15:44 [操作] 新しいゲーム mima 種=730087511
+12/23 00:17:35 [操作] アプリを更新 v613→v615
+12/23 00:17:40 [起動] v615 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 00:17:40 [操作] 新しいゲーム mima 種=730087511
+12/23 00:33:16 [操作] 新しいゲーム mima 種=23312960
+12/23 16:31:22 [操作] アプリを更新 v615→v640
+12/23 17:03:03 [起動] v640 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 17:03:03 [操作] 新しいゲーム mima 種=23312960
+12/23 17:07:22 [操作] T1 決定 {"土方":["fwd:r,fwd:r,fwd:r","keep"],"沖田":["fwd:r,stepr,fwd:r","keep"],"山南":["fwd:l,fwd:r,fwd:l","keep"],"原田":["fwd:l,fwd:r,stepr,fwd:r","keep"]}
+12/23 17:07:24 [解決] T1
+1 山南敬助はぬかるみに足を取られた
+1 原田左之助はぬかるみに足を取られた
+1 沖田総司はぬかるみに足を取られた
+1 土方歳三はぬかるみに足を取られた
+3 沖田総司はぬかるみに足を取られた
+4 土方歳三は襖を開けた（1手遅れ）
+4 山南敬助は襖を開けた（1手遅れ）
+4 芹沢側が山南敬助を見つけた
+4 刺客が平間重助を見つけた
+5 原田左之助は襖を開けた（1手遅れ）
+5 平山五郎は平山の刀（枕元）を取った
+5 刺客が芹沢鴨を見つけた
+5 刺客が平山五郎を見つけた
+12/23 17:13:44 [操作] T2 決定 {"土方":["fwd:l","keep"],"沖田":["fwd:r","keep"],"山南":["fumi:r,cut:胴,thrust,thrust,thrust","keep"],"原田":["fumi:l,thrust,thrust,thrust,thrust","keep"]}
+12/23 17:13:46 [解決] T1
+1 山南敬助は踏み込んだ
+1 沖田総司は襖を開けた（1手遅れ）
+1 原田左之助は踏み込んだ
+1 芹沢鴨は敵に背を向けて動いた（1手遅れ）
+1 芹沢側が山南敬助を見つけた
+1 芹沢側が原田左之助を見つけた
+12/23 17:19:54 [操作] アプリを更新 v640→v642
+12/23 17:20:12 [起動] v642 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 17:20:13 [操作] 新しいゲーム mima 種=23312960
+12/23 17:25:53 [操作] アプリを更新 v642→v642
+12/23 17:25:55 [起動] v642 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 17:25:55 [操作] 新しいゲーム mima 種=23312960
+12/23 17:26:07 [操作] T3 決定 {"土方":["stepl,stepl,stance:下段","keep"],"沖田":["stepl,fwd:l,fwd:l","keep"],"山南":["fumi:l,cut:小手,cut:胴","keep"],"原田":["fumi:r,cut:胴,cut:小手","keep"]}
+12/23 17:26:09 [解決] T2
+1 山南敬助は踏み込んだ
+1 原田左之助は踏み込んだ
+12/23 17:32:12 [操作] アプリを更新 v642→v642
+12/23 17:32:14 [起動] v642 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 17:33:57 [操作] Claude に送った 20261223-173353_v642
+12/23 17:34:07 [操作] 新しいゲーム mima 種=374399835
+12/23 18:23:12 [起動] v642 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 20:38:42 [起動] v642 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 20:38:48 [操作] アプリを更新 v642→v649
+12/23 20:38:53 [起動] v649 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 22:23:34 [起動] v649 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 22:23:36 [操作] アプリを更新 v649→v650
+12/23 22:23:49 [起動] v650 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 22:29:00 [操作] 新しいゲーム tosa 種=694295021
+12/23 22:35:29 [操作] アプリを更新 v650→v650
+12/23 22:35:32 [起動] v650 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 22:35:33 [操作] 新しいゲーム tosa 種=694295021
+12/23 22:37:07 [操作] アプリを更新 v650→v651
+12/23 22:37:10 [起動] v651 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 22:37:10 [操作] 新しいゲーム tosa 種=694295021
+12/23 22:40:29 [操作] T1 決定 {"龍馬":["take,tr,tr","keep"],"中岡":["take,fwd:r,stepr","keep"],"藤吉":["back:l,tr","keep"]}
+12/23 22:40:31 [解決] T1
+1 今井信郎は桂早之助に道をふさがれて、ひと息待った
+1 山田藤吉は階段を上り始めた
+2 桂早之助は佐々木只三郎に道をふさがれて、ひと息待った
+2 中岡慎太郎は中岡の刀（屏風の陰）を取った
+2 今井信郎は途中で止まった
+2 坂本龍馬は龍馬の刀（床の間）を取った
+4 佐々木只三郎は襖を開けた（1手遅れ）
+4 土佐側が足音を聞いた（山田藤吉）
+12/23 22:43:50 [操作] T2 決定 {"龍馬":["tr,fwd:r,fwd:r,fwd:r","keep"],"中岡":["fwd:r,fwd:l,run","keep"],"藤吉":["back:l","keep"]}
+12/23 22:43:52 [解決] T2
+1 中岡慎太郎は襖を開けた（1手遅れ）
+1 今井信郎は桂早之助に道をふさがれて、ひと息待った
+1 山田藤吉は階段の上で足をそろえた（1手遅れ）
+2 佐々木只三郎は階段を上り始めた
+2 土佐側が足音を聞いた（山田藤吉）
+2 土佐側が佐々木只三郎を見つけた
+2 見廻組が山田藤吉を見つけた
+3 佐々木只三郎は横に動けない
+3 桂早之助は途中で止まった
+3 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が足音を聞いた（山田藤吉）
+4 今井信郎は途中で止まった
+4 中岡慎太郎は襖を開けた（1手遅れ）
+4 桂早之助は横に動けない
+4 佐々木只三郎は横に動けない
+12/23 22:50:25 [操作] T3 決定 {"龍馬":["fwd:r,run,run,run","keep"],"中岡":["fwd:r,fwd:r,stepl,stance:上段","keep"],"藤吉":["back:l,back:l","keep"]}
+12/23 22:50:27 [解決] T3
+1 桂早之助は佐々木只三郎に道をふさがれて、ひと息待った
+1 今井信郎は桂早之助に道をふさがれて、ひと息待った
+1 山田藤吉は階段の上で足をそろえた（1手遅れ）
+2 桂早之助は進めない
+2 今井信郎は進めない
+2 佐々木只三郎の突きは空を斬った
+2 渡辺篤は階段を上り始めた
+2 見廻組が中岡慎太郎を見つけた
+3 今井信郎は進めない
+3 渡辺篤は中岡慎太郎を見据えた（気1）
+3 土佐側が渡辺篤を見つけた
+3 見廻組が坂本龍馬を見つけた
+4 桂早之助の突きは空を斬った
+4 佐々木只三郎の突きは空を斬った
+4 渡辺篤は中岡慎太郎を見据えた（気2）
+4 坂本龍馬は途中で止まった
+4 山田藤吉は階段の上で足をそろえた（1手遅れ）
+4 中岡慎太郎は上段に構えた
+12/23 22:51:55 [操作] T4 決定 {"龍馬":["fwd:r,tl,fwd:l,fwd:l","keep"],"中岡":["tl,fwd:l,stepl,fwd:l","keep"],"藤吉":["","keep"]}
+12/23 22:51:57 [解決] T3
+1 桂早之助は階段を上り始めた
+1 渡辺篤は中岡慎太郎を見据えた（気3）
+1 土佐側が桂早之助を見つけた
+1 土佐側が渡辺篤を見つけた
+2 今井信郎は階段を上り始めた
+2 渡辺篤は中岡慎太郎を見据えた（気3）
+2 土佐側が今井信郎を見つけた
+12/23 22:54:06 [操作] T5 決定 {"龍馬":["misue,misue,tl,tanzutsu","keep"],"中岡":["back:r,misue","keep"],"藤吉":["","keep"]}
+12/23 22:54:07 [解決] T4
+1 坂本龍馬は渡辺篤を見据えた（気1）
+2 中岡慎太郎は階段の上で足をそろえた（1手遅れ）
+2 坂本龍馬は渡辺篤を見据えた（気2）
+2 土佐側が足音を聞いた（坂本龍馬）
+3 土佐側が足音を聞いた（坂本龍馬）
+12/23 22:58:26 [操作] T6 決定 {"龍馬":["fwd:r,misue","keep"],"中岡":["fwd:l,tl,cut:面","keep"],"藤吉":["","keep"]}
+12/23 22:58:28 [解決] T6
+1 中岡慎太郎は敵に背を向けて動いた（1手遅れ）
+1 土佐側が佐々木只三郎を見つけた
+2 坂本龍馬は敵に背を向けて動いた（1手遅れ）
+2 桂早之助は佐々木只三郎に道をふさがれて、ひと息待った
+2 今井信郎は桂早之助に道をふさがれて、ひと息待った
+2 渡辺篤は中岡慎太郎を見据えた（気1）
+3 渡辺篤は中岡慎太郎を見据えた（気2）
+3 桂早之助は横に動けない
+3 今井信郎は進めない
+4 佐々木只三郎の胴は空を斬った
+4 坂本龍馬は渡辺篤を見据えた（気3）
+4 渡辺篤は中岡慎太郎を見据えた（気3）
+12/23 22:59:14 [操作] Claude に送った 20261223-225911_v651
+12/23 23:11:04 [操作] T7 決定 {"龍馬":["tl,tl,tanzutsu","keep"],"中岡":["cut:面,parry,parry","keep"],"藤吉":["","keep"]}
+12/23 23:11:06 [解決] T6
+1 土佐側が足音を聞いた（坂本龍馬）
+1 土佐側が足音を聞いた（坂本龍馬）
+1 土佐側が佐々木只三郎を見つけた
+12/23 23:11:49 [操作] T8 決定 {"龍馬":["","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/23 23:11:51 [解決] T7
+1 今井信郎は佐々木只三郎に道をふさがれて、ひと息待った
+1 桂早之助は佐々木只三郎に道をふさがれて、ひと息待った
+2 今井信郎は進めない
+2 桂早之助は横に動けない
+12/23 23:12:15 [操作] アプリを更新 v651→v653
+12/23 23:12:22 [起動] v653 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 23:15:45 [操作] 新しいゲーム mima 種=503009514
+12/23 23:18:33 [操作] 新しいゲーム mima 種=565752308
+12/23 23:18:52 [操作] 新しいゲーム mima 種=565875295
+12/23 23:19:42 [操作] T1 決定 {"佐々木":["stepr,stepr,fwd:r,fwd:r","keep"]}
+12/23 23:19:44 [解決] T1
+
+12/23 23:20:11 [操作] T2 決定 {"佐々木":["fwd:r,stepr,fwd:r,stepr","keep"]}
+12/23 23:20:13 [解決] T2
+
+12/23 23:20:28 [操作] T3 決定 {"佐々木":["back:r,stepr,back:r","keep"]}
+12/23 23:20:30 [解決] T3
+1 佐々木只三郎は襖を開けた（1手遅れ）
+12/23 23:20:44 [操作] T4 決定 {"佐々木":["back:l,back:l","keep"]}
+12/23 23:20:46 [解決] T4
+3 佐々木只三郎は襖を開けた（1手遅れ）
+12/23 23:20:59 [操作] T5 決定 {"佐々木":["back:l,back:l","keep"]}
+12/23 23:21:01 [解決] T5
+3 東が佐々木只三郎を見つけた
+3 西が坂本龍馬を見つけた
+12/23 23:21:21 [操作] T6 決定 {"佐々木":["back:l,back:l,stepl","keep"]}
+12/23 23:21:23 [解決] T6
+4 坂本龍馬は佐々木只三郎を見据えた（気1）
+12/23 23:22:20 [操作] T7 決定 {"佐々木":["fwd:l,fwd:l,tr,misue","keep"]}
+12/23 23:22:22 [解決] T7
+1 坂本龍馬は佐々木只三郎を見失った（気0）
+2 東が佐々木只三郎を見つけた
+4 佐々木只三郎は見据える相手を見失った
+12/23 23:25:46 [操作] T8 決定 {"佐々木":["back:l,tr,back:r","keep"]}
+12/23 23:25:48 [解決] T8
+1 東が佐々木只三郎を見つけた
+1 西が坂本龍馬を見つけた
+3 坂本龍馬は佐々木只三郎を見据えた（気1）
+4 坂本龍馬は佐々木只三郎を見失った（気0）
+12/23 23:26:19 [操作] T9 決定 {"佐々木":["stepl,stepl,stepl,fwd:l","keep"]}
+12/23 23:26:21 [解決] T9
+
+12/23 23:27:45 [操作] T10 決定 {"佐々木":["run,fumi:l,cut:胴,parry","keep"]}
+12/23 23:27:47 [解決] T10
+1 東が佐々木只三郎を見つけた
+1 西が坂本龍馬を見つけた
+2 佐々木只三郎は踏み込んだ
+3 佐々木只三郎の胴は空を斬った
+12/23 23:29:40 [操作] T11 決定 {"佐々木":["back:l,tr,cut:小手","keep"]}
+12/23 23:29:42 [解決] T11
+3 西が足音を聞いた（佐々木只三郎）
+4 佐々木只三郎の小手は空を斬った
+12/23 23:31:09 [操作] T12 決定 {"佐々木":["cut:小手,cut:胴","keep"]}
+12/23 23:31:11 [解決] T12
+2 佐々木只三郎の小手は空を斬った
+4 佐々木只三郎の胴は空を斬った
+12/23 23:32:21 [操作] T13 決定 {"佐々木":["fwd:l,run,tr,thrust","keep"]}
+12/23 23:32:23 [解決] T13
+2 東が足音を聞いた（坂本龍馬）
+3 坂本龍馬は踏み込んだ
+4 佐々木只三郎の突きは空を斬った
+4 坂本龍馬の胴は空を斬った
+12/23 23:33:00 [操作] T14 決定 {"佐々木":["fwd:r,stepr,fwd:r,run","keep"]}
+12/23 23:33:02 [解決] T14
+4 東が足音を聞いた（坂本龍馬）
+12/23 23:33:47 [操作] アプリを更新 v653→v655
+12/23 23:33:51 [起動] v655 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/23 23:33:52 [操作] 新しいゲーム mima 種=565875295
+12/23 23:39:26 [操作] T15 決定 {"佐々木":["about,stepl","keep"]}
+12/23 23:39:28 [解決] T15
+
+12/23 23:39:58 [操作] T16 決定 {"佐々木":["fwd:l,fwd:l,cut:胴","keep"]}
+12/23 23:40:00 [解決] T16
+1 東が佐々木只三郎を見つけた
+1 西が坂本龍馬を見つけた
+2 坂本龍馬は横に動けない
+2 東が足音を聞いた（坂本龍馬）
+4 佐々木只三郎の胴は空を斬った
+12/23 23:40:39 [操作] T17 決定 {"佐々木":["tr,cut:胴,parry","keep"]}
+12/23 23:40:41 [解決] T17
+3 佐々木只三郎の胴は空を斬った
+12/23 23:41:11 [操作] T18 決定 {"佐々木":["stepr,cut:小手,thrust","keep"]}
+12/23 23:41:13 [解決] T17
+1 東が佐々木只三郎を見つけた
+1 西が坂本龍馬を見つけた
+12/23 23:42:59 [操作] Claude に送った 20261223-234255_v655
+12/23 23:57:34 [操作] アプリを更新 v655→v656
+12/23 23:57:39 [起動] v656 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 14:05:15 [操作] アプリを更新 v656→v658
+12/24 14:05:20 [起動] v658 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 14:05:27 [操作] アプリを更新 v658→v658
+12/24 14:05:28 [起動] v658 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 14:13:05 [操作] 新しいゲーム mima 種=325176882
+12/24 14:40:40 [操作] アプリを更新 v658→v658
+12/24 14:40:42 [起動] v658 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 14:41:04 [操作] 新しいゲーム mima 種=34255943
+12/24 14:41:38 [操作] 新しいゲーム tosa 種=674894800
+12/24 14:43:12 [操作] アプリを更新 v658→v658
+12/24 14:43:16 [起動] v658 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 14:43:16 [操作] 新しいゲーム tosa 種=674894800
+12/24 14:43:45 [操作] アプリを更新 v658→v658
+12/24 14:43:48 [起動] v658 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 14:43:58 [操作] 新しいゲーム tosa 種=387911105
+12/24 14:47:23 [操作] T1 決定 {"菅野":["stepr,stepr","keep"],"隈部":["","keep"],"田尻":["","keep"],"蒲池":["","keep"]}
+12/24 14:47:25 [解決] T1
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 国枝大二郎は戸を開けた（1手遅れ）
+2 菅野平兵衛は襖を開けた（1手遅れ）
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 新選組が足音を聞いた（井上源三郎）
+4 肥後の浪士が足音を聞いた（菅野平兵衛）
+12/24 15:16:14 [操作] アプリを更新 v658→v660
+12/24 15:16:49 [起動] v660 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 15:16:50 [操作] 新しいゲーム tosa 種=387911105
+12/24 15:19:23 [操作] T2 決定 {"菅野":["back:l,back:l,stepl","keep"],"隈部":["tr,run,fwd:r,fwd:r","keep"],"田尻":["fwd:r,fwd:r,stepr,fwd:r","keep"],"蒲池":["fwd:r,fwd:r,tr,fwd:l","keep"]}
+12/24 15:19:26 [解決] T2
+1 国枝大二郎は襖を開けた（1手遅れ）
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+1 肥後の浪士が国枝大二郎を見つけた
+1 新選組が菅野平兵衛を見つけた
+4 肥後の浪士が足音を聞いた（菅野平兵衛）
+12/24 15:22:17 [操作] T3 決定 {"菅野":["fumi:r,cut:小手,cut:胴","keep"],"隈部":["run,run,fwd:l,fwd:l","keep"],"田尻":["tr,run,run,run","keep"],"蒲池":["run,run,run,run","keep"]}
+12/24 15:23:56 [解決] T3
+1 菅野平兵衛は踏み込んだ
+2 菅野平兵衛の小手が国枝大二郎に当たった「肩」皮一枚：肩口をかすめる（攻め4 対 守り2）
+2 国枝大二郎は進めない
+4 菅野平兵衛の胴が国枝大二郎に当たった「胴」皮一枚：着物が裂ける（攻め3 対 守り1）
+4 原田左之助は戸を開けた（1手遅れ）
+4 原田左之助は途中で止まった
+4 国枝大二郎の突きは間に合わなかった（遅れ1）
+12/24 15:33:05 [操作] T4 決定 {"菅野":["fumi:l,cut:胴,cut:小手","keep"],"隈部":["run,run,run,stepl","keep"],"田尻":["fwd:r,run,fwd:l,run","keep"],"蒲池":["run,run,fwd:l,fwd:l","keep"]}
+12/24 15:33:08 [解決] T4
+1 菅野平兵衛は踏み込めない
+1 新選組が足音を聞いた（国枝大二郎）
+2 国枝大二郎が受け止めるで菅野平兵衛の胴を止めた
+2 新選組が足音を聞いた（国枝大二郎）
+3 新選組が足音を聞いた（国枝大二郎）
+4 新選組が足音を聞いた（国枝大二郎）
+4 菅野平兵衛の小手は間に合わなかった（遅れ2）
+12/24 15:36:04 [操作] T5 決定 {"菅野":["thrust,thrust,back:l","keep"],"隈部":["stepl,stepl,stepl","keep"],"田尻":["fwd:l,fwd:l,fwd:l,stepl","keep"],"蒲池":["stepl,stepl,stepl","keep"]}
+12/24 15:36:26 [解決] T5
+1 菅野平兵衛の突きが国枝大二郎に当たった「胴」皮一枚：着物が裂ける（攻め2 対 守り1）
+1 国枝大二郎は倒れた
+1 隈部小平太は襖を開けた（1手遅れ）
+2 菅野平兵衛の突きは空を斬った
+2 原田左之助は戸を開けた（1手遅れ）
+4 田尻源内は襖を開けた（1手遅れ）
+12/24 15:38:33 [操作] T6 決定 {"菅野":["back:l,stepl,tr","keep"],"隈部":["stepl,stepl,tl","keep"],"田尻":["fwd:l,fwd:l,fwd:l,tl","keep"],"蒲池":["stepl,stepl,stepl,tl","keep"]}
+12/24 15:38:35 [解決] T6
+1 原田左之助は途中で止まった
+2 井上源三郎は戸を開けた（1手遅れ）
+2 隈部小平太は襖を開けた（1手遅れ）
+2 原田左之助は途中で止まった
+2 沖田総司は途中で止まった
+2 新選組が足音を聞いた（井上源三郎）
+2 肥後の浪士が井上源三郎を見つけた
+2 新選組が田尻源内を見つけた
+3 沖田総司は途中で止まった
+4 井上源三郎は途中で止まった
+4 沖田総司は途中で止まった
+12/24 15:43:14 [操作] T7 決定 {"菅野":["run,run,fwd:l,fwd:l","keep"],"隈部":["fwd:r,run,tr,fwd:l","keep"],"田尻":["fwd:l,fwd:l,fwd:l,tr","keep"],"蒲池":["fwd:r,stepr,fwd:l,fwd:l","keep"]}
+12/24 15:43:16 [解決] T7
+1 新選組が足音を聞いた（井上源三郎）
+2 井上源三郎は途中で止まった
+2 新選組が足音を聞いた（井上源三郎）
+2 新選組が菅野平兵衛を見つけた
+2 新選組が隈部小平太を見つけた
+3 新選組が足音を聞いた（井上源三郎）
+4 菅野平兵衛は進めない
+12/24 15:46:44 [操作] T8 決定 {"菅野":["thrust,parry,thrust,thrust","keep"],"隈部":["run,fwd:r,stepr,tr","keep"],"田尻":["tr,fumi:r,cut:胴,misue","keep"],"蒲池":["fwd:l,tl,block,block","keep"]}
+12/24 16:01:33 [操作] アプリを更新 v660→v663
+12/24 16:01:52 [起動] v663 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 16:01:55 [操作] 新しいゲーム tosa 種=387911105
+12/24 16:06:49 [操作] アプリを更新 v663→v663
+12/24 16:06:53 [起動] v663 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 16:07:06 [操作] 新しいゲーム mima 種=554370215
+12/24 16:31:27 [操作] アプリを更新 v663→v665
+12/24 16:31:31 [起動] v665 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 16:31:32 [操作] 新しいゲーム mima 種=554370215
+12/24 16:32:44 [操作] T1 決定 {"井上":["fwd:r,fwd:l","keep"],"国枝":["fwd:l","keep"],"沖田":["","keep"],"原田":["","keep"]}
+12/24 16:32:46 [解決] T1
+1 国枝大二郎は戸を開けた（1手遅れ）
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 井上源三郎は戸を開けた（1手遅れ）
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+12/24 17:20:58 [操作] T2 決定 {"井上":["","keep"],"国枝":["back:r,tr","keep"],"沖田":["","keep"],"原田":["","keep"]}
+12/24 17:21:01 [解決] T2
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+12/24 17:22:07 [操作] T3 決定 {"井上":["","keep"],"国枝":["","keep"],"沖田":["run,fwd:l","keep"],"原田":["run,fwd:l","keep"]}
+12/24 17:22:09 [解決] T3
+3 隈部小平太は田尻源内に道をふさがれて、ひと息待った
+3 原田左之助は沖田総司に道をふさがれて、ひと息待った
+3 新選組が足音を聞いた（井上源三郎）
+4 原田左之助は途中で止まった
+4 蒲池弥一郎は途中で止まった
+12/24 17:23:19 [操作] T4 決定 {"井上":["fwd:l,fwd:l,stepr","keep"],"国枝":["","keep"],"沖田":["tr,stepl,stepl,stepl","keep"],"原田":["fwd:l,fwd:l,fwd:l","keep"]}
+12/24 17:23:22 [解決] T4
+1 原田左之助は沖田総司に道をふさがれて、ひと息待った
+1 隈部小平太は途中で止まった
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 井上源三郎は襖を開けた（1手遅れ）
+2 菅野平兵衛は襖を開けた（1手遅れ）
+2 菅野平兵衛は敵に背を向けて動いた（1手遅れ）
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 新選組が足音を聞いた（井上源三郎）
+3 新選組が足音を聞いた（井上源三郎）
+4 隈部小平太は途中で止まった
+4 蒲池弥一郎は隈部小平太に道をふさがれて、ひと息待った
+4 新選組が足音を聞いた（井上源三郎）
+4 菅野平兵衛の前へは間に合わなかった（遅れ2）
+12/24 17:24:46 [操作] T5 決定 {"井上":["back:r,back:r","keep"],"国枝":["back:l,back:r","keep"],"沖田":["stepl,stepl,stepl,stepl","keep"],"原田":["fwd:l,fwd:l,fwd:l,fwd:l","keep"]}
+12/24 17:24:48 [解決] T5
+1 蒲池弥一郎は隈部小平太に道をふさがれて、ひと息待った
+1 井上源三郎は襖を開けた（1手遅れ）
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 蒲池弥一郎は途中で止まった
+4 蒲池弥一郎は途中で止まった
+12/24 17:26:22 [操作] T6 決定 {"井上":["","keep"],"国枝":["back:l,back:r,stepl","keep"],"沖田":["stepl,about,run","keep"],"原田":["tl,run,tl,run","keep"]}
+12/24 17:26:25 [解決] T6
+1 田尻源内は襖を開けた（1手遅れ）
+1 新選組が足音を聞いた（井上源三郎）
+2 隈部小平太は途中で止まった
+2 新選組が足音を聞いた（井上源三郎）
+4 蒲池弥一郎は途中で止まった
+4 国枝大二郎は戸を開けた（1手遅れ）
+4 新選組が足音を聞いた（井上源三郎）
+4 肥後の浪士が足音を聞いた（菅野平兵衛）
+4 肥後の浪士が井上源三郎を見つけた
+4 新選組が田尻源内を見つけた
+12/24 17:28:16 [操作] T7 決定 {"井上":["misue,misue,misue,back:l","keep"],"国枝":["back:r,stepl","keep"],"沖田":["run,run,run,run","keep"],"原田":["run,run,run,run","keep"]}
+12/24 17:28:18 [解決] T7
+1 井上源三郎は見据える相手を見失った
+1 国枝大二郎は戸を開けた（1手遅れ）
+1 新選組が足音を聞いた（井上源三郎）
+1 肥後の浪士が足音を聞いた（隈部小平太）
+1 新選組が隈部小平太を見つけた
+2 田尻源内は襖を開けた（1手遅れ）
+2 井上源三郎は田尻源内を見据えた（気1）
+2 新選組が足音を聞いた（井上源三郎）
+2 新選組が田尻源内を見つけた
+3 井上源三郎は田尻源内を見据えた（気2）
+3 新選組が足音を聞いた（井上源三郎）
+4 新選組が足音を聞いた（井上源三郎）
+12/24 17:30:40 [操作] T8 決定 {"井上":["fumi:r,cut:小手,back:l,parry","keep"],"国枝":["","keep"],"沖田":["run,run,run,run","keep"],"原田":["run,run,run,run","keep"]}
+12/24 17:31:06 [解決] T8
+1 井上源三郎は踏み込んだ
+1 蒲池弥一郎は途中で止まった
+1 新選組が足音を聞いた（井上源三郎）
+1 新選組が隈部小平太を見つけた
+2 井上源三郎の小手が隈部小平太に当たった「利き腕」皮一枚：袖が裂ける（攻め3 対 守り2）
+2 隈部小平太は襖を閉じた
+2 肥後の浪士が足音を聞いた（隈部小平太）
+3 田尻源内は進めない
+3 蒲池弥一郎は途中で止まった
+3 肥後の浪士が足音を聞いた（隈部小平太）
+3 新選組が足音を聞いた（井上源三郎）
+4 隈部小平太は田尻源内に道をふさがれて、ひと息待った
+4 田尻源内の突きは空を斬った
+4 肥後の浪士が足音を聞いた（隈部小平太）
+4 隈部小平太の前へ・前へは間に合わなかった（遅れ1）
+12/24 19:16:19 [操作] T9 決定 {"井上":["","keep"],"国枝":["","keep"],"沖田":["","keep"],"原田":["run,run,tr,stepl","keep"]}
+12/24 19:16:53 [解決] T9
+1 隈部小平太は田尻源内に道をふさがれて、ひと息待った
+1 肥後の浪士が足音を聞いた（隈部小平太）
+2 肥後の浪士が足音を聞いた（隈部小平太）
+2 新選組が隈部小平太を見つけた
+3 隈部小平太は田尻源内に道をふさがれて、ひと息待った
+3 肥後の浪士が足音を聞いた（隈部小平太）
+4 田尻源内の小手を井上源三郎がしのいだ（攻め3 対 守り3）
+4 隈部小平太は進めない
+4 肥後の浪士が足音を聞いた（隈部小平太）
+12/24 19:19:23 [操作] T10 決定 {"井上":["back:l,back:r,stepl","keep"],"国枝":["fwd:l,fwd:l,stepl,stepl","keep"],"沖田":["fwd:l,run,run,tr","keep"],"原田":["fumi:r,thrust,cut:胴","keep"]}
+12/24 19:20:59 [操作] Claude に送った 20261224-192053_v665（画像1枚）
+12/24 19:21:53 [操作] Claude に送った 20261224-192148_v665
+12/24 19:56:06 [解決] T10
+1 原田左之助は踏み込んだ
+1 肥後の浪士が足音を聞いた（隈部小平太）
+2 原田左之助の突きが田尻源内に当たった「胴」皮一枚：着物が裂ける（攻め3 対 守り2）
+2 田尻源内は上段に構えた
+2 田尻源内は鴨居が低く、上段から八相に構えた
+2 肥後の浪士が足音を聞いた（隈部小平太）
+3 肥後の浪士が足音を聞いた（隈部小平太）
+4 田尻源内の小手が原田左之助に当たった「利き腕」骨まで：刀を落とす（攻め6 対 守り0）
+4 原田左之助は刀を落とした
+4 原田左之助は倒れた
+4 肥後の浪士が足音を聞いた（隈部小平太）
+4 肥後の浪士が井上源三郎を見つけた
+4 新選組が隈部小平太を見つけた
+4 新選組が田尻源内を見つけた
+12/24 19:59:30 [操作] T11 決定 {"井上":["stepr,stepr,block,block","keep"],"国枝":["fwd:r,fwd:r,block","keep"],"沖田":["sandan,parry,parry","keep"],"原田":["","keep"]}
+12/24 19:59:32 [解決] T11
+1 田尻源内は鴨居の下を出て、八相から上段に構えた
+1 国枝大二郎は襖を開けた（1手遅れ）
+1 肥後の浪士が国枝大二郎を見つけた
+1 肥後の浪士が沖田総司を見つけた
+1 新選組が蒲池弥一郎を見つけた
+2 沖田総司の三段突きは空を斬った
+2 田尻源内は戸を閉じた
+12/24 20:03:16 [操作] T12 決定 {"井上":["stepr,fwd:r,stepr,tl","keep"],"国枝":["parry,thrust,parry","keep"],"沖田":["tl,fumi:l,sandan,block","keep"],"原田":["","keep"]}
+12/24 20:04:36 [解決] T12
+1 肥後の浪士が足音を聞いた（隈部小平太）
+1 新選組が足音を聞いた（井上源三郎）
+2 沖田総司は踏み込んだ
+2 隈部小平太は戸を開けた（1手遅れ）
+2 肥後の浪士が沖田総司を見つけた
+2 新選組が隈部小平太を見つけた
+3 沖田総司の突きが田尻源内に当たった「脚」皮一枚：すねをかすめる（攻め4 対 守り2）
+3 国枝大二郎の突きを蒲池弥一郎がしのいだ（攻め0 対 守り0）
+4 蒲池弥一郎は敵に背を向けて動いた（1手遅れ）
+4 新選組が足音を聞いた（井上源三郎）
+4 田尻源内の払うは間に合わなかった（遅れ1）
+4 国枝大二郎の払うは間に合わなかった（遅れ1）
+12/24 20:08:15 [操作] T13 決定 {"井上":["fwd:l,stepl,thrust,thrust","keep"],"国枝":["stepr,stepr,stepr,tr","keep"],"沖田":["parry,cut:胴","keep"],"原田":["","keep"]}
+12/24 20:10:10 [解決] T13
+1 蒲池弥一郎は隈部小平太に道をふさがれて、ひと息待った
+1 肥後の浪士が足音を聞いた（隈部小平太）
+1 新選組が蒲池弥一郎を見つけた
+2 隈部小平太の小手が沖田総司に当たった「利き腕」皮一枚：袖が裂ける（攻め4 対 守り3）
+2 蒲池弥一郎は進めない
+2 肥後の浪士が国枝大二郎を見つけた
+3 田尻源内の袈裟が沖田総司に当たった「肩」骨まで：肩を割られる（攻め4 対 守り1）
+3 沖田総司は倒れた
+3 井上源三郎の突きが田尻源内に当たった「胴」肉まで：脇腹を斬られる（攻め2 対 守り0）
+3 田尻源内は倒れた
+4 蒲池弥一郎の小手が国枝大二郎に当たった「胴」肉まで：脇腹を斬られる（攻め4 対 守り0）
+4 井上源三郎の突きは空を斬った
+4 隈部小平太の胴は空を斬った
+12/24 20:11:09 [操作] Claude に送った 20261224-201106_v665
+12/24 20:11:53 [操作] Claude に送った 20261224-201149_v665
+12/24 20:33:49 [操作] アプリを更新 v665→v670
+12/24 20:33:57 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 20:34:15 [操作] 新しいゲーム mima 種=611243914
+12/24 20:34:40 [操作] 新しいゲーム mima 種=344391193
+12/24 20:39:04 [操作] アプリを更新 v670→v670
+12/24 20:39:06 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 20:39:06 [操作] 新しいゲーム mima 種=344391193
+12/24 20:39:08 [操作] アプリを更新 v670→v670
+12/24 20:39:09 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 20:39:09 [操作] 新しいゲーム mima 種=344391193
+12/24 20:39:40 [操作] 新しいゲーム mima 種=180791848
+12/24 20:40:55 [操作] 新しいゲーム tosa 種=790734805
+12/24 20:41:59 [操作] 新しいゲーム tosa 種=548270359
+12/24 20:43:11 [操作] 新しいゲーム mima 種=69498104
+12/24 20:50:16 [操作] アプリを更新 v670→v670
+12/24 20:50:18 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 20:50:19 [操作] アプリを更新 v670→v670
+12/24 20:50:20 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 20:50:23 [操作] アプリを更新 v670→v670
+12/24 20:50:24 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 20:51:26 [操作] 新しいゲーム mima 種=514369142
+12/24 20:52:21 [操作] アプリを更新 v670→v670
+12/24 20:52:23 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 20:53:14 [操作] アプリを更新 v670→v670
+12/24 20:53:17 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 20:53:49 [操作] アプリを更新 v670→v670
+12/24 20:53:50 [起動] v670 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/24 22:18:38 [操作] 新しいゲーム mima 種=150655559
+12/24 22:23:39 [操作] T1 決定 {"山崎":["fwd:l,fwd:l,stepl,fwd:l","keep"],"近藤":["fwd:l,run,fwd:l","keep"],"沖田":["fwd:l,run,tl","keep"],"永倉":["stepl,fwd:r,fwd:r,fwd:l","keep"],"藤堂":["run,run,stepl","keep"],"土方":["","keep"]}
+12/24 22:23:42 [解決] T1
+1 近藤勇は戸を開けた（1手遅れ）
+1 沖田総司は戸を開けた（1手遅れ）
+1 藤堂平助は戸を開けた（1手遅れ）
+2 永倉新八は沖田総司に道をふさがれて、ひと息待った
+4 山崎烝は襖を開けた（1手遅れ）
+4 北添佶摩は襖を開けた（1手遅れ）
+12/24 22:25:24 [操作] T2 決定 {"山崎":["run,run,fwd:l,stepl","keep"],"近藤":["tl,run,stepl,fwd:l","keep"],"沖田":["stepl,stepl,fwd:l,run","keep"],"永倉":["fwd:l,fwd:l,fwd:l,fwd:l","keep"],"藤堂":["run,run","keep"],"土方":["","keep"]}
+12/24 22:25:26 [解決] T2
+1 藤堂平助は戸を開けた（1手遅れ）
+2 吉田稔麿は襖を開けた（1手遅れ）
+2 宮部鼎蔵は襖を開けた（1手遅れ）
+2 大高忠兵衛は襖を開けた（1手遅れ）
+3 藤堂平助は襖を開けた（1手遅れ）
+4 望月亀弥太は吉田稔麿に道をふさがれて、ひと息待った
+12/24 22:26:58 [操作] T3 決定 {"山崎":["about,fwd:r,fwd:r","keep"],"近藤":["fwd:l,fwd:r,fwd:l","keep"],"沖田":["fwd:r,fwd:r,fwd:l","keep"],"永倉":["fwd:r,fwd:l,back:r","keep"],"藤堂":["fwd:l,fwd:l,fwd:l,fwd:l","keep"],"土方":["","keep"]}
+12/24 22:27:01 [解決] T3
+1 永倉新八は階段を上り始めた
+1 近藤勇は永倉新八に道をふさがれて、ひと息待った
+1 沖田総司は近藤勇に道をふさがれて、ひと息待った
+1 望月亀弥太は襖を開けた（1手遅れ）
+2 近藤勇は階段を上り始めた
+2 新選組が足音を聞いた（山崎烝）
+3 沖田総司は階段を上り始めた
+3 山崎烝は進めない
+3 永倉新八は階段の上で足をそろえた（1手遅れ）
+3 新選組が足音を聞いた（山崎烝）
+4 藤堂平助は襖を開けた（1手遅れ）
+4 北添佶摩は進めない
+4 山崎烝は進めない
+4 志士が足音を聞いた（北添佶摩）
+4 志士が沖田総司を見つけた
+4 志士が永倉新八を見つけた
+4 新選組が吉田稔麿を見つけた
+12/24 22:29:00 [操作] T4 決定 {"山崎":["fwd:r,fwd:r,fwd:l,fwd:r","keep"],"近藤":["fwd:r,fwd:r,stepr,fwd:r","keep"],"沖田":["fwd:r,fwd:r,fwd:r,fwd:l","keep"],"永倉":["fwd:l,fwd:r,fwd:r,tr","keep"],"藤堂":["fwd:l,fwd:l,fwd:l","keep"],"土方":["","keep"]}
+12/24 22:29:03 [解決] T4
+1 山崎烝は進めない
+1 新選組が足音を聞いた（山崎烝）
+1 志士が近藤勇を見つけた
+2 山崎烝は進めない
+2 新選組が足音を聞いた（山崎烝）
+3 藤堂平助は襖を開けた（1手遅れ）
+3 近藤勇は沖田総司に道をふさがれて、ひと息待った
+3 志士が足音を聞いた（宮部鼎蔵）
+3 新選組が足音を聞いた（山崎烝）
+4 山崎烝は進めない
+4 宮部鼎蔵は大高忠兵衛に道をふさがれて、ひと息待った
+4 望月亀弥太は吉田稔麿に道をふさがれて、ひと息待った
+12/25 11:42:18 [操作] アプリを更新 v670→v682
+12/25 11:42:28 [起動] v682 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 11:42:28 [操作] 新しいゲーム mima 種=150655559
+12/25 11:44:22 [操作] アプリを更新 v682→v682
+12/25 11:44:25 [起動] v682 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 11:44:25 [操作] 新しいゲーム mima 種=150655559
+12/25 11:45:00 [操作] アプリを更新 v682→v682
+12/25 11:45:03 [起動] v682 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 11:45:03 [操作] 新しいゲーム mima 種=150655559
+12/25 11:49:55 [操作] アプリを更新 v682→v683
+12/25 11:49:58 [起動] v683 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 11:49:58 [操作] 新しいゲーム mima 種=150655559
+12/25 12:23:54 [操作] Claude に送った 20261225-122348_v683（画像1枚）
+12/25 12:44:32 [操作] アプリを更新 v683→v688
+12/25 12:44:48 [起動] v688 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 12:44:49 [操作] 新しいゲーム mima 種=150655559
+12/25 12:46:47 [操作] Claude に送った 20261225-124633_v688（画像2枚）
+12/25 12:59:28 [操作] アプリを更新 v688→v688
+12/25 12:59:30 [起動] v688 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 12:59:46 [操作] 新しいゲーム mima 種=774613522
+12/25 14:22:23 [操作] アプリを更新 v688→v688
+12/25 14:22:25 [起動] v688 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 14:22:26 [操作] 新しいゲーム mima 種=774613522
+12/25 14:28:39 [操作] Claude に送った 20261225-142834_v688（画像1枚）
+12/25 14:31:25 [操作] T1 決定 {"井上":["run,fwd:r,parry","keep"],"国枝":["fwd:r,fwd:l,parry","keep"],"沖田":["","keep"],"原田":["","keep"]}
+12/25 14:31:27 [解決] T1
+1 井上源三郎は戸を開けた（1手遅れ）
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 国枝大二郎は戸を開けた（1手遅れ）
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+3 肥後の浪士が足音を聞いた（菅野平兵衛）
+12/25 14:33:49 [操作] Claude に送った 20261225-143346_v688
+12/25 14:37:32 [操作] T2 決定 {"井上":["stepl,fwd:l,parry","keep"],"国枝":["fwd:l,fwd:l,parry","keep"],"沖田":["","keep"],"原田":["","keep"]}
+12/25 14:37:34 [解決] T2
+1 新選組が足音を聞いた（国枝大二郎）
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 井上源三郎は襖を開けた（1手遅れ）
+2 国枝大二郎は襖を開けた（1手遅れ）
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 肥後の浪士が国枝大二郎を見つけた
+2 新選組が菅野平兵衛を見つけた
+4 菅野平兵衛は敵に背を向けて動いた（1手遅れ）
+12/25 14:39:40 [操作] T3 決定 {"井上":["tl,fwd:r,misue,misue","keep"],"国枝":["tl,fumi:r,cut:胴,thrust","keep"],"沖田":["","keep"],"原田":["","keep"]}
+12/25 14:39:42 [解決] T3
+2 国枝大二郎は踏み込んだ
+2 菅野平兵衛は襖を開けた（1手遅れ）
+2 菅野平兵衛は敵に背を向けて動いた（1手遅れ）
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+3 国枝大二郎の胴は空を斬った
+3 井上源三郎は菅野平兵衛を見据えた（気1）
+3 隈部小平太は田尻源内に道をふさがれて、ひと息待った
+4 国枝大二郎の突きは空を斬った
+4 井上源三郎は菅野平兵衛を見据えた（気2）
+4 蒲池弥一郎は途中で止まった
+4 菅野平兵衛の走るは間に合わなかった（遅れ2）
+12/25 14:41:22 [操作] T4 決定 {"井上":["stepr,fwd:r,fumi:l,cut:胴","keep"],"国枝":["tr,fwd:l,fumi:l,cut:胴","keep"],"沖田":["run,fwd:l,fwd:l,fwd:l","keep"],"原田":["run,fwd:l,fwd:l,fwd:l","keep"]}
+12/25 14:41:25 [解決] T4
+1 蒲池弥一郎は途中で止まった
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+1 新選組が足音を聞いた（井上源三郎）
+2 菅野平兵衛は敵に背を向けて動いた（1手遅れ）
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 新選組が足音を聞いた（井上源三郎）
+2 井上源三郎は菅野平兵衛を見失った（気0）
+3 井上源三郎は踏み込んだ
+3 国枝大二郎は踏み込んだ
+3 田尻源内は隈部小平太に道をふさがれて、ひと息待った
+3 肥後の浪士が足音を聞いた（菅野平兵衛）
+4 井上源三郎の胴は空を斬った
+4 国枝大二郎の胴は空を斬った
+4 隈部小平太は途中で止まった
+4 田尻源内は途中で止まった
+4 新選組が足音を聞いた（井上源三郎）
+12/25 14:48:34 [操作] Claude に送った 20261225-144829_v688（画像1枚）
+12/25 14:49:52 [操作] T5 決定 {"井上":["back:r,back:l","keep"],"国枝":["back:r,back:r","keep"],"沖田":["fwd:l,fwd:l,fwd:l,tl","keep"],"原田":["fwd:l,tl,run,run","keep"]}
+12/25 14:49:55 [解決] T5
+1 田尻源内は蒲池弥一郎に道をふさがれて、ひと息待った
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 蒲池弥一郎は菅野平兵衛に道をふさがれて、ひと息待った
+2 沖田総司は原田左之助に道をふさがれて、ひと息待った
+2 田尻源内は途中で止まった
+3 田尻源内は隈部小平太に道をふさがれて、ひと息待った
+3 新選組が足音を聞いた（井上源三郎）
+3 肥後の浪士が足音を聞いた（菅野平兵衛）
+4 田尻源内は進めない
+4 菅野平兵衛は襖を開けた（1手遅れ）
+4 肥後の浪士が井上源三郎を見つけた
+4 肥後の浪士が国枝大二郎を見つけた
+4 新選組が菅野平兵衛を見つけた
+4 新選組が隈部小平太を見つけた
+4 新選組が蒲池弥一郎を見つけた
+12/25 14:51:55 [操作] T6 決定 {"井上":["back:l,back:l","keep"],"国枝":["stepr,cut:胴,thrust","keep"],"沖田":["tl,fwd:l,run,stepl","keep"],"原田":["tl,run,run,run","keep"]}
+12/25 14:52:43 [解決] T6
+1 隈部小平太は田尻源内に道をふさがれて、ひと息待った
+1 新選組が田尻源内を見つけた
+2 田尻源内は蒲池弥一郎に道をふさがれて、ひと息待った
+2 菅野平兵衛は井上源三郎を見据えた（気1）
+2 隈部小平太は途中で止まった
+3 隈部小平太は進めない
+3 田尻源内は進めない
+3 国枝大二郎の胴を菅野平兵衛がしのいだ（攻め1 対 守り2）
+4 隈部小平太は進めない
+4 田尻源内は蒲池弥一郎に道をふさがれて、ひと息待った
+4 菅野平兵衛の胴は空を斬った
+4 国枝大二郎の突きを菅野平兵衛がしのいだ（攻め1 対 守り1）
+4 井上源三郎は襖を開けた（1手遅れ）
+12/25 15:03:36 [操作] T7 決定 {"井上":["tr,back:l,cut:胴","keep"],"国枝":["cut:小手,back:r","keep"],"沖田":["tl,run,run,run","keep"],"原田":["run,run,run,run","keep"]}
+12/25 15:04:13 [解決] T7
+1 蒲池弥一郎は襖を開けた（1手遅れ）
+2 田尻源内は襖を閉じた
+2 隈部小平太は途中で止まった
+3 国枝大二郎の小手を菅野平兵衛がしのいだ（攻め4 対 守り4）
+4 菅野平兵衛の小手が国枝大二郎に当たった「利き腕」肉まで：小手を斬られる（攻め4 対 守り0）
+4 井上源三郎の胴は空を斬った
+12/25 15:05:47 [操作] T8 決定 {"井上":["stepr,tl,cut:胴","keep"],"国枝":["back:l","keep"],"沖田":["run,run,run,run","keep"],"原田":["fwd:r,run,run,run","keep"]}
+12/25 15:05:49 [解決] T8
+2 蒲池弥一郎は菅野平兵衛に道をふさがれて、ひと息待った
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+3 蒲池弥一郎は進めない
+3 肥後の浪士が足音を聞いた（菅野平兵衛）
+4 隈部小平太は菅野平兵衛に道をふさがれて、ひと息待った
+4 菅野平兵衛の胴は空を斬った
+4 井上源三郎の胴は空を斬った
+4 肥後の浪士が足音を聞いた（菅野平兵衛）
+12/25 15:09:29 [操作] T9 決定 {"井上":["stepl,stepl,stepl","keep"],"国枝":["back:l,tr,thrust","keep"],"沖田":["run,run,run,tr","keep"],"原田":["run,tr,tr,parry","keep"]}
+12/25 15:09:49 [解決] T9
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+1 肥後の浪士が原田左之助を見つけた
+2 隈部小平太は菅野平兵衛に道をふさがれて、ひと息待った
+2 田尻源内は蒲池弥一郎に道をふさがれて、ひと息待った
+2 菅野平兵衛の突きを井上源三郎がしのいだ（攻め0 対 守り4）
+2 肥後の浪士が足音を聞いた（菅野平兵衛）
+3 隈部小平太は進めない
+3 田尻源内は進めない
+3 肥後の浪士が足音を聞いた（菅野平兵衛）
+4 田尻源内は蒲池弥一郎に道をふさがれて、ひと息待った
+4 国枝大二郎の突きは空を斬った
+4 隈部小平太の突きは空を斬った
+4 菅野平兵衛の払うは間に合わなかった（遅れ1）
+12/25 15:16:33 [操作] T10 決定 {"井上":["stepl,tr","keep"],"国枝":["fumi:r,cut:胴,fumi:l,cut:胴","keep"],"沖田":["fwd:r,fwd:l,cut:小手","keep"],"原田":["fumi:l,thrust,cut:胴","keep"]}
+12/25 15:18:21 [解決] T10
+1 国枝大二郎は踏み込んだ
+1 原田左之助は踏み込んだ
+1 肥後の浪士が足音を聞いた（菅野平兵衛）
+2 原田左之助の突きを隈部小平太がしのいだ（攻め3 対 守り3）
+2 国枝大二郎の胴が隈部小平太に当たった「利き腕」肉まで：小手を斬られる（攻め6 対 守り1）
+2 肥後の浪士が沖田総司を見つけた
+3 国枝大二郎は踏み込んだ
+3 田尻源内は途中で止まった
+4 沖田総司の小手が隈部小平太に当たった「脚」肉まで：足を斬られる（走れない）（攻め6 対 守り1）
+4 隈部小平太は倒れた
+4 国枝大二郎の胴が菅野平兵衛に当たった「脚」皮一枚：すねをかすめる。蚊に刺されたことにする（攻め3 対 守り2）
+4 原田左之助の胴は間に合わなかった（遅れ1）
+12/25 15:22:37 [操作] T11 決定 {"井上":["","keep"],"国枝":["back:l,parry,thrust","keep"],"沖田":["fwd:r,stepr,cut:胴","keep"],"原田":["fumi:l,thrust,tr,thrust","keep"]}
+12/25 15:24:08 [解決] T11
+1 原田左之助は踏み込んだ
+1 菅野平兵衛は上段に構えた
+1 菅野平兵衛は鴨居が低く、上段から八相に構えた
+2 蒲池弥一郎の突きが国枝大二郎に当たった「胴」肉まで：脇腹を斬られる（攻め2 対 守り-2）
+2 国枝大二郎は倒れた
+2 原田左之助の突きを蒲池弥一郎がしのいだ（攻め0 対 守り0）
+2 田尻源内は蒲池弥一郎に道をふさがれて、ひと息待った
+3 菅野平兵衛の小手が沖田総司に当たった「胴」皮一枚：着物が裂ける。一張羅なのに（攻め2 対 守り1）
+3 田尻源内は途中で止まった
+4 田尻源内は菅野平兵衛に道をふさがれて、ひと息待った
+4 沖田総司の胴を菅野平兵衛がしのいだ（攻め5 対 守り4）
+4 原田左之助の突きは間に合わなかった（遅れ1）
+12/25 19:39:05 [操作] アプリを更新 v688→v693
+12/25 19:39:22 [起動] v693 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 19:39:22 [操作] 新しいゲーム mima 種=774613522
+12/25 19:39:39 [操作] 新しいゲーム mima 種=926440395
+12/25 19:41:46 [操作] 新しいゲーム mima 種=926440395
+12/25 19:43:07 [操作] Claude に送った 20261225-194300_v693（画像1枚）
+12/25 19:44:40 [操作] アプリを更新 v693→v693
+12/25 19:44:42 [起動] v693 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 19:44:48 [操作] 新しいゲーム tosa 種=444903681
+12/25 19:46:34 [操作] T1 決定 {"龍馬":["take,back:l","keep"],"中岡":["take,back:l","keep"],"藤吉":["","keep"]}
+12/25 19:46:36 [解決] T1
+1 土佐側が足音を聞いた（山田藤吉）
+2 中岡慎太郎は中岡の刀（畳の上）を取った
+2 坂本龍馬は龍馬の刀（床の間）を取った
+2 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が足音を聞いた（山田藤吉）
+4 桂早之助は今井信郎に道をふさがれて、ひと息待った
+4 佐々木只三郎は桂早之助に道をふさがれて、ひと息待った
+4 今井信郎は手前から襖を開けた
+4 土佐側が足音を聞いた（山田藤吉）
+12/25 19:47:03 [操作] T2 決定 {"龍馬":["tl,fwd:l,fwd:r","keep"],"中岡":["back:l,back:l","keep"],"藤吉":["","keep"]}
+12/25 19:47:04 [解決] T2
+1 渡辺篤は積んだ樽に取りついた
+1 渡辺篤は樽をよじ昇った（1手遅れ）
+1 桂早之助は途中で止まった
+1 土佐側が足音を聞いた（山田藤吉）
+1 土佐側が今井信郎を見つけた
+1 見廻組が山田藤吉を見つけた
+2 坂本龍馬は襖を開けた
+2 佐々木只三郎は途中で止まった
+2 土佐側が足音を聞いた（山田藤吉）
+2 見廻組が中岡慎太郎を見つけた
+3 渡辺篤は中段に構えた
+3 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が渡辺篤を見つけた
+3 見廻組が坂本龍馬を見つけた
+4 今井信郎は横に動けない
+4 渡辺篤は中段に構えた
+4 土佐側が足音を聞いた（山田藤吉）
+12/25 19:47:45 [操作] T3 決定 {"龍馬":["fwd:r,fwd:r,fwd:r,tl","keep"],"中岡":["stepl,back:l,back:l","keep"],"藤吉":["","keep"]}
+12/25 19:48:05 [解決] T3
+1 渡辺篤は坂本龍馬を見据えた（気1）
+1 土佐側が足音を聞いた（山田藤吉）
+2 今井信郎の突きが山田藤吉に当たった「胴」骨まで：袈裟懸けに深く斬られる（攻め4 対 守り-4）
+2 山田藤吉は倒れた
+2 渡辺篤は坂本龍馬を見据えた（気2）
+2 見廻組が中岡慎太郎を見つけた
+3 今井信郎の突きは空を斬った
+3 渡辺篤は坂本龍馬を見据えた（気3）
+4 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+4 渡辺篤は坂本龍馬を見据えた（気3）
+4 今井信郎の突きは間に合わなかった（遅れ1）
+12/25 19:48:44 [操作] T4 決定 {"龍馬":["fwd:r,stepr","keep"],"中岡":["stepl,back:l,stepl,stepl","keep"],"藤吉":["","keep"]}
+12/25 19:48:45 [解決] T4
+1 今井信郎は階段を上り始めた
+3 佐々木只三郎は階段を上り始めた
+4 中岡慎太郎は敵に背を向けて動いた（1手遅れ）
+12/25 19:49:33 [操作] T5 決定 {"龍馬":["fwd:l,tanzutsu,tanzutsu,misue","keep"],"中岡":["about,thrust","keep"],"藤吉":["","keep"]}
+12/25 19:50:07 [解決] T5
+1 桂早之助は階段を上り始めた
+2 銃声が響いた（坂本龍馬の短筒、のこり1発）
+2 坂本龍馬の短筒が渡辺篤に当たった「胴」肉まで：脇腹を斬られる（攻め4 対 守り-1）
+2 今井信郎は襖を開けた
+2 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+3 銃声が響いた（坂本龍馬の短筒、のこり0発）
+3 坂本龍馬の短筒が渡辺篤に当たった「脚」皮一枚：弾がかすめる（攻め2 対 守り0）
+3 渡辺篤は倒れた
+4 中岡慎太郎の突きは空を斬った
+4 坂本龍馬は見据える相手を見失った
+12/25 19:50:45 [操作] T6 決定 {"龍馬":["fwd:r,stepl","keep"],"中岡":["tr,run,tl","keep"],"藤吉":["","keep"]}
+12/25 19:50:47 [解決] T6
+2 今井信郎は襖を開けた
+2 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+2 桂早之助は途中で止まった
+3 土佐側が足音を聞いた（坂本龍馬）
+4 桂早之助の前の戸は、もう開いていた
+4 土佐側が足音を聞いた（坂本龍馬）
+12/25 19:51:23 [操作] T7 決定 {"龍馬":["fwd:r","keep"],"中岡":["stepl","keep"],"藤吉":["","keep"]}
+12/25 19:51:25 [解決] T7
+1 土佐側が足音を聞いた（坂本龍馬）
+2 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+2 土佐側が足音を聞いた（中岡慎太郎）
+3 桂早之助は途中で止まった
+3 土佐側が足音を聞いた（坂本龍馬）
+3 見廻組が坂本龍馬を見つけた
+3 見廻組が中岡慎太郎を見つけた
+4 土佐側が足音を聞いた（中岡慎太郎）
+12/25 19:52:29 [操作] T8 決定 {"龍馬":["fwd:l,fwd:r,fwd:l,fwd:l","keep"],"中岡":["fwd:r,run,fwd:r","keep"],"藤吉":["","keep"]}
+12/25 19:52:31 [解決] T8
+1 坂本龍馬は積んだ樽から裏庭へ降りた
+1 土佐側が足音を聞いた（中岡慎太郎）
+2 中岡慎太郎は積んだ樽から裏庭へ降りた
+2 中岡慎太郎は途中で止まった
+3 中岡慎太郎は進めない
+4 佐々木只三郎の突きは空を斬った
+12/25 20:09:04 [操作] アプリを更新 v693→v695
+12/25 20:09:09 [起動] v695 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 20:09:09 [操作] 新しいゲーム tosa 種=444903681
+12/25 20:09:38 [操作] T9 決定 {"龍馬":["fwd:l,stepl,run","keep"],"中岡":["fwd:l,fwd:l,fwd:l,fwd:l","keep"],"藤吉":["","keep"]}
+12/25 20:09:40 [解決] T9
+1 見廻組が足音を聞いた（佐々木只三郎）
+1 土佐側が足音を聞いた（坂本龍馬）
+2 佐々木只三郎は階段の上で足をそろえた（1手遅れ）
+2 桂早之助は今井信郎に道をふさがれて、ひと息待った
+2 土佐側が足音を聞いた（中岡慎太郎）
+3 桂早之助は途中で止まった
+3 坂本龍馬は戸を開けた
+3 土佐側が足音を聞いた（中岡慎太郎）
+4 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+4 今井信郎は佐々木只三郎に道をふさがれて、ひと息待った
+4 佐々木只三郎の前へは間に合わなかった（遅れ1）
+12/25 20:10:05 [操作] T10 決定 {"龍馬":["fwd:l,run,run,run","keep"],"中岡":["stepl,fwd:l,fwd:l,run","keep"],"藤吉":["","keep"]}
+12/25 20:10:07 [解決] T10
+1 桂早之助は今井信郎に道をふさがれて、ひと息待った
+1 土佐側が足音を聞いた（中岡慎太郎）
+2 佐々木只三郎は樽をよじ昇った（1手遅れ）
+2 佐々木只三郎は階段の上で足をそろえた（1手遅れ）
+2 今井信郎は佐々木只三郎に道をふさがれて、ひと息待った
+2 桂早之助は進めない
+3 今井信郎は横に動けない
+4 桂早之助は進めない
+4 今井信郎は横に動けない
+12/25 20:10:25 [操作] T11 決定 {"龍馬":["","keep"],"中岡":["stepl,stepl,stepl,stepl","keep"],"藤吉":["","keep"]}
+12/25 20:10:27 [解決] T11
+2 今井信郎は桂早之助に道をふさがれて、ひと息待った
+2 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+3 佐々木只三郎は階段の上で足をそろえた（1手遅れ）
+3 今井信郎は横に動けない
+3 桂早之助は今井信郎に道をふさがれて、ひと息待った
+4 今井信郎は横に動けない
+4 桂早之助は横に動けない
+12/25 20:10:43 [操作] T12 決定 {"龍馬":["","keep"],"中岡":["fwd:l,stepl","keep"],"藤吉":["","keep"]}
+12/25 20:10:44 [解決] T12
+1 桂早之助は中段に構えた
+1 今井信郎は桂早之助に道をふさがれて、ひと息待った
+2 桂早之助は中段に構えた
+2 今井信郎は横に動けない
+2 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+3 今井信郎は横に動けない
+3 佐々木只三郎は横に動けない
+3 桂早之助は中段に構えた
+4 佐々木只三郎は横に動けない
+4 桂早之助は中段に構えた
+4 今井信郎は桂早之助に道をふさがれて、ひと息待った
+12/25 20:10:59 [操作] T13 決定 {"龍馬":["run","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 20:11:00 [解決] T13
+1 桂早之助は中段に構えた
+1 今井信郎は桂早之助に道をふさがれて、ひと息待った
+1 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+2 桂早之助は中段に構えた
+2 今井信郎は横に動けない
+2 佐々木只三郎は横に動けない
+終わり：龍馬が逃げ切った
+12/25 20:11:14 [操作] Claude に送った 20261225-201111_v695
+12/25 20:12:59 [操作] 新しいゲーム tosa 種=993057852
+12/25 20:15:44 [操作] T1 決定 {"龍馬":["","keep"],"三吉":["","keep"],"お龍":["","keep"]}
+12/25 20:15:47 [解決] T1
+1 沼田権六は戸を開けた
+1 弥市は沼田権六に道をふさがれて、ひと息待った
+2 奥野伝八は沼田権六に道をふさがれて、ひと息待った
+2 木田半蔵は戸を開けた
+2 留吉は木田半蔵に道をふさがれて、ひと息待った
+2 佐川庄助は戸を開けた
+2 村瀬主水は奥野伝八に道をふさがれて、ひと息待った
+3 奥野伝八は進めない
+3 弥市は沼田権六に道をふさがれて、ひと息待った
+3 村瀬主水は途中で止まった
+4 弥市は進めない
+12/25 20:16:03 [操作] T2 決定 {"龍馬":["","keep"],"三吉":["","keep"],"お龍":["","keep"]}
+12/25 20:16:06 [解決] T2
+2 佐川庄助は途中で止まった
+3 村瀬主水は弥市に道をふさがれて、ひと息待った
+12/25 20:16:49 [操作] T3 決定 {"龍馬":["","keep"],"三吉":["","keep"],"お龍":["tl,run,run","keep"]}
+12/25 20:16:51 [解決] T3
+1 佐川庄助は途中で止まった
+3 沼田権六は階段を上り始めた
+3 物音で、龍馬と三吉が気づいた
+4 奥野伝八は階段を上り始めた
+12/25 20:17:09 [操作] T4 決定 {"龍馬":["","keep"],"三吉":["","keep"],"お龍":["run","keep"]}
+12/25 20:17:12 [解決] T4
+1 奥野伝八は沼田権六に道をふさがれて、ひと息待った
+1 お龍は襖を開けた
+1 佐川庄助は途中で止まった
+2 弥市は階段を上り始めた
+3 弥市は奥野伝八に道をふさがれて、ひと息待った
+4 村瀬主水は階段を上り始めた
+4 龍馬方が足音を聞いた（坂本龍馬）
+12/25 20:17:41 [操作] T5 決定 {"龍馬":["","keep"],"三吉":["","keep"],"お龍":["fwd:l,stepl,fwd:l,stepl","keep"]}
+12/25 20:17:43 [解決] T5
+1 お龍は階段を上り始めた
+1 村瀬主水は弥市に道をふさがれて、ひと息待った
+2 留吉は途中で止まった
+2 龍馬方が足音を聞いた（坂本龍馬）
+3 龍馬方が足音を聞いた（坂本龍馬）
+4 龍馬方が足音を聞いた（坂本龍馬）
+4 龍馬方が沼田権六を見つけた
+4 捕り方がお龍を見つけた
+12/25 20:22:10 [操作] Claude に送った 20261225-202207_v695
+12/25 20:24:22 [操作] T6 決定 {"龍馬":["fwd:r,fwd:r,fwd:r","keep"],"三吉":["fwd:l,tr,run","keep"],"お龍":["fwd:l,stepl,fwd:r,fwd:r","keep"]}
+12/25 20:24:24 [解決] T6
+1 三吉慎蔵は襖を開けた
+1 坂本龍馬は襖を開けた
+1 木田半蔵は戸を開けた
+1 捕り方が足音を聞いた（奥野伝八）
+1 龍馬方が奥野伝八を見つけた
+1 龍馬方が弥市を見つけた
+1 捕り方が坂本龍馬を見つけた
+1 捕り方が三吉慎蔵を見つけた
+2 沼田権六は襖を開けた
+2 奥野伝八は沼田権六に道をふさがれて、ひと息待った
+2 佐川庄助は途中で止まった
+2 龍馬方が村瀬主水を見つけた
+2 捕り方がお龍を見つけた
+3 坂本龍馬は三吉慎蔵に道をふさがれて、ひと息待った
+3 佐川庄助は戸を開けた
+3 留吉は佐川庄助に道をふさがれて、ひと息待った
+3 龍馬方が足音を聞いた（坂本龍馬）
+4 沼田権六は手前から襖を開けた
+4 三吉慎蔵は敵に背を向けて動いた（1手遅れ）
+4 龍馬方が足音を聞いた（坂本龍馬）
+4 坂本龍馬の前へは間に合わなかった（遅れ1）
+12/25 20:27:49 [操作] T7 決定 {"龍馬":["tr,run,run","keep"],"三吉":["stepl,about","keep"],"お龍":["","keep"]}
+12/25 20:28:11 [解決] T7
+3 弥市の突きを坂本龍馬がしのいだ（攻め2 対 守り2）
+3 坂本龍馬は敵に背を向けて動いた（1手遅れ）
+3 留吉は途中で止まった
+3 龍馬方が奥野伝八を見つけた
+3 龍馬方が沼田権六を見つけた
+4 村瀬主水は弥市に道をふさがれて、ひと息待った
+4 坂本龍馬の走るは間に合わなかった（遅れ1）
+4 弥市の受け止めるは間に合わなかった（遅れ1）
+12/25 20:30:43 [操作] T8 決定 {"龍馬":["run,run","keep"],"三吉":["back:l,thrust,back:l","keep"],"お龍":["","keep"]}
+12/25 20:30:59 [解決] T8
+1 坂本龍馬は敵に背を向けて動いた（1手遅れ）
+2 三吉慎蔵の突きが弥市に当たった「胴」皮一枚：着物が裂ける。一張羅なのに（攻め1 対 守り0）
+3 村瀬主水は奥野伝八に道をふさがれて、ひと息待った
+3 留吉は佐川庄助に道をふさがれて、ひと息待った
+3 坂本龍馬は敵に背を向けて動いた（1手遅れ）
+3 三吉慎蔵は階段の上で足をそろえた（1手遅れ）
+3 龍馬方が足音を聞いた（坂本龍馬）
+4 奥野伝八は弥市に道をふさがれて、ひと息待った
+4 村瀬主水は進めない
+4 沼田権六は村瀬主水に道をふさがれて、ひと息待った
+4 木田半蔵は留吉に道をふさがれて、ひと息待った
+4 弥市の突きは空を斬った
+12/25 20:32:24 [操作] T9 決定 {"龍馬":["fwd:l,fwd:r,run","keep"],"三吉":["thrust,back:r,thrust","keep"],"お龍":["stepr,stepr","keep"]}
+12/25 20:33:21 [解決] T9
+1 沼田権六は村瀬主水に道をふさがれて、ひと息待った
+1 佐川庄助は戸を打ち破った（3手かかる）
+1 坂本龍馬は階段を下りきった
+1 木田半蔵は留吉に道をふさがれて、ひと息待った
+1 三吉慎蔵の突きが弥市に当たる前に「草履」傷なし：草履が脱げてつまずく。足袋が片方よごれた（攻め2 対 守り0）
+1 捕り方が足音を聞いた（弥市）
+1 龍馬方が木田半蔵を見つけた
+1 龍馬方が佐川庄助を見つけた
+1 龍馬方が留吉を見つけた
+2 沼田権六は進めない
+2 留吉は佐川庄助に道をふさがれて、ひと息待った
+2 木田半蔵は進めない
+2 弥市は三吉慎蔵を見据えた（気1）
+2 奥野伝八は途中で止まった
+2 お龍は襖を開けた
+3 留吉は進めない
+3 沼田権六は村瀬主水に道をふさがれて、ひと息待った
+3 木田半蔵は留吉に道をふさがれて、ひと息待った
+3 奥野伝八の突きを三吉慎蔵がしのいだ（攻め0 対 守り0）
+3 三吉慎蔵は階段の上で足をそろえた（1手遅れ）
+3 捕り方が足音を聞いた（木田半蔵）
+4 沼田権六は進めない
+4 木田半蔵は進めない
+4 弥市の胴が三吉慎蔵に当たった「胴」骨まで：袈裟懸けに深く斬られる（攻め3 対 守り-1）
+4 留吉の前の戸は、もう開いていた
+4 龍馬方が足音を聞いた（坂本龍馬）
+4 三吉慎蔵の突きは間に合わなかった（遅れ2）
+4 奥野伝八の払うは間に合わなかった（遅れ1）
+12/25 20:36:08 [操作] T10 決定 {"龍馬":["fwd:l,fwd:l,fwd:l","keep"],"三吉":["parry,back:l","keep"],"お龍":["","keep"]}
+12/25 20:36:48 [解決] T10
+1 坂本龍馬は戸を開けた
+1 奥野伝八は弥市に道をふさがれて、ひと息待った
+1 龍馬方が沼田権六を見つけた
+2 弥市は途中で止まった
+2 龍馬方が木田半蔵を見つけた
+2 龍馬方が留吉を見つけた
+2 捕り方が坂本龍馬を見つけた
+3 沼田権六は途中で止まった
+3 奥野伝八は途中で止まった
+3 村瀬主水は途中で止まった
+3 龍馬方が佐川庄助を見つけた
+4 弥市は階段を下りきった
+4 村瀬主水の突きを三吉慎蔵がしのいだ（攻め2 対 守り2）
+4 三吉慎蔵は階段の上で足をそろえた（1手遅れ）
+4 沼田権六は途中で止まった
+4 龍馬方が足音を聞いた（坂本龍馬）
+12/25 20:39:45 [操作] T11 決定 {"龍馬":["tr,tr,stepl","keep"],"三吉":["thrust,back:l,thrust","keep"],"お龍":["","keep"]}
+12/25 20:40:42 [解決] T11
+1 三吉慎蔵の突きが村瀬主水に当たった「胴」肉まで：脇腹を斬られる（攻め2 対 守り-1）
+1 龍馬方が木田半蔵を見つけた
+1 龍馬方が留吉を見つけた
+2 奥野伝八の突きが三吉慎蔵に当たった「胴」皮一枚：着物が裂ける（攻め1 対 守り-1）
+2 三吉慎蔵は倒れた
+2 弥市は息を整えた（胆 → 3）
+2 沼田権六は途中で止まった
+2 龍馬方が足音を聞いた（お龍）
+3 沼田権六の突きは空を斬った
+4 木田半蔵は留吉に道をふさがれて、ひと息待った
+4 弥市は手前から戸を開けた
+4 龍馬方が足音を聞いた（坂本龍馬）
+4 村瀬主水の胴・受け止めるは間に合わなかった（遅れ2）
+4 沼田権六の払うは間に合わなかった（遅れ1）
+12/25 20:41:15 [操作] T12 決定 {"龍馬":["stepl","keep"],"三吉":["","keep"],"お龍":["","keep"]}
+12/25 20:41:46 [解決] T12
+1 奥野伝八は階段を下りきった
+1 沼田権六は村瀬主水に道をふさがれて、ひと息待った
+1 坂本龍馬は戸を打ち破った（3手かかる）
+1 龍馬方が奥野伝八を見つけた
+2 沼田権六は進めない
+2 村瀬主水は息を整えた（胆 → 3）
+2 龍馬方が弥市を見つけた
+3 村瀬主水は階段を下りきった
+3 龍馬方が足音を聞いた（お龍）
+3 龍馬方が村瀬主水を見つけた
+4 沼田権六は階段を下りきった
+4 木田半蔵の突きを坂本龍馬がしのいだ（攻め-1 対 守り1）
+4 留吉の突きを坂本龍馬がしのいだ（攻め-3 対 守り2）
+4 龍馬方が沼田権六を見つけた
+12/25 20:42:19 [操作] T13 決定 {"龍馬":["tl,run,run","keep"],"三吉":["","keep"],"お龍":["","keep"]}
+12/25 20:42:21 [解決] T13
+1 龍馬方が奥野伝八を見つけた
+1 龍馬方が佐川庄助を見つけた
+2 木田半蔵は留吉に道をふさがれて、ひと息待った
+2 弥市は留吉に道をふさがれて、ひと息待った
+2 留吉は坂本龍馬を見据えた（気1）
+2 龍馬方が足音を聞いた（坂本龍馬）
+3 弥市は進めない
+3 奥野伝八は弥市に道をふさがれて、ひと息待った
+3 木田半蔵は進めない
+3 村瀬主水は途中で止まった
+3 龍馬方が足音を聞いた（坂本龍馬）
+4 奥野伝八は進めない
+4 留吉の胴は空を斬った
+4 弥市の突きは空を斬った
+4 沼田権六は途中で止まった
+4 坂本龍馬は敵に背を向けて動いた（1手遅れ）
+4 龍馬方が足音を聞いた（坂本龍馬）
+12/25 20:42:51 [操作] T14 決定 {"龍馬":["run,fwd:l,stepl","keep"],"三吉":["","keep"],"お龍":["","keep"]}
+12/25 20:42:53 [解決] T14
+1 坂本龍馬は襖を開けた
+2 龍馬方が足音を聞いた（坂本龍馬）
+3 村瀬主水は木田半蔵に道をふさがれて、ひと息待った
+3 沼田権六は村瀬主水に道をふさがれて、ひと息待った
+3 奥野伝八は途中で止まった
+3 木田半蔵は手前から戸を打ち破った（3手かかる）
+3 龍馬方が足音を聞いた（坂本龍馬）
+3 留吉は坂本龍馬を見失った（気0）
+4 奥野伝八は佐川庄助に道をふさがれて、ひと息待った
+4 村瀬主水は進めない
+4 沼田権六は進めない
+12/25 20:43:09 [操作] T15 決定 {"龍馬":["tl,run,run","keep"],"三吉":["","keep"],"お龍":["","keep"]}
+12/25 20:43:11 [解決] T15
+1 奥野伝八は村瀬主水に道をふさがれて、ひと息待った
+1 沼田権六は村瀬主水に道をふさがれて、ひと息待った
+2 村瀬主水は佐川庄助に道をふさがれて、ひと息待った
+2 留吉は佐川庄助に道をふさがれて、ひと息待った
+2 沼田権六は進めない
+2 奥野伝八は進めない
+2 弥市は奥野伝八に道をふさがれて、ひと息待った
+2 捕り方が足音を聞いた（木田半蔵）
+3 佐川庄助は木田半蔵に道をふさがれて、ひと息待った
+3 留吉は進めない
+3 村瀬主水は進めない
+3 沼田権六は村瀬主水に道をふさがれて、ひと息待った
+3 弥市は進めない
+3 坂本龍馬は戸を開けた
+4 沼田権六は進めない
+4 弥市は奥野伝八に道をふさがれて、ひと息待った
+4 佐川庄助は進めない
+4 留吉は佐川庄助に道をふさがれて、ひと息待った
+4 村瀬主水の前の戸は、もう開いていた
+12/25 20:43:29 [操作] T16 決定 {"龍馬":["tr,fwd:r,run,run","keep"],"三吉":["","keep"],"お龍":["","keep"]}
+12/25 20:43:32 [解決] T16
+1 佐川庄助は戸を打ち破った（3手かかる）
+1 村瀬主水は木田半蔵に道をふさがれて、ひと息待った
+1 弥市は途中で止まった
+2 弥市の前の戸は、もう開いていた
+2 木田半蔵は途中で止まった
+2 沼田権六は途中で止まった
+3 奥野伝八は佐川庄助に道をふさがれて、ひと息待った
+3 沼田権六の前の戸は、もう開いていた
+4 佐川庄助は村瀬主水に道をふさがれて、ひと息待った
+4 奥野伝八は進めない
+4 佐川庄助の前へは間に合わなかった（遅れ3）
+12/25 20:44:01 [操作] T17 決定 {"龍馬":["fwd:r,fwd:r,fwd:r","keep"],"三吉":["","keep"],"お龍":["","keep"]}
+12/25 20:44:04 [解決] T17
+1 留吉は襖を開けた
+1 木田半蔵は留吉に道をふさがれて、ひと息待った
+1 沼田権六は途中で止まった
+1 弥市は途中で止まった
+終わり：龍馬が夜の伏見へ逃げ切った
+12/25 20:45:42 [操作] Claude に送った 20261225-204538_v695
+12/25 20:49:42 [操作] アプリを更新 v695→v696
+12/25 20:49:46 [起動] v696 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 22:29:52 [操作] アプリを更新 v696→v698
+12/25 22:29:59 [起動] v698 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 22:30:53 [通信] 部屋を作った 505（tosa・協力）
+12/25 22:31:20 [操作] 新しいゲーム tosa 種=519285523
+12/25 22:39:40 [通信] 配置を送った
+12/25 22:39:40 [通信] 両方の配置がそろった
+12/25 22:41:43 [操作] T1 決定 {"龍馬":["take,fwd:l,open","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 22:41:43 [通信] T1 決定を送った
+12/25 22:41:49 [通信] T1 両方の計画がそろった
+12/25 22:41:50 [解決] T1
+1 土佐側が足音を聞いた（山田藤吉）
+2 中岡慎太郎は中岡の刀（畳の上）を取った
+2 坂本龍馬は龍馬の刀（床の間）を取った
+2 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が足音を聞いた（山田藤吉）
+4 桂早之助は今井信郎に道をふさがれて、ひと息待った
+4 佐々木只三郎は桂早之助に道をふさがれて、ひと息待った
+4 渡辺篤は手前から戸を開けた
+4 今井信郎は手前から襖を開けた
+4 坂本龍馬は手前から襖を開けた
+4 土佐側が足音を聞いた（山田藤吉）
+12/25 22:42:32 [操作] T2 決定 {"龍馬":["fwd:r,tr,run,run","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 22:42:32 [通信] T2 決定を送った
+12/25 22:42:32 [通信] T2 両方の計画がそろった
+12/25 22:42:34 [解決] T2
+1 桂早之助は途中で止まった
+1 土佐側が足音を聞いた（山田藤吉）
+1 土佐側が今井信郎を見つけた
+1 見廻組が山田藤吉を見つけた
+2 佐々木只三郎は途中で止まった
+2 中岡慎太郎は襖を開けた
+2 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が足音を聞いた（山田藤吉）
+4 今井信郎は横に動けない
+4 土佐側が足音を聞いた（山田藤吉）
+12/25 22:43:04 [操作] T3 決定 {"龍馬":["fwd:r,run,back:l","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 22:43:04 [通信] T3 決定を送った
+12/25 22:43:17 [通信] T3 両方の計画がそろった
+12/25 22:43:19 [解決] T3
+1 土佐側が足音を聞いた（山田藤吉）
+2 今井信郎の突きが山田藤吉に当たった「胴」骨まで：袈裟懸けに深く斬られる（攻め4 対 守り-5）
+2 山田藤吉は倒れた
+3 今井信郎の突きは空を斬った
+3 坂本龍馬は階段の上で足をそろえた（1手遅れ）
+4 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+4 今井信郎の突きは間に合わなかった（遅れ1）
+12/25 22:50:04 [通信] つなぎ直し
+12/25 22:50:30 [操作] アプリを更新 v698→v699
+12/25 22:50:33 [起動] v699 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 22:50:33 [操作] 新しいゲーム tosa 種=519285523
+12/25 22:50:33 [通信] 部屋 505 の続きから（T4）
+12/25 22:52:02 [操作] T4 決定 {"龍馬":["fwd:l,tl,fwd:l,fwd:l","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 22:52:03 [通信] T4 決定を送った
+12/25 22:52:06 [通信] T4 両方の計画がそろった
+12/25 22:52:08 [解決] T4
+1 今井信郎は倒れた山田藤吉をまたぐ（1手多くかかる）
+1 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+2 今井信郎は階段を上り始めた
+3 坂本龍馬は積んだ樽から裏庭へ降りた
+3 佐々木只三郎は倒れた山田藤吉をまたぐ（1手多くかかる）
+3 桂早之助は佐々木只三郎に道をふさがれて、ひと息待った
+4 中岡慎太郎は積んだ樽から裏庭へ降りた
+4 佐々木只三郎の前へは間に合わなかった（遅れ1）
+12/25 22:52:34 [操作] T5 決定 {"龍馬":["fwd:l,fwd:l,fwd:l","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 22:52:34 [通信] T5 決定を送った
+12/25 22:52:40 [通信] T5 両方の計画がそろった
+12/25 22:52:42 [解決] T5
+1 佐々木只三郎は階段を上り始めた
+1 桂早之助は倒れた山田藤吉をまたぐ（1手多くかかる）
+1 土佐側が渡辺篤を見つけた
+1 見廻組が坂本龍馬を見つけた
+1 見廻組が中岡慎太郎を見つけた
+3 今井信郎は襖を開けた
+3 桂早之助は階段を上り始めた
+4 見廻組が足音を聞いた（渡辺篤）
+12/25 22:53:14 [操作] T6 決定 {"龍馬":["fwd:l,run,fwd:r","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 22:53:14 [通信] T6 決定を送った
+12/25 22:53:18 [通信] T6 両方の計画がそろった
+12/25 22:53:20 [解決] T6
+1 坂本龍馬は戸を開けた
+1 見廻組が坂本龍馬を見つけた
+1 見廻組が中岡慎太郎を見つけた
+3 桂早之助は途中で止まった
+3 今井信郎は襖を開けた
+3 佐々木只三郎は今井信郎に道をふさがれて、ひと息待った
+4 中岡慎太郎は途中で止まった
+12/25 22:54:16 [操作] T7 決定 {"龍馬":["fwd:l,run,run,run","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 22:54:16 [通信] T7 決定を送った
+12/25 22:54:17 [通信] T7 両方の計画がそろった
+12/25 22:54:19 [解決] T7
+1 桂早之助は倒れた山田藤吉をまたぐ（1手多くかかる）
+1 佐々木只三郎は途中で止まった
+1 渡辺篤は上段に構えた
+2 桂早之助は階段を下りきった
+2 桂早之助は途中で止まった
+3 渡辺篤の面が中岡慎太郎に当たった「刀」はずれ：刀と刀がぶつかる。二人とも目が合ってしまった（攻め3 対 守り2）
+3 中岡慎太郎の突きを渡辺篤がしのいだ（攻め-3 対 守り-2）
+4 見廻組が足音を聞いた（渡辺篤）
+4 中岡慎太郎の突きは間に合わなかった（遅れ1）
+12/25 22:54:38 [操作] アプリを更新 v699→v699
+12/25 22:54:40 [起動] v699 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 22:54:40 [操作] 新しいゲーム tosa 種=519285523
+12/25 22:54:40 [通信] 部屋 505 の続きから（T8）
+12/25 22:55:07 [操作] T8 決定 {"龍馬":["","keep"],"中岡":["","keep"],"藤吉":["","keep"]}
+12/25 22:55:07 [通信] T8 決定を送った
+12/25 22:55:08 [通信] T8 両方の計画がそろった
+12/25 22:55:10 [解決] T8
+
+終わり：龍馬が逃げ切った
+12/25 22:56:36 [操作] アプリを更新 v699→v700
+12/25 22:56:40 [起動] v700 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 23:02:02 [操作] アプリを更新 v700→v700
+12/25 23:02:05 [起動] v700 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 23:03:46 [通信] 部屋を作った 283（mima・協力）
+12/25 23:03:54 [操作] 新しいゲーム mima 種=611507362
+12/25 23:03:55 [エラー] 相手は v699、こちらは v700 です。2台とも「更新」で同じ版にしてください
+12/25 23:03:56 [通信] つなぎ直し
+12/25 23:04:23 [エラー] 相手は v699、こちらは v700 です。2台とも「更新」で同じ版にしてください
+12/25 23:04:51 [エラー] 相手は v699、こちらは v700 です。2台とも「更新」で同じ版にしてください
+12/25 23:15:17 [通信] つなぎ直し
+12/25 23:19:40 [操作] アプリを更新 v700→v701
+12/25 23:19:44 [起動] v701 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 23:19:45 [操作] 新しいゲーム mima 種=611507362
+12/25 23:19:45 [通信] 部屋 283 の続きから（T1）
+12/25 23:19:45 [エラー] 相手は v700、こちらは v701 です。2台とも「更新」で同じ版にしてください
+12/25 23:20:15 [エラー] 相手は v700、こちらは v701 です。2台とも「更新」で同じ版にしてください
+12/25 23:20:43 [エラー] 相手は v700、こちらは v701 です。2台とも「更新」で同じ版にしてください
+12/25 23:21:11 [エラー] 相手は v700、こちらは v701 です。2台とも「更新」で同じ版にしてください
+12/25 23:21:28 [通信] 部屋に入った 924（mima・協力）
+12/25 23:21:28 [操作] 新しいゲーム mima 種=214405159
+12/25 23:21:28 [通信] 判定は札（部屋を作った人の設定）
+12/25 23:32:33 [操作] Claude に送った 20261225-233227_v701（画像1枚）
+12/25 23:34:16 [操作] アプリを更新 v701→v703
+12/25 23:34:20 [起動] v703 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 23:34:21 [操作] 新しいゲーム mima 種=214405159
+12/25 23:34:21 [通信] 部屋 924 の続きから（T1）
+12/25 23:34:21 [エラー] 相手は v701、こちらは v703 です。2台とも「更新」で同じ版にしてください
+12/25 23:35:34 [通信] 部屋を作った 115（mima・協力）
+12/25 23:35:46 [操作] 新しいゲーム mima 種=126140995
+12/25 23:41:46 [通信] つなぎ直し
+12/25 23:41:49 [操作] アプリを更新 v703→v704
+12/25 23:41:50 [エラー] check Load failed
+12/25 23:41:51 [起動] v704 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 23:41:51 [操作] 新しいゲーム mima 種=126140995
+12/25 23:41:51 [通信] 部屋 115 の続きから（T1）
+12/25 23:42:23 [通信] 配置を送った
+12/25 23:42:24 [通信] 両方の配置がそろった
+12/25 23:43:44 [操作] T1 決定 {"佐々木":["fwd:l,fwd:l,run,open","keep"],"今井":["fwd:l,fwd:l,run","keep"],"桂":["","keep"],"渡辺":["","keep"]}
+12/25 23:43:45 [通信] T1 決定を送った
+12/25 23:44:19 [通信] T1 両方の計画がそろった
+12/25 23:44:21 [解決] T1
+1 土佐側が足音を聞いた（山田藤吉）
+2 坂本龍馬は龍馬の刀（右の壁ぎわ）を取った
+2 中岡慎太郎は中岡の刀（左の壁ぎわ）を取った
+2 土佐側が足音を聞いた（山田藤吉）
+3 土佐側が足音を聞いた（山田藤吉）
+4 佐々木只三郎は手前から襖を開けた
+4 土佐側が足音を聞いた（山田藤吉）
+12/25 23:49:35 [操作] アプリを更新 v704→v705
+12/25 23:49:37 [起動] v705 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 23:49:37 [操作] 新しいゲーム mima 種=126140995
+12/25 23:49:37 [通信] 部屋 115 の続きから（T2）
+12/25 23:50:23 [操作] T2 決定 {"佐々木":["fwd:l,stepr,stepr,stepr","keep"],"今井":["stepl,fwd:l,stepr,stepr","keep"],"桂":["","keep"],"渡辺":["","keep"]}
+12/25 23:50:23 [通信] T2 決定を送った
+12/25 23:50:31 [通信] T2 両方の計画がそろった
+12/25 23:50:33 [解決] T2
+1 桂早之助は積んだ樽に取りついた
+1 桂早之助は樽をよじ昇った（1手遅れ）
+1 土佐側が足音を聞いた（山田藤吉）
+1 土佐側が佐々木只三郎を見つけた
+1 見廻組が山田藤吉を見つけた
+2 土佐側が今井信郎を見つけた
+3 桂早之助は樽をよじ昇った（1手遅れ）
+4 佐々木只三郎は横に動けない
+4 今井信郎は佐々木只三郎に道をふさがれて、ひと息待った
+12/25 23:52:01 [操作] T3 決定 {"佐々木":["tr,thrust,thrust,fwd:r","keep"],"今井":["tr,fwd:r,fwd:r","keep"],"桂":["","keep"],"渡辺":["","keep"]}
+12/25 23:52:02 [通信] T3 決定を送った
+12/25 23:52:10 [操作] アプリを更新 v705→v706
+12/25 23:52:13 [起動] v706 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 23:52:14 [操作] 新しいゲーム mima 種=126140995
+12/25 23:52:14 [通信] 部屋 115 の続きから（T3）
+12/25 23:52:14 [エラー] 相手は v705、こちらは v706 です。2台とも「更新」で同じ版にしてください
+12/25 23:52:21 [操作] アプリを更新 v706→v706
+12/25 23:52:22 [起動] v706 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/25 23:52:22 [操作] 新しいゲーム mima 種=126140995
+12/25 23:52:22 [通信] 部屋 115 の続きから（T3）
+12/25 23:53:40 [通信] T3 両方の計画がそろった
+12/25 23:54:24 [解決] T3
+1 坂本龍馬は襖を開けた
+1 桂早之助は樽をよじ昇った（1手遅れ）
+2 渡辺篤は積んだ樽に取りついた
+2 渡辺篤は樽をよじ昇った（1手遅れ）
+2 今井信郎は佐々木只三郎に道をふさがれて、ひと息待った
+2 佐々木只三郎の突きが山田藤吉に当たった「胴」肉まで：脇腹を斬られる（攻め2 対 守り-2）
+3 今井信郎は進めない
+3 佐々木只三郎の突きが山田藤吉に当たった「胴」骨まで：袈裟懸けに深く斬られる（攻め3 対 守り-5）
+3 山田藤吉は倒れた
+4 渡辺篤は樽をよじ昇った（1手遅れ）
+12/25 23:56:30 [操作] Claude に送った 20261225-235624_v706（画像1枚）
+12/25 23:56:44 [操作] Claude に送った 20261225-235641_v706
+12/25 23:57:47 [操作] T4 決定 {"佐々木":["tr,tl,fwd:l,stepl","keep"],"今井":["fwd:r,fwd:l,stepl","keep"],"桂":["","keep"],"渡辺":["","keep"]}
+12/25 23:57:47 [通信] T4 決定を送った
+12/26 00:03:52 [操作] アプリを更新 v706→v707
+12/26 00:03:55 [起動] v707 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/26 00:03:55 [操作] 新しいゲーム mima 種=126140995
+12/26 00:03:55 [通信] 部屋 115 の続きから（T4）
+12/26 00:03:56 [エラー] 相手は v706、こちらは v707 です。2台とも「更新」で同じ版にしてください
+12/26 00:04:00 [操作] アプリを更新 v707→v707
+12/26 00:04:02 [起動] v707 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 944x630
+12/26 00:04:02 [操作] 新しいゲーム mima 種=126140995
+12/26 00:04:02 [通信] 部屋 115 の続きから（T4）
+12/26 00:04:49 [通信] T4 両方の計画がそろった
+12/26 00:04:51 [解決] T4
+1 今井信郎は佐々木只三郎に道をふさがれて、ひと息待った
+1 渡辺篤は樽をよじ昇った（1手遅れ）
+2 今井信郎は進めない
+3 坂本龍馬は襖を開けた
+3 佐々木只三郎は階段を上り始めた
+3 見廻組が足音を聞いた（佐々木只三郎）
+3 土佐側が足音を聞いた（坂本龍馬）
+4 見廻組が足音を聞いた（佐々木只三郎）
+4 土佐側が足音を聞いた（坂本龍馬）
