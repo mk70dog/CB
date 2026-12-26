@@ -916,8 +916,10 @@ function rcFlip(d) {
 function rcPick(k, s) { if (G.rolling || document.getElementById('rsel')) return; const e = G.judge && G.judge[k] && G.judge[k].d; if (!e) return;
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'rsel';
   o.style.cssText = 'inset:0';
-  const nm = id => (G.st.units[id] || {}).short || '', ph = bw.width < 700 ? .8 : 1;
-  o.innerHTML = `<div class="t">${RNM(danOf(e.diff))}の山から 1 枚えらぶ</div><div class="s">${nm(e.att)}の${e.tech || ''} → ${nm(e.tgt)}</div><div class="fan">${[-1, 0, 1].map(x => `<div class="c" data-x="${x}" style="--x:${x * 165 * ph}px;--y:${Math.abs(x) * 18}px;--r:${x * 14}deg">${rkBack(e.tier ?? 0)}</div>`).join('')}</div><div class="s">押した札がめくれます</div>`;
+  // v726（ダルマさん 2026-12-26・イ）：斬った人と斬られた人の顔・技・差を上に、伏せた札3枚をまっすぐ並べる
+  const U = G.st.units, who = (id, l) => `<div class="w"><small>${l}</small><div class="pf">${face(U[id])}</div><b>${U[id].short || U[id].name}</b></div>`;
+  const df = e.diff0 ?? e.diff, up = e.over ? '会心・致命傷' : e.crit && !e.guardC ? '会心' : !e.crit && e.guardC ? '紙一重' : '';
+  o.innerHTML = `<div class="rsw"><div class="vs">${who(e.att, '斬った')}<div class="m"><em>${e.tech || ''}</em><svg viewBox="0 0 90 18" width="90" height="18"><path d="M2 9H74" stroke="#c8321f" stroke-width="4"/><path d="M70 1L88 9L70 17Z" fill="#c8321f"/></svg><span>差 ${kanN(df)}${up ? `<i>${up}</i>` : ''}</span><strong>${RNM(danOf(e.diff))}</strong></div>${who(e.tgt, '斬られた')}</div><div class="fan">${[0, 1, 2].map(x => `<div class="c" data-x="${x}">${rkBack(e.tier ?? 0)}</div>`).join('')}</div><div class="s">1枚えらぶ</div></div>`;
   o.querySelectorAll('.c').forEach(c => c.onclick = ev => { ev.stopPropagation(); if (o.classList.contains('go')) return; o.classList.add('go'); c.classList.add('pick'); setTimeout(() => { o.remove(); rollDie(k, s); }, 420); });
   document.body.appendChild(o); }
 function rcGone() { const o = document.getElementById('rcflip'); if (o) o.remove(); }

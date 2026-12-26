@@ -220,7 +220,7 @@ const ENG = (() => {
   function fudaPair(st, u, v, info) { const ca = fudaPick(st, u.side, 'a', info), cd = fudaPick(st, v.side, 'd', info); return [7 - ca, 7 - cd]; }
   // ---- 結果札（v612・ダルマさん 2026-12-22：紙で作る形をアプリでも同じに）。かすり・軽傷・重傷の3つの山（各18枚）。段が決まったら、その段の山から1枚だけめくる。山は混ぜない ----
   // 狙＝狙いどおり（面→頭・袈裟→肩・小手→利き腕・胴/突き/短筒→胴・逆袈裟→脚）、背＝後ろから斬ったとき（それ以外は胴）、鴨居＝家の中で上段から斬ったとき（それ以外は胴）
-  const DECKS = [{ 狙: 5, 刀: 2, 胴: 1, 脚: 2, 肩: 2, 腕: 1, 頭: 1, 背: 1, 鴨居: 1, 草履: 1, くしゃみ: 1 }, { 狙: 9, 刀: 1, 胴: 2, 脚: 1, 肩: 1, 腕: 1, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 11, 刀: 1, 胴: 1, 脚: 1, 肩: 1, 腕: 1, 背: 1, 鴨居: 1 }].map(c => Object.entries(c).flatMap(([k, n]) => Array(n).fill(k)));
+  const DECKS = [{ 狙: 5, 刀: 2, 胴: 1, 脚: 2, 肩: 2, 腕: 1, 頭: 1, 背: 1, 鴨居: 1, 草履: 1, くしゃみ: 1 }, { 狙: 9, 刀: 1, 胴: 2, 脚: 1, 肩: 1, 腕: 1, 頭: 1, 背: 1, 鴨居: 1 }, { 狙: 10, 刀: 1, 胴: 1, 脚: 1, 肩: 1, 腕: 1, 頭: 1, 背: 1, 鴨居: 1 }].map(c => Object.entries(c).flatMap(([k, n]) => Array(n).fill(k)));
   // めくった札は対局が終わるまで戻さない（st.rcUsed）。山が尽きたら切り直す。x は 0〜1 の乱数
   function drawCard(st, x, t) { const U = st.rcUsed || (st.rcUsed = [[], [], []]), D = DECKS[t]; if (U[t].length >= D.length) U[t] = []; const left = D.map((_, i) => i).filter(i => !U[t].includes(i)), i = left[Math.min(left.length - 1, Math.floor(x * left.length))]; U[t].push(i); return { t, n: i + 1, k: D[i] }; }
   const spOf = a => a.c === 'cut' && a.t === '小手' ? 2 : CARDS[a.c].sp; // v341：小手は速2（ほかの斬りは速3）
