@@ -1576,12 +1576,12 @@ const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; if (o.pic === null) r
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
-  const fc = k => `<div class="f" onclick="event.stopPropagation();duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}</div>`;
+  const fc = k => `<div class="f" data-k="${k}" onclick="event.stopPropagation();duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}</div>`;
   const side = (sd, lbl) => { const [a, d] = sum(sd); return `<div class="dside ${DUELC.cur === sd ? 'on' : ''}" onclick="duelCur('${sd}')"><h4>${lbl}<small>${DUELC[sd].length}人　攻${a}・守${d}</small></h4><div class="dfc">${DUELC[sd].map(fc).join('')}</div></div>`; };
   return `<div class="dmaps">${Object.entries(E.DUEL_MAPS).filter(([, m]) => !m.off).map(([k, m]) => `<button class="${k === DUELC.map ? 'on' : ''}" onclick="duelMap('${k}')">${m.t}</button>`).join('')}</div>
     <div class="dsel">${side('tosa', '東')}${side('mima', '西')}</div>
-    <div class="dnote">金の枠の側を押して、顔を押すと入る（押すと外れる）。数字は攻・守・胆</div>
-    <div class="pool">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m - 2 /* v502：胆は札と同じ（実際の胆＝m−2） */}</small></div>`).join('')}</div>
+    <div class="dnote dn2"><span>${DUELV ? '顔を押すと、剣客札が開く' : '金の枠の側を押して、顔を押すと入る（押すと外れる）。数字は攻・守・胆'}</span><span class="dvw"><button class="${DUELV ? '' : 'on'}" onclick="event.stopPropagation();duelView(false)">入れる</button><button class="${DUELV ? 'on' : ''}" onclick="event.stopPropagation();duelView(true)">剣客札を見る</button></span></div>
+    <div class="pool ${DUELV ? 'vw' : ''}">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" data-k="${k}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m - 2 /* v502：胆は札と同じ（実際の胆＝m−2） */}</small></div>`).join('')}</div>
 `;
 }
 function duelAIHTML() { if (DUELC.ai === 'mix') DUELC.ai = 'normal'; /* v549：「読ませない」はやめた */ return `<div class="dai"><span>相手</span>${[['normal', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。決定のたびにチャットで「手番」' })[DUELC.ai || 'normal']}</small></div>`; } // v549：アプリAI・アプリAI＋クロード・クロード
@@ -1594,7 +1594,17 @@ function duelDraw() { requestAnimationFrame(duelFit); document.querySelectorAll(
 function duelAI(k) { DUELC.ai = k; duelDraw(); document.querySelectorAll('#pk-duel .sfoot .sides button small').forEach((el, n) => { if (/は/.test(el.textContent)) el.textContent = el.textContent.slice(0, 2) + (k === 'claude' ? ' クロード' : k === 'strat' ? ' AI＋クロード' : 'AI'); }); }
 function duelCur(sd) { DUELC.cur = sd; duelDraw(); }
 function duelMap(m) { DUELC.map = m; duelDraw(); }
-function duelPick(k) { for (const sd of ['tosa', 'mima']) { const n = DUELC[sd].indexOf(k); if (n >= 0) { DUELC[sd].splice(n, 1); return duelDraw(); } }
+// v745（ダルマさん 2026-12-26 19:49）：剣客を選ぶ所で、剣客札を見られるように。「剣客札を見る」に切りかえるか、顔を長く押す
+let DUELV = false, duelHeld = 0;
+function duelView(v) { DUELV = v; duelDraw(); }
+function duelCard(k) { const r = E.ROSTER[k], src = r && cardOf(Object.assign({ name: r.name }, r.o || {})); if (src) showPCard(src); else flashTip(`${r ? r.short : ''}の剣客札は、まだない`); }
+function flashTip(t) { const d = document.createElement('div'); d.className = 'ftip'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1600); }
+{ let tm = 0, at = null; const off = () => { clearTimeout(tm); at = null; };
+  document.addEventListener('pointerdown', ev => { const f = ev.target.closest && ev.target.closest('.duelpick .f[data-k]'); off(); if (!f) return; at = [ev.clientX, ev.clientY]; tm = setTimeout(() => { duelHeld = Date.now(); duelCard(f.dataset.k); }, 480); });
+  document.addEventListener('pointermove', ev => { if (at && Math.hypot(ev.clientX - at[0], ev.clientY - at[1]) > 9) off(); }); ['pointerup', 'pointercancel', 'scroll'].forEach(n => document.addEventListener(n, () => { if (duelHeld && n === 'pointerup') duelHeld = Date.now(); off(); }, true));
+  document.addEventListener('click', ev => { if (duelHeld && Date.now() - duelHeld < 400) { duelHeld = 0; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.duelpick .f')) ev.preventDefault(); }); }
+function duelPick(k) { if (DUELV) return duelCard(k); for (const sd of ['tosa', 'mima']) { const n = DUELC[sd].indexOf(k); if (n >= 0) { DUELC[sd].splice(n, 1); return duelDraw(); } }
   const L = DUELC[DUELC.cur]; if (L.length >= 5) return; L.push(k); duelDraw(); }
 function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人以上ずつ入れてください'); newGame(sd, undefined, 'duel', duelCfg()); G.vs = null; if (DUELC.ai === 'claude' || DUELC.ai === 'strat') { VS.start(duelCfg()); G.vs.strat = DUELC.ai === 'strat'; } }
 
