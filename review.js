@@ -27,7 +27,7 @@ function rvTurn(t) { rvStop(); G.rv.t = Math.max(0, Math.min(G.hist.length - 1, 
 function rvAuto() { if (RVT) { rvStop(); render(); return; } RVT = setInterval(() => { if (!G || G.phase !== 'review') return rvStop(); rvGo(1); }, 1300); rvGo(1); }
 const rvHurt = h => h.fr.some(f => f.ev.some(e => ['out'].includes(e.kind))) ? 'out' : h.fr.some(f => f.ev.some(e => ['wound', 'heavy'].includes(e.kind))) ? 'hit' : '';
 // 1人の1巡ぶんの札（遅れの分も入れて、何手目に終わるかをそろえる）
-function rvCells(h, id) { const T = G.st.temax || 5, P = h.plans[id] || [], L = (h.lags || [])[id] || [], out = []; let t = (h.d0 || [])[id] || 0; for (let q = 0; q < t && q < T; q++) out.push({ d: 1 });
+function rvCells(h, id) { const T = G.st.temax || 4, P = h.plans[id] || [], L = (h.lags || [])[id] || [], out = []; let t = (h.d0 || [])[id] || 0; for (let q = 0; q < t && q < T; q++) out.push({ d: 1 });
   P.forEach((a, j) => { const ct = E.cT(P, j); for (let q = 0; q < ct && out.length < T; q++) out.push({ a, q, end: t + ct }); t += ct; for (let q = (L[j - 1] || 0); q < (L[j] || 0) && out.length < T; q++) { out.push({ d: 1 }); t++; } }); while (out.length < T) out.push({}); return out; }
 const rvWho = u => u.short || u.name;
 function reviewHTML() { const R = G.rv, h = G.hist[R.t], st = G.st, f = R.k ? h.fr[R.k - 1] : null;
@@ -35,7 +35,7 @@ function reviewHTML() { const R = G.rv, h = G.hist[R.t], st = G.st, f = R.k ? h.
     const cells = rvCells(h, u.id).map((c, i) => c.d ? `<div class="lc dl">遅</div>` : c.a ? `<div class="lc up ${i + 1 === R.k ? 'now' : ''} ${c.q ? 'cont' : ''}"><img class="f" src="${cardImg(c.a)}" alt="${cardLabel(c.a)}">${c.q ? '<b>続</b>' : sideBadge(c.a)}</div>` : `<div class="lc em"></div>`).join('');
     return `<div class="lane ${u.side === G.me ? 'mine' : 'foe'}"><b onclick="G.floor=${v.fl};G.sel=${u.id};G.scrollTo=true;render()">${rvWho(u)}<small>${v.out ? '倒れた' : `胆${v.life}`}</small></b><div class="lcs">${cells}</div></div>`; }).join('');
   const evs = h.fr.map(x => x.ev.map(e => `<div class="ev ${e.kind} ${x.seg === R.k ? 'rvn' : ''}">${x.seg}手　${e.t}</div>`).join('')).join('');
-  return `<div class="rv" style="--rvn:${st.temax || 5}"><div class="rvh"><b>見返し</b><span>${h.t}巡 ${R.k ? R.k + '手目' : 'はじめ'}</span><button onclick="closeReview()">閉じる</button></div>
+  return `<div class="rv" style="--rvn:${st.temax || 4}"><div class="rvh"><b>見返し</b><span>${h.t}巡 ${R.k ? R.k + '手目' : 'はじめ'}</span><button onclick="closeReview()">閉じる</button></div>
     <div class="rvts">${G.hist.map((x, i) => `<button class="rvt ${i === R.t ? 'on' : ''} ${rvHurt(x)}" onclick="rvTurn(${i})">${x.t}</button>`).join('')}</div>
     <div class="rvb"><button onclick="rvStop();rvTurn(G.rv.k?G.rv.t:G.rv.t-1)">⏮</button><button onclick="rvStop();rvGo(-1)">◀</button><button class="${RVT ? 'on' : ''}" onclick="rvAuto()">${RVT ? '止める' : '自動 ▶'}</button><button onclick="rvStop();rvGo(1)">▶</button><button onclick="rvTurn(G.rv.t+1)">⏭</button></div>
     <button class="rvl" onclick="rvAll()">一覧表で見る</button><div class="lanes">${rows}</div><div class="log">${evs || '<div class="ev">この巡は、斬り合いなし</div>'}</div></div>`; }

@@ -46,8 +46,8 @@ const NET = (() => {
   async function create(mySide, co, vs) { // vs：対戦のシナリオ { kind, cfg }（v213：決闘も）
     for (let k = 0; k < 8; k++) { room = code(); const old = await fbReq('GET', '/g/' + room + '/created').catch(() => null); if (!old || Date.now() - old > 6 * 3600e3) break; } // 6時間以内に使われた番号はよける
     side = mySide; coop = co || null; slot = co ? 'h' : mySide; const seed = Math.floor(Math.random() * 1e9);
-    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV, judge: JUDGEI ? 'fuda' : 'dice' /* v700：札も2台で。部屋を作った人の設定にそろえる */, temax: TEMAXI === 0 ? 5 : 4 }, co ? { coop: co } : {}, vs && vs.kind ? { kind: vs.kind, cfg: vs.cfg || null } : {}));
-    sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co ? co.kind : vs && vs.kind, cfg: vs && vs.cfg, mine: co && co.h, judge: JUDGEI ? 'fuda' : 'dice', temax: TEMAXI === 0 ? 5 : 4 };
+    await fbReq('PUT', '/g/' + room, Object.assign({ seed, host: mySide, created: Date.now(), v: APPV, judge: 'fuda', temax: 4 }, co ? { coop: co } : {}, vs && vs.kind ? { kind: vs.kind, cfg: vs.cfg || null } : {}));
+    sysLog('通信', `部屋を作った ${room}（${mySide}${co ? '・協力' : ''}）`); return { room, seed, kind: co ? co.kind : vs && vs.kind, cfg: vs && vs.cfg, mine: co && co.h, judge: 'fuda', temax: 4 };
   }
   async function join(r) {
     room = String(r || '').trim().toUpperCase();
@@ -57,7 +57,6 @@ const NET = (() => {
     coop = d.coop || null; side = coop ? d.host : d.host === 'tosa' ? 'mima' : 'tosa'; slot = coop ? 'g' : side;
     await fbReq('PUT', '/g/' + room + '/guest', side); sysLog('通信', `部屋に入った ${room}（${side}${coop ? '・協力' : ''}）`); return { room, seed: d.seed, side, kind: coop ? coop.kind : d.kind, cfg: (coop ? coop.cfg : d.cfg) || null, mine: coop && coop.g, temax: d.temax || 5, judge: d.judge || 'dice' };
   }
-  // 判定（サイコロ／結果札だけ）は部屋を作った人の設定にそろえる（部屋のデータの judge）
   // 2台の版をくらべる（ちがうと結果がずれる）。v201
   async function verCheck() { try { await fbReq('PUT', `/g/${room}/ver/${slot}`, APPV); const v = await fbReq('GET', `/g/${room}/ver`) || {}, o = Object.entries(v).find(([k]) => k !== slot); if (o && +o[1] !== APPV) { G.netWarn = `相手は v${o[1]}、こちらは v${APPV} です。2台とも「更新」で同じ版にしてください`; sysLog('エラー', G.netWarn); render(); } else if (G.netWarn && G.netWarn.startsWith('相手は v')) { G.netWarn = ''; render(); } } catch (e) {} }
   // 解いたあとの盤のようすを2台でくらべる（ずれたらすぐ分かるように）。v201
@@ -68,7 +67,7 @@ const NET = (() => {
   function vsInit() { if (!coop || !coop.claude) return; if (slot === 'h') { if (!G.vs || G.vs.room !== room) { VS.start(coop.cfg || null); G.vs.gid = 'r' + room + '-' + G.vs.gid; G.vs.room = room; G.vs.kind = coop.kind; } G.vs.strat = !!coop.strat; } else G.vs = null; }
   async function claudePut(t, plans, say) { await fbReq('PUT', `/g/${room}/turns/${t}/claude`, { p: JSON.stringify(plans), say: say || '' }); sysLog('通信', `T${t} Claude の札を部屋に置いた`); check(); }
   // v567：どの場面でも、2台とも始める前に配置（置ける所がある側）か向きを決め、それを部屋（setup/<slot>）に置く。全員そろったら両方の端末で同じ形にして始める
-  function start(seed, mySide, kind, mine, judge, cfg, temax) { preKey = ''; newGame(mySide, seed, kind, cfg); G.net = true; G.st.judge = judge === 'fuda' ? 'fuda' : 'dice'; G.st.temax = temax || 5; /* v639：手数は部屋を作った側に合わせる */ G.netMsg = `部屋 ${room}`;
+  function start(seed, mySide, kind, mine, judge, cfg, temax) { preKey = ''; newGame(mySide, seed, kind, cfg); G.net = true; G.st.judge = 'fuda'; G.st.temax = 4; G.netMsg = `部屋 ${room}`;
     if (coop) { G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     vsInit(); listen(); verCheck(); render(); }
   // v706：決定を取り消して、置き直せる画面へ戻る。相手（相方）がまだ決定していないときだけ。確かめの途中なら終わるのを待つ
@@ -219,7 +218,7 @@ async function netCreateCoop() {
 }
 async function netJoin() {
   if (!netKeyFromInput()) return;
-  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine, r.judge, r.cfg, r.temax); sysLog('通信', `判定は${r.judge === 'fuda' ? '札' : 'さいころ'}（部屋を作った人の設定）`); }
+  try { const r = await NET.join($('#roomcode').value); NET.start(r.seed, r.side, r.kind, r.mine, r.judge, r.cfg, r.temax); }
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'join ' + e.message); }
 }
 // ---- 「🔥 同期の方法」（aslsk アプリと同じ作り）----

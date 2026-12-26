@@ -61,7 +61,7 @@
     // 止まる所（クロードに作戦を聞く巡か）。mem は前に聞いたときの覚え
     function stopWhy(st, side, mem) { if (!mem) return 'はじめ';
       const hurt = st.units.filter(u => u.side === side).map(u => u.life + (u.out ? 'x' : '')).join();
-      const seen = st.units.filter(v => v.side !== side && (st.last || {})[side + v.id]).map(v => v.id);
+      const seen = st.units.filter(v => v.side !== side && (st.last || {})[side + v.id] && !st.last[side + v.id].vague).map(v => v.id);
       const nw = seen.filter(x => !mem.seen.includes(x));
       if (nw.length) return '新しく見えた：' + nw.map(x => st.units[x].short).join('・');
       if (hurt !== mem.hurt) return '自分の側が傷を負った';
@@ -69,7 +69,7 @@
       if (lost.length) return '見えなくなった：' + lost.map(x => st.units[x].short).join('・');
       if (st.turn - mem.t >= (mem.vis && mem.vis.length ? 2 : 3)) return (mem.vis && mem.vis.length ? 2 : 3) + '巡たった';
       return ''; }
-    function memo(st, side) { return { t: st.turn, hurt: st.units.filter(u => u.side === side).map(u => u.life + (u.out ? 'x' : '')).join(), seen: st.units.filter(v => v.side !== side && (st.last || {})[side + v.id]).map(v => v.id), vis: [...E.visibleTo(st, side)].filter(x => st.units[x].side !== side) }; }
+    function memo(st, side) { return { t: st.turn, hurt: st.units.filter(u => u.side === side).map(u => u.life + (u.out ? 'x' : '')).join(), seen: st.units.filter(v => v.side !== side && (st.last || {})[side + v.id] && !st.last[side + v.id].vague).map(v => v.id), vis: [...E.visibleTo(st, side)].filter(x => st.units[x].side !== side) }; }
     return { plan, check, stopWhy, memo, id, walk, faceTo, place };
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = make; else root.ORDmake = make;
