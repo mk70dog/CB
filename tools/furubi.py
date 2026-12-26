@@ -39,6 +39,7 @@ def masks(C,P,f,wall):
   def big(m,a): # 小さい切れはしは捨てる
     n,l,s,_=cv2.connectedComponentsWithStats(m,connectivity=4);ok=s[:,4]>a*P*P;ok[0]=0;return ok[l].astype(np.uint8)
   return big(t,500),big(w,120),big(d,1500),no
+TD=1.0 # 畳の汚れ（しみ・むら）の濃さ。1＝v746 の濃さ
 def age(C,P,f,lv=1.0,wall=False,seed=3,show=None):
   H,W=C.shape[:2];T,B,D,no=masks(C,P,f,wall)
   if show is not None:show.append((T,B,D))
@@ -58,7 +59,7 @@ def age(C,P,f,lv=1.0,wall=False,seed=3,show=None):
   dist=cv2.distanceTransform(pl,cv2.DIST_L2,3)/P;wear=np.clip(dist/9,0,1)
   mott=.55*N(26)+.45*N(9);fib=ht*_noise(H,W,14*P,.55*P,rg)+(1-ht)*_noise(H,W,.55*P,14*P,rg)
   sp=np.clip(N(17)-.45,0,1)*np.clip(N(5)+.7,0,1.3) # しみ
-  L=1+lv*(.055*pm[...,0]+.075*mott+.085*fib+.06*(wear-.5)-.30*sp);hue=lv*(1+.22*pm[...,1]+.25*mott)
+  L=1+lv*(.055*pm[...,0]+.075*min(1,.35+.65*TD)*mott+.085*fib+.06*(wear-.5)-.30*TD*sp);hue=lv*(1+.22*pm[...,1]+.25*mott)
   t=np.dstack([L*(1-.03*hue),L*(1-.070*hue),L*(1+.012*hue)])*(1-.03*lv);k=(m*ink*hi)[...,None];M=M*(1-k)+t*k
   # 板：黒ずみ、荒い木目、通り道のつや
   m=soft(B);gn=hz*(.6*_noise(H,W,34*P,.8*P,rg)+.4*_noise(H,W,60*P,2.6*P,rg))+(1-hz)*(.6*_noise(H,W,.8*P,34*P,rg)+.4*_noise(H,W,2.6*P,60*P,rg));mo=.6*N(30)+.4*N(8)

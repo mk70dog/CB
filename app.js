@@ -5,7 +5,7 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { teradaya: { tosa: '龍馬と三吉（裏へ抜ける）', mima: '伏見奉行所（龍馬を捕らえる）' }, duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
+const SIDE_NAME2 = { abura: { tosa: '御陵衛士（逃げ延びる）', mima: '新選組（討ち取る）' }, teradaya: { tosa: '龍馬と三吉（裏へ抜ける）', mima: '伏見奉行所（龍馬を捕らえる）' }, duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
 const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -61,9 +61,17 @@ const OBJ = { 天水桶: ['barrel', 1.8], 柳: ['willow', 3.0], 屋台: ['soba',
 const STALLW = { soba: 74, tempura: 72, chaya: 113, keyaki: 114, ume: 76, matsu: 44, take: 50, oomatsu: 114 }; // 屋台と木の盤の上の幅 // 置き物の種類 → 部品と大きさ（E.S の何倍か）
 function partSVG(n, i, size, flip) { const [pw, ph] = PARTS[n], k = size * E.S / Math.max(pw, ph), w = pw * k, h = ph * k, x = E.cx(i), y = E.cy(i);
   return `<image href="parts/${n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${flip ? ` transform="translate(${2 * x} 0) scale(-1 1)"` : ''}/>`; }
+// v749：油小路事件の、辻に置かれた駕籠と、筵（むしろ）をかけた伊東の亡骸（マスには入れない）
+function kagoSVG(st) { const K = (st.obs || []).find(o => o.k === '駕籠'), B = (st.obs || []).find(o => o.k === '伊東の亡骸'); if (!K || !B) return ''; const x = E.cx(K.i), y = E.cy(K.i), u = E.cx(B.i), v = E.cy(B.i), L = (a, b, c, d, w, k) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${k}" stroke-width="${w}" stroke-linecap="round"/>`; let s = '<g pointer-events="none">';
+  s += `<rect x="${x - 12}" y="${y - 15}" width="27" height="35" rx="3" fill="#000" opacity=".35"/>${L(x, y - 30, x, y + 30, 5.4, '#140d0a')}${L(x, y - 30, x, y + 30, 3.4, '#6b4a30')}<rect x="${x - 13}" y="${y - 17}" width="26" height="34" rx="2.5" fill="#4a3426" stroke="#140d0a" stroke-width="1.8"/>`;
+  for (let k = 1; k < 7; k++) s += L(x - 11.5, y - 17 + k * 4.9, x + 11.5, y - 17 + k * 4.9, .7, '#2a1b13'); s += `<rect x="${x - 2.6}" y="${y - 19}" width="5.2" height="38" rx="1.4" fill="#7a5638" stroke="#140d0a" stroke-width="1.1"/>`;
+  s += `<rect x="${u - 11}" y="${v - 13}" width="25" height="31" rx="2" fill="#000" opacity=".35"/><rect x="${u - 12.5}" y="${v - 16}" width="25" height="32" rx="1.5" fill="#8b7a55" stroke="#140d0a" stroke-width="1.6"/>`;
+  for (let k = 1; k < 11; k++) s += L(u - 11.5, v - 16 + k * 2.9, u + 11.5, v - 16 + k * 2.9, .6, '#5d5036'); for (const k of [-6, 0, 6]) s += L(u + k, v - 15, u + k, v + 15, .5, '#a8966b');
+  return s + '</g>'; }
 function partsSVG(st, fl) {
   if (st.kind === 'omiya' && fl === 1) return '<g pointer-events="none" style="filter:brightness(.72) saturate(.95) sepia(.12)">' + E.PROPS.filter(o => !o.art && (!o.sword || st.items.some(t => t.fl === 1 && t.i === o.i))).map(o => { const w = o.cm / (E.F[1].hex.scale_cm || 80) * 36 /* 1マスの長さは盤のデータから */, x = E.cx(o.i), y = E.cy(o.i);
     return `<image href="parts/${o.n}.png?v=89" x="${(x - w / 2).toFixed(1)}" y="${(y - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}/>`; }).join('') + '</g>';
+  if (st.kind === 'abura' && fl === 11) return kagoSVG(st);
   if (!st.terr || fl !== 2) return '';
   if (st.kind === 'sakurada') { // v188：屋台・木・天水桶は盤の絵（b3）に描きこみ済み。地形の印（雪の山・深い雪・ぬかるみ・凍った地面）だけ、色を抜かずに重ねる
     let t = '<g pointer-events="none">'; for (const k in st.terr) if (PARTS[st.terr[k]]) t += partSVG(st.terr[k], +k, 1.82, (st.terr[k] === 'ice' || st.terr[k] === 'mud') && +k % 2); return t + '</g>'; }
@@ -319,7 +327,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   const view = id => { if (!frame) return st.units[id]; const v = frame.units[id], p = pendT && pendT.has(id) && G.jPrev[id]; if (!p) return v;
     const o = Object.assign({}, v); for (const k of ['out', 'wounds', 'life', 'am', 'dm']) if (p[k] !== undefined) o[k] = p[k]; return o; };
   // 盤の絵（<image>）は描き直さずに残す。毎回作り直すと、iPad で絵の読み直しの間だけ盤が真っ黒になる（v173）
-  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 18 ? 'b21.jpg?v=717' : fl === 17 ? 'b20.jpg?v=717' : fl === 16 ? 'b11.jpg?v=690' : fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=669' : fl === 13 ? 'b17.jpg?v=669' : fl === 12 ? 'b10.jpg?v=671' : fl === 11 ? 'b16.jpg?v=477' : fl === 10 ? 'b9.jpg?v=671' : fl === 9 ? 'b15.jpg?v=690' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=661' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=693' : 'b1.jpg?v=693'); // v268：編集した絵
+  const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 18 ? 'b21.jpg?v=717' : fl === 17 ? 'b20.jpg?v=717' : fl === 16 ? 'b11.jpg?v=690' : fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=669' : fl === 13 ? 'b17.jpg?v=669' : fl === 12 ? 'b10.jpg?v=671' : fl === 11 ? 'b16.jpg?v=749' : fl === 10 ? 'b9.jpg?v=671' : fl === 9 ? 'b15.jpg?v=690' : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=661' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=693' : 'b1.jpg?v=693'); // v268：編集した絵
   let s = '';
   if (G.phase !== 'plan' && G.phase !== 'setup') G.pick = false; // v676：巡のはじめは、だれも選んでいない
   if (G.pick && G.phase === 'setup') s += st.units[G.sel].fl === fl ? cellsSVG(fl, setupCells(st.units[G.sel])) : ''; else if (G.pick && G.phase === 'plan') s += reachSVG(fl); // v677：配置のあいだも、選んだときだけ
@@ -1093,7 +1101,7 @@ function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = '
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 2; // 保存の形を変えたら SAVEV を上げる
-const KINDN = { omiya: '近江屋事件', duel: 'チャンバラ', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜' };
+const KINDN = { omiya: '近江屋事件', duel: 'チャンバラ', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜', abura: '油小路事件' };
 const NETK = 'cb_netgame'; // 2台の対戦の途中（v199：更新しても同じ部屋で続けられる）
 function saveGame() {
   if (!G) return false;
@@ -1226,6 +1234,7 @@ function hexInfo(st, fl, i) {
     const title = s ? PROPN[s.n] : obs, img = s ? (PARTS[s.n] ? s.n : null) : fl === 2 ? { 天水桶: 'barrel', 柳: 'willow', 屋台: 'soba' }[obs] : null;
     const rows = [['移動', s && s.cells.length > 1 ? `通れない（${s.cells.length}マス）` : '通れない', 'bad'], ['見通し', '向こう側は見えない', 'bad']];
     return { title, img, rows, short: [title, '通れない', 'bad'] }; }
+  if (st.kind === 'abura' && fl === 11) { const o = (st.obs || []).find(o => o.i === i); if (o) return { title: o.k, img: null, rows: [['移動', '通れない', 'bad'], ['見通し', '向こう側は見えない', 'bad']], short: [o.k, '通れない', 'bad'] }; }
   const prop = st.kind === 'omiya' && fl === 1 ? E.PROPS.find(o => o.i === i) : null;
   if (prop && prop.slow) return { title: prop.t, img: prop.n, rows: [['移動', '入ると1手遅れる', 'bad'], ['見通し', 'さえぎらない', '']], short: [prop.t, '踏むと遅れ1', 'bad'] };
   if (!h.walk) { const title = h.obs || h.name;
@@ -1643,7 +1652,7 @@ const BOOK_ORGS = [
 const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
 let BOOK_PPL = null;
 function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
-  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'hanaya', 'teradaya']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
+  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'hanaya', 'teradaya', 'abura']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
     const ks = Object.keys(E.ROSTER).filter(k => !m.has(E.ROSTER[k].name));
     for (let n = 0; n < ks.length; n += 10) for (const u of E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units) if (!m.has(u.name)) m.set(u.name, u);
   } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }

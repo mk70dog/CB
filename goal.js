@@ -10,6 +10,7 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'sanjo') return { tosa: [W(U.find(u => u.short === '井上')), T('mima', 3, '新選組')], mima: [W(U[0]), T('tosa', 3, '肥後の浪士')] };
   if (k === 'hanaya') return { tosa: [G('三浦が脱出'), T('mima', 3, '海援隊')], mima: [W(U[0])] };
   if (k === 'teradaya') return { tosa: [G('龍馬が脱出'), T('mima', 4, '捕り方')], mima: [W(U[0])] };
+  if (k === 'abura') return { tosa: [G('脱出', S('tosa').filter(u => u.esc).length, st.need), T('mima', 3, '新選組')], mima: [T('tosa', S('tosa').length - st.need + 1, '御陵衛士')] };
   if (k === 'ikedaya') return { tosa: [G('脱出', S('tosa').filter(u => u.esc).length, st.need), T('mima', 3, '新選組')], mima: [T('tosa', S('tosa').length - st.need + 1, '志士')] };
   if (k === 'yagi' || k === 'yagi2') return { tosa: [G('芹沢が門へ'), T('mima', 2, '刺客')], mima: [W(U[0])] };
   return { tosa: [G('龍馬が脱出'), all('mima', '見廻組')], mima: [W(U[0])] }; }
