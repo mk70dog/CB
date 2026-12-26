@@ -10,9 +10,9 @@ async def m():
       await g.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(body='',content_type='text/css'))
       await g.goto('file://'+os.path.abspath('index.html')); await g.wait_for_timeout(1300)
       out=[]
-      for k,js in (('1人',"document.querySelector(\"[onclick*='pk-duel']\").click();0"),('対戦',"$('#pk-duel').style.display='none';openNet();netMode('vs');vsKind('duel');document.querySelector('#net-duel').scrollIntoView();0"),('協力',"netMode('coop');COOP.kind='duel';coopDraw();0")):
+      for k,js in (('1人',"document.querySelector(\"[onclick*='pk-duel']\").click();0"),('対戦',"$('#pk-duel').style.display='none';openNet();netMode('vs');vsKind('duel');document.querySelector('#net-duel').scrollIntoView();0"),('協力',"netMode('coop');vsKind('duel');0")):
         await g.evaluate(js); await g.wait_for_timeout(700); await g.screenshot(path=f'/tmp/du_{w}_{k}.png')
-        r=await g.evaluate(J,{'1人':'#pk-duel','対戦':'#net-duel','協力':'#coop-duel'}[k]); out.append((k,r)); bad+=(k=='1人' and (r=='なし' or r[1]<8))
+        r=await g.evaluate(J,{'1人':'#pk-duel','対戦':'#net-duel','協力':'#net-duel'}[k]); out.append((k,r)); bad+=(k=='1人' and (r=='なし' or r[1]<8))
       print(nm,out,er)
     print('だめ' if bad else 'よし'); await b.close()
 asyncio.run(m())

@@ -178,9 +178,14 @@ const NET = (() => {
 let NETWAIT = null;
 function openNet() { $('#pk-net').style.display = 'flex'; netMode(COOP.mode); vsKind(COOP.vsKind || 'omiya'); netTab(NETWAIT ? 'make' : ($('#net-join').style.display === '' ? 'join' : 'make')); try { syncStat(); } catch (e) {} }
 function netTab(t) { document.querySelectorAll('#net-tab button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (t === 'join')));
-  $('#net-make').style.display = t === 'make' && !NETWAIT ? '' : 'none'; $('#net-wait').style.display = t === 'make' && NETWAIT ? '' : 'none'; $('#net-join').style.display = t === 'join' ? '' : 'none'; $('#netinfo').textContent = ''; }
-function vsKind(k) { COOP.vsKind = k; $('#net-kind').innerHTML = netKinds().map(([x, n]) => `<button class="${x === k ? 'on' : ''}" onclick="vsKind('${x}')">${n}</button>`).join('');
-  $('#net-duel').style.display = k === 'duel' ? '' : 'none'; if (k === 'duel') duelDraw(); vsSide(COOP.vsSide || 'tosa'); }
+  $('#net-make').style.display = t === 'make' && !NETWAIT ? '' : 'none'; $('#net-wait').style.display = t === 'make' && NETWAIT ? '' : 'none'; $('#net-join').style.display = t === 'join' ? '' : 'none'; $('#pk-net').classList.toggle('jn', t === 'join'); { const e = $('#netinfo'), g = $('#net-make .go'); if (t === 'make' && !NETWAIT) g.before(e); else $('#pk-net .nfb').before(e); } $('#netinfo').textContent = ''; }
+// v759（イ）：シナリオは対戦も協力も同じ札で選ぶ。並びは題の「シナリオ」と同じ。「チャンバラ」は、札の所を盤と人物を選ぶ画面に入れ替える
+function netKindDraw() { const k = COOP.vsKind || 'omiya', L = netKinds(), B = [...document.querySelectorAll('.sclist button')].map(b => ({ k: ((b.getAttribute('onclick') || '').match(/pk-(\w+)'/) || [])[1], s: b.getAttribute('style') || '' }));
+  const at = x => { const n = B.findIndex(b => b.k === x); return n < 0 ? 99 : n; };
+  $('#net-kind').innerHTML = L.slice().sort((a, b) => at(a[0]) - at(b[0])).map(([x, n]) => `<button class="${x === k ? 'on' : ''}" style="${(B[at(x)] || { s: '' }).s}" onclick="vsKind('${x}')">${n}</button>`).join('');
+  const d = k === 'duel' && !COOP.cards; $('#net-duel').style.display = d ? '' : 'none'; $('#net-kind').style.display = d ? 'none' : ''; }
+function netCards() { COOP.cards = true; netKindDraw(); }
+function vsKind(k) { if (COOP.kind !== k) COOP.h = null; COOP.vsKind = COOP.kind = k; COOP.cards = false; $('#netinfo').textContent = ''; netKindDraw(); if (k === 'duel') duelDraw(); if (COOP.mode === 'coop') coopDraw(); vsSide(COOP.vsSide || 'tosa'); }
 // v567：2台で選べる場面＝題の「シナリオ」の一覧にあるものすべて（scen.js の SCN の順）。新しい場面も、一覧に足せば2台で選べる
 function netKinds() { const L = (window.SCN || []).filter(x => document.querySelector(`.sclist [onclick*="pk-${x.k}'"]`)).map(x => [x.k, x.t]); return L.length ? L : [['omiya', '近江屋事件'], ['duel', 'チャンバラ']]; }
 function vsSide(s) { COOP.vsSide = s; const k = COOP.vsKind || 'omiya'; $('#vs-side').innerHTML = [['tosa', sideName(k, 'tosa')], ['mima', sideName(k, 'mima')]].map(([k, n]) => `<button class="${k === s ? 'on' : ''}" onclick="vsSide('${k}')">${n}</button>`).join(''); }
@@ -202,21 +207,20 @@ async function netCreate(mySide) {
 // ---- 協力プレーの部屋づくり ----
 const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null };
 const COOPK = { find: f => netKinds().find(f) }; // v567：場面の一覧は netKinds() から（題の「シナリオ」に並ぶものすべて。これから足す場面も）
-function netMode(m) { COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
+function netMode(m) { $('#netinfo').textContent = ''; COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
   $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none'; if (m === 'coop') coopDraw(); else vsSide(COOP.vsSide || 'tosa'); }
 function coopUnits() { return E.scenario(COOP.kind, COOP.kind === 'duel' ? duelCfg() : undefined).units.filter(u => u.side === COOP.side && !u.kago); }
 function coopDraw() {
   const us = coopUnits(); if (!COOP.h || !COOP.h.every(id => us.some(u => u.id === id))) COOP.h = us.slice(0, Math.max(1, Math.floor(us.length / 2))).map(u => u.id);
   const seg = (list, cur, fn) => list.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')">${n}</button>`).join('');
-  $('#coop-kind').innerHTML = seg(netKinds(), COOP.kind, 'coopKind'); $('#coop-side').innerHTML = seg([['tosa', sideName(COOP.kind, 'tosa')], ['mima', sideName(COOP.kind, 'mima')]], COOP.side, 'coopSide');
+  $('#coop-side').innerHTML = seg([['tosa', sideName(COOP.kind, 'tosa')], ['mima', sideName(COOP.kind, 'mima')]], COOP.side, 'coopSide');
   const f = u => `<span class="f" onclick="coopFlip(${u.id})">${face(u)}${u.short}</span>`;
-  $('#coop-duel').style.display = COOP.kind === 'duel' ? '' : 'none'; if (COOP.kind === 'duel' && !$('#coop-duel .dsel')) duelDraw();
   $('#coop-opp').innerHTML = seg([['ai', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']], COOP.opp || 'ai', 'coopOpp'); $('#coop-cn').style.display = COOP.opp === 'claude' || COOP.opp === 'strat' ? '' : 'none';
   $('#coop-h').innerHTML = us.filter(u => COOP.h.includes(u.id)).map(f).join(''); $('#coop-g').innerHTML = us.filter(u => !COOP.h.includes(u.id)).map(f).join('');
 }
 function coopOpp(k) { COOP.opp = k; coopDraw(); }
-function coopKind(k) { COOP.kind = k; COOP.h = null; coopDraw(); }
-function coopSide(s) { COOP.side = s; COOP.h = null; coopDraw(); }
+function coopKind(k) { vsKind(k); }
+function coopSide(s) { $('#netinfo').textContent = ''; COOP.side = s; COOP.h = null; coopDraw(); }
 function coopFlip(id) { const us = coopUnits(), h = COOP.h.includes(id) ? COOP.h.filter(x => x !== id) : COOP.h.concat(id);
   if (!h.length || h.length === us.length) { $('#netinfo').textContent = '2人とも、少なくとも1人は受け持ってください。'; return; } COOP.h = h; $('#netinfo').textContent = ''; coopDraw(); }
 async function netCreateCoop() {
