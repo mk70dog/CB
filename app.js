@@ -1347,14 +1347,26 @@ function miniCard(id) {
 // v457：剣客札の窓は、顔＋数値＋能力の横長（案A）。押すと今までどおり札の全体
 const SPD_TIP = { harite: '素手で顔を張る。攻め＋2。当たると胆−2・遅れ1・気0。「受け止める」「払う」で止まらない', taiatari: '素手でぶつかる。攻め＋2。当たると胆−1・遅れ2で、1マス後ろへ押す（壁・人・下り階段なら胆−2）。「受け止める」で止まる', shodachi: '構えの技で斬る。攻め＋2。1ゲームに1回。止められると次の巡の終わりまで守り−1', rikioshi: '上段から面。受け止められても、受けた側も遅れ2', kotengu: '一手で斬る（技は構えで決まる）。抜き打ちより遅く、突きより速い', nito: '2手のあいだ面・袈裟・胴を受け止め、止めたら小刀で胴へ斬り返す（攻め−1）', tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '中段・下段から、巡のはじめの攻めだけ。攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
 const TR_TIP = { yari: ['槍突き', '突きが槍突きになる。2マス先の3マスと3マス先の2マスまで届く。狭い所では攻め−1'], hitokiri: ['人斬り', '萎縮しない'] };
+// v743（ダルマさん 2026-12-26 17:52「う」）：遅れ・傷・酔い・気などの印と、2マス以内の敵との剣気のくらべ（萎縮しないときは、その訳）
+function miniState(u, show) { if (!show || u.out || u.esc) return ''; const st = G.st, sn = w => w.short || w.name, sg = v => (v > 0 ? '＋' : '−') + Math.abs(v), C = [], m = u.mods || {};
+  if (u.sleep && st.turn === 1 && u.delay) C.push(['r', '寝込み']); if (u.delay) C.push(['r', `遅れ${u.delay}`]); const kz = [m.atk && '攻' + sg(m.atk), m.def && '守' + sg(m.def)].filter(Boolean).join('・'); if (kz) C.push(['y', `傷　${kz}`]);
+  if (u.norun && st.kind !== 'sakurada') C.push(['y', '走れない']); if (u.drunk > 0) C.push(['y', `酔い あと${u.drunk}巡`]); if (u.ki > 0) { const t = u.mis != null && st.units[u.mis]; C.push(['g', `気${u.ki}${t ? `　${sn(t)}に` : ''}`]); } if (E.isStairs(u.fl, u.i)) C.push(['y', '段の上　守−2']);
+  let h = C.length ? `<div class="zc">${C.map(c => `<b class="${c[0]}">${c[1]}</b>`).join('')}</div>` : '';
+  if (G.phase !== 'plan') return h;
+  const L = E.ishukuList(st, u, { side: G.me, ids: E.visibleTo(st, G.me) }).slice(0, 2), now = u.ishukuW != null; // いま萎縮しているか（巡の終わりに決まる）
+  if (L.length) h += `<div class="zq"><h6>剣気のくらべ（攻＋残りの胆）</h6>${L.map(x => { const n = sn(x.w), why = { sword: `${n}は刀を持っていない`, wall: '間に壁や戸があって見えない', front: `${n}の正面にいない`, strong: x.me === x.him ? '同じ強さなら萎縮しない' : '負けていないので萎縮しない', hito: '人斬りは萎縮しない' }[x.why];
+    const end = x.on ? `<i>${now ? '→ 萎縮' : '→ このままだと萎縮'}</i>` : '<s>→ 効かない</s>', fix = !x.face && x.me >= x.him ? `${n}の方を向く` : '正面を外す／3マス離れる';
+    return `<div class="zr"><div class="r"><span>${sn(u)} ${x.me}</span><u>${x.me < x.him ? '＜' : x.me > x.him ? '＞' : '＝'}</u><span>${n} ${x.him}</span>${end}</div><p>${x.on ? `${x.d === 1 ? 'すぐそば' : '2マス先'}で、${n}の正面にいる${x.face ? '' : `。${n}の方を見ていない`}<br><em>防ぐ：${fix}</em>` : why}</p></div>`; }).join('')}</div>`;
+  else if (now && st.units[u.ishukuW]) h += `<div class="zq"><div class="r"><i>萎縮している（遅れ1）</i></div></div>`;
+  return h; }
 function fillMini() {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === MINI.src); if (!u) return;
   const show = u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id), life = show ? u.life : u.mor;
   const ab = (u.sp || []).filter(k => E.CARDS[k]).map(k => `<div class="mab"><u class="k">札</u><em>${E.CARDS[k].n}</em>　${SPD_TIP[k] || ''}</div>`).join('') + (u.tr || []).filter(k => TR_TIP[k]).map(k => `<div class="mab"><u class="t">性質</u><em>${TR_TIP[k][0]}</em>　${TR_TIP[k][1]}</div>`).join('');
   MINI.el.className = 'cmp';
   MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="mfc">${face(u).replace('<img ', '<img draggable="false" ')}${u.short || ''}</div><div class="mnm">${u.name}</div>
-    <div class="mst"><b>攻${u.atk + u.mods.atk}</b><b>守${u.def + u.mods.def}</b><b>胆${life}/${u.mor}</b><i>${u.esc ? '逃げ切った' : u.out ? '倒れた' : u.armed ? u.stance : '刀なし'}</i></div>${ab}
-    <div class="mlf">${Array.from({ length: u.mor }, (_, k) => `<span class="${k >= life ? 'x' : ''}">${k + 1}</span>`).join('')}</div><button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
+    <div class="mst"><b>攻${u.atk + (show ? u.mods.atk : 0)}</b><b>守${u.def + (show ? u.mods.def : 0)}</b><b>胆${life}/${u.mor}</b><i>${u.esc ? '逃げ切った' : u.out ? '倒れた' : u.armed ? u.stance : '刀なし'}</i></div>${ab}
+    <div class="mlf">${Array.from({ length: u.mor }, (_, k) => `<span class="${k >= life ? 'x' : ''}">${k + 1}</span>`).join('')}</div>${miniState(u, show)}<button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
 }
 // カーソルを駒に合わせると剣客札が出て、外すと消える（指は今まで通りタップ）
 { let off = 0; const stay = () => { clearTimeout(off); off = 0; };
