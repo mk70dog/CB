@@ -10,7 +10,7 @@ const units = st.units.filter(u => !u.out && u.fl === fl && u.i >= 0).map(u => {
   o.fx = E.cx(o.f); o.fy = E.cy(o.f);
   const p = P[u.id] || P[String(u.id)]; if (p && u.side === me) { const s = E.applyPlan(st, u, p); if (s.ok !== false && s.fl === fl) { o.ax = E.cx(s.i); o.ay = E.cy(s.i); const f2 = ahead(s.i, s.dir); o.afx = E.cx(f2); o.afy = E.cy(f2); o.as = s.stance; } }
   return o; });
-const last = st.units.filter(u => u.side !== me && !u.out && u.hidden).map(u => { const l = (st.last || {})[me + u.id]; return l && l.fl === fl ? { name: u.short || u.name, x: E.cx(l.i), y: E.cy(l.i), heard: !!l.heard } : null; }).filter(Boolean);
+const last = st.units.filter(u => u.side !== me && !u.out && u.hidden).map(u => { const l = (st.last || {})[me + u.id]; return l && l.fl === fl ? { name: l.heard ? (l.k || '足音') : u.short || u.name, x: E.cx(l.i), y: E.cy(l.i), heard: !!l.heard } : null; }).filter(Boolean);
 const cells = []; for (let i = 0; i < E.N; i++) { if (!E.inFl(fl, i)) continue; const h = E.HXI[fl][i]; let v = 0; for (const u of mine) if (E.canSee(u, fl, i)) v = 1;
   let fv = 0; for (const u of st.units) if (u.side !== me && !u.out && !u.hidden && u.fl === fl && E.canSee(u, fl, i)) fv = 1;
   cells.push([i, E.cx(i), E.cy(i), h.walk ? 1 : 0, v, fv, E.idOf(i)]); }
