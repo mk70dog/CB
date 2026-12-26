@@ -1261,9 +1261,12 @@ function openHexMenu(i, x, y) {
     ${u && u.fl === fl ? `<div class="hdist">${u.short || u.name}から ${E.dist(u.i, i)} マス</div>` : ''}${plan ? '<button data-k="0">📏 ここまでの視線を見る</button>' : ''}`,
     x, y, () => { G.tapMode = 'los'; G.losFrom = G.sel; G.losTarget = i; render(); }, 300);
 }
+const planFull = u => { const p = G.plans[u.id] || []; return (u.delay || 0) + E.planTime(p) + (E.applyPlan(G.st, u, p).lag || 0) >= (G.st.temax || 4); }; // その巡の手が、遅れも入れて全部埋まっているか
 // v246：計画中に、選んでいる駒とは別の駒をタップしたら「選ぶ／ここへ動く」を選べる
 function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[id];
   if (!s || s.out || !myU(s) || s.kago || v.out || v.fl !== G.floor) return false;
+  // v742（ダルマさん 2026-12-26 16:30）：選んでいる人の4手が全部埋まっていたら、味方を押しただけで、その人に切りかえる（もう動かせないので、聞く窓は出さない）
+  if (myU(v) && planFull(s)) { G.sel = id; G.pick = true; closeUnitMenu(); render(); return true; }
   const mine = myU(v), foe = v.side !== G.me, items = []; // v734（ダルマさん 2026-12-26 14:16）：協力の相方の駒を「敵」と出していた。敵かどうかは側で決める
   if (mine) items.push([`👆 ${v.short || v.name}を選ぶ`, () => { G.sel = id; G.pick = true; render(); }]);
   if (foe && !G.misPick) { const on = aimOf(s.id) === v; items.push([on ? `🎯 ${v.short || v.name}へのねらいをやめる` : `🎯 ${v.short || v.name}をねらう`, () => setAim(s.id, on ? null : id), 'aim']); }
