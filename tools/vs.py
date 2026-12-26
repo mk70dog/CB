@@ -12,9 +12,10 @@
 import subprocess, sys, os, json, re, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def sh(c, b=False): return subprocess.run(c, shell=True, capture_output=True, text=not b, cwd=R).stdout
+GK = lambda g: (re.search(r'\d{8}-\d{6}', g) or re.search(r'.*', g)).group(0) # 対局の名の「日付-時刻」で並べる（r956-20261227-… と 20261226-… をまぜても正しく）
 sh('git fetch -q --depth=1 origin +logs:refs/remotes/origin/logs 2>/dev/null || git fetch -q --depth=1 origin logs')
 if len(sys.argv) > 1 and sys.argv[1] == 'wait':
-    came = False; lim = time.time() + float(sys.argv[2] if len(sys.argv) > 2 else 560); key = lambda f: (lambda g: g[g.find('-2') + 1:] if '-2' in g else g)(f.split('/')[2]); L0 = None
+    came = False; lim = time.time() + float(sys.argv[2] if len(sys.argv) > 2 else 560); key = lambda f: GK(f.split('/')[2]); L0 = None
     while True:
         F = sh('git ls-tree -r --name-only origin/logs logs/vs/ logs/learn/').split(); L = {f for f in F if f.startswith('logs/learn/')}; V = [f for f in F if f.startswith('logs/vs/') and f.endswith('_s.json')]; new = max(V, key=lambda f: (key(f), f)) if V else ''
         if new and new.replace('_s.json', '_c.json') not in F: print('届いた ' + new, flush=True); came = True; break
@@ -25,7 +26,7 @@ if len(sys.argv) > 1 and sys.argv[1] == 'wait':
     if not came: sys.exit() # 届いたときは、下で「届いた・考え中」の印を置いてから終わる
 files = [f for f in sh('git ls-tree -r --name-only origin/logs logs/vs/').split() if f.endswith('.json')]
 if not files: sys.exit('対局がまだありません')
-gid = sorted({f.split('/')[2] for f in files}, key=lambda g: g[g.find('-2') + 1:] if '-2' in g else g)[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
+gid = sorted({f.split('/')[2] for f in files}, key=GK)[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
 ss = [f for f in mine if f.endswith('_s.json')]; last = ss[-1]; t = re.search(r't(\d+)_s', last).group(1)
 cfile = last.replace('_s.json', '_c.json'); os.makedirs('/tmp/vs', exist_ok=True); loc = f'/tmp/vs/{gid}_t{t}_s.json'
 def opened(txt): # v721：相手の手札と山は送られてこない。まだ出していない札を混ぜて、仮の手札・山にする（試しの計算用）。前の版のデータは、見てはいけない欄を消す
