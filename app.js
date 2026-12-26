@@ -1245,13 +1245,13 @@ function openHexMenu(i, x, y) {
 // v246：計画中に、選んでいる駒とは別の駒をタップしたら「選ぶ／ここへ動く」を選べる
 function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[id];
   if (!s || s.out || !myU(s) || s.kago || v.out || v.fl !== G.floor) return false;
-  const mine = myU(v), items = [];
+  const mine = myU(v), foe = v.side !== G.me, items = []; // v734（ダルマさん 2026-12-26 14:16）：協力の相方の駒を「敵」と出していた。敵かどうかは側で決める
   if (mine) items.push([`👆 ${v.short || v.name}を選ぶ`, () => { G.sel = id; G.pick = true; render(); }]);
-  if (!mine && !G.misPick) { const on = aimOf(s.id) === v; items.push([on ? `🎯 ${v.short || v.name}へのねらいをやめる` : `🎯 ${v.short || v.name}をねらう`, () => setAim(s.id, on ? null : id), 'aim']); }
-  if (!mine && E.canAdd(st, s, G.plans[G.sel], { c: 'misue', v: id })) { if (G.misPick) { G.misPick = false; G.msg = ''; addCard({ c: 'misue', v: id }); return true; } items.push([`👁 ${v.short || v.name}を見据える`, () => addCard({ c: 'misue', v: id })]); }
-  items.push([mine ? `🚶 ${s.short || s.name}をここへ動かす` : `🚶 ${s.short || s.name}をすぐそばまで動かす`, () => mine ? moveTo(v.fl, v.i) : moveNextTo(v)]);
+  if (foe && !G.misPick) { const on = aimOf(s.id) === v; items.push([on ? `🎯 ${v.short || v.name}へのねらいをやめる` : `🎯 ${v.short || v.name}をねらう`, () => setAim(s.id, on ? null : id), 'aim']); }
+  if (foe && E.canAdd(st, s, G.plans[G.sel], { c: 'misue', v: id })) { if (G.misPick) { G.misPick = false; G.msg = ''; addCard({ c: 'misue', v: id }); return true; } items.push([`👁 ${v.short || v.name}を見据える`, () => addCard({ c: 'misue', v: id })]); }
+  items.push([!foe ? `🚶 ${s.short || s.name}をここへ動かす` : `🚶 ${s.short || s.name}をすぐそばまで動かす`, () => !foe ? moveTo(v.fl, v.i) : moveNextTo(v)]);
   const r = g.getBoundingClientRect();
-  popMenu(`<div class="uhead"><span>${v.short || v.name}${mine ? "" : "（敵）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button ${x[2] ? `class="${x[2]}" ` : ''}data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 260);
+  popMenu(`<div class="uhead"><span>${v.short || v.name}${foe ? "（敵）" : mine ? "" : "（相方）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button ${x[2] ? `class="${x[2]}" ` : ''}data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 260);
   return true; }
 // 敵のとなりのマスのうち、いちばん少ない札で行ける所へ
 function moveNextTo(v) { const u = G.st.units[G.sel], s0 = E.applyPlan(G.st, u, G.plans[G.sel]); if (!s0.ok) return;
@@ -1270,7 +1270,7 @@ function openUnitMenu(id, x, y) {
   if (plan) items.push(['📏 ここから視線を測る', () => { G.tapMode = 'los'; G.losFrom = id; G.losTarget = null; render(); }]);
   if (plan && mine && !u.out) items.push(['✕ 計画を消す', () => { G.sel = id; G.plans[id] = []; render(); }]);
   const v = hexInfo(G.st, u.fl, u.i);
-  popMenu(`<div class="uhead"><span>${u.name}${mine ? '' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=89" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
+  popMenu(`<div class="uhead"><span>${u.name}${mine ? '' : u.side === G.me ? '（相方）' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=89" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
     ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 260);
 }
 { const bw = $('#boardwrap'); let timer = 0, at = null, fired = false;

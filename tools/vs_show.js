@@ -26,7 +26,7 @@ if (!planArg) {
     console.log((u.side === me ? '  自分 ' : '  相手 ') + (u.out ? u.name + ' 倒れた' : desc(u))); }
   if (st.kind !== 'duel') console.log(`  場面 ${st.kind}　${st.turn}巡 / ${st.maxTurn || '∞'}${st.goal != null ? '　行き先 ' + E.idOf(st.goal) : ''}`);
   for (const u of mine) for (const v of foes.filter(v => v.fl === u.fl)) console.log(`  ${u.short}→${v.short}：${E.dist(u.i, v.i)}マス　相手は自分の${E.zoneOf(u, v.i)}（角度${Math.round(E.relA(u.i, u.dir, v.i))}）　自分は相手の${E.zoneOf(v, u.i)}（角度${Math.round(E.relA(v.i, v.dir, u.i))}）`);
-  for (const u of mine) { console.log(`  ${u.short} の時間：${5 - (u.delay || 0)}（札の速さの合計がこれまで）`); console.log('  出せる札（1枚目）：' + avail(u).map(a => JSON.stringify(a)).join(' ')); }
+  for (const u of mine) { console.log(`  ${u.short} の時間：${(st.temax || 4) - (u.delay || 0)}（札の時の合計がこれまで）`); console.log('  出せる札（1枚目）：' + avail(u).map(a => JSON.stringify(a)).join(' ')); }
   if (mine[0] && st.kind === 'duel') console.log(area(mine[0].i));
   const ev = (st.log || []).slice(-14); if (ev.length) { console.log('-- さいごのできごと'); for (const e of ev) console.log('  ' + (e.t || e)); }
 } else {
