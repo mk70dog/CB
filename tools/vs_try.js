@@ -5,7 +5,7 @@
 // 相手の見えない駒は、最後に見た・聞いた所にいるものとして混ぜる（分からなければ入れない）。さいころは毎回ちがう種で振る。
 global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'); const fs = require('fs');
 const [, , file, ...cands] = process.argv; const B = JSON.parse(fs.readFileSync(file, 'utf8')), me = B.claude;
-const base = () => { const st = B.st.kind === 'duel' ? E.scenario('duel', B.cfg) : E.scenario(B.st.kind); Object.assign(st, JSON.parse(JSON.stringify(B.st))); if (st.obs) E.setObs(st.obs);
+const base = () => { const st = B.st.kind === 'duel' ? E.scenario('duel', B.cfg) : E.scenario(B.st.kind); Object.assign(st, JSON.parse(JSON.stringify(B.st))); if (st.kd) for (const sd of ['tosa', 'mima']) if (!st.kd[sd]) st.kd[sd] = Object.assign({}, st.kd[sd === 'tosa' ? 'mima' : 'tosa']); /* v721 から、相手の知っている戸は送られない。こちらの知っている戸で代わりにする */ if (st.obs) E.setObs(st.obs);
   const vis = E.visibleTo(st, me); // 八木邸では全部の駒に hidden が付くので、印ではなく、いま見えているかで決める（2026-12-25）
   for (const u of st.units) if (u.side !== me && !vis.has(u.id) && !u.out) { const l = (st.last || {})[me + u.id]; if (l && l.fl >= 0 && l.i >= 0 && !st.units.some(w => w !== u && !w.out && w.fl === l.fl && w.i === l.i)) { u.fl = l.fl; u.i = l.i; u.hidden = false; u.guess = true; } else u.out = true; }
   return st; };
@@ -26,7 +26,7 @@ for (const u of foes) { const near = mine.filter(c => c.fl === u.fl).sort((a, b)
 // 人のくせ：AI が選ばない手も混ぜる（前・横・回りこみ・向き・斬り・突きをでたらめに並べたもの 16 通り）
 const RND = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'tl' }, { c: 'tr' }, { c: 'fumi', s: 'l' }, { c: 'fumi', s: 'r' }, { c: 'thrust' }, { c: 'block' }, { c: 'parry' }, ...Object.keys(E.TECH).filter(t => t !== '突き').map(t => ({ c: 'cut', t }))];
 for (let k = 0; k < 16; k++) { const st = base(), R = E.rng(5000 + k * 13), p = {};
-  for (const u of st.units) if (u.side !== me && !u.out) { const pl = []; for (let g = 0; g < 12 && E.planTime(pl) < (S0.temax || 5) - (u.delay || 0); g++) { const a = RND[Math.floor(R() * RND.length)]; if (E.canAdd(st, u, pl, a)) pl.push(a); } p[u.id] = pl; }
+  for (const u of st.units) if (u.side !== me && !u.out) { const pl = []; for (let g = 0; g < 12 && E.planTime(pl) < (S0.temax || 4) - (u.delay || 0); g++) { const a = RND[Math.floor(R() * RND.length)]; if (E.canAdd(st, u, pl, a)) pl.push(a); } p[u.id] = pl; }
   foePlans.push({ key: 'r' + k, p }); }
 const nm = id => (S0.units[id] || {}).short || id;
 function run(myP, quick) { const res = { n: 0, hurt: 0, dmg: 0, out: 0, side: 0, back: 0, hit: 0, given: 0, kill: 0, worst: null, wv: -1e9, bad: [] };
@@ -46,7 +46,7 @@ console.log(`== ${B.gid} ${S0.turn}巡目　Claude＝${me}　相手の手 ${foeP
 const score = r => (r.given - r.dmg * 1.5 - (r.side + r.back)) / (r.n || 1);
 if (cands[0] === 'auto') { cands.length = 0; const pool = new Map(), RND2 = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'tl' }, { c: 'tr' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'fumi', s: 'l' }, { c: 'fumi', s: 'r' }, { c: 'thrust' }, { c: 'block' }, { c: 'parry' }, { c: 'wait' }, ...['上段', '中段', '下段'].map(s => ({ c: 'stance', s })), ...Object.keys(E.TECH).filter(t => t !== '突き').map(t => ({ c: 'cut', t }))];
   for (let k = 0; k < 140; k++) { const st = base(), R = E.rng(9000 + k * 17), p = {};
-    for (const u of st.units) if (u.side === me && !u.out) { if (k < 70) { try { p[u.id] = E.aiPlan(st, u, R); } catch (e) { p[u.id] = []; } } else { const pl = []; for (let g = 0; g < 14 && E.planTime(pl) < (S0.temax || 5) - (u.delay || 0); g++) { const a = RND2[Math.floor(R() * RND2.length)]; if (E.canAdd(st, u, pl, a)) pl.push(a); } p[u.id] = pl; } }
+    for (const u of st.units) if (u.side === me && !u.out) { if (k < 70) { try { p[u.id] = E.aiPlan(st, u, R); } catch (e) { p[u.id] = []; } } else { const pl = []; for (let g = 0; g < 14 && E.planTime(pl) < (S0.temax || 4) - (u.delay || 0); g++) { const a = RND2[Math.floor(R() * RND2.length)]; if (E.canAdd(st, u, pl, a)) pl.push(a); } p[u.id] = pl; } }
     pool.set(JSON.stringify(p), p); }
   const ranked = [...pool.values()].map(p => ({ p, sc: score(run(p, true)) })).sort((a, b) => b.sc - a.sc).slice(0, 5);
   console.log(`（プログラムが ${pool.size} 通り作って、ざっと試した上位5つ。くわしく試した結果↓。気に入った案は JSON をそのまま put に使える）`);
