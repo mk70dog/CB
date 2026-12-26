@@ -104,6 +104,32 @@ def roof(C,P,lv,m,seed=8):
   out=out*(1-ms[...,None])+moss*ms[...,None]
   li=np.clip(N(5)-.72,0,1)*np.clip(N(30)+.1,0,1)*3*lv;li=np.clip(li,0,.5)[...,None];out=out*(1-li)+(g[...,None]*1.45+8)*np.float32([.92,1.0,.98])*li # 白い地衣
   s=cv2.blur(m.astype(np.float32),(round(1.2*P),)*2)[...,None];return np.clip(C*(1-s)+out*s,0,255).astype(np.uint8)
+# 小物（樽・荷車・机など木の物）を古びさせる：雨風で灰色がかった木・木目・縁の黒ずみ・足もとの土。できあがった絵に使う
+WOODOBJ=('樽','天水桶','大桶','荷車','大八車','机','座卓','飯台','作業台','材木','縁台','床几','木箱','長持','まな板','帳場','薪','荷')
+def propmask(C,P,f): # 物のマスのまわりで、黒い輪郭に囲まれた中だけを拾う（外から塗り広げて届かない所）
+  H,W=C.shape[:2];K=lambda z,ks:z[2] and any(k in z[2] for k in ks) and '屋根' not in z[2]
+  z=hexm(H,W,P,f,lambda z:K(z,WOODOBJ),8)|hexm(H,W,P,f,lambda z:K(z,('荷車','大八車')),46)|hexm(H,W,P,f,lambda z:K(z,('机','座卓','大桶','材木')),18)
+  g=cv2.cvtColor(C,cv2.COLOR_BGR2GRAY).astype(np.float32);lo=cv2.blur(g,(round(9*P),)*2)+1;ink=(g<lo*.52)|(g<11);ink=cv2.morphologyEx(ink.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))
+  fr=((z>0)&(ink==0)).astype(np.uint8);n,l=cv2.connectedComponents(fr,connectivity=4);ed=(z>0)&(cv2.erode(z,np.ones((3,3),np.uint8))==0);hit=np.zeros(n,bool);hit[np.unique(l[ed])]=1;hit[0]=0
+  m=((z>0)&~hit[l]).astype(np.uint8);k=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(round(r*P)|1,)*2);m=cv2.morphologyEx(cv2.morphologyEx(m,cv2.MORPH_CLOSE,k(1)),cv2.MORPH_OPEN,k(4.4))
+  n,l,q,_=cv2.connectedComponentsWithStats(m,connectivity=4);core=hexm(H,W,P,f,lambda z:K(z,WOODOBJ),-6);ok=(q[:,4]>90*P*P)&(np.bincount(l.ravel(),(core>0).ravel(),n)>0);ok[0]=0;return ok[l].astype(np.uint8)
+def props(C,P,f,lv=1.0,seed=21,show=None):
+  H,W=C.shape[:2];m=propmask(C,P,f)
+  if show is not None:show.append(m)
+  if not m.any():return C
+  rg=np.random.default_rng(seed);N=lambda s:_noise(H,W,s*P,s*P,rg);g=cv2.cvtColor(C,cv2.COLOR_BGR2GRAY).astype(np.float32);base=cv2.blur(g,(round(7*P),)*2)+1;ink=np.clip((g/base-.5)/.25,0,1)
+  ex=cv2.blur(np.abs(cv2.Sobel(g,cv2.CV_32F,1,0)),(round(12*P),)*2);ey=cv2.blur(np.abs(cv2.Sobel(g,cv2.CV_32F,0,1)),(round(12*P),)*2);hz=np.clip((ey/(ex+ey+1e-3)-.44)/.12,0,1)
+  pl=cv2.erode(((m>0)&(ink>.5)).astype(np.uint8),np.ones((3,3),np.uint8));n,lab,st,_=cv2.connectedComponentsWithStats(pl,connectivity=4);v=np.zeros(n,np.float32);ok=st[:,4]>6*P*P;ok[0]=0;v[ok]=rg.normal(0,1,int(ok.sum())).clip(-1.8,1.8);V=cv2.blur(v[lab],(5,5))
+  gn=hz*(.6*_noise(H,W,16*P,.6*P,rg)+.4*_noise(H,W,26*P,1.7*P,rg))+(1-hz)*(.6*_noise(H,W,.6*P,16*P,rg)+.4*_noise(H,W,1.7*P,26*P,rg))
+  d=cv2.distanceTransform(m,cv2.DIST_L2,3)/P;rim=np.exp(-d/2.6)*(.65+.5*N(4)) # 縁の黒ずみ
+  st_=np.clip(N(8)-.28,0,1);L=(1-.13*lv)*(1+lv*(.17*V+.26*gn-.34*np.clip(-gn-.35,0,1)+.14*N(7)-.30*rim.clip(0,1)-.30*st_))
+  o=C.astype(np.float32);gy=o.mean(2,keepdims=True);q=min(.75,.38*lv);o2=(o*(1-q)+gy*np.float32([.93,1.0,1.06])*q)*np.clip(L,.3,1.35)[...,None]
+  mo=np.clip(N(6)*.6+N(2.4)*.4-.30+.35*np.exp(-d/2.2),0,1)*lv;mo=np.clip(mo*.8,0,.34)[...,None]*np.clip(ink,.3,1)[...,None];dust=gy*np.float32([.98,1.10,1.18]);o2=o2*(1-mo)+dust*mo # 土ぼこり
+  bl=(1-ink)[...,None]*.22*min(1,lv);o2=o2*(1-bl)+(base[...,None]*np.float32([.5,.55,.62]))*bl # まっ黒な輪郭を少しやわらげる
+  a=cv2.blur(m.astype(np.float32),(round(.9*P),)*2)[...,None];o=o*(1-a)+o2*a
+  do=cv2.distanceTransform(1-m,cv2.DIST_L2,3)/P;gn2=np.clip(1-do/(5.5+3.5*N(5)),0,1)*(m==0) # 足もと：土がたまって暗くなじむ
+  sh=(np.clip(gn2,0,1)**1.3*.36*min(1.3,lv)*(.7+.4*N(2.5))).clip(0,.6)[...,None];o=o*(1-sh)
+  return np.clip(o,0,255).astype(np.uint8)
 def last(): # 近江屋・先斗町（できあがった絵に使う）。もとの絵は art/omiya90_board{1,2}.jpg と ponto90_doors.run の出力。python3 tools/furubi.py
   import ponto90_doors as D
   sv=lambda n,C:cv2.imwrite(n,C,[1,88])
