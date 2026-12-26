@@ -1,6 +1,6 @@
 # 油小路の盤：Gemini に頼む文（4枚。1枚ずつ、新しいチャットで）
 
-添付はいつも2枚：下絵（`python3 tools/abura90_plan.py guide 出力フォルダ`）と画風の見本（1枚目は art/tenma90_1f_omote_src.jpg、2〜4枚目は、できた1枚目 art/abura90_nw_src.jpg）。1枚目（北西）は 2026-12-26 に届いて、ずれは中央1ピクセルで合格。2枚目（北東）も届いて合格（art/abura90_ne_src.jpg）。次は3枚目（南西）。駕籠と伊東の亡骸は絵に入れない（あとで盤に重ねる）。届いたら art/abura90_*_src.jpg に置く。切り出しは CUT（696×1044）。
+添付はいつも2枚：下絵（`python3 tools/abura90_plan.py guide 出力フォルダ`）と画風の見本（1枚目は art/tenma90_1f_omote_src.jpg、2〜4枚目は、できた1枚目 art/abura90_nw_src.jpg）。1枚目（北西）は 2026-12-26 に届いて、ずれは中央1ピクセルで合格。2枚目（北東）も届いて合格（art/abura90_ne_src.jpg）。3枚目（南西）も届いて合格（art/abura90_sw_src.jpg）。次は4枚目（南東）。駕籠と伊東の亡骸は絵に入れない（あとで盤に重ねる）。届いたら art/abura90_*_src.jpg に置く。切り出しは CUT（696×1044）。
 
 ## 1_北西
 ```
