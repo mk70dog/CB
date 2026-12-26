@@ -135,7 +135,8 @@ def props(C,P,f,lv=.6,seed=21,show=None):
   do=cv2.distanceTransform(1-m,cv2.DIST_L2,3)/P;gn2=np.clip(1-do/(5.5+3.5*N(5)),0,1)*(m==0) # 足もと：土がたまって暗くなじむ
   sh=(np.clip(gn2,0,1)**1.3*.36*min(1.3,lv)*(.7+.4*N(2.5))).clip(0,.6)[...,None];o=o*(1-sh)
   return np.clip(o,0,255).astype(np.uint8)
-def fin(C,P,f):return props(roofs(C,P,f),P,f) # 仕上げ：屋根と小物
+def fin(C,P,f): # 仕上げ：屋根と小物と、一階の昇りの階段（nobori.py）
+  import nobori;return nobori.run(props(roofs(C,P,f),P,f),P,f)
 def last(): # 近江屋・先斗町（できあがった絵に使う）。もとの絵は art/omiya90_board{1,2}.jpg と ponto90_doors.run の出力。python3 tools/furubi.py
   import ponto90_doors as D
   sv=lambda n,C:cv2.imwrite(n,C,[1,88])
