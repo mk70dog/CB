@@ -113,7 +113,7 @@ const NET = (() => {
       ['put', 'patch'].forEach(k => es.addEventListener(k, () => check()));
       es.addEventListener('auth_revoked', () => { fbAuth(true).then(listen); }); es.onerror = () => { sysLog('通信', 'つなぎ直し'); }; }).catch(e => sysLog('エラー', 'listen ' + e.message));
     clearInterval(poll); let pc = 0, idle = 0; poll = setInterval(() => { if (!G) return;
-      if (coop && room && G.phase === 'plan' && !G.revealing && !G.st.over && noneLeft()) { if (++idle >= 2) { idle = 0; sysLog('通信', `T${G.st.turn} 自分の剣客がいないので、自動で決定`); commit(); } } else idle = 0; /* v736（ダルマさん 2026-12-26 14:59）：協力で自分の剣客が全員倒れたら（逃げたら）、「行動を決定」を押さなくても進む */ if (++pc % 20 === 0) verCheck(); /* v211：相手が更新したら、版ちがいの知らせを消す */ if (G.phase === 'play' && (G.waitRoll || G.asking) || (coop && G.phase === 'setup')) check(); else if (pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
+      if (coop && room && G.phase === 'plan' && !G.revealing && !G.st.over && noneLeft()) { if (++idle >= 2) { idle = 0; sysLog('通信', `T${G.st.turn} 自分の剣客がいないので、自動で決定`); commit(); } } else idle = 0; /* v736（ダルマさん 2026-12-26 14:59）：協力で自分の剣客が全員倒れたら（逃げたら）、「行動を決定」を押さなくても進む */ if (++pc % 20 === 0) verCheck(); /* v211：相手が更新したら、版ちがいの知らせを消す */ if (G.phase === 'play' && (G.waitRoll || G.asking || (coop && G.judge && G.judge.length && !judgeMine())) || (coop && G.phase === 'setup')) check(); else if (pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
   }
   let busyAt = 0;
   document.addEventListener('visibilitychange', () => { if (!document.hidden && room && typeof G !== 'undefined' && G) { listen(); check(); } }); // v736：iPad を開き直したら、つなぎ直してすぐ確かめる
@@ -125,7 +125,8 @@ const NET = (() => {
       if (G.phase === 'setup') return;
       if (G.setupWait) { await setupCheck(); return; }
       if (G.phase === 'play' && G.fudaNet && G.fudaPend) { const f = await fbReq('GET', `/g/${room}/turns/${G.playT}/fuda`); if (f) { G.fudaRemote = Object.assign({}, G.fudaRemote, f); fudaKick(); } } // v700：相手が選んだ札
-      if (G.phase === 'play' && G.playT != null) { const o = coop ? (slot === 'h' ? 'g' : 'h') : slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); } } // v210：相手が振ったサイコロ・めくった結果札
+      if (G.phase === 'play' && G.playT != null) { const o = coop ? (slot === 'h' ? 'g' : 'h') : slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); }
+        if (coop) { const v = await fbReq('GET', `/g/${room}/turns/${G.playT}/view/${o}`); if (v) { G.mateView = v; mateViewKick(); } } } // v210：相手が振ったサイコロ・めくった結果札
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`);
       // 決定を送れていなかったら送り直す（v201）
       if (G.phase === 'wait' && myPayload && !(cur && cur.commit && cur.commit[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送り直した`); return; }
@@ -152,7 +153,7 @@ const NET = (() => {
         if (coop && coop.claude) { const cp = JSON.parse(cur.claude.p || '{}'); if (t === 1 && cp.__pos) for (const [k, v] of Object.entries(cp.__pos)) { const u = G.st.units[k]; if (u) { u.i = v.i; u.dir = v.dir; } if (E.pillows) E.pillows(G.st); } /* v566 */ for (const u of G.st.units) if (ai(u)) plans[u.id] = cp[u.id] || []; G.vsSay = cur.claude.say || ''; if (G.vs) { G.vs.mine = null; G.vs.say = G.vsSay; } }
         else if (coop) { const ap = JSON.parse(cur.ai.p || '{}'); for (const u of G.st.units) if (ai(u)) plans[u.id] = ap[u.id] || []; }
         myPayload = null; G.mateDone = false; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
-        G.playT = t; G.rollRemote = {}; G.fudaRemote = cur.fuda || {}; revealThen(plans, () => { if (G.st.judge === 'fuda') return fudaStart(plans, () => null, true); const res = E.resolveTurn(G.st, plans, { react: () => null }); sumCheck(t); startPlay(res); });
+        G.playT = t; G.rollRemote = {}; G.mateView = null; G.fudaRemote = cur.fuda || {}; revealThen(plans, () => { if (G.st.judge === 'fuda') return fudaStart(plans, () => null, true); const res = E.resolveTurn(G.st, plans, { react: () => null }); sumCheck(t); startPlay(res); });
       }
     } catch (e) { sysLog('エラー', 'check ' + e.message); } finally { if (busyAt === my) busy = false; }
   }
@@ -165,7 +166,9 @@ const NET = (() => {
   function rolledMine(key) { if (!room || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/roll/${slot}/${key}`, true).catch(e => sysLog('エラー', 'roll ' + e.message)); }
   // v700：自分が選んだ札を部屋に置く（何番目の札か＝k）。送れるまでくり返す
   function fudaPut(k, c) { const p = `/g/${room}/turns/${G.playT}/fuda/k${k}`, rm = room, go = n => fbReq('PUT', p, c).catch(e => { sysLog('エラー', 'fuda ' + e.message); if (n < 60 && room === rm) setTimeout(() => go(n + 1), 2000); }); go(0); }
-  return { cancel, get canCancel() { return !!(mySetup || (myPayload && !noneLeft())); }, preSend, sumCheck, fudaPut, rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
+  // v737：協力の相方へ、いま見ている画面のこと（選んでいる札・結果札の窓・「次へ」）を知らせる
+  function view(p, v) { if (!room || !coop || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/view/${slot}/${p}`, v).catch(e => sysLog('エラー', 'view ' + e.message)); }
+  return { view, cancel, get canCancel() { return !!(mySetup || (myPayload && !noneLeft())); }, preSend, sumCheck, fudaPut, rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
 // ---- 2台で遊ぶの窓（v194：1台目＝部屋を作る、2台目＝部屋に入る）----
