@@ -357,7 +357,7 @@ const ENG = (() => {
     const [a, b, c] = st.units, nr = (Z, k) => Z.filter(i => dist(i, st.items[k].i) <= 1); used.add(key(a)); /* 龍馬は床の間の正面のまま（1マスずれるだけで、AI の龍馬は逃げ出しが間に合わず、勝ちが27%に落ちる） */ pick(b, nr(per[1], 1)); const ft = STAIR.flights.slice().sort((x, y) => cy(y.bot) - cy(x.bot))[0].foot; pick(c, per[2].filter(i => ft.includes(i))); c.dir = 1; } // 藤吉は表の階段の上り口（離れると足止めにならず、AI の土佐の勝ちが15%に落ちる）
   // v680（ダルマさん 2026-12-25：イ）：芹沢側は、家の中の4部屋のどこにでも寝かせられる（文机の H8 は除く）。刀は枕元へいっしょに動く
   const YPRI = { 奥の間: 3, 中の間: 1 };
-  const YROOM = ['奥の間', '中の間', '西の部屋', '四の部屋'], yagiZone = () => { const o = []; for (let i = 0; i < N; i++) if (HXI[3][i].walk && inFl(3, i) && YROOM.includes(HXI[3][i].name) && idOf(i) !== 'H8') o.push(i); return o; };
+  const YROOM = ['奥の間', '中の間', '西の部屋'], /* v738（ダルマさん 2026-12-26 16:01）：寝る部屋は、奥の2部屋（奥の間・西の部屋）と東の中の部屋（中の間）の3つ。四の部屋はやめた */ yagiZone = () => { const o = []; for (let i = 0; i < N; i++) if (HXI[3][i].walk && inFl(3, i) && YROOM.includes(HXI[3][i].name) && idOf(i) !== 'H8') o.push(i); return o; };
   // 枕元の刀の場所。駒の場所だけから決める（2台・クロード対戦で、どの端末でも同じになるように）
   function pillows(st) { if (st.kind !== 'yagi' || !st.deploy || !st.deploy.tosa || !st.items || st.items.length < 3) return; const U = st.units.slice(0, 3), used = new Set(U.map(u => u.i));
     U.forEach((u, k) => { const it = st.items[k]; if (!it || u.armed) return; const rm = HXI[3][u.i].name, c = (k === 1 ? [1, 2, 0, 3, 5, 4] : [2, 1, 3, 0, 4, 5]).map(d => NB[u.i * 6 + d]).find(j => j >= 0 && HXI[3][j].walk && HXI[3][j].name === rm && !used.has(j) && st.deploy.tosa.includes(j)); it.fl = 3; it.i = c == null ? u.i : c; used.add(it.i); }); }
