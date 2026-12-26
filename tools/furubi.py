@@ -7,9 +7,11 @@ _MD={}
 def md(f):
   if not _MD:_MD.update(json.loads(subprocess.run(['node','-e',"const M=require('./mapdata_node.js');console.log(JSON.stringify(Object.fromEntries(Object.entries(M).filter(([k,v])=>v.hex).map(([k,v])=>[k,{H:v.H,G:v.G}]))))"],cwd=Path(__file__).resolve().parent.parent,capture_output=True,text=True,check=True).stdout))
   return _MD[f]
-def hexm(H,W,P,f,ok,grow=0): # 地形が ok のマスを塗る。grow＝広げる（単位）
+LOW={'f2':'f1','f17':'f10','f13':'f11','f15':'f14','f19':'f18'} # 二階→一階（二階の絵で「（下）」のマスは、一階のマスで見る）
+def hexm(H,W,P,f,ok,grow=0,low=False): # 地形が ok のマスを塗る。grow＝広げる（単位）
   m=np.zeros((H,W),np.uint8);R=(20.785+.6+grow)*P
   for i,z in enumerate(md(f)['H']):
+    if low and f in LOW and z and ('下（' in z[1] or '（下' in z[1]):z=md(LOW[f])['H'][i]
     if z and ok(z):
       r,c=divmod(i,31);x,y=(22.5+36*c+18*(r&1))*P,(28.5+31.1769*r)*P;cv2.fillPoly(m,[np.int32([[x+R*math.cos(math.radians(t)),y+R*math.sin(math.radians(t))] for t in(-90,-30,30,90,150,210)])],1)
   return m
@@ -71,7 +73,18 @@ def age(C,P,f,lv=1.0,wall=False,seed=3,show=None):
     if c[2]-c[0]<.1*c[2] or no[y,x]:continue
     e=(int(r),max(1,int(r*.7)));a=int(rg.integers(0,180));cv2.ellipse(out,(x+1,y+2),e,a,0,360,(c*.45).tolist(),-1,cv2.LINE_AA);cv2.ellipse(out,(x,y),e,a,0,360,(c*rg.uniform(.8,1.3)).clip(0,255).tolist(),-1,cv2.LINE_AA)
   return out
-# 屋根（瓦）を古びさせる：見本を 2026-12-26 20:35 に出して返事待ち。まだ盤には使っていない。lv：ア .55・イ 1.0・ウ 1.6
+# 屋根（瓦）を古びさせる：ダルマさん 2026-12-26 20:38「ウ」＝lv 1.6。できあがった絵に使う（雪の先斗町には使わない）
+def roofcells(H,W,P,f): # 瓦のありうる所：屋根・隣家・盤の外。通り・庭・川・床のマスは除く
+  R=('屋根','隣','家','邸','堂','門','蔵','物置','小屋','亭','塀');no=('下（','（下）','川','石垣','床の間','押入','吹き抜け','明り取り','刀掛','中庭','裏庭','厠')
+  isr=lambda z:z[0]=='roof' or z[0]=='neighbor' and any(k in z[1] for k in R) and not any(k in z[1] for k in no)
+  nr=lambda z:z[0]!='void' and not isr(z);e=26 if f in('f1','f2') else 9;a=hexm(H,W,P,f,isr,e,1);b=hexm(H,W,P,f,nr,-9,1) if e==9 else cv2.erode(hexm(H,W,P,f,nr,0,1),np.ones((round(2*e*P)|1,1),np.uint8),borderValue=1);v=hexm(H,W,P,f,lambda z:z[0]!='void',0,1);D=lambda m:cv2.distanceTransform(1-m,cv2.DIST_L2,3) # 盤の外は、いちばん近いマスが屋根のときだけ
+  if f in('f10','f17'):b[:round(100*P)]=1 # 角屋の裏の道
+  if f=='f4':return ((a>0)|(v==0)).astype(np.uint8)&(1-b)
+  return ((a>0)|((v==0)&(D(hexm(H,W,P,f,isr,0,1))<D(hexm(H,W,P,f,nr,0,1))))).astype(np.uint8)&(1-b)
+def roofs(C,P,f,lv=1.6,show=None):
+  H,W=C.shape[:2];m=roofmask(C,P)&roofcells(H,W,P,f)
+  if show is not None:show.append(m)
+  return roof(C,P,lv,m)
 def roofmask(C,P):
   k=round(1.6*P)|1;b=cv2.blur(cv2.medianBlur(C,5),(k,k)).astype(np.float32)+1;B,G,R=cv2.split(b)
   m=((B>R*1.28)&(B>G*1.05)&(b.max(2)>16)).astype(np.uint8);n=round(5*P)|1
@@ -79,9 +92,10 @@ def roofmask(C,P):
 def roof(C,P,lv,m,seed=8):
   H,W=C.shape[:2];rg=np.random.default_rng(seed);N=lambda s,r=1:_noise(H,W,s*P,s*P*r,rg);g=cv2.cvtColor(C,cv2.COLOR_BGR2GRAY).astype(np.float32)
   base=cv2.blur(g,(round(7*P),)*2)+1;ink=np.clip((g/base-.55)/.22,0,1);pl=((m>0)&(ink>.45)).astype(np.uint8);pl=cv2.erode(pl,np.ones((3,3),np.uint8))
-  n,lab,st,_=cv2.connectedComponentsWithStats(pl,connectivity=4);a=st[:,4]/(P*P);ok=(a>12)&(a<260);ok[0]=0
-  v=np.zeros(n,np.float32);v[ok]=rg.normal(0,1,int(ok.sum())).clip(-2,2);z=rg.random(n);v[ok&(z<.05)]-=2.2;v[ok&(z>.95)]+=2.0 # とくに黒い瓦・差しかえた明るい瓦
-  h=np.zeros(n,np.float32);h[ok]=rg.normal(0,1,int(ok.sum()));V=cv2.blur(v[lab],(5,5));Hh=cv2.blur(h[lab],(5,5))
+  n,lab,st,ce=cv2.connectedComponentsWithStats(pl,connectivity=4);a=st[:,4]/(P*P);ok=(a>12)&(a<260);ok[0]=0
+  hs=np.modf(np.abs(np.sin(np.round(ce[:,0]/P/4)*12.9898+np.round(ce[:,1]/P/4)*78.233)*43758.5453))[0];h2=np.modf(hs*977.13)[0];h3=np.modf(hs*331.7)[0] # 瓦の場所から決める（一階と二階で同じ瓦が同じ色になるように）
+  v=np.where(ok,(hs+h2-1)*2.45,0).astype(np.float32);v[ok&(h3<.05)]-=2.2;v[ok&(h3>.95)]+=2.0 # とくに黒い瓦・差しかえた明るい瓦
+  h=np.where(ok,(h2-.5)*3.4,0).astype(np.float32);V=cv2.blur(v[lab],(5,5));Hh=cv2.blur(h[lab],(5,5))
   mo=.6*N(60)+.4*N(18);L=1+lv*(.10*V+.16*mo+.05*N(2.2));M=np.dstack([L*(1-.10*lv-.02*lv*Hh),L*(1-.02*lv),L*(1+.07*lv+.03*lv*Hh)]) # 青みがさめて、灰色がかる
   gr=np.clip(.6*N(42)+.4*N(9)-.22+.25*(1-ink),0,1)*np.clip(lv,0,1.6);ms=np.clip(gr*2.2,0,.62)*np.clip(N(3)+.75,0,1) # 苔：継ぎ目から
   out=C*np.clip(M,.4,1.5);lum=(g/110)[...,None];moss=np.float32([34,66,58])*np.clip(lum*2.1,0.1,1.6)
@@ -91,6 +105,6 @@ def roof(C,P,lv,m,seed=8):
 def last(): # 近江屋・先斗町（できあがった絵に使う）。もとの絵は art/omiya90_board{1,2}.jpg と ponto90_doors.run の出力。python3 tools/furubi.py
   import ponto90_doors as D
   sv=lambda n,C:cv2.imwrite(n,C,[1,88])
-  for i in(1,2):sv(f'b{i}.jpg',age(cv2.imread(f'art/omiya90_board{i}.jpg'),3,f'f{i}',wall=True))
-  for n,o in(('moon','b5.jpg'),('snow','b5y.jpg')):D.run(n,'/tmp/_p.png');sv(o,age(cv2.imread('/tmp/_p.png'),3189/1147,'f5',wall=True))
+  for i in(1,2):sv(f'b{i}.jpg',roofs(age(cv2.imread(f'art/omiya90_board{i}.jpg'),3,f'f{i}',wall=True),3,f'f{i}'))
+  for n,o in(('moon','b5.jpg'),('snow','b5y.jpg')):D.run(n,'/tmp/_p.png');C=age(cv2.imread('/tmp/_p.png'),3189/1147,'f5',wall=True);sv(o,C if n=='snow' else roofs(C,3189/1147,'f5'))
 if __name__=='__main__':last()

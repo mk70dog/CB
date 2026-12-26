@@ -66,6 +66,6 @@ def finish(C,f,F1=None):
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);u[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return C
-def build():p=pics();C1=base1(p);F1=finish(FB.age(C1,P,'f11'),0);return F1,finish(FB.age(base2(C1,p),P,'f13'),1,F1)
+def build():p=pics();C1=base1(p);F1=finish(FB.age(C1,P,'f11'),0);return FB.roofs(F1,P,'f11'),FB.roofs(finish(FB.age(base2(C1,p),P,'f13'),1,F1),P,'f13')
 if __name__=='__main__':
   for n,C in zip(('b9','b10'),build()):cv2.imwrite(f'{sys.argv[1]}/{n}.jpg',cv2.resize(C,(round(BW*3.4),round(BH*3.4)),interpolation=cv2.INTER_AREA),[1,88])

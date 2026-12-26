@@ -27,5 +27,5 @@ if __name__=='__main__':
     L.append(['w' if s else k,X(a)+SH,Y(b),X(c)+SH,Y(d),[[t,Y(u),Y(v)] if a==c else [t,X(u)+SH,X(v)+SH] for t,u,v in op]])
   W,HH=int(art.BW),int(art.BH);json.dump({'H':H,'L':L,'W':W,'HH':HH,'cols':COLS,'rows':ROWS},open('/tmp/yagi90_cells.json','w'),ensure_ascii=False)
   if not os.environ.get('NOART'):
-    im=art.build()[:int(HH*art.P),:int(W*art.P)];cv2.imwrite('b4.jpg',cv2.resize(im,(W*3,HH*3),interpolation=cv2.INTER_AREA),[1,88])
+    import furubi;im=furubi.roofs(art.build(),art.P,'f4')[:int(HH*art.P),:int(W*art.P)];cv2.imwrite('b4.jpg',cv2.resize(im,(W*3,HH*3),interpolation=cv2.INTER_AREA),[1,88])
   print(W,HH,COLS,ROWS)
