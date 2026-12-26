@@ -159,9 +159,9 @@ const IDSC = {}, IDS = fl => IDSC[fl] || (IDSC[fl] = (() => { let d = ''; for (l
 // v676（ダルマさん 2026-12-25：駒を選んだときだけマスを出す。見本イ）：選んでいる駒が、残りの手でこの巡に行けるマス（走る・戸の遅れも数える）と、予定の道
 let RCH = { k: '' };
 function reachCells(u) { const st0 = G.st, vis = E.visibleTo(st0, u.side), hid = v => v.side !== u.side && !v.out && !vis.has(v.id), st = Object.assign({}, st0, { units: st0.units.map(v => hid(v) ? Object.assign({}, v, { out: true }) : v), bod: E.bodies(st0) }) /* まだ見えていない敵は、いないものとして数える（マスの欠けで居場所が分からないように） */, plan = G.plans[u.id] || [], k = [st.turn, u.id, u.fl, u.i, u.dir, u.delay, E.TEMAX, (st.open || []).length, [...vis].join(), JSON.stringify(plan)].join('|'); if (RCH.st === st0 && RCH.k === k) return RCH.v;
-  const s0 = E.applyPlan(st, u, plan), out = new Set((s0.path || [[u.fl, u.i]]).map(q => q[0] * E.N + q[1])), cost = p => E.planTime(p) + (E.applyPlan(st, u, p).lag || 0), best = new Map(), to = new Map(), q = [[plan, cost(plan)]]; /* to＝そのマスで止まれる、いちばん早い札の並び（v735：押したときも同じ並びを使う） */ best.set(((s0.fl * E.N + s0.i) * 6 + s0.dir) * 2 + (plan.length && E.SLOWM(plan[plan.length - 1].c) ? 1 : 0), q[0][1]);
+  const s0 = E.applyPlan(st, u, plan), out = new Set((s0.path || [[u.fl, u.i]]).map(q => q[0] * E.N + q[1])), cost = p => E.planTime(p) + (E.applyPlan(st, u, p).lag || 0), best = new Map(), to = new Map(), q = [[plan, cost(plan)]]; /* to＝そのマスで止まれる、いちばん早い札の並び（v735：押したときも同じ並びを使う） */ best.set(((s0.fl * E.N + s0.i) * 6 + s0.dir) * 4 + (plan.length && E.SLOWM(plan[plan.length - 1].c) ? 1 : 0) + (s0.go ? 2 : 0), q[0][1]);
   const C = [{ c: 'run' }, { c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'tl' }, { c: 'tr' }, { c: 'about' }];
-  for (let h = 0; h < q.length && h < 3000; h++) for (const a of C) { if (!E.canAdd(st, u, q[h][0], a)) continue; const p = q[h][0].concat([a]), e = E.applyPlan(st, u, p); if (!e.ok) continue; const t = E.planTime(p) + (e.lag || 0), key = ((e.fl * E.N + e.i) * 6 + e.dir) * 2 + (E.SLOWM(a.c) ? 1 : 0);
+  for (let h = 0; h < q.length && h < 3000; h++) for (const a of C) { if (!E.canAdd(st, u, q[h][0], a)) continue; const p = q[h][0].concat([a]), e = E.applyPlan(st, u, p); if (!e.ok) continue; const t = E.planTime(p) + (e.lag || 0), key = ((e.fl * E.N + e.i) * 6 + e.dir) * 4 + (E.SLOWM(a.c) ? 1 : 0) + (e.go ? 2 : 0);
     { const cl = e.fl * E.N + e.i, w = t * 100 + p.slice(plan.length).reduce((n, x) => n + (/^(back|step)/.test(x.c) ? 3 : 1), 0); out.add(cl); if (!to.has(cl) || w < to.get(cl)[0]) to.set(cl, [w, p]); } if (best.has(key) && best.get(key) <= t) continue; best.set(key, t); q.push([p, t]); }
   RCH = { st: st0, k, v: out, to }; return out; }
 // v735（ダルマさん 2026-12-26 14:30）：色の付いたマスなのに届かないことがあった。続けて下がる・ぬかるみ・戸の手間を、道の探し方が数えていなかった。色を付けたときの札の並びで行く
@@ -558,7 +558,7 @@ function renderPanel() {
   else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2マス先の相手には「踏み込む」＋攻め（合わせて時2・攻め＋1）。受けは相手の構えを見て選ぶ：上段（面・袈裟）は「受け止める」、下段（逆袈裟・突き）は「払う」、八相・中段は読み。駒は角（マスの頂点）を向き、正面は角の両わきの2マス。横に動いて相手の横から打つと攻め＋1で受けも効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から打つと不意打ち（受けが効かない）。'];
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは、「二階へ」の札のある上り口（矢印のマス）から階段を「前へ」で上ります。二階のマスをタップすると、道すじの実行札が並びます。';
   if (u.late && !plan.length) hint = `<b>前の巡：${u.late.w}は間に合いませんでした（遅れ${u.late.n}）。</b>` + (hint ? '<br>' + hint : '');
-  { const bw = E.backWarn(st, u, plan); if (bw) hint = `${bw.name}に背を見せて動きます。3マス以内で見られていると、1歩ごとに1手遅れます（前の3マス以内に見えている敵がいれば遅れません）。`; } // v585
+  { const bw = E.backWarn(st, u, plan); if (bw) hint = `${bw.name}に背を見せて動きます。3マス以内で見られていると、動く札1枚ごとに1手遅れ、つぎの「走る」は1マスになります（前の3マス以内に見えている敵がいれば遅れません）。`; } // v585
   { // 計画の道すじ：敵のいるマスへは進めない。味方とは同じマスで同じときに重なると、ひと息待つ
     const sim = E.applyPlan(st, u, plan), foe = sim.path.slice(1).map(([f, i]) => st.units.find(v => v.side !== u.side && !v.out && v.fl === f && v.i === i)).find(Boolean);
     const cf = allyClash().find(c => c.ids.includes(u.id));
@@ -667,19 +667,19 @@ function routeCards(s0, fl, goal) {
   if (best) { const plan = G.plans[G.sel] || [], e = E.applyPlan(st, u, plan.concat(best)); if (e.ok && e.fl === fl && e.i === goal) return best; }
   return routeCards0(s0, fl, goal); }
 function fastRoute(st, u, s0, fl, goal) {
-  const N = E.N, key = (f, i, d) => (f * N + i) * 6 + d, soft = (f, i) => ['deep', 'mud'].includes(E.terrAt(st, f, i));
+  const N = E.N, key = (f, i, d, g) => ((f * N + i) * 6 + d) * 2 + (g ? 1 : 0), /* v756：g＝「前へ」で進んだすぐあと（つぎに走れる） */ soft = (f, i) => ['deep', 'mud'].includes(E.terrAt(st, f, i));
   const canRun = (f, i) => !u.norun && !soft(f, i) && !(st.dark && !E.outdoor(f, i));
-  const dist = new Map(), prev = new Map(), k0 = key(s0.fl, s0.i, s0.dir); dist.set(k0, 0);
-  let front = [[0, s0.fl, s0.i, s0.dir]];
-  while (front.length) { front.sort((a, b) => a[0] - b[0]); const [c, f, i, d] = front.shift(); const k = key(f, i, d); if (c > dist.get(k)) continue;
+  const dist = new Map(), prev = new Map(), k0 = key(s0.fl, s0.i, s0.dir, s0.go); dist.set(k0, 0);
+  let front = [[0, s0.fl, s0.i, s0.dir, !!s0.go]];
+  while (front.length) { front.sort((a, b) => a[0] - b[0]); const [c, f, i, d, g] = front.shift(); const k = key(f, i, d, g); if (c > dist.get(k)) continue;
     if (f === fl && i === goal) { const cards = []; for (let x = k; prev.has(x); x = prev.get(x)[0]) cards.unshift(prev.get(x)[1]); return cards; }
     if (c >= 600) continue;
-    const go = (nf, ni, nd, card, cost) => { const nk = key(nf, ni, nd), nc = c + cost + ((nf !== f || ni !== i) && E.bodyAt(st, nf, ni) ? 100 : 0); if (!dist.has(nk) || nc < dist.get(nk)) { dist.set(nk, nc); prev.set(nk, [k, card]); front.push([nc, nf, ni, nd]); } };
+    const go = (nf, ni, nd, card, cost) => { const ng = card.c === 'fwd' && cost === 100 && nf === f && !soft(nf, ni), nk = key(nf, ni, nd, ng), nc = c + cost + ((nf !== f || ni !== i) && E.bodyAt(st, nf, ni) ? 100 : 0); if (!dist.has(nk) || nc < dist.get(nk)) { dist.set(nk, nc); prev.set(nk, [k, card]); front.push([nc, nf, ni, nd, ng]); } };
     for (const s of ['l', 'r']) { const t = E.stepTo(f, i, E.fdir(d, s)); if (t) go(t[0], t[1], d, { c: 'fwd', s }, E.isDrop(f, i, E.fdir(d, s)) ? 300 : 100);
       const b = E.stepTo(f, i, E.bdir(d, s)); if (b && !E.isDrop(f, i, E.bdir(d, s))) go(b[0], b[1], d, { c: 'back', s }, 101); }
     for (const [c2, dd] of [['stepr', 2], ['stepl', 5]]) { const t = E.stepTo(f, i, (d + dd) % 6); if (t && t[0] === f) go(f, t[1], d, { c: c2 }, 101); } // v250：横に移動も使う
     go(f, i, (d + 1) % 6, { c: 'tr' }, 100); go(f, i, (d + 5) % 6, { c: 'tl' }, 100);
-    if (canRun(f, i)) { const a = E.stepTo(f, i, E.fdir(d, 'r')); if (a && a[0] === f && !soft(f, a[1])) { const b = E.stepTo(f, a[1], E.fdir(d, 'l')); if (b && b[0] === f) go(f, b[1], d, { c: 'run' }, 101); } } }
+    if (g && canRun(f, i)) { const a = E.stepTo(f, i, E.fdir(d, 'r')); if (a && a[0] === f && !soft(f, a[1])) { const b = E.stepTo(f, a[1], E.fdir(d, 'l')); if (b && b[0] === f) go(f, b[1], d, { c: 'run' }, 101); } } }
   return null; }
 function routeCards0(s0, fl, goal) {
   const key = (f, i) => f * E.N + i, prev = new Map([[key(s0.fl, s0.i), null]]), q = [[s0.fl, s0.i]];
@@ -1077,7 +1077,7 @@ function showSettings() {
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
 function setBar(k) { BARI = k; try { localStorage.setItem('cb_bar', k); } catch (e) {} applyBar(); showSettings(); }
 // v725：前の版で保存した続き（5手・さいころ）は、4手・勝負札にそろえる。はみ出した札は後ろから外す
-function syncTemax() { if (!G || !G.st) return false; G.st.judge = 'fuda'; if (G.st.temax === 4) return false;
+function syncTemax() { if (!G || !G.st) return false; G.st.judge = 'fuda'; const was = G.st.temax === 4 && !Object.values(G.plans || {}).some(p => (p || []).some(x => x.c === 'run')); if (was) return false; /* v756：前の版で並べた「走る」も、新しい決まりに合わせて外す */
   G.st.temax = 4; E.setTemax(4); for (const u of G.st.units) { const p = G.plans[u.id]; if (!p || !p.length) continue; const keep = []; for (const a of p) { if (!E.canAdd(G.st, u, keep, a)) break; keep.push(a); } G.plans[u.id] = keep; } return true; }
 function setSpeed(k) { SPDI = k; try { localStorage.setItem('cb_speed', k); } catch (e) {} showSettings(); }
 
@@ -1403,7 +1403,7 @@ function cardRows(a, u) {
   if (a.c === 'fumi') rows.push(['動き', (a.s === 'l' ? '左前' : a.s === 'r' ? '右前' : '敵に近いほうの左前か右前') + 'へ1歩（斬らない）'], ['組み合わせ', 'すぐあとに攻めの札を置くと、その攻めは時1・攻め＋1（合わせて時2）'], ['置ける所', '最後の手には置けない'], ['注意', '中段で構える相手は守り＋1']); // v357
   const NZ = E.NOISE[a.c];
   if (NZ) rows.push(['足音', `${NZ[0]}マス先まで場所が、${NZ[1]}マス先まで気配が知られる`]);
-  if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);
+  if (a.c === 'run') rows.push(['使える所', 'すぐ前の札が「前へ」のときだけ（1巡に2枚まで）'], ['注意', '間に遅れが入ると走れず、1マスだけ進む。深い雪・ぬかるみでは走れない']); // v756
   if (['fwd', 'run', 'stepl', 'stepr'].includes(a.c)) rows.push(['注意', '3マス以内の敵に背を見せて動くと、1手遅れる（前の3マス以内に見えている敵がいれば遅れない）']); // v585
   if (E.SLOWM(a.c)) rows.push(['注意', '後ろへ・横に移動を続けて置くと、2枚目からは2手']);
   if (a.c === 'take') rows.push(['使える所', '刀のすぐそばのマス（柄袋の護衛はどこでも）']);
@@ -1521,7 +1521,7 @@ function toraDet(t) {
     return `@@山の中身と枚数@@<p class="tn">勝負札で段（皮一枚・肉まで・骨まで）が決まったら、その段の山から1枚めくる。山は18枚ずつで、混ぜない。めくった札は、その山を使い切るまで戻さない。</p>`
       + tb(['山', ...ORD.map(k => RK_NM[k] || k), '計'], RK_LV.map((n, t) => [n, ...C[t].map(v => v || '−'), 18]))
       + RK_LV.map((n, t) => `@@${n}の札を全部見る@@${rkList(t)}`).join(''); }
-  if (t === 'move') return `@@動きの細かい決まり@@` + tb(['こと', '決まり'], [['1巡', '4手で、24巡で引き分け'], ['閉まった襖・障子・戸', '「前へ」で開ける1手、次の手で通る（合わせて2手。通ったあとは開いたまま）。「開ける」（1手）なら手前から開けるだけ。通った直後なら「閉じる」（1手）で閉じられる'], ['倒れた人のマス', 'またぐ1手、次の手で入る（合わせて2手）。その巡に倒れた人は、次の巡から数える'], ['階段', '前へで上り下り。上にいる間は、振り返る・後ろへは時間＋1'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1。前の3マス以内に見えている敵がいれば、遅れない'], ['続けて後ろへ・横に移動', '1枚目は時1、2枚目からは時2（2つをまぜても同じ）']])
+  if (t === 'move') return `@@動きの細かい決まり@@` + tb(['こと', '決まり'], [['1巡', '4手で、24巡で引き分け'], ['閉まった襖・障子・戸', '「前へ」で開ける1手、次の手で通る（合わせて2手。通ったあとは開いたまま）。「開ける」（1手）なら手前から開けるだけ。通った直後なら「閉じる」（1手）で閉じられる'], ['倒れた人のマス', 'またぐ1手、次の手で入る（合わせて2手）。その巡に倒れた人は、次の巡から数える'], ['階段', '前へで上り下り。上にいる間は、振り返る・後ろへは時間＋1'], ['走る', 'すぐ前の札が「前へ」のときだけ使える（1巡に2枚まで。前へ→走る→前へ→走るで6マス）。間に遅れが入ると走れず、1マスだけ進む'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1（つぎの「走る」は1マスになる）。前の3マス以内に見えている敵がいれば、遅れない'], ['続けて後ろへ・横に移動', '1枚目は時1、2枚目からは時2（2つをまぜても同じ）']])
     + `@@音の細かい決まり@@<p class="tn">見えない相手の音が聞こえると、盤に印が出る。近ければ足あとの印で<b>場所まで</b>分かる。遠ければ点線の丸で、<b>丸の中のどこか</b>とだけ分かる（丸のまん中にいるとは限らない）。</p>`
     + tb(['音（聞こえるマス）', '場所まで', '気配だけ'], [['向きを変えるだけ', 1, 3], ['前へ・横に移動・後ろへ・刀を取る・戸を閉じる', 3, 7], ['踏み込む・階段・樽・薪', 5, 10], ['走る・襖や戸を開ける', 7, 14], ['窓から飛び下りる・体当たり・張り手', 8, 16], ['斬り合い（当たる・受ける・しのぐ）', 10, 20], ['短筒', 'どこでも', '−'], ['ちがう階', '−', '半分まで'], ['雨・雪', '半分', '半分'], ['酔った人', '2倍', '2倍'], ['構える・待つ・空を斬る', '音はしない', '−']])
     + `@@この場面だけの決まり@@` + tb(['場面', 'こと', '決まり'], [['近江屋・天満屋', '積んだ樽・積んだ薪', '階段と同じ。ただし昇るときは1マスごとに遅れ1、2マス先へは刀が届かない'], ['近江屋・天満屋・角屋', '屋根・物干し・露台・樽や薪の上と、下の庭', 'おたがいに見える。刀・短筒・剣気は、同じ階の相手だけ（樽や薪のいちばん下の段と、その下は届く）'], ['近江屋', '屋根の瓦', '入ると遅れ1。走れない'], ['天満屋', '二階の手すりの窓', '「前へ」で中庭へ飛び下りる。遅れ2。下から窓へは戻れない'], ['桜田門外の変', '深い雪', '入ると遅れ1。走れない'], ['', '濠ぎわ', '傷を受けると、濠に落ちて倒れる'], ['芹沢鴨暗殺', 'ぬかるみ（庭）', '入ると遅れ1。走れない'], ['', '暗い家の中', '走れない']]);
@@ -1558,7 +1558,7 @@ function toraTop(t) { const { hex, tx, svg, pn, tile, card } = TG, B = 'font-wei
     return `<div class="tg g3">` + pn('構えと、出せる技', card({ c: 'stance', s: '上段' }, '上段', ['面', '袈裟']) + card({ c: 'stance', s: '中段' }, '中段', ['胴', '小手', '突き']) + card({ c: 'stance', s: '下段' }, '下段', ['逆袈裟', '突き']))
       + pn('受けと、止める技', card({ c: 'block' }, '受け止める', ['面', '袈裟', '胴']) + card({ c: 'parry' }, '払う', ['小手', '突き', '逆袈裟']) + '<p>止めると、相手が遅れる。<br>止められるのは、同じ手に正面から来た技だけ</p>') + pn('刀の届く所', svg(240, 216, s) + '<p>2マス先は、真正面だけ</p>') + `</div>`; }
   if (t === 'move') { const mv = (a, n, x) => `<div class="tcd"><img src="${cardImg(a)}" alt=""><div><b>${n}</b><p>${x}</p></div></div>`, br = (n, a, b) => `<div class="tsn"><span>${n}</span><div><i style="width:${b * 5}%"></i><u style="width:${a * 5}%"></u></div><em>${a}・${b}</em></div>`;
-    return `<div class="tg g2">` + pn('1巡は4手', mv({ c: 'open' }, '戸を通る　2手', '開けて1手、通って1手') + mv({ c: 'fwd', s: 'l' }, '倒れた人をまたぐ　2手', 'またいで1手、入って1手') + mv({ c: 'back', s: 'l' }, '続けて後ろへ・横へ　2枚目から2手', '1枚目は1手') + mv({ c: 'run' }, '敵に背を見せて動く　遅れ1', '3マス以内の、後ろの敵に見られているとき'), 'lf')
+    return `<div class="tg g2">` + pn('1巡は4手', mv({ c: 'open' }, '戸を通る　2手', '開けて1手、通って1手') + mv({ c: 'fwd', s: 'l' }, '倒れた人をまたぐ　2手', 'またいで1手、入って1手') + mv({ c: 'back', s: 'l' }, '続けて後ろへ・横へ　2枚目から2手', '1枚目は1手') + mv({ c: 'run' }, '走る　1手で2マス', '「前へ」のすぐあとだけ') + mv({ c: 'fwd', s: 'r' }, '敵に背を見せて動く　遅れ1', '3マス以内の、後ろの敵に見られているとき。つぎは走れない'), 'lf')
       + pn('音の聞こえるマス', br('向きを変える', 1, 3) + br('歩く', 3, 7) + br('踏み込む・階段', 5, 10) + br('走る・戸を開ける', 7, 14) + br('斬り合い', 10, 20) + `<p class="tkey"><u></u>場所まで分かる　<i></i>気配だけ</p><p>短筒は、どこでも聞こえる。雨と雪の日は半分</p>`, 'lf') + `</div>`; }
   if (t === 'wound') { const hp = (n, k) => `<div class="thp"><span>${n}</span>${[...Array(8).keys()].map(i => `<i class="${i >= 8 - k ? 'x' : ''}"></i>`).join('')}<b class="m">−${k}</b></div>`, sl = L => `<div class="tsl">${L.map(x => `<i class="${x ? 'd' : ''}">${x || '札'}</i>`).join('')}</div>`;
     return `<div class="tg g2">` + pn('胆が0になると、倒れる', hp('皮一枚', 2) + hp('肉まで', 4) + hp('骨まで', 6) + '<p>胆8の人が斬られたとき</p>') + pn('遅れの数だけ、動けない', sl(['遅', '遅', 0, 0]) + '<p>遅れ2なら、はじめの2手は動けない。<br>巡の終わりに半分になる（端数は切り捨て）</p>') + `</div>
