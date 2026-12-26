@@ -489,8 +489,8 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
-const REACH_IMG = new Set(['katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi']); // v337：届く範囲の図入りの札
-function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=524' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, iki: 20, thrust: 8, block: 9, parry: 10 }[a.c];
+const REACH_IMG = new Set(['harite', 'taiatari', 'katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi']); // v337：届く範囲の図入りの札
+function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=718' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, iki: 20, thrust: 8, block: 9, parry: 10 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=524';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=524';
   if (['thrust', 'block', 'parry'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
@@ -1021,15 +1021,16 @@ function atkPop(e, k, nx) { const d = e.d, U = G.st.units, nm = id => U[id].name
     const btn = ok ? '' : myU(U[who]) ? `<button class="rollbtn ${turn ? '' : 'wait'}" ${turn ? `onclick="rollDie(${k},'${s}')"` : 'disabled'}>🎲 振る</button>` : `<span class="rollwait">${turn ? whoSide(who) + 'が振っています…' : whoSide(who)}</span>`;
     return `<div class="jpc">${jcard(who, k + s, s === 'a' ? .1 : .35, s === 'a' ? 14 : -14)}<div class="jph">${s === 'a' ? '攻め' : '守り'}<b>${nm(who)}</b></div>${trChip(d, s)}<div class="jpd" id="dice-${k}${s}">${d.one ? (ok ? DH(FACE(D[0]), s === 'a' && d.crit ? 'crit' : s === 'd' && d.guardC ? 'save' : '') + (s === 'a' && d.crit ? '<span class="ctag crit">会心</span>' : s === 'd' && d.guardC ? '<span class="ctag save">紙一重</span>' : '') : DH(0, 'blank')) : ok ? dieHTML(D[0]) + dieHTML(D[1]) : dieHTML(0, 'blank') + dieHTML(0, 'blank')}</div>${btn}
       <table class="jpm">${M.map(([n, v]) => `<tr${trRows(d).includes(n) ? ' class="trt"' : ''}><td>${n}</td><td>${sg(v)}</td></tr>`).join('')}<tr class="sub"><td>修正の計</td><td>${sg(m)}</td></tr>${ok ? (d.one ? `<tr class="tot"><td>${s === 'a' ? '攻め' : '守り'} ${m} − ${DM} ${FACE(D[0])}</td><td>${m - FACE(D[0])}</td></tr>` : `<tr class="tot"><td>出目 ${D[0] + D[1]} ＋ 修正 ${m}</td><td>${D[0] + D[1] + m}</td></tr>`) : ''}</table></div>`; };
-  const at = d.one ? d.am - FACE(d.aD[0]) : d.aD[0] + d.aD[1] + d.am, dt = d.one ? d.dm - FACE(d.dD[0]) : d.dD[0] + d.dD[1] + d.dm, dn = x => x > 0 ? RNM(danOf(x)) : 'はずれ';
+  const at = d.one ? d.am - FACE(d.aD[0]) : d.aD[0] + d.aD[1] + d.am, dt = d.one ? d.dm - FACE(d.dD[0]) : d.dD[0] + d.dD[1] + d.dm, dn = x => x > 0 ? (d.bare ? '当たり' : RNM(danOf(x))) : 'はずれ';
   const step = d.over ? '　→　会心で致命傷' : d.one && (d.crit || d.guardC) && dn(d.diff0) !== dn(d.diff) ? `　→　<s>${dn(d.diff0)}</s>　→　${d.crit && !d.guardC ? '会心で一段上げ' : !d.crit && d.guardC ? '紙一重で一段下げ' : ''}` : '';
-  const cOk = rolled(k, 'c'), cTurn = nx && nx.k === k && nx.s === 'c';
-  const card = d.diff <= 0 ? '' : !cOk ? `<div class="jpback">${rkBack(d.tier ?? 0)}<div>${RNM(danOf(d.diff))}の山から1枚めくる。当たった所は、めくるまで分からない</div>${myU(U[d.att]) ? `<button class="rollbtn ${cTurn ? '' : 'wait'}" ${cTurn ? `onclick="rcPick(${k},'c')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${cTurn ? whoSide(d.att) + 'がめくります…' : ''}</span>`}</div>`
+  const cOk = !!d.bare || rolled(k, 'c'), cTurn = nx && nx.k === k && nx.s === 'c';
+  const card = d.diff <= 0 ? '' : d.bare ? `<div class="jpline"><b class="ng">当たった</b>　${d.txt}　→ ${nm(d.tgt)}：胆−${d.hp}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・遅れ${d.dl}・気0</div>` : !cOk ? `<div class="jpback">${rkBack(d.tier ?? 0)}<div>${RNM(danOf(d.diff))}の山から1枚めくる。当たった所は、めくるまで分からない</div>${myU(U[d.att]) ? `<button class="rollbtn ${cTurn ? '' : 'wait'}" ${cTurn ? `onclick="rcPick(${k},'c')"` : 'disabled'}>🂠 めくる</button>` : `<span class="rollwait">${cTurn ? whoSide(d.att) + 'がめくります…' : ''}</span>`}</div>`
     : `<div class="jpline">${RNM(danOf(d.diff))}の札「${RK_NM[d.rc.k] || d.rc.k}」：<b>${d.part}</b>・<b class="${d.res === 'はずれ' ? 'ok' : 'ng'}">${RNM(d.res)}</b>　${d.txt || ''}${hit ? `　→ ${nm(d.tgt)}：${d.life !== undefined ? `胆−${(({ かすり: 2, 軽傷: 4, 重傷: 6 })[d.res] || 0) + (d.over || 0)}（残り${d.life}${d.life <= 0 ? '・倒れた' : ''}）・` : ''}遅れ${d.dl}` : d.dl ? `　→ ${d.part === '鴨居' ? nm(d.att) : nm(d.tgt)}は遅れ${d.dl}` : ''}</div>`;
-  const res = !done ? '' : `<div class="jpr">攻め <span>${at}</span>　守り <span>${dt}</span>　<b>差は${kanN(d.one ? (d.diff0 ?? at - dt) : (d.diff ?? at - dt))}</b>${step}　→　${d.diff > 0 ? `<em>${RNM(danOf(d.diff))}の段</em>` : '<em class="ok">はずれ（しのいだ）</em>'}</div>${(d.tr || []).filter(t => t[4]).map(t => `<div class="jtnote">◆ ${t[4]}</div>`).join('')}<div class="jpn">${RES_NOTE}</div>${card}`;
+  const res = !done ? '' : `<div class="jpr">攻め <span>${at}</span>　守り <span>${dt}</span>　<b>差は${kanN(d.one ? (d.diff0 ?? at - dt) : (d.diff ?? at - dt))}</b>${step}　→　${d.diff > 0 ? `<em>${d.bare ? '当たり' : RNM(danOf(d.diff)) + 'の段'}</em>` : '<em class="ok">はずれ（しのいだ）</em>'}</div>${(d.tr || []).filter(t => t[4]).map(t => `<div class="jtnote">◆ ${t[4]}</div>`).join('')}<div class="jpn">${d.bare ? '素手の技：差（攻め−守り）が1以上なら当たり。結果札はめくらない。攻めの一は、はずれを当たりに、守りの一は、差が1〜2の当たりをはずれにする' : RES_NOTE}</div>${card}`;
   const fin = done && (d.diff <= 0 || cOk);
   return `<div class="jpa ${fin ? (hit ? (mine(d.tgt) ? 'bad' : 'good') : '') : ''}"><div class="jpt2"><b>${nm(d.att)}</b> の <b>${d.tech}</b> → <b>${nm(d.tgt)}</b></div><div class="jpcols">${col('a')}<div class="jpvs${janim('v' + k) < 1.8 ? ' drop" style="--dl:' + (0 - janim('v' + k)).toFixed(2) + 's' : ''}">対</div>${col('d')}${fin ? jstamp(k, hit) : ''}</div>${res}</div>`; }
 function jstamp(k, hit) { const el = janim('st' + k), d = (G.judge[k] || {}).d || {}; // v280：当たりは朱印「斬」（案A）
+  if (hit && d.bare) return `<div class="jseal" style="--dl:${(-el).toFixed(2)}s"><b>打</b><small>${d.tech}</small></div>`;
   if (hit) return `<div class="jseal" style="--dl:${(-el).toFixed(2)}s"><b>斬</b><small>${d.over ? '致命傷' : d.diff > 0 ? RNM(danOf(d.diff)) : ''}</small></div>`;
   return `<div class="jstamp" style="--dl:${(-el).toFixed(2)}s">しのいだ</div>`; }
 // 胆の判定の枠：2d6 を振って「胆−不利＋隊長」以下なら耐える
@@ -1141,7 +1142,7 @@ function drawBook() {
 // ---------- 解決の見せ方（案3：足あと＋案A：刀の軌跡） ----------
 function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
 // 再生中の札は斬り合いの行動だけ（移動・向き・構え・待つは出さない。人数が多いと盤が札で埋まるため）
-const FIGHT_CARDS = ['tanzutsu', 'nukiuchi', 'kotengu', 'shodachi', 'rikioshi', 'sandan', 'katate', 'kodachi', 'mikiri', 'nito', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'take'];
+const FIGHT_CARDS = ['harite', 'taiatari', 'tanzutsu', 'nukiuchi', 'kotengu', 'shodachi', 'rikioshi', 'sandan', 'katate', 'kodachi', 'mikiri', 'nito', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'take'];
 function cardNow(id) { const a = G.playFrame && G.playFrame.units[id].now; return a && FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (a.more ? '…' : '') : null; }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
@@ -1169,7 +1170,7 @@ function animSeg(from, f) {
     let mark = '', lab = '', col = '#14100b';
     if (e.d.type === 'guard') { mark = sparkSVG(mx, my); lab = `${e.d.guard}で止めた`; col = '#2f6d9a'; }
     else if (e.d.res === 'はずれ') { mark = sparkSVG(mx, my, '#cfd6e2'); lab = 'しのいだ'; col = '#5a6b3a'; }
-    else { mark = slashSVG(bx, by); lab = e.d.res; col = '#a3201a'; }
+    else { mark = e.d.bare ? sparkSVG(mx, my, '#ffd257') : slashSVG(bx, by); lab = e.d.bare ? '当たった' : e.d.res; col = '#a3201a'; }
     if (e.d.type === 'atk' && G.judge && G.judge.length) { mark = ''; lab = ''; } // サイコロを振る前に結果を見せない
     const start = t;
     setTimeout(() => { if (tok !== G.animTok) return; const L = layer(), t1 = performance.now();
@@ -1321,7 +1322,7 @@ function miniCard(id) {
   MINI.src = src; MINI.id = id; MINI.st = G.st; fillMini(); dodge(MINI.el, id);
 }
 // v457：剣客札の窓は、顔＋数値＋能力の横長（案A）。押すと今までどおり札の全体
-const SPD_TIP = { shodachi: '構えの技で斬る。攻め＋2。1ゲームに1回。止められると次の巡の終わりまで守り−1', rikioshi: '上段から面。受け止められても、受けた側も遅れ2', kotengu: '一手で斬る（技は構えで決まる）。抜き打ちより遅く、突きより速い', nito: '2手のあいだ面・袈裟・胴を受け止め、止めたら小刀で胴へ斬り返す（攻め−1）', tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '中段・下段から、巡のはじめの攻めだけ。攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
+const SPD_TIP = { harite: '素手で顔を張る。攻め＋2。当たると胆−2・遅れ1・気0。「受け止める」「払う」で止まらない', taiatari: '素手でぶつかる。攻め＋2。当たると胆−1・遅れ2で、1マス後ろへ押す（壁・人・下り階段なら胆−2）。「受け止める」で止まる', shodachi: '構えの技で斬る。攻め＋2。1ゲームに1回。止められると次の巡の終わりまで守り−1', rikioshi: '上段から面。受け止められても、受けた側も遅れ2', kotengu: '一手で斬る（技は構えで決まる）。抜き打ちより遅く、突きより速い', nito: '2手のあいだ面・袈裟・胴を受け止め、止めたら小刀で胴へ斬り返す（攻め−1）', tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '中段・下段から、巡のはじめの攻めだけ。攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
 const TR_TIP = { yari: ['槍突き', '突きが槍突きになる。2マス先の3マスと3マス先の2マスまで届く。狭い所では攻め−1'], hitokiri: ['人斬り', '萎縮しない'] };
 function fillMini() {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === MINI.src); if (!u) return;
@@ -1463,11 +1464,13 @@ function toraHTML(t) {
     + `<p class="tn">両方が、山からたまたま引いた1枚を出したときの割合。小さい札を選んで出せば、これより有利になる。<br>段が決まったら、その段の結果札を1枚めくって、当たった所を決める。<br>設定で「さいころ」にしたときは、勝負札の代わりにさいころを1つずつ振る（1＝一の札と同じ）。</p>`; }
   if (t === 'mods') return `<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（見据えるたびに＋1、上限3。その相手だけ）', '＋気'], ['後ろから', sg(2)], ['横から', sg(1)], ['挟み撃ち（反対側の2マス以内に、刀を持った味方。2人とも相手が視界の中）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない', sg(2)], ['構えの相性が良い：上段（八相）から中段へ、下段から上段（八相）へ', sg(2)], ['構えの相性が悪い：中段から上段（八相）へ、上段（八相）から下段へ、下段から中段へ', sg(-1)], ['上段からの面', sg(1)], ['踏み込むのすぐあとの攻め', sg(1)], ['1マス先への小手・胴（近間）', sg(1)], ['1マス先への面・袈裟・逆袈裟（近すぎ）', sg(-1)], ['小太刀の人が、1マス先を斬る', sg(1)], ['突き', sg(-1)], ['槍を狭い所で使う', sg(-1)], ['因縁の相手（山崎と大高）', sg(1)], ['傷（結果札）', '−1〜−2'], ['酒に酔っている', sg(-1)], ['雪の山の上から', sg(2)], ['凍った足場', sg(-2)]])
     + `<p class="tn">近間・近すぎは「斬る」の札のとき。兜割り・初太刀も、1マス先の面・袈裟・逆袈裟は近すぎになる。</p></div><div><h5>守りに足す</h5>` + tb(['こと', '値'], [['物陰・雪の山', sg(2)], ['中段で、踏み込んできた相手に', sg(1)], ['駕籠の中', sg(4)], ['階段・積んだ樽の上', sg(-2)], ['刀を持っていない', sg(-2)], ['ぬかるみ・凍った足場', sg(-2)], ['遅れて札がない手', sg(-1)], ['初太刀をしのがれたあと（次の巡の終わりまで）', sg(-1)], ['酒に酔っている', sg(-1)], ['傷（結果札）', '−1〜−2']])
-    + `<h5>特技の実行札（攻めに足す）</h5>` + tb(['札', '値'], [['抜き打ち・兜割り・初太刀', sg(2)], ['片手打ち', sg(-1)], ['三段突き 2本目／3本目', '−1／−2'], ['二刀受けの斬り返し', sg(-1)], ['短筒', '攻の代わりに5。4マス以上は−1、その手に動いている相手は−1']]) + `</div></div>`;
+    + `<h5>特技の実行札（攻めに足す）</h5>` + tb(['札', '値'], [['抜き打ち・兜割り・初太刀', sg(2)], ['片手打ち', sg(-1)], ['三段突き 2本目／3本目', '−1／−2'], ['二刀受けの斬り返し', sg(-1)], ['張り手・体当たり（素手）', sg(2)], ['短筒', '攻の代わりに5。4マス以上は−1、その手に動いている相手は−1']]) + `</div></div>`;
   if (t === 'tech') return tb(['構え', '出せる技', '攻めて強い相手', '攻めて弱い相手'], [['上段', '面・袈裟', '中段 ＋2', '下段 −1'], ['八相', '袈裟・小手', '中段 ＋2', '下段 −1'], ['中段', '胴・小手・突き', '−（下段とは五分）', '上段・八相 −1'], ['下段', '逆袈裟・突き', '上段・八相 ＋2', '中段 −1']])
     + `<p class="tn">上段は大技で攻める：面は攻め＋1。<br>八相は鴨居の下・天井の低い所の上段（上段を選ぶと八相になる）。面は打てない。<br>中段は剣先で制する：踏み込んできた相手に守り＋1。胴・小手・突きのどれが来るか読まれにくい。<br>下段は下から：逆袈裟・突き。逆袈裟は脚をねらう。<br>上段（八相）と下段は直接変えられない（中段を通る）。</p>`
     + tb(['技', '当たりやすい所'], Object.keys(E.TECH).map(k => [k, PART_TIP[k] || '']))
-    + `<h5>刀の届く所</h5>` + tb(['札', '届く所'], [['斬る・突き', '1マス先の2マス（左前・右前）と、真正面の2マス先'], ['片手打ち', '2マス先の3マス'], ['小太刀', '1マス先'], ['槍突き', '1マス先・2マス先の3マス・3マス先の2マス'], ['短筒', '見えている正面の相手、5マスまで'], ['机・樽などの低い物ごし', '突きと短筒だけ'], ['階段・樽の段ごし', 'いちばん下の段の人と、その下の人は、おたがいに見えて刀も届く。階段は、まっすぐ2マス先も']]);
+    + `<h5>素手の技（山田藤吉）</h5>` + tb(['札', '当たると', '止まる受け'], [['張り手（時1）', '胆−2・遅れ1・気0', '見切りだけ（受け止める・払うでは止まらない）'], ['体当たり（時2）', '胆−1・遅れ2・気0。1マス後ろへ押し、空いたマスへ入る。後ろが壁や人なら、押せずに胆−2。下り階段なら、転げ落ちて胆−2', '受け止める・見切り']])
+    + `<p class="tn">勝負札で、差が1以上なら当たり。結果札はめくらない。1巡に1回ずつ。</p>`
+    + `<h5>刀の届く所</h5>` + tb(['札', '届く所'], [['斬る・突き', '1マス先の2マス（左前・右前）と、真正面の2マス先'], ['片手打ち', '2マス先の3マス'], ['小太刀', '1マス先'], ['槍突き', '1マス先・2マス先の3マス・3マス先の2マス'], ['短筒', '見えている正面の相手、5マスまで'], ['張り手・体当たり', '1マス先の2マス（左前・右前）'], ['机・樽などの低い物ごし', '突きと短筒だけ'], ['階段・樽の段ごし', 'いちばん下の段の人と、その下の人は、おたがいに見えて刀も届く。階段は、まっすぐ2マス先も']]);
   if (t === 'guard') { const T = Object.keys(E.TECH), G2 = ['block', 'parry', 'nito', 'mikiri'];
     return tb(['受けの実行札', ...T, '止められた側'], G2.map(g => [E.CARDS[g].n + (E.CARDS[g].x ? '（特技）' : ''), ...T.map(x => E.STOPS[g].includes(x) ? '<b class="p">止める</b>' : '<span class="m">−</span>'), `遅れ${E.PENALTY[g]}・気0`]))
       + tb(['相手の構え', '来る技', '選ぶ受け'], [['上段', '面・袈裟', '受け止める'], ['下段', '逆袈裟・突き', '払う'], ['八相', '袈裟／小手', '受け止める／払う'], ['中段', '胴／小手・突き', '受け止める／払う']])

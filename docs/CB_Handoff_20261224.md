@@ -1,7 +1,8 @@
 # チャンバラ万歳（斬合・CB）引き継ぎ資料 2026-12-24（v657）
 
 ## 0. いまの状態（ここだけ読めば再開できる）
-- **最新版：v717**（2026-12-26）。花屋町の襲撃の盤を天満屋（90cm・f18／f19＝engine 17／18、絵 b20／b21）に。作り直す順：`python3 tools/tenma90_cells.py && node tools/tenma90_map.js`。手すりの窓→中庭は engine の DROP・isDrop（前へだけ・遅れ2・一方通行）、薪は樽と同じ（taruAt）、屋根と庭の見通しは airUp／airLo（上の階を引数に）。花屋町の AI は HY・hyG（寺田屋は tdG）。クロードが両側2局ずつ指して1勝1敗ずつ。
+- **最新版：v718**（2026-12-26。山田藤吉の素手の技「張り手」「体当たり」＝engine の BARE・bare・shove、AI は fistAct。判定の印は d.bare。札の絵は仮（藤吉の剣客札の絵）。Gemini に頼み中＝docs/irai_tokichi.md）。
+- v717（2026-12-26）。花屋町の襲撃の盤を天満屋（90cm・f18／f19＝engine 17／18、絵 b20／b21）に。作り直す順：`python3 tools/tenma90_cells.py && node tools/tenma90_map.js`。手すりの窓→中庭は engine の DROP・isDrop（前へだけ・遅れ2・一方通行）、薪は樽と同じ（taruAt）、屋根と庭の見通しは airUp／airLo（上の階を引数に）。花屋町の AI は HY・hyG（寺田屋は tdG）。クロードが両側2局ずつ指して1勝1敗ずつ。
   - **2台のずれの原因を直した**：同じ速さの順を決める乱数を並べ替えの中で引いていて、ブラウザの並べ替えの作りで回数が変わっていた（tie に）。airCache を戸の開け閉めで捨てる。
   - v716：目録 app の toraHTML を勝負札で書き直し（早見表は toraTier と E.FUDA_DECK から計算）。
   - 町の地図で追いかける遊び（スコットランドヤード風・ダルマさん 08:43）：2段の作り（町の地図＋今の盤で斬り合い）をすすめた。見本はまだ。

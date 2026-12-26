@@ -20,7 +20,7 @@ PIERCE = {(-1, 1): 'a', (0, 1): 'a', (-1, 2): 'a'} # 突き・三段突き・小
 NEAR = {(-1, 1): 'c', (0, 1): 'c', (-1, 2): 'a'}   # v524：小手・胴（ふつうの斬る）：1マス先は近間で＋1（緑）
 JOBS = {'k03': CUT, 'k04': CUT, 'k05': CUT, 'k06': NEAR, 'k07': NEAR, 'k08': PIERCE,
         's_katate': WIDE, 's_sandan': PIERCE, 's_kabuto': CUT, 's_kodachi': PIERCE, 's_nukiuchi': CUT,
-        's_kotengu': CUT, 's_shodachi': CUT, 's_rikioshi': CUT}
+        's_kotengu': CUT, 's_shodachi': CUT, 's_rikioshi': CUT, 's_harite': ADJ, 's_taiatari': ADJ}
 for n, hit in JOBS.items():
   c = Image.open(f'cards/{n}.jpg').convert('RGBA').resize((240, 348)); g = diagram(hit); x, y = 18, 96
   c.alpha_composite(Image.new('RGBA', (g.width + 6, g.height + 6), (255, 255, 255, 235)), (x - 3, y - 3)); c.alpha_composite(g, (x, y))
