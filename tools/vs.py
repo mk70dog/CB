@@ -11,7 +11,7 @@ def sh(c, b=False): return subprocess.run(c, shell=True, capture_output=True, te
 sh('git fetch -q --depth=1 origin +logs:refs/remotes/origin/logs 2>/dev/null || git fetch -q --depth=1 origin logs')
 files = [f for f in sh('git ls-tree -r --name-only origin/logs logs/vs/').split() if f.endswith('.json')]
 if not files: sys.exit('対局がまだありません')
-gid = sorted({f.split('/')[2] for f in files})[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
+gid = sorted({f.split('/')[2] for f in files}, key=lambda g: g[g.find('-2') + 1:] if '-2' in g else g)[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
 ss = [f for f in mine if f.endswith('_s.json')]; last = ss[-1]; t = re.search(r't(\d+)_s', last).group(1)
 cfile = last.replace('_s.json', '_c.json'); os.makedirs('/tmp/vs', exist_ok=True); loc = f'/tmp/vs/{gid}_t{t}_s.json'
 def opened(txt): # v721：相手の手札と山は送られてこない。まだ出していない札を混ぜて、仮の手札・山にする（試しの計算用）。前の版のデータは、見てはいけない欄を消す

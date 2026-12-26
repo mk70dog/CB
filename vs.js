@@ -75,7 +75,7 @@ const VS = {
   giveUp() { if (!confirm('この巡は Claude を待たずに、AI に札を決めさせますか？')) return; clearTimeout(VS.timer); VS.got({ plans: {} , ai: true }); },
   html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 Claude の${v.strat ? '作戦' : '手番'}を待っています（${v.turn}巡目）</div>
     <p class="vsm">${v.msg || ''}</p><p class="vst">待ち時間 <b id="vsel">0秒</b>　アプリに戻った時と、1分ごとに見に行きます（10分で止まる）</p><p class="vst">この巡で見に行った回数 ${v.n || 0}${v.rate ? '　GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p>
-    <button class="big" onclick="VS.check()">⟳ いま確かめる</button>${G.net ? '' : '<button class="repbtn" onclick="VS.cancel()">決定を取り消す</button>'}<button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button></div>`; },
+    <button class="big" onclick="VS.check()">⟳ 再確認</button>${G.net ? '' : '<button class="repbtn" onclick="VS.cancel()">決定を取り消す</button>'}<button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button></div>`; },
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof G !== 'undefined' && G && G.phase === 'vswait') VS.check(); }); // チャットからアプリに戻った時に1回見る
 setInterval(() => { if (typeof G !== 'undefined' && G && G.phase === 'vswait') VS.tick(); }, 1000);

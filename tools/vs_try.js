@@ -5,11 +5,12 @@
 // 相手の見えない駒は、最後に見た・聞いた所にいるものとして混ぜる（分からなければ入れない）。さいころは毎回ちがう種で振る。
 global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'); const fs = require('fs');
 const [, , file, ...cands] = process.argv; const B = JSON.parse(fs.readFileSync(file, 'utf8')), me = B.claude;
+const HXEXIT = h => h.area === 'exit' || h.area === 'street';
 const base = () => { const st = B.st.kind === 'duel' ? E.scenario('duel', B.cfg) : E.scenario(B.st.kind); Object.assign(st, JSON.parse(JSON.stringify(B.st))); if (st.kd) for (const sd of ['tosa', 'mima']) if (!st.kd[sd]) st.kd[sd] = Object.assign({}, st.kd[sd === 'tosa' ? 'mima' : 'tosa']); /* v721 から、相手の知っている戸は送られない。こちらの知っている戸で代わりにする */ if (st.obs) E.setObs(st.obs);
   const vis = E.visibleTo(st, me); // 八木邸では全部の駒に hidden が付くので、印ではなく、いま見えているかで決める（2026-12-25）
-  for (const u of st.units) if (u.side !== me && !vis.has(u.id) && !u.out) { const l = (st.last || {})[me + u.id]; if (l && l.fl >= 0 && l.i >= 0 && !st.units.some(w => w !== u && !w.out && w.fl === l.fl && w.i === l.i)) { u.fl = l.fl; u.i = l.i; u.hidden = false; u.guess = true; } else u.out = true; }
+  for (const u of st.units) if (u.side !== me && !vis.has(u.id) && !u.out) { const l = (st.last || {})[me + u.id]; if (l && l.fl >= 0 && l.i >= 0 && !st.units.some(w => w !== u && !w.out && w.fl === l.fl && w.i === l.i)) { u.fl = l.fl; u.i = l.i; u.hidden = false; u.guess = true; } else { /* どこにいるか分からない敵：前は out にしていて、「2人倒した」で対局が終わっていた。遠くに立たせておく */ u.far = true; if (!(u.fl >= 0)) u.fl = (st.units.find(w => w.side === me && !w.out) || {}).fl; if (!(u.life > 0)) u.life = 5; const M = st.units.filter(w => w.side === me && !w.out && w.fl === u.fl); let b = -1, bd = -1; if (M.length) for (let i = 0; i < E.N; i++) { if (!E.HXI[u.fl][i].walk || !E.inFl(u.fl, i) || HXEXIT(E.HXI[u.fl][i]) || st.units.some(w => w !== u && !w.out && w.fl === u.fl && w.i === i)) continue; const d = Math.min(...M.map(w => E.dist(w.i, i))); if (d > bd) { bd = d; b = i; } } if (b >= 0) { u.i = b; u.dir = 0; u.hidden = true; } else u.out = true; } }
   return st; };
-const S0 = base(), mine = S0.units.filter(u => u.side === me && !u.out), foes = S0.units.filter(u => u.side !== me && !u.out);
+const S0 = base(), mine = S0.units.filter(u => u.side === me && !u.out), foes = S0.units.filter(u => u.side !== me && !u.out && !u.far);
 // 相手の手：AI の手を種を変えて集める（同じ手は1つに）。ひと通りの「待つだけ」も入れる
 const NF = 36, foePlans = [];
 for (let k = 0; k < 160 && foePlans.length < NF; k++) { const st = base(), R = E.rng(1000 + k * 37), p = {};
@@ -30,7 +31,7 @@ for (let k = 0; k < 16; k++) { const st = base(), R = E.rng(5000 + k * 13), p = 
   foePlans.push({ key: 'r' + k, p }); }
 const nm = id => (S0.units[id] || {}).short || id;
 function run(myP, quick) { const res = { n: 0, hurt: 0, dmg: 0, out: 0, side: 0, back: 0, hit: 0, given: 0, kill: 0, worst: null, wv: -1e9, bad: [] };
-  for (const { p } of (quick ? foePlans.filter((_, k) => k % 3 === 0) : foePlans)) for (let d = 0; d < (quick ? 1 : 3); d++) { const st = base(); st.seed = 7 + d * 101 + res.n; const plans = Object.assign({}, p, myP);
+  for (const { p } of (quick ? foePlans.filter((_, k) => k % 3 === 0) : foePlans)) for (let d = 0; d < (quick ? 1 : 3); d++) { const st = base(); st.seed = 7 + d * 101 + res.n; const plans = Object.assign({}, p, myP); st.units.forEach(u => { if (u.far) plans[u.id] = []; });
     const lb = {}; st.units.forEach(u => { lb[u.id] = u.life; });
     let r; try { r = E.resolveTurn(st, plans, { react: (s, u, v) => E.aiReact(s, u, v) }); } catch (e) { res.bad.push(String(e.message)); continue; }
     res.n++; let mineLoss = 0, foeLoss = 0, sideHit = 0, backHit = 0;
