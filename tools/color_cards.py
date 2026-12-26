@@ -49,5 +49,5 @@ def put(k, j):
   if g is not None: e = o.convert('RGBA'); e.alpha_composite(g, (18, 96)); e.convert('RGB').save(f'{OUT}/r_{k}.jpg', quality=92)
   print(k, P[k][0], f'線のずれ {dx:.1f},{dy:.1f}（/624）  合い {q:.2f} 大きさ {s:.2f}')
 for j, k in enumerate(L):
-  if k == 'k20': put('k35', j); put('k38', j) # 待つと、熊の胆（仮）は、同じ人物
+  if k == 'k20': put('k35', j) # 待つは、同じ人物（熊の胆 k38 は tools/kuma_card.py）
   else: put(k, j)
