@@ -1,6 +1,7 @@
 # Claude との対戦（v449）。ダルマさんが「手番」と言ったら：
 #   python3 tools/vs.py                 いちばん新しい対局の、まだ答えていない巡の盤を書き出す
 #   python3 tools/vs.py put '<札JSON>' ['ひとこと']   札を確かめて logs 枝の vs/<対局>/tNN_c.json に置く（アプリが取りに来る）
+#   python3 tools/vs.py check '<札JSON>'            決まりに合うかだけ見る（置かない）。確かめに put を使わない（2026-12-26、池田屋の8巡目で未完成の札を置いてしまった）
 #   python3 tools/vs.py try '<案1>' ['<案2>' ...]    札を出す前に、相手のいろいろな手とぶつけて試す（tools/vs_try.js。v482）
 #   python3 tools/vs.py try auto                     プログラムが案を作って試し、上位5つを出す（v483）
 #   python3 tools/vs.py order '<作戦JSON>' ['ひとこと']  v549「アプリAI＋クロード」の作戦を置く（{"本間":{"go":"BE12"}}。命令は orders.js）
@@ -74,7 +75,7 @@ elif len(sys.argv) > 1 and sys.argv[1] == 'try':
     open('/tmp/vs/book.json', 'w').write(sh('node tools/vs_book.js /tmp/vs/all'))
     r = subprocess.run(['node', R + '/tools/vs_try.js', loc] + sys.argv[2:], capture_output=True, text=True, env=dict(os.environ, VS_BOOK='/tmp/vs/book.json')); print(r.stdout, r.stderr[-800:])
 elif len(sys.argv) > 1 and sys.argv[1] in ('say', 'why'): murmur(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else None)
-elif len(sys.argv) > 1 and sys.argv[1] in ('put', 'order'):
+elif len(sys.argv) > 1 and sys.argv[1] in ('put', 'order', 'check'):
     # v549：order＝「アプリAI＋クロード」の作戦（{"駒の名": 命令}）。書かない駒は前の命令のまま
     isord = sys.argv[1] == 'order'; plans = json.loads(sys.argv[2]); say = sys.argv[3] if len(sys.argv) > 3 else ''
     if isord:
@@ -84,6 +85,7 @@ elif len(sys.argv) > 1 and sys.argv[1] in ('put', 'order'):
     else:
         r = subprocess.run(['node', R + '/tools/vs_show.js', loc, json.dumps(plans)], capture_output=True, text=True); print(r.stdout, r.stderr)
         if r.returncode: sys.exit('札がルールに合わないので、置きませんでした')
+    if sys.argv[1] == 'check': sys.exit('決まりに合っています（まだ置いていません）')
     if cfile in files: sys.exit('この巡の札はもう置いてあります')
     body = json.dumps({'gid': gid, 'turn': int(t), ('orders' if isord else 'plans'): plans, 'say': say}, ensure_ascii=False); open('/tmp/vs/c.json', 'w').write(body)
     M = mur(); M['ready'] = int(t)

@@ -1,0 +1,14 @@
+global.MAPDATA=require('/home/claude/cb/mapdata_node.js');const E=require('/home/claude/cb/engine.js'),O=require('/home/claude/cb/orders.js')(E),fs=require('fs');
+const B=JSON.parse(fs.readFileSync(process.argv[2]));
+const base=()=>{const st=E.scenario(B.st.kind);Object.assign(st,JSON.parse(JSON.stringify(B.st)));if(st.kd)for(const sd of['tosa','mima'])if(!st.kd[sd])st.kd[sd]=Object.assign({},st.kd[sd==='tosa'?'mima':'tosa']);if(st.obs)E.setObs(st.obs);
+ for(const u of st.units)if(u.side!=='mima'&&!(u.i>=0)){const l=st.last['mima'+u.id];const z=E.scenario(B.st.kind).units[u.id];Object.assign(u,{fl:l.fl,i:l.i,stance:'中段',dir:z.dir,hidden:false})}return st};
+const id=s=>{const m=s.match(/^([A-Z]+)(\d+)$/);let r=0;for(const c of m[1])r=r*26+c.charCodeAt(0)-64;return(r-1)*31+ +m[2]-1};
+const L=JSON.parse(fs.readFileSync(0));
+
+const TG=+process.env.TG,ME=process.env.ME.split(',').map(Number),GL=process.env.GL.split(',');const st0=base(),M0=st0.units[TG];const C=x=>x.split(' ').map(t=>({fl:{c:'fwd',s:'l'},fr:{c:'fwd',s:'r'},run:{c:'run'},T:{c:'thrust'},sl:{c:'stepl'},sr:{c:'stepr'},tl:{c:'tl'},tr:{c:'tr'},ab:{c:'about'},do:{c:'cut',t:'胴'},B:{c:'block'},W:{c:'wait'}}[t]));
+const FL=GL.map(g=>O.walk(st0,M0,(f,i)=>i===id(g))).concat(process.env.PL.split(',').map(C)).filter(p=>{for(let k=0;k<p.length;k++)if(!E.canAdd(st0,M0,p.slice(0,k),p[k]))return false;return p.length});
+const seen=new Set(),FF=FL.filter(p=>{const k=JSON.stringify(p);if(seen.has(k))return false;seen.add(k);return true});
+if(process.argv[3])for(const p of FF){const e=E.applyPlan(st0,M0,p);console.error(p.map(c=>c.c+(c.s||'')).join(' '),Math.floor(e.i/31),e.i%31+1)}
+const S=[];for(const [name,P] of L){let bad=false;for(const k in P)for(let j=0;j<P[k].length;j++)if(!E.canAdd(st0,st0.units[k],P[k].slice(0,j),P[k][j]))bad=true;if(bad)continue;let kill=0,n=0,dm=0,hurt=0,D=0,byp=[];for(const f of FF){let kk=0;for(let d=0;d<4;d++){const st=base();st.seed=11+d*77;let r;try{r=E.resolveTurn(st,{...P,0:[],1:[],2:[],3:C(['fl T T','B B B B','fr T T','fl do'][d]),[TG]:f},{react:(s,u,v)=>E.aiReact(s,u,v)})}catch(e){continue}n++;const m=st.units[TG];if(m.out)kk++;else D+=Math.min(...ME.map(q=>st.units[q].fl===m.fl?E.dist(st.units[q].i,m.i):9));dm+=B.st.units[TG].life-Math.max(0,m.life);for(const q of ME)hurt+=B.st.units[q].life-st.units[q].life}kill+=kk;byp.push(kk)}
+S.push([kill/n*4+dm/n*.5-hurt/n-D/n*.25,name,(100*kill/n).toFixed(0)+'%','胆'+(dm/n).toFixed(1),'傷'+(hurt/n).toFixed(2),'間'+(D/n).toFixed(1),byp.join('')])}
+S.sort((a,b)=>b[0]-a[0]);S.slice(0,12).forEach(x=>console.log(x[0].toFixed(2),...x.slice(1)))
