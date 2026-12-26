@@ -2,7 +2,7 @@
 # 夜の濃さと立体の壁（wall3d）を足す（作りは ikeda90_art.py と同じ）。python3 tools/tenma90_art.py 出力フォルダ → b20.jpg（一階）・b21.jpg（二階）
 import sys,cv2,numpy as np
 from PIL import Image
-import wall3d as W3,tenma90_plan as q,ikeda90_art as K
+import furubi as FB,wall3d as W3,tenma90_plan as q,ikeda90_art as K
 X,Y,E,BW,BH,o=q.X,q.Y,q.E,q.BW,q.BH,q.o
 P,W,H=K.P,K.W,K.H;g,box,put,shade,roof,paste,pic=K.g,K.box,K.put,K.shade,K.roof,K.paste,K.pic
 def sides(C):
@@ -51,7 +51,7 @@ def finish(C,f,F1=None):
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);z[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return C
-def build():C1=base1();F1=finish(C1.copy(),0);return F1,finish(base2(C1),1,F1)
+def build():C1=base1();F1=finish(FB.age(C1,P,'f18'),0);return F1,finish(FB.age(base2(C1),P,'f19'),1,F1)
 def save(d):
   for n,C in zip(('b20','b21'),build()):cv2.imwrite(f'{d}/{n}.jpg',cv2.resize(C[:int(int(BH)*P),:int(int(BW)*P)],(round(int(BW)*3.4),round(int(BH)*3.4)),interpolation=cv2.INTER_AREA),[1,88])
 if __name__=='__main__':save(sys.argv[1])

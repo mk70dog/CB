@@ -2,7 +2,7 @@
 # 夜の濃さと立体の壁（wall3d）を足す（作りは ikeda90_art.py と同じ）。python3 tools/terada90_art.py 出力フォルダ → b9.jpg（一階）・b10.jpg（二階）
 import sys,cv2,numpy as np
 from PIL import Image
-import wall3d as W3,terada90_plan as q,ikeda90_art as K
+import furubi as FB,wall3d as W3,terada90_plan as q,ikeda90_art as K
 from terada90_plan import X,Y,E,BW,BH,cen
 P=1664/546;X0=(X(0)+X(E))/2-273;W,H=round(BW*P),round(BH*P)
 K.P,K.W,K.H=P,W,H;g,box,put,shade,roof,rd=K.g,K.box,K.put,K.shade,K.roof,K.rd # 紙の大きさをこの盤に
@@ -66,6 +66,6 @@ def finish(C,f,F1=None):
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);u[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return C
-def build():p=pics();C1=base1(p);F1=finish(C1.copy(),0);return F1,finish(base2(C1,p),1,F1)
+def build():p=pics();C1=base1(p);F1=finish(FB.age(C1,P,'f11'),0);return F1,finish(FB.age(base2(C1,p),P,'f13'),1,F1)
 if __name__=='__main__':
   for n,C in zip(('b9','b10'),build()):cv2.imwrite(f'{sys.argv[1]}/{n}.jpg',cv2.resize(C,(round(BW*3.4),round(BH*3.4)),interpolation=cv2.INTER_AREA),[1,88])

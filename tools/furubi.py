@@ -1,26 +1,48 @@
 # 盤の絵の床を、使い込んだ感じにする（ダルマさん 2026-12-26「全て八木邸のような使い込んだ畳や板の間、土間のように」）。
-# age(絵BGR, 1単位の画素, 家の中の四角[(x0,y0,x1,y1)], 強さ, 避ける所[(x0,y0,x1,y1)]) 明かりと立体の壁を描く前の絵に使う。畳・板・土間は色で見分ける
-import cv2,numpy as np
+# age(絵BGR, 1単位の画素, 階の番号 'f1' など, 強さ=1.0（イ）)。畳・板・土間は、mapdata のマスの地形と、絵の色で見分ける
+# 角屋・池田屋・寺田屋・天満屋は明かりと立体の壁を描く前の絵に、近江屋・先斗町はできあがった絵に使う（wall=True で壁の線をよける）
+import cv2,json,math,subprocess,numpy as np
+from pathlib import Path
+_MD={}
+def md(f):
+  if not _MD:_MD.update(json.loads(subprocess.run(['node','-e',"const M=require('./mapdata_node.js');console.log(JSON.stringify(Object.fromEntries(Object.entries(M).filter(([k,v])=>v.hex).map(([k,v])=>[k,{H:v.H,G:v.G}]))))"],cwd=Path(__file__).resolve().parent.parent,capture_output=True,text=True,check=True).stdout))
+  return _MD[f]
+def hexm(H,W,P,f,ok,grow=0): # 地形が ok のマスを塗る。grow＝広げる（単位）
+  m=np.zeros((H,W),np.uint8);R=(20.785+.6+grow)*P
+  for i,z in enumerate(md(f)['H']):
+    if z and ok(z):
+      r,c=divmod(i,31);x,y=(22.5+36*c+18*(r&1))*P,(28.5+31.1769*r)*P;cv2.fillPoly(m,[np.int32([[x+R*math.cos(math.radians(t)),y+R*math.sin(math.radians(t))] for t in(-90,-30,30,90,150,210)])],1)
+  return m
+NO=lambda z:'積んだ' in z[1] or '露台' in z[1] # 床として扱わない（露台は瓦敷き）
+OBJ=('かまど','流し','井戸','樽','風呂桶','縁台','大黒柱','まな板','机','座卓','箪笥','刀掛','作業台','米俵','木箱','仏壇')
 def _noise(h,w,sx,sy,rg): # −1〜1 のむら。sx・sy＝むらの大きさ（画素）
   a=rg.random((max(3,int(h/sy)+3),max(3,int(w/sx)+3)),np.float32);n=cv2.resize(a,(w,h),interpolation=cv2.INTER_CUBIC);return (n-.5)*2
-def masks(C,P,ins,dom):
+def masks(C,P,f,wall):
+  H,W=C.shape[:2];ob=lambda z:any(k in z[1] for k in OBJ);IN=('tatami','wood','engawa','doma','toko','stairs');wd=lambda z:z[0] in('wood','engawa','stairs') and not NO(z)
+  ins=hexm(H,W,P,f,lambda z:z[0] in IN and not NO(z),7);out=hexm(H,W,P,f,lambda z:z[0]!='void' and (z[0] not in IN or NO(z)),-2);ins[out>0]=0
+  er=lambda m,u:cv2.erode(m,np.ones((round(2*u*P)|1,)*2,np.uint8),borderValue=1) # つながったマスのまとまりを内へ縮める
+  d1=hexm(H,W,P,f,lambda z:z[0]=='doma',8);d0=er(hexm(H,W,P,f,lambda z:z[0]=='doma',0),7);no=hexm(H,W,P,f,ob,1);w1=hexm(H,W,P,f,wd,1.5);w0=er(hexm(H,W,P,f,wd,0),6);dh=d0.copy();dh[w1>0]=0;ti=er(hexm(H,W,P,f,lambda z:z[0]=='tatami',0),15);ti[w1>0]=0;tm=hexm(H,W,P,f,lambda z:z[0] in('tatami','toko'),14)
   k=round(1.6*P)|1;b=cv2.blur(cv2.medianBlur(C,5),(k,k)).astype(np.float32)+1;B,G,R=cv2.split(b)
   v=b.max(2);on=(ins>0)&(v>17);e=(2*G-R-B)/(R+G+B) # e＝緑の勝ち方：畳 0.08、土間 0、板 −0.05 ほど（明るさや行灯の色によらない）
-  t=on&(e>.034);w=on&(e<-.022);d=(dom>0)&(v>22);t&=dom==0;w&=dom==0
-  f=lambda m,n:cv2.morphologyEx(cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_OPEN,np.ones((n,n),np.uint8)),cv2.MORPH_CLOSE,np.ones((n,n),np.uint8))
-  t=f(t,round(4*P)|1);w=f(w,round(2.5*P)|1)&(1-t);d=d.astype(np.uint8)
+  t=on&(e>.034)&(d0==0);w=on&((e<-.022)|(w1>0))&(dh==0)&(ti==0)&~((B>R*1.05)&(v>60));bd=on&(e<-.022)&(dh==0)
+  if wall:
+    ln=np.zeros((H,W),np.uint8)
+    for q in md(f)['G']:cv2.line(ln,tuple(round(u*P) for u in q[1:3]),tuple(round(u*P) for u in q[3:5]),1,round(13*P))
+    w&=ln==0
+  f_=f;f=lambda m,n:cv2.morphologyEx(cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_OPEN,np.ones((n,n),np.uint8)),cv2.MORPH_CLOSE,np.ones((n,n),np.uint8))
+  t=f(t,round(4*P)|1);w=f(w,round(2.5*P)|1)&(1-t);bd=f(bd,round(2.5*P)|1)
+  d=((d0>0)|((d1>0)&(ins>0)&(bd==0)&(w0==0)))&(t==0);d=f(d,round(5*P)|1)&(1-t);w&=1-d
+  if wall:d&=1-ln
+  n,l,q,_=cv2.connectedComponentsWithStats(t,connectivity=4);ok=(q[:,4]>2500*P*P)|(np.bincount(l.ravel(),(tm>0).ravel(),n)>.5*q[:,4]);ok[0]=0;t2=ok[l].astype(np.uint8);w|=(t&(1-t2))&w1;t=t2 # 畳は、畳のマスにあるか、部屋の大きさのものだけ
   def big(m,a): # 小さい切れはしは捨てる
     n,l,s,_=cv2.connectedComponentsWithStats(m,connectivity=4);ok=s[:,4]>a*P*P;ok[0]=0;return ok[l].astype(np.uint8)
-  return big(t,500),big(w,120),big(d,1500)
-def age(C,P,rects,lv=1.0,doma=(),skip=(),seed=3,show=None): # doma＝土間の四角（板と色が近いので、図面で教える）
-  H,W=C.shape[:2];ins=np.zeros((H,W),np.uint8);q=lambda t:[max(0,round(v*P)) for v in t]
-  for t in rects:a,b,c,d=q(t);ins[b:d,a:c]=1
-  for t in skip:a,b,c,d=q(t);ins[b:d,a:c]=0
-  dom=np.zeros((H,W),np.uint8)
-  for t in doma:a,b,c,d=q(t);dom[b:d,a:c]=1
-  T,B,D=masks(C,P,ins,dom)
+  return big(t,500),big(w,120),big(d,1500),no
+def age(C,P,f,lv=1.0,wall=False,seed=3,show=None):
+  H,W=C.shape[:2];T,B,D,no=masks(C,P,f,wall)
   if show is not None:show.append((T,B,D))
   rg=np.random.default_rng(seed);g=cv2.cvtColor(C,cv2.COLOR_BGR2GRAY);soft=lambda m,r=1.0:cv2.blur(m.astype(np.float32),(max(1,round(r*P)),)*2)
+  sm=lambda r:cv2.resize(cv2.blur(cv2.blur(cv2.resize(no.astype(np.float32),None,fx=.25,fy=.25,interpolation=cv2.INTER_AREA),(max(1,round(r*P/4)),)*2),(max(1,round(r*P/4)),)*2),(W,H));nk=1-.7*np.clip(sm(14)*1.3,0,1) # 物のあるマスはうすく（マスの形が見えないよう、ふちをぼかす）
+  vm=C.max(2).astype(np.float32);hi=np.clip((np.percentile(vm[::4,::4],99.97)-8-vm)/45,0,1) # 行灯の紙など、白くとんだ所は変えない
   base=cv2.blur(g,(round(6*P),)*2).astype(np.float32)+1;ink=np.clip((g/base-.62)/.2,0,1) # ink＝へり・目地の濃い線は残す
   gr=g.astype(np.float32);ex=cv2.blur(np.abs(cv2.Sobel(gr,cv2.CV_32F,1,0)),(round(16*P),)*2);ey=cv2.blur(np.abs(cv2.Sobel(gr,cv2.CV_32F,0,1)),(round(16*P),)*2)
   hz=np.clip((ey/(ex+ey+1e-3)-.42)/.16,0,1) # 1＝目が横に走る
@@ -35,15 +57,40 @@ def age(C,P,rects,lv=1.0,doma=(),skip=(),seed=3,show=None): # doma＝土間の�
   mott=.55*N(26)+.45*N(9);fib=ht*_noise(H,W,14*P,.55*P,rg)+(1-ht)*_noise(H,W,.55*P,14*P,rg)
   sp=np.clip(N(17)-.45,0,1)*np.clip(N(5)+.7,0,1.3) # しみ
   L=1+lv*(.055*pm[...,0]+.075*mott+.085*fib+.06*(wear-.5)-.30*sp);hue=lv*(1+.22*pm[...,1]+.25*mott)
-  t=np.dstack([L*(1-.03*hue),L*(1-.070*hue),L*(1+.012*hue)])*(1-.03*lv);k=(m*ink)[...,None];M=M*(1-k)+t*k
+  t=np.dstack([L*(1-.03*hue),L*(1-.070*hue),L*(1+.012*hue)])*(1-.03*lv);k=(m*ink*hi)[...,None];M=M*(1-k)+t*k
   # 板：黒ずみ、荒い木目、通り道のつや
   m=soft(B);gn=hz*(.6*_noise(H,W,34*P,.8*P,rg)+.4*_noise(H,W,60*P,2.6*P,rg))+(1-hz)*(.6*_noise(H,W,.8*P,34*P,rg)+.4*_noise(H,W,2.6*P,60*P,rg));mo=.6*N(30)+.4*N(8)
-  dk=np.clip(-gn-.30,0,1);L=(1-.17*lv)*(1+lv*(.30*gn-.55*dk+.17*mo));t=np.dstack([L*(1+.05*lv),L*(1-.01*lv),L*(1-.05*lv)]);k=m[...,None];M=M*(1-k)+t*k
+  dk=np.clip(-gn-.30,0,1);L=(1-.17*lv)*(1+lv*(.30*gn-.55*dk+.17*mo));t=np.dstack([L*(1+.05*lv),L*(1-.01*lv),L*(1-.05*lv)]);k=(m*nk*hi)[...,None];M=M*(1-k)+t*k
   # 土間：踏み固めたむら、黒ずみ、ひび、小石
   m=soft(D,2);mo=.5*N(34)+.32*N(11)+.18*N(3.2);st=np.clip(N(20)-.25,0,1);cr=np.clip(1-np.abs(N(13)+.35*N(4))/.028,0,1)*np.clip(N(24),0,1)
-  L=(1-.09*lv)*(1+lv*(.27*mo-.42*st*(.6+.4*N(4))-.45*cr));t=np.dstack([L*(1+.03*lv),L,L*(1+.01*lv)]);k=m[...,None];M=M*(1-k)+t*k
+  L=(1-.09*lv)*(1+lv*(.27*mo-.42*st*(.6+.4*N(4))-.45*cr));t=np.dstack([L*(1+.03*lv),L,L*(1+.01*lv)]);k=(m*nk*hi)[...,None];M=M*(1-k)+t*k
   out=np.clip(C*np.clip(M,.25,1.5),0,255).astype(np.uint8)
   ys,xs=np.nonzero(cv2.erode(D,np.ones((round(4*P),)*2,np.uint8))[::4,::4])
   for i in rg.integers(0,max(1,len(ys)),int(len(ys)*16/(P*P)*.010*lv)) if len(ys) else []: # 小石
-    x,y=int(xs[i]*4),int(ys[i]*4);r=rg.uniform(.35,1.0)*P;c=out[y,x].astype(float);e=(int(r),max(1,int(r*.7)));a=int(rg.integers(0,180));cv2.ellipse(out,(x+1,y+2),e,a,0,360,(c*.45).tolist(),-1,cv2.LINE_AA);cv2.ellipse(out,(x,y),e,a,0,360,(c*rg.uniform(.8,1.3)).clip(0,255).tolist(),-1,cv2.LINE_AA)
+    x,y=int(xs[i]*4),int(ys[i]*4);r=rg.uniform(.35,1.0)*P;c=out[y,x].astype(float)
+    if c[2]-c[0]<.1*c[2] or no[y,x]:continue
+    e=(int(r),max(1,int(r*.7)));a=int(rg.integers(0,180));cv2.ellipse(out,(x+1,y+2),e,a,0,360,(c*.45).tolist(),-1,cv2.LINE_AA);cv2.ellipse(out,(x,y),e,a,0,360,(c*rg.uniform(.8,1.3)).clip(0,255).tolist(),-1,cv2.LINE_AA)
   return out
+# 屋根（瓦）を古びさせる：見本を 2026-12-26 20:35 に出して返事待ち。まだ盤には使っていない。lv：ア .55・イ 1.0・ウ 1.6
+def roofmask(C,P):
+  k=round(1.6*P)|1;b=cv2.blur(cv2.medianBlur(C,5),(k,k)).astype(np.float32)+1;B,G,R=cv2.split(b)
+  m=((B>R*1.28)&(B>G*1.05)&(b.max(2)>16)).astype(np.uint8);n=round(5*P)|1
+  m=cv2.morphologyEx(cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((n,n),np.uint8)),cv2.MORPH_OPEN,np.ones((round(12*P)|1,)*2,np.uint8));return m
+def roof(C,P,lv,m,seed=8):
+  H,W=C.shape[:2];rg=np.random.default_rng(seed);N=lambda s,r=1:_noise(H,W,s*P,s*P*r,rg);g=cv2.cvtColor(C,cv2.COLOR_BGR2GRAY).astype(np.float32)
+  base=cv2.blur(g,(round(7*P),)*2)+1;ink=np.clip((g/base-.55)/.22,0,1);pl=((m>0)&(ink>.45)).astype(np.uint8);pl=cv2.erode(pl,np.ones((3,3),np.uint8))
+  n,lab,st,_=cv2.connectedComponentsWithStats(pl,connectivity=4);a=st[:,4]/(P*P);ok=(a>12)&(a<260);ok[0]=0
+  v=np.zeros(n,np.float32);v[ok]=rg.normal(0,1,int(ok.sum())).clip(-2,2);z=rg.random(n);v[ok&(z<.05)]-=2.2;v[ok&(z>.95)]+=2.0 # とくに黒い瓦・差しかえた明るい瓦
+  h=np.zeros(n,np.float32);h[ok]=rg.normal(0,1,int(ok.sum()));V=cv2.blur(v[lab],(5,5));Hh=cv2.blur(h[lab],(5,5))
+  mo=.6*N(60)+.4*N(18);L=1+lv*(.10*V+.16*mo+.05*N(2.2));M=np.dstack([L*(1-.10*lv-.02*lv*Hh),L*(1-.02*lv),L*(1+.07*lv+.03*lv*Hh)]) # 青みがさめて、灰色がかる
+  gr=np.clip(.6*N(42)+.4*N(9)-.22+.25*(1-ink),0,1)*np.clip(lv,0,1.6);ms=np.clip(gr*2.2,0,.62)*np.clip(N(3)+.75,0,1) # 苔：継ぎ目から
+  out=C*np.clip(M,.4,1.5);lum=(g/110)[...,None];moss=np.float32([34,66,58])*np.clip(lum*2.1,0.1,1.6)
+  out=out*(1-ms[...,None])+moss*ms[...,None]
+  li=np.clip(N(5)-.72,0,1)*np.clip(N(30)+.1,0,1)*3*lv;li=np.clip(li,0,.5)[...,None];out=out*(1-li)+(g[...,None]*1.45+8)*np.float32([.92,1.0,.98])*li # 白い地衣
+  s=cv2.blur(m.astype(np.float32),(round(1.2*P),)*2)[...,None];return np.clip(C*(1-s)+out*s,0,255).astype(np.uint8)
+def last(): # 近江屋・先斗町（できあがった絵に使う）。もとの絵は art/omiya90_board{1,2}.jpg と ponto90_doors.run の出力。python3 tools/furubi.py
+  import ponto90_doors as D
+  sv=lambda n,C:cv2.imwrite(n,C,[1,88])
+  for i in(1,2):sv(f'b{i}.jpg',age(cv2.imread(f'art/omiya90_board{i}.jpg'),3,f'f{i}',wall=True))
+  for n,o in(('moon','b5.jpg'),('snow','b5y.jpg')):D.run(n,'/tmp/_p.png');sv(o,age(cv2.imread('/tmp/_p.png'),3189/1147,'f5',wall=True))
+if __name__=='__main__':last()

@@ -3,7 +3,7 @@
 import sys,cv2,numpy as np
 from pathlib import Path
 from PIL import Image
-import wall3d as W3,ikeda90_plan as q
+import furubi as FB,wall3d as W3,ikeda90_plan as q
 from ikeda90_plan import X,Y,E,BW,BH
 RT=Path(__file__).resolve().parent.parent
 P=1664/453.34;CX=(X(0)+X(E))/2-226.67;W,H=round(BW*P),round(BH*P);INK=(22,16,14);K9=8/9
@@ -89,6 +89,6 @@ def finish(C,f,F1=None):
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);u[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return C
-def build():C1=base1();F1=finish(C1.copy(),0);return F1,finish(base2(C1),1,F1)
+def build():C1=base1();F1=finish(FB.age(C1,P,'f14'),0);return F1,finish(FB.age(base2(C1),P,'f15'),1,F1)
 if __name__=='__main__':
   for n,C in zip(('b17','b18'),build()):cv2.imwrite(f'{sys.argv[1]}/{n}.jpg',cv2.resize(C,(round(BW*3.4),round(BH*3.4)),interpolation=cv2.INTER_AREA),[1,88])

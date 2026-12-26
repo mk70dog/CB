@@ -2,7 +2,7 @@
 # 夜の濃さを寺田屋（b9）にそろえ、立体の壁（wall3d）を足す。二階の外と吹き抜けは一階の絵を敷く（v688 と同じ）。python3 tools/sumiya90_art.py 出力フォルダ → b15.jpg（一階）・b11.jpg（二階）
 import sys,cv2,numpy as np
 from PIL import Image
-import wall3d as W3,sumiya90_plan as q,ikeda90_art as K
+import furubi as FB,wall3d as W3,sumiya90_plan as q,ikeda90_art as K
 from sumiya90_plan import X,Y,BW,BH,near,cen
 P=1664/620;W,H=round(BW*P),round(BH*P);K.P,K.W,K.H=P,W,H;g,box,put,shade,roof,rd=K.g,K.box,K.put,K.shade,K.roof,K.rd
 R=BW-620;T={'hs':(0,Y(27.6),620,1),'ms':(R,Y(31.6),620,1),'hu':(0,100,620,1),'mu':(R,100,620,1),'u2':(240,600,700,.87),'s2':(20,1300,924,.94)} # 左上の x,y、幅、明るさのそろえ
@@ -89,6 +89,6 @@ def finish(C,f,F1=None):
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);u[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return C
-def build():C1=base1();F1=finish(C1.copy(),0);return F1,finish(base2(C1),1,F1)
+def build():C1=base1();F1=finish(FB.age(C1,P,'f10'),0);return F1,finish(FB.age(base2(C1),P,'f17'),1,F1)
 if __name__=='__main__':
   for n,C in zip(('b15','b11'),build()):cv2.imwrite(f'{sys.argv[1]}/{n}.jpg',cv2.resize(C,(round(BW*2.7),round(BH*2.7)),interpolation=cv2.INTER_AREA),[1,88])
