@@ -184,7 +184,7 @@ const ENG = (() => {
     if (a === b) return true; const k = a < b ? a * N + b : b * N + a; const c = losCache[fl].get(k); if (c !== undefined) return c;
     { const d = dirTo(a, b); if (d >= 0 && SHO[fl][a * 6 + d] && OPEN.has(okey(fl, a, b))) { losCache[fl].set(k, true); return true; } } // v670：開いた戸の両側の二人は、必ず見える（通れて、斬れるので）
     const A = [cx(a), cy(a)], B = [cx(b), cy(b)]; let ok = true;
-    for (const g of F[fl].G) if (g[0] !== 'window' && segX(A, B, [g[1], g[2]], [g[3], g[4]])) { if (isTo(g) && OPEN.size && openCross(fl, g, A, B)) continue; ok = false; break; }
+    for (const g of F[fl].G) if (g[0] !== 'window' && segX(A, B, [g[1], g[2]], [g[3], g[4]])) { if (OPEN.size && (isTo(g) ? openCross(fl, g, A, B) : g[0] === 'wall' && openEdge(fl, g, A, B))) continue; ok = false; break; }
     if (ok) { const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
       for (let t = 1; t < n; t++) { const h = hexAt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n); if (h !== a && h !== b && h >= 0 && HXI[fl][h].tall) { ok = false; break; } } }
     losCache[fl].set(k, ok); return ok;
@@ -195,6 +195,13 @@ const ENG = (() => {
     const L = Math.hypot(ex, ey);
     // v670：縦の戸の線は、マスの境から左右に9ずれている。6だけ離れた2点では同じマスになり、開いた戸を左右に見通せなかった。戸の境が見つかるまで12も試す
     for (const o of [6, 12]) { const nx = -ey / L * o, ny = ex / L * o, a = hexAt(px + nx, py + ny), b = hexAt(px - nx, py - ny); if (a < 0 || b < 0 || a === b || dist(a, b) !== 1 || !SHO[fl][a * 6 + dirTo(a, b)]) continue; return OPEN.has(okey(fl, a, b)); }
+    return false; }
+  // v743（ダルマさん 2026-12-26 16:50）：開いた戸のはしと壁の境目を、線がちょうど通るとき（戸と壁は1だけ重ねて引いてある）は、開いた戸の側と見る。前は壁と見て、正面2マス先で刀は届くのに「見えない」になり、萎縮しなかった
+  function openEdge(fl, g, A, B) { const ex = g[3] - g[1], ey = g[4] - g[2], dx = B[0] - A[0], dy = B[1] - A[1], den = dx * ey - dy * ex; if (!den) return false;
+    const t = ((g[1] - A[0]) * ey - (g[2] - A[1]) * ex) / den, px = A[0] + dx * t, py = A[1] + dy * t; if (Math.min(Math.hypot(px - g[1], py - g[2]), Math.hypot(px - g[3], py - g[4])) > 1.6) return false; // 壁のはしだけ
+    for (const D of F[fl].G) { if (!isTo(D)) continue; const L = Math.hypot(D[3] - D[1], D[4] - D[2]); if (!L) continue; const ux = (D[3] - D[1]) / L, uy = (D[4] - D[2]) / L; if (Math.abs(ux * ey - uy * ex) > .01 * Math.hypot(ex, ey)) continue; // 同じ向きの戸
+      const s = Math.hypot(px - D[1], py - D[2]) <= 1.6 ? 1 : Math.hypot(px - D[3], py - D[4]) <= 1.6 ? -1 : 0; if (!s) continue;
+      const qx = px + ux * 6 * s, qy = py + uy * 6 * s; for (const o of [6, 12]) { const a = hexAt(qx - uy * o, qy + ux * o), b = hexAt(qx + uy * o, qy - ux * o); if (a < 0 || b < 0 || a === b || dist(a, b) !== 1 || !SHO[fl][a * 6 + dirTo(a, b)]) continue; if (OPEN.has(okey(fl, a, b))) return true; break; } }
     return false; }
   const stairDest = () => null; // 階段の札は v158 で廃止
   const isStairs = (fl, i) => STAIRS.some(S => S.hi === fl && S.cells.includes(i)); // 階段の上にいる（守り−2、振り返る・後ろへは時間＋1）
