@@ -20,6 +20,10 @@ def join():
 def fix(C): # 4枚目に描き足された板戸（油小路に面した板の間）を、上の壁で消す
   x=X(c.A1);a,b,e,d=box(x-7,1228,x+7,1290);h=d-b;s=C[b-h-4:b-4,a:e].copy()
   if len(s)==h:C[b:d,a:e]=s
+  for k,a,b,e,d,op in c.L: # 格子窓の、下絵の緑を木の色に
+    for t,s,v in op:
+      if t!='g' or a==e:continue
+      q=box(s-4,b-9,v+4,b+9);u=C[q[1]:q[3],q[0]:q[2]];h=u.astype(np.float32);m=h[:,:,1]>h[:,:,2]*1.04;l=h.mean(2);u[m]=np.clip(l[m][:,None]*np.float32([.62,.82,1.15]),0,255).astype(np.uint8)
   return C
 LP=[(8.6,14),(19.4,15.9),(8,33.4),(17.7,31.7)] # 店の中の行灯
 OL=[(11.95,14.4),(9.55,21.95),(17.45,28.45),(11.95,36),(16.85,6.4),(16.85,41)] # 通りの行灯

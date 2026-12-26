@@ -26,6 +26,7 @@ def masks(C,P,f,wall):
   d1=hexm(H,W,P,f,lambda z:z[0]=='doma',8);d0=er(hexm(H,W,P,f,lambda z:z[0]=='doma',0),7);no=hexm(H,W,P,f,ob,1);w1=hexm(H,W,P,f,wd,1.5);w0=er(hexm(H,W,P,f,wd,0),6);dh=d0.copy();dh[w1>0]=0;ti=er(hexm(H,W,P,f,lambda z:z[0]=='tatami',0),15);ti[w1>0]=0;tm=hexm(H,W,P,f,lambda z:z[0] in('tatami','toko'),14)
   k=round(1.6*P)|1;b=cv2.blur(cv2.medianBlur(C,5),(k,k)).astype(np.float32)+1;B,G,R=cv2.split(b)
   v=b.max(2);on=(ins>0)&(v>17);e=(2*G-R-B)/(R+G+B) # e＝緑の勝ち方：畳 0.08、土間 0、板 −0.05 ほど（明るさや行灯の色によらない）
+  if f=='f12':s_=(hexm(H,W,P,f,lambda z:z[0]=='doma',24)>0)&(e>-.014);w1[s_]=0;w0[s_]=0;d1[s_&(ins>0)]=1 # 油小路：板と土間の境がマスと合わない所は、色で分ける
   t=on&(e>.034)&(d0==0);w=on&((e<-.022)|(w1>0))&(dh==0)&(ti==0)&~((B>R*1.05)&(v>60));bd=on&(e<-.022)&(dh==0)
   if wall:
     ln=np.zeros((H,W),np.uint8)
@@ -39,7 +40,7 @@ def masks(C,P,f,wall):
   def big(m,a): # 小さい切れはしは捨てる
     n,l,s,_=cv2.connectedComponentsWithStats(m,connectivity=4);ok=s[:,4]>a*P*P;ok[0]=0;return ok[l].astype(np.uint8)
   return big(t,500),big(w,120),big(d,1500),no
-TD=1.0 # 畳の汚れ（しみ・むら）の濃さ。1＝v746 の濃さ
+TD=0 # 畳の汚れ（しみ・むら）の濃さ。0＝なし（ダルマさん 2026-12-26 21:42「ア」。日焼けと目のすれだけ）、1＝v746 の濃さ
 def age(C,P,f,lv=1.0,wall=False,seed=3,show=None):
   H,W=C.shape[:2];T,B,D,no=masks(C,P,f,wall)
   if show is not None:show.append((T,B,D))
