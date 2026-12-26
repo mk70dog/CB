@@ -229,7 +229,7 @@ const ENG = (() => {
   const CARDS = {
     fwd: { n: '前へ', t: 1, sp: 3, k: 'move', d: '正面の角の左前か右前のマスへ1つ（すり足・気を保つ）' },
     run: { n: '走る', t: 1, sp: 4, k: 'move', d: '正面の角の方へまっすぐ2マス（左前・右前と1つずつ。味方がいれば避ける順で）。気は0' },
-    back: { n: '後ろへ', t: 1, sp: 4, k: 'move', d: '向きを変えずに、左後ろか右後ろへ1マス下がる。続けて置くと、2枚目からは2手かかる' },
+    back: { n: '後ろへ', t: 1, sp: 4, k: 'move', d: '向きを変えずに、左後ろか右後ろへ1マス下がる。後ろへ・横に移動を続けて置くと、2枚目からは2手かかる' },
     tr: { n: '右を向く', t: 1, sp: 3, k: 'turn', d: '右へ60°' },
     tl: { n: '左を向く', t: 1, sp: 3, k: 'turn', d: '左へ60°' },
     about: { n: '振り返る', t: 2, sp: 4, k: 'turn', d: '180°。気は0' },
@@ -245,8 +245,8 @@ const ENG = (() => {
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない。1手あける' }, // v518：「待つ」と「息を整える」を分けた（ダルマさん）
     kuma: { n: '熊の胆', t: 3, sp: 5, k: 'etc', uses: 1, d: '気付け薬を飲む。3手かかり、そのあいだ何もできない。3手目の終わりに、胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）。飲み終わる前に斬られると、こぼして薬はなくなる。傷は治らない。1人1局に1回' }, // v723（ダルマさん 2026-12-26 10:38）：「息を整える」をやめて、かわりに入れた
     fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '左前か右前（札で選ぶ）へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。最後の手には置けない。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
-    stepr: { n: '右横に移動', t: 1, sp: 4, k: 'move', d: '向きは変えずに、右の真横へ1マス動く' },
-    stepl: { n: '左横に移動', t: 1, sp: 4, k: 'move', d: '向きは変えずに、左の真横へ1マス動く' },
+    stepr: { n: '右横に移動', t: 1, sp: 4, k: 'move', d: '向きは変えずに、右の真横へ1マス動く。後ろへ・横に移動を続けて置くと、2枚目からは2手かかる' },
+    stepl: { n: '左横に移動', t: 1, sp: 4, k: 'move', d: '向きは変えずに、左の真横へ1マス動く。後ろへ・横に移動を続けて置くと、2枚目からは2手かかる' },
     // 特技（その人だけの札）。uses：1ゲームの回数（なければ1巡に1回）
     tanzutsu: { n: '短筒', t: 1, sp: 1, k: 'atk', x: 1, uses: 2, d: '5マス以内の、見えている正面の相手を撃つ。攻撃力の代わりに5で、相手の守りと比べる（判定は斬り合いと同じ。4マス以上は−1、その手に動いている相手は−1、物陰は守り＋2）。受けでは止まらない。外すと遅れ1。1ゲームに2発' },
     nukiuchi: { n: '抜き打ち', t: 1, sp: 1, k: 'atk', x: 1, d: '鞘から抜きざまに斬る。中段か下段からだけ（中段は小手、下段は逆袈裟）。巡のはじめの攻め（その巡でまだ攻めていないとき）にだけ使える。攻め＋2。何度でも。1マス先でも近すぎにならない' }, // v507：1ゲーム1回 → 毎巡のはじめの攻めだけ（ダルマさん）
@@ -798,7 +798,9 @@ const ENG = (() => {
     return null; }
   // v695：萎縮の訳。w＝相手、face＝向き合っているか、me・him＝攻＋胆
   const ishukuWhy = (st, u) => { const w = st.units[u.ishukuW]; return w ? { w, face: frontArc(u, w), me: nerve(u), him: nerve(w) } : null; };
-  const cT = (plan, k) => CARDS[plan[k].c].k === 'atk' && k > 0 && plan[k - 1].c === 'fumi' ? 1 : plan[k].c === 'back' && k > 0 && plan[k - 1].c === 'back' ? 2 : CARDS[plan[k].c].t; // v350：踏み込むのすぐあとの攻めは時1。v585：後ろへを続けると、2枚目からは時2
+  // v739（ダルマさん 2026-12-26 16:07「ア」）：横に移動も、後ろへと同じ（横向きのまま続けて動けば、背を見せる不利なしに前へと同じ速さで逃げられた）。後ろへと横に移動をまぜても、続けば2手
+  const SLOWM = c => c === 'back' || c === 'stepl' || c === 'stepr';
+  const cT = (plan, k) => CARDS[plan[k].c].k === 'atk' && k > 0 && plan[k - 1].c === 'fumi' ? 1 : k > 0 && SLOWM(plan[k].c) && SLOWM(plan[k - 1].c) ? 2 : CARDS[plan[k].c].t; // v350：踏み込むのすぐあとの攻めは時1。v585：後ろへを続けると、2枚目からは時2
   const planTime = plan => plan.reduce((t, a, k) => t + cT(plan, k), 0);
   const kumaTo = u => Math.min(5, u.mor); // 熊の胆で戻る所
   function canAdd(st, u, plan, a) { TEMAX = st.temax || 4;
@@ -1245,11 +1247,11 @@ const ENG = (() => {
   function fastFirst(st, u, s0, fl, goal, noRun) {
     const H = [], push = x => { H.push(x); let k = H.length - 1; while (k) { const p = (k - 1) >> 1; if (H[p][0] <= H[k][0]) break; [H[p], H[k]] = [H[k], H[p]]; k = p; } },
       pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === k) break; [H[m], H[k]] = [H[k], H[m]]; k = m; } } return top; };
-    const key = s => (s.fl * N + s.i) * 6 + s.dir, best = new Map(), A = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'stepr' }, { c: 'stepl' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'tr' }, { c: 'tl' }];
+    const key = s => ((s.fl * N + s.i) * 6 + s.dir) * 2 + (s.slw ? 1 : 0), best = new Map(), A = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'stepr' }, { c: 'stepl' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'tr' }, { c: 'tl' }];
     const base = Object.assign({}, s0, { lag: 0 }); best.set(key(base), 0); push([0, base, null]); let n = 0;
     while (H.length && n++ < 4000) { const [c, s, first] = pop(); if (c > best.get(key(s))) continue; if (s.fl === fl && s.i === goal) return first; if (c >= 700) continue;
       for (const a of A) { if (noRun && a.c === 'run') continue; const r = stepSim(st, u, s, a); if (!r || (r.fl === s.fl && r.i === s.i && r.dir === s.dir)) continue;
-        const nc = c + CARDS[a.c].t * 100 + ((r.lag || 0) - (s.lag || 0)) * 100 + (['run', 'back', 'stepr', 'stepl'].includes(a.c) ? 1 : 0), k = key(r);
+        r.slw = SLOWM(a.c); const nc = c + (r.slw && s.slw ? 2 : CARDS[a.c].t) * 100 + ((r.lag || 0) - (s.lag || 0)) * 100 + (['run', 'back', 'stepr', 'stepl'].includes(a.c) ? 1 : 0), k = key(r);
         if (!best.has(k) || nc < best.get(k)) { best.set(k, nc); push([nc, r, first || a]); } } }
     return null; }
   // v264：屋根は物干しから4マスまで（隣の家の屋根だけ）。その先へは行けない＝追いつめられる
@@ -1926,6 +1928,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { kumaTo, BARE, shove, isDrop, near, crossD, NOISE, hearLv, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, pillows, yagiSleep, zoneFor, omiyaDeploy, setPre, bodyAt, bodies, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, ishukuWhy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart: withTruth(kamae(aiSmart)), setView: s => { VIEW = s; }, kdSync: withTruth(kdSync), stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan: withTruth(kamae(aiPlan)), aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { SLOWM, kumaTo, BARE, shove, isDrop, near, crossD, NOISE, hearLv, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, pillows, yagiSleep, zoneFor, omiyaDeploy, setPre, bodyAt, bodies, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, ishukuWhy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart: withTruth(kamae(aiSmart)), setView: s => { VIEW = s; }, kdSync: withTruth(kdSync), stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan: withTruth(kamae(aiPlan)), aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

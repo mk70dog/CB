@@ -156,9 +156,9 @@ const IDSC = {}, IDS = fl => IDSC[fl] || (IDSC[fl] = (() => { let d = ''; for (l
 // v676（ダルマさん 2026-12-25：駒を選んだときだけマスを出す。見本イ）：選んでいる駒が、残りの手でこの巡に行けるマス（走る・戸の遅れも数える）と、予定の道
 let RCH = { k: '' };
 function reachCells(u) { const st0 = G.st, vis = E.visibleTo(st0, u.side), hid = v => v.side !== u.side && !v.out && !vis.has(v.id), st = Object.assign({}, st0, { units: st0.units.map(v => hid(v) ? Object.assign({}, v, { out: true }) : v), bod: E.bodies(st0) }) /* まだ見えていない敵は、いないものとして数える（マスの欠けで居場所が分からないように） */, plan = G.plans[u.id] || [], k = [st.turn, u.id, u.fl, u.i, u.dir, u.delay, E.TEMAX, (st.open || []).length, [...vis].join(), JSON.stringify(plan)].join('|'); if (RCH.st === st0 && RCH.k === k) return RCH.v;
-  const s0 = E.applyPlan(st, u, plan), out = new Set((s0.path || [[u.fl, u.i]]).map(q => q[0] * E.N + q[1])), cost = p => E.planTime(p) + (E.applyPlan(st, u, p).lag || 0), best = new Map(), to = new Map(), q = [[plan, cost(plan)]]; /* to＝そのマスで止まれる、いちばん早い札の並び（v735：押したときも同じ並びを使う） */ best.set((s0.fl * E.N + s0.i) * 6 + s0.dir, q[0][1]);
+  const s0 = E.applyPlan(st, u, plan), out = new Set((s0.path || [[u.fl, u.i]]).map(q => q[0] * E.N + q[1])), cost = p => E.planTime(p) + (E.applyPlan(st, u, p).lag || 0), best = new Map(), to = new Map(), q = [[plan, cost(plan)]]; /* to＝そのマスで止まれる、いちばん早い札の並び（v735：押したときも同じ並びを使う） */ best.set(((s0.fl * E.N + s0.i) * 6 + s0.dir) * 2 + (plan.length && E.SLOWM(plan[plan.length - 1].c) ? 1 : 0), q[0][1]);
   const C = [{ c: 'run' }, { c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'tl' }, { c: 'tr' }, { c: 'about' }];
-  for (let h = 0; h < q.length && h < 1500; h++) for (const a of C) { if (!E.canAdd(st, u, q[h][0], a)) continue; const p = q[h][0].concat([a]), e = E.applyPlan(st, u, p); if (!e.ok) continue; const t = E.planTime(p) + (e.lag || 0), key = (e.fl * E.N + e.i) * 6 + e.dir;
+  for (let h = 0; h < q.length && h < 3000; h++) for (const a of C) { if (!E.canAdd(st, u, q[h][0], a)) continue; const p = q[h][0].concat([a]), e = E.applyPlan(st, u, p); if (!e.ok) continue; const t = E.planTime(p) + (e.lag || 0), key = ((e.fl * E.N + e.i) * 6 + e.dir) * 2 + (E.SLOWM(a.c) ? 1 : 0);
     { const cl = e.fl * E.N + e.i, w = t * 100 + p.slice(plan.length).reduce((n, x) => n + (/^(back|step)/.test(x.c) ? 3 : 1), 0); out.add(cl); if (!to.has(cl) || w < to.get(cl)[0]) to.set(cl, [w, p]); } if (best.has(key) && best.get(key) <= t) continue; best.set(key, t); q.push([p, t]); }
   RCH = { st: st0, k, v: out, to }; return out; }
 // v735（ダルマさん 2026-12-26 14:30）：色の付いたマスなのに届かないことがあった。続けて下がる・ぬかるみ・戸の手間を、道の探し方が数えていなかった。色を付けたときの札の並びで行く
@@ -580,7 +580,7 @@ function renderPanel() {
       if (k === 'cut') { for (const t of ['面', '袈裟', '逆袈裟', '胴', '小手']) { const a = { c: k, t }; if (!E.TECH[t].includes(s0.stance)) continue; body += cardBtn(c, a, `斬る・${t}`); }  continue; }
       if (k === 'fwd' || k === 'back') { for (const sd of ['l', 'r']) body += cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`); continue; }
       if (k === 'thrust' && (u.tr || []).includes('yari')) { body += cardBtn(c, { c: k, y: 1 }, '槍突き'); continue; } // v519：槍の人の突きは「槍突き」の札
-      body += cardBtn(c, { c: k }, c.n); }
+      body += bkMark(k, plan, cardBtn(c, { c: k }, c.n)); }
     { const spk = gname === '攻め' ? 'atk' : gname === '受け' ? 'def' : ''; if (spk) for (const k of u.sp || []) if (E.CARDS[k].k === spk) body += cardBtn(E.CARDS[k], { c: k }, E.CARDS[k].n).replace('class="hcard', 'class="hcard spc'); } // v691（ダルマさん 2026-12-25 15:28「イ」）：特技の札は攻め・受けのタブに、印を付けて入れる
     if (fbox) body += '</div>';
     if (body.replace(/<span class="hcard hgap"><\/span>/g, '')) shown.push([gname, body]); }
@@ -619,7 +619,7 @@ function cardBtn(c, a, label) {
 }
 // v692（ダルマさん 2026-12-25「ア」）：「後ろへ」を続けると2枚目から2手。札の「時1」を金色の「時2」に変える
 const T2 = '<em class="t2">時<b>2</b></em>';
-const bkMark = (k, plan, h) => k === 'back' && plan.length && plan[plan.length - 1].c === 'back' ? h.replace('</button>', T2 + '</button>') : h;
+const bkMark = (k, plan, h) => E.SLOWM(k) && plan.length && E.SLOWM(plan[plan.length - 1].c) ? h.replace('</button>', T2 + '</button>') : h;
 // v706（ダルマさん 2026-12-25 23:47「イ」）：2台で決定を待つあいだ、自分が出した札を見せ、下に「決定を取り消す」（v712 で名を変えた）を置く
 function waitHTML() { const w = G.coop ? '相方' : '相手', none = G.coop && !G.st.units.some(u => myU(u) && !u.out), T = G.st.temax || 5, can = G.net && typeof NET !== 'undefined' && NET.canCancel, set = !!G.setupWait, rm = G.net && typeof NET !== 'undefined' && NET.room;
   const cl = /Claude の札を待っています/.test(G.netMsg || ''), md = !set && G.mateDone && !cl; // v736：何を待っているのかを、そのとおりに書く
@@ -1386,7 +1386,7 @@ function cardRows(a, u) {
   if (NZ) rows.push(['足音', `${NZ[0]}マス先まで場所が、${NZ[1]}マス先まで気配が知られる`]);
   if (a.c === 'run') rows.push(['注意', '深い雪・ぬかるみでは走れない']);
   if (['fwd', 'run', 'stepl', 'stepr'].includes(a.c)) rows.push(['注意', '3マス以内の敵に背を見せて動くと、1手遅れる（前の3マス以内に見えている敵がいれば遅れない）']); // v585
-  if (a.c === 'back') rows.push(['注意', '続けて置くと、2枚目からは2手']);
+  if (E.SLOWM(a.c)) rows.push(['注意', '後ろへ・横に移動を続けて置くと、2枚目からは2手']);
   if (a.c === 'take') rows.push(['使える所', '刀のすぐそばのマス（柄袋の護衛はどこでも）']);
   if (a.c === 'kuma') rows.push(['使える時', '胆が4以下（もとの胆より減っているとき）。1人1局に1回'], ['効くとき', '3手目の終わりに、胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）'], ['注意', '3手のあいだ何もできない。飲み終わる前に斬られると、薬はなくなる。傷は治らない']);
   return rows;
@@ -1501,7 +1501,7 @@ function toraHTML(t) {
     return `<p class="tn">勝負札で段（皮一枚・肉まで・骨まで）が決まったら、その段の山から1枚めくる。山は18枚ずつで、混ぜない。めくった札は、その山を使い切るまで戻さない。</p>`
       + tb(['山', ...ORD.map(k => RK_NM[k] || k), '計'], RK_LV.map((n, t) => [n, ...C[t].map(v => v || '−'), 18]))
       + RK_LV.map((n, t) => `<h5>${n}の山</h5>${rkList(t)}`).join(''); }
-  if (t === 'move') return tb(['こと', '決まり'], [['1巡', '4手で、24巡で引き分け'], ['閉まった襖・障子・戸', '「前へ」で開ける1手、次の手で通る（合わせて2手。通ったあとは開いたまま）。「開ける」（1手）なら手前から開けるだけ。通った直後なら「閉じる」（1手）で閉じられる'], ['倒れた人のマス', 'またぐ1手、次の手で入る（合わせて2手）。その巡に倒れた人は、次の巡から数える'], ['階段', '前へで上り下り。上にいる間は、振り返る・後ろへは時間＋1'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1。前の3マス以内に見えている敵がいれば、遅れない'], ['続けて後ろへ', '1枚目は時1、2枚目からは時2']])
+  if (t === 'move') return tb(['こと', '決まり'], [['1巡', '4手で、24巡で引き分け'], ['閉まった襖・障子・戸', '「前へ」で開ける1手、次の手で通る（合わせて2手。通ったあとは開いたまま）。「開ける」（1手）なら手前から開けるだけ。通った直後なら「閉じる」（1手）で閉じられる'], ['倒れた人のマス', 'またぐ1手、次の手で入る（合わせて2手）。その巡に倒れた人は、次の巡から数える'], ['階段', '前へで上り下り。上にいる間は、振り返る・後ろへは時間＋1'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1。前の3マス以内に見えている敵がいれば、遅れない'], ['続けて後ろへ・横に移動', '1枚目は時1、2枚目からは時2（2つをまぜても同じ）']])
     + `<p class="tn">見えない相手の音が聞こえると、盤に印が出る。近ければ足あとの印で<b>場所まで</b>分かる。遠ければ点線の丸で、<b>丸の中のどこか</b>とだけ分かる（丸のまん中にいるとは限らない）。</p>`
     + tb(['音（聞こえるマス）', '場所まで', '気配だけ'], [['向きを変えるだけ', 1, 3], ['前へ・横に移動・後ろへ・刀を取る・戸を閉じる', 3, 7], ['踏み込む・階段・樽・薪', 5, 10], ['走る・襖や戸を開ける', 7, 14], ['窓から飛び下りる・体当たり・張り手', 8, 16], ['斬り合い（当たる・受ける・しのぐ）', 10, 20], ['短筒', 'どこでも', '−'], ['ちがう階', '−', '半分まで'], ['雨・雪', '半分', '半分'], ['酔った人', '2倍', '2倍'], ['構える・待つ・空を斬る', '音はしない', '−']])
     + `<h5>この場面だけ</h5>` + tb(['場面', 'こと', '決まり'], [['近江屋・天満屋', '積んだ樽・積んだ薪', '階段と同じ。ただし昇るときは1マスごとに遅れ1、2マス先へは刀が届かない'], ['近江屋・天満屋・角屋', '屋根・物干し・露台・樽や薪の上と、下の庭', 'おたがいに見える。刀・短筒・剣気は、同じ階の相手だけ（樽や薪のいちばん下の段と、その下は届く）'], ['近江屋', '屋根の瓦', '入ると遅れ1。走れない'], ['天満屋', '二階の手すりの窓', '「前へ」で中庭へ飛び下りる。遅れ2。下から窓へは戻れない'], ['桜田門外の変', '深い雪', '入ると遅れ1。走れない'], ['', '濠ぎわ', '傷を受けると、濠に落ちて倒れる'], ['芹沢鴨暗殺', 'ぬかるみ（庭）', '入ると遅れ1。走れない'], ['', '暗い家の中', '走れない']]);
