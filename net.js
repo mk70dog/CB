@@ -74,7 +74,8 @@ const NET = (() => {
   async function cancel() { if (!room || !(myPayload || mySetup)) return; for (let k = 0; busy && k < 60; k++) await new Promise(z => setTimeout(z, 100)); if (busy || !(myPayload || mySetup) || G.phase !== 'wait') return; busy = true; const w = coop ? '相方' : '相手';
     try { const set = !!G.setupWait, [A, B] = coop ? ['h', 'g'] : ['tosa', 'mima'], other = slot === A ? B : A, p = set ? `/g/${room}/setup` : `/g/${room}/turns/${G.st.turn}/commit`, c = await fbReq('GET', p) || {};
       if (c[other]) { flashMsg(`${w}も決定したので、取り消せません`); setTimeout(check, 50); return; }
-      const keep = [myPayload, salt, mySetup]; myPayload = salt = mySetup = null; try { await fbReq('DELETE', `${p}/${slot}`); } catch (e) { [myPayload, salt, mySetup] = keep; throw e; }
+      const keep = [myPayload, salt, mySetup]; myPayload = salt = mySetup = null; try { if (!set && coop) await fbReq('DELETE', `/g/${room}/turns/${G.st.turn}/reveal/${slot}`); await fbReq('DELETE', `${p}/${slot}`); } catch (e) { [myPayload, salt, mySetup] = keep; throw e; }
+      if (!set && coop) { const c2 = await fbReq('GET', p) || {}; if (c2[other]) { [myPayload, salt, mySetup] = keep; await fbReq('PUT', `${p}/${slot}`, await sha(myPayload + salt)); await fbReq('PUT', `/g/${room}/turns/${G.st.turn}/reveal/${slot}`, { p: myPayload, s: salt }); flashMsg(`${w}も決定したので、取り消せません`); setTimeout(check, 50); return; } } // 取り消すあいだに相方も決定した：同じ札を置き直す
       G.netMsg = `部屋 ${room}`; if (set) { G.setupWait = false; G.phase = 'setup'; } else G.phase = 'plan'; G.panelOpen = true; sysLog('通信', set ? '配置を取り消した' : `T${G.st.turn} 決定を取り消した`); render(); }
     catch (e) { flashMsg('取り消せませんでした。もう一度押してください'); sysLog('エラー', 'cancel ' + e.message); } finally { busy = false; } }
   let mySetup = null, preT = null, preKey = '';
@@ -95,11 +96,13 @@ const NET = (() => {
       if (occ.has(u.fl * E.N + c) && Z) { const c0 = c, f = Z.filter(x => !occ.has(u.fl * E.N + x)).sort((a, b) => E.dist(a, c0) - E.dist(b, c0) || a - b)[0]; if (f != null) { c = f; bump += (bump ? '・' : '') + u.short; } } // 協力の2人が同じマスに置いたら、あとの駒を近い空きへ（両方の端末で同じ）
       occ.add(u.fl * E.N + c); u.i = c; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; }
     G.setupWait = false; mySetup = null; G.netMsg = `部屋 ${room}`; sysLog('通信', '両方の配置がそろった'); deployDone(true); if (bump) { G.msg = `相方と同じマスに置いたので、${bump}を近くの空きマスへずらしました`; render(); } }
+  const noneLeft = () => !G.st.units.some(u => u.side === side && !u.out && (!coop || G.mine.includes(u.id)));
   async function send() {
     const t = G.st.turn, mine = {}; G.st.units.filter(u => u.side === side && (!coop || G.mine.includes(u.id))).forEach(u => { mine[u.id] = { plan: G.plans[u.id], react: G.react[u.id] }; });
     salt = Math.random().toString(36).slice(2); myPayload = JSON.stringify(mine);
     G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; render();
-    try { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送った`); }
+    // v736（ダルマさん 2026-12-26 14:54）：前は、両方の指紋がそろってから中身を送っていた。先に決定した iPad が眠っていると中身が届かず、決定済みなのに「待っています」のまま進まなかった。協力の相方には隠さなくてよいので、中身もいっしょに置く
+    try { const pay = myPayload, s0 = salt; await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(pay + s0)); if (coop) await fbReq('PUT', `/g/${room}/turns/${t}/reveal/${slot}`, { p: pay, s: s0 }); sysLog('通信', `T${t} 決定を送った`); }
     catch (e) { G.netMsg = '送れませんでした：' + e.message; sysLog('エラー', 'commit ' + e.message); render(); }
     check();
   }
@@ -109,10 +112,14 @@ const NET = (() => {
     fbAuth().then(t => { try { es = new EventSource(fbBase() + '/g/' + room + '/turns.json?auth=' + encodeURIComponent(t)); } catch (e) { return; }
       ['put', 'patch'].forEach(k => es.addEventListener(k, () => check()));
       es.addEventListener('auth_revoked', () => { fbAuth(true).then(listen); }); es.onerror = () => { sysLog('通信', 'つなぎ直し'); }; }).catch(e => sysLog('エラー', 'listen ' + e.message));
-    clearInterval(poll); let pc = 0; poll = setInterval(() => { if (!G) return; if (++pc % 20 === 0) verCheck(); /* v211：相手が更新したら、版ちがいの知らせを消す */ if (G.phase === 'play' && (G.waitRoll || G.asking) || (coop && G.phase === 'setup')) check(); else if (pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
+    clearInterval(poll); let pc = 0, idle = 0; poll = setInterval(() => { if (!G) return;
+      if (coop && room && G.phase === 'plan' && !G.revealing && !G.st.over && noneLeft()) { if (++idle >= 2) { idle = 0; sysLog('通信', `T${G.st.turn} 自分の剣客がいないので、自動で決定`); commit(); } } else idle = 0; /* v736（ダルマさん 2026-12-26 14:59）：協力で自分の剣客が全員倒れたら（逃げたら）、「行動を決定」を押さなくても進む */ if (++pc % 20 === 0) verCheck(); /* v211：相手が更新したら、版ちがいの知らせを消す */ if (G.phase === 'play' && (G.waitRoll || G.asking) || (coop && G.phase === 'setup')) check(); else if (pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
   }
+  let busyAt = 0;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && room && typeof G !== 'undefined' && G) { listen(); check(); } }); // v736：iPad を開き直したら、つなぎ直してすぐ確かめる
   async function check() {
-    if (busy || !room) return; busy = true;
+    if (busy && Date.now() - busyAt > 30000) { busy = false; sysLog('通信', '確かめが止まっていたので、やり直す'); } // v736
+    if (busy || !room) return; busy = true; const my = busyAt = Date.now();
     try {
       if (coop && (G.setupWait || G.phase === 'setup')) await preCheck();
       if (G.phase === 'setup') return;
@@ -122,9 +129,9 @@ const NET = (() => {
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`);
       // 決定を送れていなかったら送り直す（v201）
       if (G.phase === 'wait' && myPayload && !(cur && cur.commit && cur.commit[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/commit/${slot}`, await sha(myPayload + salt)); sysLog('通信', `T${t} 決定を送り直した`); return; }
-      if (!cur || !cur.commit) return;
       const [A, B] = coop ? ['h', 'g'] : ['tosa', 'mima'], other = slot === A ? B : A;
-      { const md = !!cur.commit[other]; if (md !== G.mateDone) { G.mateDone = md; if (G.phase === 'plan') render(); } } // 相手（協力なら相方）が決定したか：バーに出す（v197）
+      { const md = !!(cur && cur.commit && cur.commit[other]); if (md !== G.mateDone && G.phase !== 'play') { G.mateDone = md; if (G.phase === 'plan' || G.phase === 'wait') render(); } } // 相手（協力なら相方）が決定したか：バーに出す（v197）。v736：まだ誰も決定していない巡では、ここへ来る前に戻っていたので、前の巡の「決定済み」が残っていた
+      if (!cur || !cur.commit) return;
       if (cur.commit[slot] && cur.commit[other] && myPayload && !(cur.reveal && cur.reveal[slot])) { await fbReq('PUT', `/g/${room}/turns/${t}/reveal/${slot}`, { p: myPayload, s: salt }); return; }
       if (cur.reveal && cur.reveal[A] && cur.reveal[B] && coop && coop.claude && !cur.claude && doneT !== t) { // Claude の札がまだ：部屋を作った方は GitHub へ送る、相方は待つ
         const all0 = Object.assign({}, JSON.parse(cur.reveal[A].p), JSON.parse(cur.reveal[B].p)), hp = {}; G.st.units.forEach(u => { if (u.side === side) hp[u.id] = (all0[u.id] || {}).plan || []; });
@@ -147,7 +154,7 @@ const NET = (() => {
         myPayload = null; G.mateDone = false; G.netMsg = `部屋 ${room}`; sysLog('通信', `T${t} 両方の計画がそろった`);
         G.playT = t; G.rollRemote = {}; G.fudaRemote = cur.fuda || {}; revealThen(plans, () => { if (G.st.judge === 'fuda') return fudaStart(plans, () => null, true); const res = E.resolveTurn(G.st, plans, { react: () => null }); sumCheck(t); startPlay(res); });
       }
-    } catch (e) { sysLog('エラー', 'check ' + e.message); } finally { busy = false; }
+    } catch (e) { sysLog('エラー', 'check ' + e.message); } finally { if (busyAt === my) busy = false; }
   }
   // 途中保存と、更新後のつなぎ直し（v199）
   function snapshot() { return room ? { room, side, slot, coop, mine: G.mine || null, payload: myPayload, salt, wait: G.phase === 'wait', setup: G.setupWait ? mySetup : null } : null; }
@@ -158,7 +165,7 @@ const NET = (() => {
   function rolledMine(key) { if (!room || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/roll/${slot}/${key}`, true).catch(e => sysLog('エラー', 'roll ' + e.message)); }
   // v700：自分が選んだ札を部屋に置く（何番目の札か＝k）。送れるまでくり返す
   function fudaPut(k, c) { const p = `/g/${room}/turns/${G.playT}/fuda/k${k}`, rm = room, go = n => fbReq('PUT', p, c).catch(e => { sysLog('エラー', 'fuda ' + e.message); if (n < 60 && room === rm) setTimeout(() => go(n + 1), 2000); }); go(0); }
-  return { cancel, get canCancel() { return !!(myPayload || mySetup); }, preSend, sumCheck, fudaPut, rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
+  return { cancel, get canCancel() { return !!(mySetup || (myPayload && !noneLeft())); }, preSend, sumCheck, fudaPut, rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
 
 // ---- 2台で遊ぶの窓（v194：1台目＝部屋を作る、2台目＝部屋に入る）----

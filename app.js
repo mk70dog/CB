@@ -621,10 +621,11 @@ function cardBtn(c, a, label) {
 const T2 = '<em class="t2">時<b>2</b></em>';
 const bkMark = (k, plan, h) => k === 'back' && plan.length && plan[plan.length - 1].c === 'back' ? h.replace('</button>', T2 + '</button>') : h;
 // v706（ダルマさん 2026-12-25 23:47「イ」）：2台で決定を待つあいだ、自分が出した札を見せ、下に「決定を取り消す」（v712 で名を変えた）を置く
-function waitHTML() { const w = G.coop ? '相方' : '相手', T = G.st.temax || 5, can = G.net && typeof NET !== 'undefined' && NET.canCancel, set = !!G.setupWait, rm = G.net && typeof NET !== 'undefined' && NET.room;
-  const msg = G.netMsg && !/を待っています$/.test(G.netMsg) ? G.netMsg : rm ? `部屋 ${rm}` : '';
+function waitHTML() { const w = G.coop ? '相方' : '相手', none = G.coop && !G.st.units.some(u => myU(u) && !u.out), T = G.st.temax || 5, can = G.net && typeof NET !== 'undefined' && NET.canCancel, set = !!G.setupWait, rm = G.net && typeof NET !== 'undefined' && NET.room;
+  const cl = /Claude の札を待っています/.test(G.netMsg || ''), md = !set && G.mateDone && !cl; // v736：何を待っているのかを、そのとおりに書く
+  const msg = cl ? `部屋 ${rm || ''}：2人とも決定済み。部屋を作った方がチャットで「手番」` : md ? `${w}は決定済みです。札をそろえています（${w}の iPad が眠っていると進みません。画面をつけてください）` : G.netMsg && !/を待っています$/.test(G.netMsg) ? G.netMsg : rm ? `部屋 ${rm}` : '';
   const rows = set || !can ? '' : G.st.units.filter(u => myU(u) && !u.out && !u.kago).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += '<i>遅</i>'; const P = G.plans[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
-  return `<div class="wwrap"><div class="wt">${w}の${set ? (G.st.deploy ? '配置' : '向き') : '決定'}を待っています…</div>${msg ? `<div class="ws">${msg}</div>` : ''}${rows}${can ? `<div class="ws">${w}が決めるまでは、取り消して直せます</div>` : ''}${logHTML()}<div class="wfoot">${can ? '<button class="wcan" onclick="NET.cancel()">決定を取り消す</button>' : ''}<button class="wre" onclick="NET.check()">⟳ もう一度確かめる</button></div></div>`; }
+  return `<div class="wwrap"><div class="wt">${cl ? 'Claude の札を待っています…' : md ? '2人とも決定しました' : `${w}の${set ? (G.st.deploy ? '配置' : '向き') : '決定'}を待っています…`}</div>${none ? '<div class="ws">自分の剣客はもういないので、決定は自動で進みます</div>' : ''}${msg ? `<div class="ws">${msg}</div>` : ''}${rows}${can && !md ? `<div class="ws">${w}が決めるまでは、取り消して直せます</div>` : ''}${logHTML()}<div class="wfoot">${can ? '<button class="wcan" onclick="NET.cancel()">決定を取り消す</button>' : ''}<button class="wre" onclick="NET.check()">⟳ もう一度確かめる</button></div></div>`; }
 function bottomButtons(u) {
   let tags = '';
   return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
@@ -1008,6 +1009,10 @@ const cm = false, locLine = '';
     if (d && d.type === 'rx') return `<div class="jb"><div class="jt">👁 <b>${nm(d.who)}</b> が ${nm(d.saw)} を見つけて身構え直した</div><div class="jn">遅れ${U[d.who].rx}。残りの実行札を「${d.cards.join('・')}」に入れ替え</div></div>`;
     return `<div class="jb"><div class="jt">${e.t}</div></div>`; }).join('');
 }
+// v736（ダルマさん 2026-12-26 15:06）：協力で、自分の剣客がかかわらない斬り合い（相方の斬り合い）は、結果を3秒ほど見せてから「次へ」なしで進める
+const judgeMine = () => (G.judge || []).some(e => { const d = e.d || {}, ids = [d.att, d.tgt, d.who].filter(x => x != null); return ids.length ? ids.some(i => myU(G.st.units[i])) : G.st.units.some(u => myU(u) && (e.t || '').includes(u.short || u.name)); });
+function autoNext() { if (!G.coop || G.anStep === G.jStep || judgeMine()) return; const g = G, k = G.anStep = G.jStep;
+  setTimeout(function go() { if (G !== g || G.jStep !== k || G.phase !== 'play' || !G.judge || !G.judge.length) return; if (!judgeDiceDone() || G.rolling) { setTimeout(go, 500); return; } nextJudge(); }, 1900 * SPD()); }
 const judgeDiceDone = () => !nextDie() && !document.getElementById('rcflip'); // v212：結果札をめくって見せている間は「次へ」を出さない
 // ---- 判定のポップアップ（画面の中央、黒の細かいドット）v180 ----
 function jpopSync() { let el = document.getElementById('jpop'); const on = G.phase === 'play' && G.judge && G.judge.length && G.playFrame;
@@ -1017,7 +1022,7 @@ function jpopSync() { let el = document.getElementById('jpop'); const on = G.pha
     if (e0 && G.jScr !== key && (n || pick || !String(G.jScr || '').startsWith((G.jStep || 0) + ':'))) { G.jScr = key; setTimeout(() => { try { const f = G.playFrame; if (!f) return; const us = [e0.d.att, e0.d.tgt, e0.d.who].filter(x => x != null).map(id => f.units[id]).filter(Boolean); if (!us.length) return;
       if (us[0].fl !== G.floor && !(E.upOf(G.floor) === us[0].fl && E.isStairs(us[0].fl, us[0].i))) { G.floor = us[0].fl; render(); }
       jCenter(us.map(u => u.i)); } catch (err) {} }, 30); } }
-  const done = judgeDiceDone();
+  const done = judgeDiceDone(); if (done) autoNext();
   const h = `<div class="jpw"><div class="jpt">⚔ ${G.playFrame.seg}手目の判定</div>${judgeHTML()}<button class="big go ${done ? '' : 'off'}" ${done ? 'onclick="nextJudge()"' : 'disabled'}>${done ? '次へ ▶' : (G.judge && G.judge.some(e => e.d && e.d.mode === 'pick') ? (fudaMyTurn() ? '札を1枚えらんでください' : `${NET.coop ? '相方' : '相手'}の札を待っています`) : (n => n && !myU(G.st.units[n.who]) ? `${whoSide(n.who)}を待っています` : null)(nextDie()) || (G.st.judge === 'fuda' ? '結果札をめくってください' : 'サイコロを振ってください'))}</button></div>`;
   if (el._h !== h && !G.rolling) { el._h = h; const w0 = el.querySelector('.jpw'), y = w0 ? w0.scrollTop : 0; el.innerHTML = h; const w = el.querySelector('.jpw'); // v252：書き直しても、見ていた所から動かさない（2段目を振ると1段目へ戻っていた）
     if (w) { w.scrollTop = y; const b = w.querySelector('.rollbtn:not(.wait)') || (done && w.querySelector('.big.go')); if (b) { const r = b.getBoundingClientRect(), R = w.getBoundingClientRect(); if (r.bottom > R.bottom || r.top < R.top) b.scrollIntoView({ block: 'nearest' }); } } } } // 中身が変わったときだけ書き直す（押した指がそれないように）
@@ -1046,7 +1051,7 @@ function jstamp(k, hit) { const el = janim('st' + k), d = (G.judge[k] || {}).d |
   return `<div class="jstamp" style="--dl:${(-el).toFixed(2)}s">しのいだ</div>`; }
 // 胆の判定の枠：2d6 を振って「胆−不利＋隊長」以下なら耐える
 function skipPlay() { if (G.fudaNet && G.fudaPend) { if (G.asking) return; if (G.net) NET.rolledMine('skip'); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.apTok = (G.apTok || 0) + 1; G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.jq = []; G.playIdx = G.frames.length; G.part = null; return fudaAsk(); } /* 2台では、札を選ぶ所まで飛ばす */ fudaFinish(); if (G.net && G.phase === 'play') NET.rolledMine('skip'); G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
-function endPlay() { G.undo = null; G.waitRoll = null; G.autoPend = false; G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.panelOpen = true;
+function endPlay() { G.undo = null; G.waitRoll = null; G.autoPend = false; G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.mateDone = false; G.panelOpen = true;
   const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; followFloor(); render(); }
 
 // 設定の窓（最初の画面）。選んだものは端末に覚える
