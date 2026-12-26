@@ -38,11 +38,16 @@ const VS = {
     const s = VS.mask(st, G.vs.side, G.me);
     const body = { gid: G.vs.gid, kind: st.kind, coop: !!G.net, turn: t, prev, strat: G.vs.strat ? { why, orders: G.vs.orders || {} } : undefined, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
     if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
-    try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = (G.vs.strat ? '送りました（' + why + '）。チャットで「作戦」と送ってください。' : '送りました。チャットで「手番」と送ってください。'); }
+    try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = (G.vs.strat ? '送りました（' + why + '）。チャットで「作戦」と送ってください。' : '送りました。「対局」の最中なら、このまま待てます。ちがうときは、チャットで「手番」と送ってください。'); }
     catch (e) { G.vs.msg = /422|sha/.test(e.message) ? 'この巡はもう送ってあります。チャットで「手番」と送ってください。' : '⚠ 送れませんでした：' + e.message; }
     sysLog && sysLog('操作', `Claude との対戦：${t}巡目を送った ${G.vs.gid}`); G.vs.n = 0; render(); VS.poll(); },
   timer: null,
   // 読みに行く回数を少なく（前に ASL で1時間100回ほどで止まったことがある）：アプリに戻ってきた時に1回＋開いたままなら1分に1回、10分でやめる
+  // v744（ダルマさん 2026-12-26 19:44「う」）：待っている間は10秒ごとに独り言（m.json）を読む。そこに「この巡の札を置いた」（ready）とあれば、すぐ札を取りに行く
+  async murmur() { if (typeof G === 'undefined' || !G || !G.vs || document.hidden || VS.mb || !lgTok()) return; const now = Date.now(), ov = G.st && G.st.over; if (ov && !G.vs.tov) G.vs.tov = now; if (!(G.phase === 'vswait' || (ov && now - G.vs.tov < 15 * 60000))) return; /* 終わったあとも15分、最後の種明かしを待つ */ const el = ov ? 0 : now - G.vs.t0; if (now < (VS.mnext || 0)) return; VS.mnext = now + (el < 30 * 60000 ? 10000 : 60000); VS.mb = true; const g = G, t = G.st.turn, gid = G.vs.gid;
+    try { const r = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}/contents/logs/vs/${gid}/m.json?ref=${LGR.br}&t=${now}`, { headers: lgH(), cache: 'no-store' }); const rem = r.headers.get('x-ratelimit-remaining'); if (rem) G.vs.rate = `${rem} / ${r.headers.get('x-ratelimit-limit')}`; if (rem && +rem < 300 || r.status === 403 || r.status === 429) VS.mnext = Date.now() + 60000;
+      if (r.ok && G === g) { const j = JSON.parse(VS.un64((await r.json()).content)); if (MUR.set(j.items) && G.net && typeof NET !== 'undefined' && NET.murmurPut) NET.murmurPut(t, MUR.list().slice(-10)); if (j.ready === t && G.phase === 'vswait' && G.vs.turn === t && VS.rdy !== gid + t) { VS.rdy = gid + t; VS.check(); } } }
+    catch (e) { VS.mnext = Date.now() + 30000; } finally { VS.mb = false; } },
   poll() { clearTimeout(VS.timer); if (G.phase !== 'vswait') return; const el = Date.now() - G.vs.t0; if (el < 10 * 60000) VS.timer = setTimeout(() => { if (!document.hidden) VS.check(); VS.poll(); }, 60000); },
   async check() { if (G.phase !== 'vswait') return; const t = G.vs.turn;
     G.vs.n = (G.vs.n || 0) + 1; try { const r = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}/contents/logs/${VS.path(t, 'c')}?ref=${LGR.br}&t=${Date.now()}`, { headers: lgH(), cache: 'no-store' });
@@ -73,9 +78,26 @@ const VS = {
     catch (e) { G.vs.msg = '⚠ 取り消せませんでした。もう一度押してください（' + e.message + '）'; render(); return; }
     if (G.phase !== 'vswait') return; clearTimeout(VS.timer); G.st.units.forEach(u => { if (u.side === G.me) G.plans[u.id] = (G.vs.mine[u.id] || []).slice(); }); G.phase = 'plan'; G.panelOpen = true; sysLog && sysLog('操作', `Claude との対戦：${t}巡目の決定を取り消した`); flashMsg('決定を取り消しました'); },
   giveUp() { if (!confirm('この巡は Claude を待たずに、AI に札を決めさせますか？')) return; clearTimeout(VS.timer); VS.got({ plans: {} , ai: true }); },
-  html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 Claude の${v.strat ? '作戦' : '手番'}を待っています（${v.turn}巡目）</div>
-    <p class="vsm">${v.msg || ''}</p><p class="vst">待ち時間 <b id="vsel">0秒</b>　アプリに戻った時と、1分ごとに見に行きます（10分で止まる）</p><p class="vst">この巡で見に行った回数 ${v.n || 0}${v.rate ? '　GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p>
+  html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 クロードを待っています（${v.turn}巡目${v.strat ? '・作戦' : ''}）</div>
+    <p class="vsm">${v.msg || ''}</p><p class="vst">待ち時間 <b id="vsel">0秒</b>　10秒ごとに見に行きます（画面をつけたままで）</p><p class="vst">この巡で見に行った回数 ${v.n || 0}${v.rate ? '　GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p>
     <button class="big" onclick="VS.check()">⟳ 再確認</button>${G.net ? '' : '<button class="repbtn" onclick="VS.cancel()">決定を取り消す</button>'}<button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button></div>`; },
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof G !== 'undefined' && G && G.phase === 'vswait') VS.check(); }); // チャットからアプリに戻った時に1回見る
+// v744：クロードの独り言の窓（見本ウ）。k＝think 考えている間／why 種明かし（札が開いたあと）／say 札といっしょのひとこと
+const MUR = { el: null, key: '',
+  list() { return (G && (G.vs && G.vs.mur || G.mur)) || []; },
+  set(L) { if (!G || !Array.isArray(L)) return false; const a = L.filter(x => x && typeof x.x === 'string').slice(-40), old = JSON.stringify(MUR.list()); if (JSON.stringify(a) === old) return false; if (G.vs) G.vs.mur = a; else G.mur = a; MUR.draw(); return true; },
+  on() { return !!(G && G.st && !G.st.over && $('#game').style.display !== 'none' && (G.vs || (G.coop && G.coop.claude))) || !!(G && G.st && G.st.over && MUR.list().length && $('#game').style.display !== 'none'); },
+  wait() { return G.phase === 'vswait' || (G.phase === 'wait' && !G.setupWait); },
+  open() { const w = MUR.wait(), v = MUR.pref && MUR.pref[w ? 'w' : 'p']; return v == null ? w : v; }, // 待っている間は広げ、札を選んでいる間はたたんでおく
+  toggle() { MUR.pref = MUR.pref || {}; MUR.pref[MUR.wait() ? 'w' : 'p'] = !MUR.open(); MUR.draw(); },
+  draw() { if (typeof G === 'undefined' || !G || !MUR.on() || !(MUR.list().length || G.phase === 'vswait')) { if (MUR.el) { MUR.el.remove(); MUR.el = null; MUR.key = ''; } return; }
+    const L = MUR.list(), op = MUR.open(), w = MUR.wait(), bw = $('#boardwrap').getBoundingClientRect(), t = G.st.turn, think = G.phase === 'vswait' && !(G.vs && VS.rdy === G.vs.gid + G.vs.turn), key = [L.length, L.length && L[L.length - 1].x, op, w, think, Math.round(bw.left), Math.round(bw.bottom), Math.round(bw.width), t].join('|'); if (MUR.el && MUR.key === key) return; MUR.key = key;
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); if (!MUR.el) { MUR.el = document.createElement('div'); MUR.el.id = 'murmur'; document.body.appendChild(MUR.el); }
+    const last = L.length ? L[L.length - 1] : null, S = L.slice(-12), row = (x, i) => x.k === 'why' ? `<div class="why"><small>${x.t}巡目の種明かし</small>${esc(x.x)}</div>` : `<p class="${i === S.length - 1 && think ? 'n' : x.t < t || i < S.length - 1 ? 'o' : ''}">${esc(x.x)}</p>`;
+    MUR.el.className = op ? 'op' : 'cl'; MUR.el.style.left = bw.left + 10 + 'px'; MUR.el.style.bottom = Math.max(8, innerHeight - bw.bottom + 10) + 'px'; MUR.el.style.maxWidth = Math.max(180, Math.min(330, bw.width - 20)) + 'px';
+    MUR.el.innerHTML = `<button class="mh" onclick="MUR.toggle()"><span>🤖 クロードの独り言</span><i>${op ? '▼ たたむ' : '▲ 開く'}</i></button>` + (op ? `<div class="mb">${S.length ? S.map(row).join('') : `<p class="n">${G.phase === 'vswait' ? '盤を見ています' : ''}</p>`}</div>` : last && w ? `<div class="ml">${esc(last.x)}</div>` : ''); const b = MUR.el.querySelector('.mb'); if (b) b.scrollTop = b.scrollHeight; } };
+setInterval(() => { try { VS.murmur(); MUR.draw(); MUR.lock(); } catch (e) {} }, 800);
+// 待っている間は iPad の画面を消さない（クロードが付きっきりのとき、画面が消えると札を取りに行けない）
+MUR.lock = async () => { const need = typeof G !== 'undefined' && G && MUR.on() && MUR.wait() && !document.hidden && !G.st.over; if (need && !MUR.wl && !MUR.wb && navigator.wakeLock) { MUR.wb = true; try { MUR.wl = await navigator.wakeLock.request('screen'); MUR.wl.addEventListener('release', () => { MUR.wl = null; }); } catch (e) { MUR.wb2 = 1; } finally { setTimeout(() => { MUR.wb = false; }, MUR.wb2 ? 60000 : 2000); } } else if (!need && MUR.wl) { const w = MUR.wl; MUR.wl = null; try { await w.release(); } catch (e) {} } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof G !== 'undefined' && G && G.phase === 'vswait') { VS.mnext = 0; VS.check(); } }); // チャットからアプリに戻った時に1回見る
 setInterval(() => { if (typeof G !== 'undefined' && G && G.phase === 'vswait') VS.tick(); }, 1000);

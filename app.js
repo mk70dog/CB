@@ -621,7 +621,7 @@ function cardBtn(c, a, label) {
 const T2 = '<em class="t2">時<b>2</b></em>';
 const bkMark = (k, plan, h) => E.SLOWM(k) && plan.length && E.SLOWM(plan[plan.length - 1].c) ? h.replace('</button>', T2 + '</button>') : h;
 // v706（ダルマさん 2026-12-25 23:47「イ」）：2台で決定を待つあいだ、自分が出した札を見せ、下に「決定を取り消す」（v712 で名を変えた）を置く
-function waitHTML() { const w = G.coop ? '相方' : '相手', none = G.coop && !G.st.units.some(u => myU(u) && !u.out), T = G.st.temax || 5, can = G.net && typeof NET !== 'undefined' && NET.canCancel, set = !!G.setupWait, rm = G.net && typeof NET !== 'undefined' && NET.room;
+function waitHTML() { const w = G.coop ? '相方' : '相手', none = G.coop && !G.st.units.some(u => myU(u) && !u.out), T = G.st.temax || 5, can = G.net && typeof NET !== 'undefined' && NET.canCancel && !/Claude の札を待っています/.test(G.netMsg || ''), set = !!G.setupWait, rm = G.net && typeof NET !== 'undefined' && NET.room;
   const cl = /Claude の札を待っています/.test(G.netMsg || ''), md = !set && G.mateDone && !cl; // v736：何を待っているのかを、そのとおりに書く
   const msg = cl ? `部屋 ${rm || ''}：2人とも決定済み。部屋を作った方がチャットで「手番」` : md ? `${w}は決定済みです。札をそろえています（${w}の iPad が眠っていると進みません。画面をつけてください）` : G.netMsg && !/を待っています$/.test(G.netMsg) ? G.netMsg : rm ? `部屋 ${rm}` : '';
   const rows = set || !can ? '' : G.st.units.filter(u => myU(u) && !u.out && !u.kago).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += '<i>遅</i>'; const P = G.plans[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
@@ -1101,7 +1101,7 @@ function saveGame() {
   try {
     if (G.st.over) { localStorage.removeItem(key); return false; }
     const plans = {}, react = {}; G.st.units.filter(u => u.side === G.me).forEach(u => { plans[u.id] = G.plans[u.id]; react[u.id] = G.react[u.id]; });
-    localStorage.setItem(key, JSON.stringify({ v: SAVEV, ver: APPV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds, net, vs: G.vs ? { gid: G.vs.gid, cfg: G.vs.cfg, side: G.vs.side, room: G.vs.room, kind: G.vs.kind, turn: G.vs.turn, mine: G.vs.mine, pos: G.vs.pos, strat: G.vs.strat, orders: G.vs.orders, mem: G.vs.mem, wait: G.phase === 'vswait' } : null, at: Date.now() })); // v455：Claude との対戦も保存（更新のあとふつうの AI になっていた）
+    localStorage.setItem(key, JSON.stringify({ v: SAVEV, ver: APPV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds, net, vs: G.vs ? { gid: G.vs.gid, cfg: G.vs.cfg, side: G.vs.side, room: G.vs.room, kind: G.vs.kind, turn: G.vs.turn, mine: G.vs.mine, pos: G.vs.pos, strat: G.vs.strat, orders: G.vs.orders, mem: G.vs.mem, mur: G.vs.mur, wait: G.phase === 'vswait' } : null, at: Date.now() })); // v455：Claude との対戦も保存（更新のあとふつうの AI になっていた）
     return true;
   } catch (e) { return false; }
 }
@@ -1116,7 +1116,7 @@ function resumeGame() {
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
-    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos, strat: d.vs.strat, orders: d.vs.orders, mem: d.vs.mem } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
+    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos, strat: d.vs.strat, orders: d.vs.orders, mem: d.vs.mem, mur: d.vs.mur } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
     syncTemax();
     if (d.net) { NET.resume(d.net); sysLog('通信', `部屋 ${d.net.room} の続きから（T${G.st.turn}）`); }
     render();

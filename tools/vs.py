@@ -5,10 +5,22 @@
 #   python3 tools/vs.py try auto                     プログラムが案を作って試し、上位5つを出す（v483）
 #   python3 tools/vs.py order '<作戦JSON>' ['ひとこと']  v549「アプリAI＋クロード」の作戦を置く（{"本間":{"go":"BE12"}}。命令は orders.js）
 #   python3 tools/vs.py draw ['<札の案>']            盤を絵にする（/tmp/vs/board.png。見える所・相手から見える所・案で動いたあと）
-import subprocess, sys, os, json, re
+#   python3 tools/vs.py say 'ひとこと'  /  why '種明かし' [巡]   v744：アプリの「クロードの独り言」に出す
+#   python3 tools/vs.py wait [秒]                      v744「対局」：まだ答えていない盤が届くまで待つ（既定 560 秒）。終わりの記録（logs/learn）が増えたら「終わった」と出す
+import subprocess, sys, os, json, re, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def sh(c, b=False): return subprocess.run(c, shell=True, capture_output=True, text=not b, cwd=R).stdout
 sh('git fetch -q --depth=1 origin +logs:refs/remotes/origin/logs 2>/dev/null || git fetch -q --depth=1 origin logs')
+if len(sys.argv) > 1 and sys.argv[1] == 'wait':
+    lim = time.time() + float(sys.argv[2] if len(sys.argv) > 2 else 560); key = lambda f: (lambda g: g[g.find('-2') + 1:] if '-2' in g else g)(f.split('/')[2]); L0 = None
+    while True:
+        F = sh('git ls-tree -r --name-only origin/logs logs/vs/ logs/learn/').split(); L = {f for f in F if f.startswith('logs/learn/')}; V = [f for f in F if f.startswith('logs/vs/') and f.endswith('_s.json')]; new = max(V, key=lambda f: (key(f), f)) if V else ''
+        if new and new.replace('_s.json', '_c.json') not in F: print('届いた ' + new); break
+        if L0 is not None and L - L0: print('対局が終わった ' + ' '.join(sorted(L - L0))); break
+        L0 = L if L0 is None else L0
+        if time.time() > lim: print('まだ届かない（いちばん新しい盤 ' + new + ' には答えずみ）'); break
+        time.sleep(5); sh('git fetch -q --depth=1 origin +logs:refs/remotes/origin/logs')
+    sys.exit()
 files = [f for f in sh('git ls-tree -r --name-only origin/logs logs/vs/').split() if f.endswith('.json')]
 if not files: sys.exit('対局がまだありません')
 gid = sorted({f.split('/')[2] for f in files}, key=lambda g: g[g.find('-2') + 1:] if '-2' in g else g)[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
@@ -31,6 +43,25 @@ def opened(txt): # v721：相手の手札と山は送られてこない。まだ
         s['fudaGuess'] = 'tosa' if me == 'mima' else 'mima'
     return json.dumps(b, ensure_ascii=False)
 open(loc, 'w').write(opened(sh(f'git show origin/logs:{last}')))
+# v744：logs 枝へ、いくつかのファイルをまとめて置く（ほかの人が先に置いていたら、取り直してもう一度）
+def push(fs, msg):
+    env = 'GIT_INDEX_FILE=/tmp/vs/idx'
+    for k in range(4):
+        sh('git fetch -q --depth=1 origin +logs:refs/remotes/origin/logs'); sh(f'{env} git read-tree origin/logs')
+        for n, (path, body) in enumerate(fs.items()):
+            open(f'/tmp/vs/up{n}', 'w').write(body); blob = sh(f'git hash-object -w /tmp/vs/up{n}').strip(); sh(f'{env} git update-index --add --cacheinfo 100644,{blob},{path}')
+        tree = sh(f'{env} git write-tree').strip(); cm = subprocess.run(['git', 'commit-tree', tree, '-p', 'origin/logs', '-m', msg], capture_output=True, text=True, cwd=R).stdout.strip()
+        out = subprocess.run(f'git -c push.negotiate=true push origin {cm}:refs/heads/logs', shell=True, capture_output=True, text=True, cwd=R)
+        if out.returncode == 0: return True
+    print(out.stderr[-300:]); return False
+mfile = f'logs/vs/{gid}/m.json'
+def mur():
+    try: return json.loads(sh(f'git show origin/logs:{mfile}'))
+    except Exception: return {'items': []}
+# v744：クロードの独り言（アプリの小さな窓に出る）。say＝考えている間のひとこと（自分の手はばらさない）、why＝札が開いた巡の種明かし（番号を省くとひとつ前の巡）
+def murmur(k, text, tt=None):
+    M = mur(); M['items'].append({'t': tt if tt else (int(t) - 1 if k == 'why' else int(t)), 'k': 'why' if k == 'why' else 'think', 'x': text}); M['items'] = M['items'][-40:]
+    print('独り言を置きました' if push({mfile: json.dumps(M, ensure_ascii=False)}, f'Claude の独り言 {gid} {t}巡目') else '置けませんでした')
 if len(sys.argv) > 1 and sys.argv[1] == 'draw':
     print(sh(f"python3 tools/vs_draw.py {loc} '{sys.argv[2] if len(sys.argv) > 2 else ''}' /tmp/vs/board.png"))
 elif len(sys.argv) > 1 and sys.argv[1] == 'try':
@@ -42,6 +73,7 @@ elif len(sys.argv) > 1 and sys.argv[1] == 'try':
             if not os.path.exists(p) or p.endswith(f'_t{t}_s.json'): open(p, 'w').write(sh(f'git show origin/logs:{f}'))
     open('/tmp/vs/book.json', 'w').write(sh('node tools/vs_book.js /tmp/vs/all'))
     r = subprocess.run(['node', R + '/tools/vs_try.js', loc] + sys.argv[2:], capture_output=True, text=True, env=dict(os.environ, VS_BOOK='/tmp/vs/book.json')); print(r.stdout, r.stderr[-800:])
+elif len(sys.argv) > 1 and sys.argv[1] in ('say', 'why'): murmur(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else None)
 elif len(sys.argv) > 1 and sys.argv[1] in ('put', 'order'):
     # v549：order＝「アプリAI＋クロード」の作戦（{"駒の名": 命令}）。書かない駒は前の命令のまま
     isord = sys.argv[1] == 'order'; plans = json.loads(sys.argv[2]); say = sys.argv[3] if len(sys.argv) > 3 else ''
@@ -54,11 +86,9 @@ elif len(sys.argv) > 1 and sys.argv[1] in ('put', 'order'):
         if r.returncode: sys.exit('札がルールに合わないので、置きませんでした')
     if cfile in files: sys.exit('この巡の札はもう置いてあります')
     body = json.dumps({'gid': gid, 'turn': int(t), ('orders' if isord else 'plans'): plans, 'say': say}, ensure_ascii=False); open('/tmp/vs/c.json', 'w').write(body)
-    blob = sh('git hash-object -w /tmp/vs/c.json').strip(); env = 'GIT_INDEX_FILE=/tmp/vs/idx'
-    sh(f'{env} git read-tree origin/logs && {env} git update-index --add --cacheinfo 100644,{blob},{cfile}')
-    tree = sh(f'{env} git write-tree').strip(); cm = sh(f'git commit-tree {tree} -p origin/logs -m "Claude の札 {gid} {t}巡目"').strip()
-    out = subprocess.run(f'git -c push.negotiate=true push origin {cm}:refs/heads/logs', shell=True, capture_output=True, text=True, cwd=R)
-    print(out.stdout[-300:], out.stderr[-300:]); print('置きました' if out.returncode == 0 else '置けませんでした')
+    M = mur(); M['ready'] = int(t)
+    if say: M['items'] = (M['items'] + [{'t': int(t), 'k': 'say', 'x': say}])[-40:]
+    print('置きました' if push({cfile: body, mfile: json.dumps(M, ensure_ascii=False)}, f'Claude の札 {gid} {t}巡目') else '置けませんでした')
 else:
     print(f'{last}' + ('（この巡はもう答えた）' if cfile in files else ''))
     print(sh(f'node tools/vs_show.js {loc}'))
