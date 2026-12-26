@@ -527,7 +527,7 @@ function renderPanel() {
     const top = G.judge && G.judge.length ? `<div class="jh2">⚔ ${G.playFrame.seg}手目の判定は画面の中央</div>` : '';
     P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.filter(lateOK).map(e => `<div class="ev ${e.kind}">${e.seg}　${evText(e)}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
-  if (G.phase === 'vswait') { P.innerHTML = VS.html() + logHTML(); VS.tick(); return; }
+  if (G.phase === 'vswait') { P.innerHTML = VS.html(); VS.tick(); return; }
   if (G.phase === 'wait') { P.innerHTML = waitHTML(); return; }
   const mine = st.units.filter(u => u.side === G.me);
   const u = st.units[G.sel], plan = G.plans[u.id];

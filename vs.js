@@ -54,7 +54,7 @@ const VS = {
       const lim = r.headers.get('x-ratelimit-limit'), rem = r.headers.get('x-ratelimit-remaining'); if (lim) G.vs.rate = `${rem} / ${lim}`;
       if (r.status === 404) { G.vs.msg = G.vs.msg && !/^⚠/.test(G.vs.msg) ? 'まだ Claude の札はありません。チャットで「手番」と送ってください。' : G.vs.msg; render(); return; } if (!r.ok) { G.vs.msg = `⚠ 読めませんでした（${r.status}）`; render(); return; }
       const j = JSON.parse(VS.un64((await r.json()).content)); VS.got(j); } catch (e) { G.vs.msg = '⚠ ' + e.message; render(); } },
-  tick() { const el = document.getElementById('vsel'); if (el) el.textContent = Math.round((Date.now() - G.vs.t0) / 1000) + '秒'; },
+  tick() { const el = document.getElementById('vsel'); if (el) { const n = Math.max(0, Math.round((Date.now() - G.vs.t0) / 1000)); el.textContent = Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); } },
   got(j) { if (G.phase !== 'vswait') return; clearTimeout(VS.timer); const st = G.st, plans = {}, bad = []; E.setView(G.vs.side); // v684：クロードの札は、クロードの側が知っている戸で確かめる
     for (const u of st.units) { if (u.side === G.me) { plans[u.id] = (G.vs.mine[u.id] || []).slice(); continue; }
       if (G.vs.strat) { plans[u.id] = null; continue; }
@@ -78,9 +78,13 @@ const VS = {
     catch (e) { G.vs.msg = '⚠ 取り消せませんでした。もう一度押してください（' + e.message + '）'; render(); return; }
     if (G.phase !== 'vswait') return; clearTimeout(VS.timer); G.st.units.forEach(u => { if (u.side === G.me) G.plans[u.id] = (G.vs.mine[u.id] || []).slice(); }); G.phase = 'plan'; G.panelOpen = true; sysLog && sysLog('操作', `Claude との対戦：${t}巡目の決定を取り消した`); flashMsg('決定を取り消しました'); },
   giveUp() { if (!confirm('この巡は Claude を待たずに、AI に札を決めさせますか？')) return; clearTimeout(VS.timer); VS.got({ plans: {} , ai: true }); },
-  html() { const v = G.vs; return `<div class="vsw"><div class="seg">🤖 クロードを待っています（${v.turn}巡目${v.strat ? '・作戦' : ''}）</div>
-    <p class="vsm">${v.msg || ''}</p><p class="vst">待ち時間 <b id="vsel">0秒</b>　10秒ごとに見に行きます（画面をつけたままで）</p><p class="vst">この巡で見に行った回数 ${v.n || 0}${v.rate ? '　GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p>
-    <button class="big" onclick="VS.check()">⟳ 再確認</button>${G.net ? '' : '<button class="repbtn" onclick="VS.cancel()">決定を取り消す</button>'}<button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button></div>`; },
+  // v755（ダルマさん 2026-12-27「イ」）：待つ間のパネルは、待ち時間・出した札・ボタン2つだけ。記録と AI に任せるは「ほか」にたたむ。困ったとき（⚠）と「作戦」の合図は、文も出す
+  html() { const v = G.vs, m = v.msg || '', T = G.st.temax || 4, warn = /^⚠|取り消せません/.test(m), say = warn || v.strat ? m : /^盤のようす|相方の iPad/.test(m) ? m : /^まだ/.test(m) ? 'まだ届いていません' : '届くと、自動で始まります';
+    const rows = G.st.units.filter(u => u.side === G.me && !u.out && !u.kago && (!G.net || typeof myU !== 'function' || myU(u))).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += '<i>遅</i>'; const P = (v.mine || {})[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
+    const log = G.st.log.filter(lateOK).slice(-40).reverse().map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${evText(e)}</div>`).join('');
+    return `<div class="wwrap vsw"><div class="wt"><span>クロードを待っています</span><b id="vsel">0:00</b></div><div class="ws${warn ? ' bad' : ''}">${v.turn}巡目${v.strat ? '・作戦' : ''}。${say}</div>${rows}
+    <details class="log" ${v.more ? 'open' : ''} ontoggle="G.vs&&(G.vs.more=this.open)"><summary>ほか（記録・AI に任せる）</summary><p class="vst">「対局」の最中でなければ、チャットで「${v.strat ? '作戦' : '手番'}」と送ってください。${v.rate ? '<br>GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p><button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button>${log}</details>
+    <div class="wfoot">${G.net ? '' : '<button class="wcan" onclick="VS.cancel()">決定を取り消す</button>'}<button class="wre" onclick="VS.check()">⟳ 再確認</button></div></div>`; },
 };
 // v744：クロードの独り言の窓（見本ウ）。k＝think 考えている間／why 種明かし（札が開いたあと）／say 札といっしょのひとこと
 const MUR = { el: null, key: '',
