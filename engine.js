@@ -461,18 +461,19 @@ const ENG = (() => {
   const L2I = t => { const m = /^([A-Z]+)(\d+)$/.exec(t); let r = 0; for (const ch of m[1]) r = r * 26 + ch.charCodeAt(0) - 64; return (r - 1) * COLS + (+m[2] - 1); };
   const xyI = (x, y) => { const r = Math.round((y - 28.5) / (S * 1.5)), c = Math.round((x - 22.5 - (r % 2 ? 18 : 0)) / 36); return r * COLS + c; }; // v477：盤の座標 → マス
   // 決闘の盤。a・b は東と西の人を置く中心
+  // v740（ダルマさん 2026-12-26 16:16）：チャンバラで選べる場所は、いまシナリオで遊べる盤だけ。off:1 は一覧に出さない（前の保存は開ける）。シナリオに使うようになったら off を外す
   const DUEL_MAPS = {
-    kawara: Object.assign({ t: '河原町（高瀬川）', fl: 5 }, duo(5, 10, 9, 25, 9)), // v323：高瀬川の盤に（前は近江屋の前の通り）
-    jinja: Object.assign({ t: '竹やぶの荒れ神社', fl: 8 }, duo(8, 13, 10, 37, 10)),
-    gojo: Object.assign({ t: '五条大橋（雪の夜）', fl: 7 }, duo(7, 20, 3, 20, 17)),
-    kiyamachi: { t: '木屋町（雪の夜）', fl: 6, a: 15 * COLS + 10, b: 38 * COLS + 12 }, // v412：1マス80cm の盤（31×64）。前と同じ通りの場所
+    kawara: Object.assign({ off: 1, t: '河原町（高瀬川）', fl: 5 }, duo(5, 10, 9, 25, 9)), // v323：高瀬川の盤に（前は近江屋の前の通り）
+    jinja: Object.assign({ off: 1, t: '竹やぶの荒れ神社', fl: 8 }, duo(8, 13, 10, 37, 10)),
+    gojo: Object.assign({ off: 1, t: '五条大橋（雪の夜）', fl: 7 }, duo(7, 20, 3, 20, 17)),
+    kiyamachi: { off: 1, t: '木屋町（雪の夜）', fl: 6, a: 15 * COLS + 10, b: 38 * COLS + 12 }, // v412：1マス80cm の盤（31×64）。前と同じ通りの場所
     ponto: { t: '先斗町（月夜）', fl: 4, a: L2I('U17'), b: L2I('AD16') }, // v652：新しい盤（31×58）
     pontoyuki: { t: '先斗町（雪の夜）', fl: 4, a: L2I('U17'), b: L2I('AD16') },
     sakura: Object.assign({ t: '外桜田の通り', fl: 2 }, duo(2, 15, 10, 25, 10)),
     yagi: { t: '八木邸', fl: 3, a: y90(10, 9), b: y90(22, 9) },
-    yagi2: { t: '八木邸（新）', fl: 15, a: 5 * COLS + 5, b: 13 * COLS + 4 }, // v613
+    yagi2: { off: 1, t: '八木邸（新）', fl: 15, a: 5 * COLS + 5, b: 13 * COLS + 4 }, // v613
     teradaya: { t: '伏見 寺田屋', fl: 10, flb: 12, a: 37 * COLS + 9, b: 36 * COLS + 9 }, // v671：90cmの盤。西は一階の店の土間、東は二階の雪の間から
-    abura: { t: '油小路（七条の辻）', fl: 11, a: xyI(578, 400), b: xyI(578, 1450) }, // v477
+    abura: { off: 1, t: '油小路（七条の辻）', fl: 11, a: xyI(578, 400), b: xyI(578, 1450) }, // v477
     ikedaya: { t: '三条小橋 池田屋', fl: 13, flb: 14, a: 37 * COLS + 10, b: 35 * COLS + 8 }, // v479：西は一階の玄関の土間、東は表の二階の八畳から（v669：90cmの盤）
     sumiya: { t: '島原 角屋（臥龍松の庭）', fl: 9, a: L2I('R6'), b: L2I('H15') } // v689：90cmの盤
   };

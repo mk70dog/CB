@@ -498,7 +498,8 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 .netwarn{background:#a3201a;color:#fff;font-weight:900;padding:8px 10px;border-radius:8px;margin:6px 0;font-size:14px}
 
 /* v213：決闘の人選び */
-.duelpick .dmaps{display:flex;gap:6px;margin:6px 0}.duelpick .dmaps button{flex:1;font-size:15px;padding:8px 4px}.duelpick .dmaps button.on{outline:2px solid #c9a24a;color:#f0c75e}
+@media (max-height:720px){#pk-duel .sbody{padding-top:8px!important}#pk-duel .sbody h3{margin:0 50px 0 0!important;font-size:21px!important}#pk-duel .dlead{display:none}#pk-duel .dmaps{margin:3px 0!important}#pk-duel .dmaps button{padding:6px 11px!important}#pk-duel .dside{padding:3px 8px!important}#pk-duel .dside h4{margin:0!important}#pk-duel .dnote{margin:3px 0 0!important}#pk-duel .dsel .f{font-size:11px;line-height:1.15}#pk-duel .dsel .f img{width:34px;height:34px}#pk-duel .dfc{min-height:44px!important}}
+/* v740（ダルマさん 2026-12-26 16:12）：盤が13に増えて、ボタンが縦長になり、剣客の一覧を枠の外へ押し出していた。盤は1段で横に動かす */.duelpick .dmaps{display:flex;gap:6px;margin:6px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:3px 3px 5px}.duelpick .dmaps button{flex:0 0 auto;width:auto;white-space:nowrap;font-size:15px;padding:8px 12px}.duelpick .dmaps button.on{outline:2px solid #c9a24a;color:#f0c75e}
 .duelpick .dsel{display:flex;gap:8px}.duelpick .dside{flex:1;background:#0d0e11;border-radius:10px;padding:6px 8px;border:2px solid transparent;cursor:pointer;min-width:0}.duelpick .dside.on{border-color:#c9a24a}
 .duelpick .dside h4{margin:0 0 4px;font:400 17px 'Reggae One',serif;color:#f0c75e}.duelpick .dside h4 small{color:#a7adb6;font:13px var(--f,serif);margin-left:6px}
 .duelpick .dfc{display:flex;gap:4px;flex-wrap:wrap;min-height:50px}.dlead{margin:2px 0!important;font-size:13px}.duelpick .f{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#e8eaed;cursor:pointer;width:48px}
