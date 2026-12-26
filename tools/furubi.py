@@ -27,7 +27,7 @@ def masks(C,P,f,wall):
   k=round(1.6*P)|1;b=cv2.blur(cv2.medianBlur(C,5),(k,k)).astype(np.float32)+1;B,G,R=cv2.split(b)
   v=b.max(2);on=(ins>0)&(v>17);e=(2*G-R-B)/(R+G+B) # e＝緑の勝ち方：畳 0.08、土間 0、板 −0.05 ほど（明るさや行灯の色によらない）
   if f=='f12':s_=(hexm(H,W,P,f,lambda z:z[0]=='doma',24)>0)&(e>-.014);w1[s_]=0;w0[s_]=0;d1[s_&(ins>0)]=1 # 油小路：板と土間の境がマスと合わない所は、色で分ける
-  t=on&(e>.034)&(d0==0);w=on&((e<-.022)|(w1>0))&(dh==0)&(ti==0)&~((B>R*1.05)&(v>60));bd=on&(e<-.022)&(dh==0)
+  ta=hexm(H,W,P,f,lambda z:z[0]=='tatami',9)>0;t=on&((e>.034)|ta&(e>-.016)&(G/B>1.46))&(d0==0);w=on&((e<-.022)|(w1>0))&(dh==0)&(ti==0)&~((B>R*1.05)&(v>60));bd=on&(e<-.022)&(dh==0)
   if wall:
     ln=np.zeros((H,W),np.uint8)
     for q in md(f)['G']:cv2.line(ln,tuple(round(u*P) for u in q[1:3]),tuple(round(u*P) for u in q[3:5]),1,round(13*P))
@@ -52,15 +52,17 @@ def age(C,P,f,lv=1.0,wall=False,seed=3,show=None):
   hz=np.clip((ey/(ex+ey+1e-3)-.42)/.16,0,1) # 1＝目が横に走る
   N=lambda s,r=1:_noise(H,W,s*P,s*P*r,rg)
   M=np.ones((H,W,3),np.float32)
+  # 畳のふちは、角ばらないようにぼかす（v751：行灯の明るい所が抜けて、階段状の境目が出ていた）
   # 畳：藁色に焼け、1枚ごとに色がちがい、まん中がすれて、ふちに手あか
-  m=soft(T)
+  m=soft(cv2.medianBlur(T*255,round(3*P)|1 if round(3*P)<120 else 119)/255,2.4)
   pl=((T>0)&(ink>.5)).astype(np.uint8);pl=cv2.erode(pl,np.ones((3,3),np.uint8));n,lab,st,_=cv2.connectedComponentsWithStats(pl,connectivity=4)
   u=np.zeros((n,2),np.float32);big=st[:,4]>(12*P)**2;u[big]=rg.normal(0,1,(int(big.sum()),2)).clip(-1.6,1.6);u[0]=0;pm=cv2.blur(u[lab],(5,5))
-  h1=np.clip((np.bincount(lab.ravel(),ey.ravel(),n)/(np.bincount(lab.ravel(),(ex+ey).ravel(),n)+1e-3)-.45)/.1,0,1).astype(np.float32);ht=np.where(pl>0,h1[lab],hz) # 畳は1枚ごとに目の向きを決める
+  gm=cv2.GaussianBlur(gr,(3,3),0);q=(cv2.erode(pl,np.ones((round(3*P)|1,)*2,np.uint8))>0).astype(np.float32);qx=np.abs(cv2.Sobel(gm,cv2.CV_32F,1,0));qy=np.abs(cv2.Sobel(gm,cv2.CV_32F,0,1));q*=(qx+qy<np.percentile((qx+qy)[::4,::4][q[::4,::4]>0],92) if q.any() else 1);bc=lambda a:np.bincount(lab.ravel(),(a*q).ravel(),n)
+  h1=(bc(qy)>=bc(qx)).astype(np.float32);ht=np.where(pl>0,h1[lab],hz) # 畳は1枚ごとに、まん中の目を見て縦か横のどちらかに決める（v751：半端にまぜると格子の汚れに見える）
   dist=cv2.distanceTransform(pl,cv2.DIST_L2,3)/P;wear=np.clip(dist/9,0,1)
   mott=.55*N(26)+.45*N(9);fib=ht*_noise(H,W,14*P,.55*P,rg)+(1-ht)*_noise(H,W,.55*P,14*P,rg)
   sp=np.clip(N(17)-.45,0,1)*np.clip(N(5)+.7,0,1.3) # しみ
-  L=1+lv*(.055*pm[...,0]+.075*min(1,.35+.65*TD)*mott+.085*fib+.06*(wear-.5)-.30*TD*sp);hue=lv*(1+.22*pm[...,1]+.25*mott)
+  L=1+lv*(.055*pm[...,0]+.075*min(1,.35+.65*TD)*mott+.085*fib+.06*(wear-.5)-.30*TD*sp);cb=cv2.blur(C,(round(5*P),)*2).astype(np.float32)+1;ge=(2*cb[...,1]-cb[...,2]-cb[...,0])/cb.sum(2);hue=lv*(1+.22*pm[...,1]+.25*mott)*np.clip((ge+.015)/.075,.2,1) # 明かりでもう黄色い所は、赤くしすぎない
   t=np.dstack([L*(1-.03*hue),L*(1-.070*hue),L*(1+.012*hue)])*(1-.03*lv);k=(m*ink*hi)[...,None];M=M*(1-k)+t*k
   # 板：黒ずみ、荒い木目、通り道のつや
   m=soft(B);gn=hz*(.6*_noise(H,W,34*P,.8*P,rg)+.4*_noise(H,W,60*P,2.6*P,rg))+(1-hz)*(.6*_noise(H,W,.8*P,34*P,rg)+.4*_noise(H,W,2.6*P,60*P,rg));mo=.6*N(30)+.4*N(8)
@@ -111,6 +113,8 @@ def propmask(C,P,f): # 物のマスのまわりで、黒い輪郭に囲まれた
   z=hexm(H,W,P,f,lambda z:K(z,WOODOBJ),8)|hexm(H,W,P,f,lambda z:K(z,('荷車','大八車')),46)|hexm(H,W,P,f,lambda z:K(z,('机','座卓','大桶','材木','積んだ醤油樽')),40 if f=='f2' else 18)
   g=cv2.cvtColor(C,cv2.COLOR_BGR2GRAY).astype(np.float32);lo=cv2.blur(g,(round(9*P),)*2)+1;ink=(g<lo*.52)|(g<11);ink=cv2.morphologyEx(ink.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))
   fr=((z>0)&(ink==0)).astype(np.uint8);n,l=cv2.connectedComponents(fr,connectivity=4);ed=(z>0)&(cv2.erode(z,np.ones((3,3),np.uint8))==0);hit=np.zeros(n,bool);hit[np.unique(l[ed])]=1;hit[0]=0
+  b=cv2.blur(cv2.medianBlur(C,5),(5,5)).astype(np.float32)+1;e=(2*b[...,1]-b[...,2]-b[...,0])/b.sum(2);cn=np.bincount(l.ravel(),None,n)+1;me=np.bincount(l.ravel(),e.ravel(),n)/cn;ta=np.bincount(l.ravel(),(hexm(H,W,P,f,lambda q:q[0]=='tatami',0)>0).ravel(),n)/cn
+  hit|=(ta>.5)&(me>-.012)&(cn>150*P*P) # 縁に囲まれた畳は、物ではない（v751：座卓のまわりの畳に木目がのっていた）
   m=((z>0)&~hit[l]).astype(np.uint8);k=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(round(r*P)|1,)*2);m=cv2.morphologyEx(cv2.morphologyEx(m,cv2.MORPH_CLOSE,k(1)),cv2.MORPH_OPEN,k(4.4))
   n,l,q,_=cv2.connectedComponentsWithStats(m,connectivity=4);core=hexm(H,W,P,f,lambda z:K(z,WOODOBJ),-6);ok=(q[:,4]>90*P*P)&(np.bincount(l.ravel(),(core>0).ravel(),n)>0);ok[0]=0;return ok[l].astype(np.uint8)
 def props(C,P,f,lv=.6,seed=21,show=None):
