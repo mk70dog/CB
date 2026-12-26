@@ -308,7 +308,7 @@ const ENG = (() => {
 
   // ---- 地形（桜田門）：有利な場所と不利な場所 ----
   // moat=濠端（傷を受けると落ちる） deep=深い雪（踏み込むと1手遅れる） ice=凍った地面（攻め・守り−1）
-  // mud=ぬかるみ（守り−1） cover=物陰（守り＋1） back=壁ぎわ（背後を取られない） high=雪の山（攻め・守り＋1）
+  // mud=ぬかるみ（守り−1） back=壁ぎわ（背後を取られない） high=雪の山（攻め・守り＋1）
   function sakuradaTerr(units) {
     const T = {}, H2 = HXI[2], used = new Set(units.map(u => u.i)), at = (r, c) => rc(2, r, c);
     const nbs = i => [0, 1, 2, 3, 4, 5].map(d => NB[i * 6 + d]).filter(j => j >= 0);
@@ -320,7 +320,6 @@ const ENG = (() => {
     mark([...grow(at(25, 4), 5), ...grow(at(30, 15), 5), ...grow(at(26, 16), 3)], 'deep'); // v325：新しい盤の雪の広場
     mark([...grow(at(25, 11), 3), ...grow(at(31, 6), 3)], 'ice');
     // v326：ぬかるみはなくした（雪の盤で色が浮くため）
-    const cov = []; for (const o of XOBS.keys()) for (const j of nbs(o)) if (free(j)) cov.push(j); mark(cov, 'cover');
     mark(all.filter(i => H2[i].name === '雪の広場' && nbs(i).filter(j => /藩邸|石垣|番所/.test(H2[j].name)).length >= 2), 'back');
     mark([...grow(at(24, 6), 2), ...grow(at(24, 14), 2), ...grow(at(30, 2), 3), ...grow(at(31, 17), 3)], 'high');
     return T;
@@ -331,7 +330,7 @@ const ENG = (() => {
   const taruAt = (fl, i) => (fl === 1 && HXI[1][i].name === '積んだ醤油樽') || (fl === 18 && HXI[18][i].name === '積んだ薪') /* v717：天満屋の裏庭の薪も、樽と同じ */, taruNm = fl => fl >= 17 ? '薪' : '樽', taruUp = (f0, i0, f1, i1) => taruAt(f1, i1) && (f0 < f1 || (f1 === 1 && taruAt(f0, i0) && ((STAIR.flights[0] || {}).chain || []).indexOf(i1) < ((STAIR.flights[0] || {}).chain || []).indexOf(i0)));
   const roofDeep = (st, fl, i) => isRoof(st, fl, i) && roofGate().every(g => dist(g, i) >= 3); // 物干しから3マス以上奥＝逃げ切り
   const soft = (st, fl, i) => ['deep', 'mud'].includes(terrAt(st, fl, i)) || isRoof(st, fl, i); // 深い雪・ぬかるみ：走れない。踏み込むと1手遅れる
-  const TVAL = { high: 2, cover: 1.5, back: .5, deep: -1.5, mud: -2, ice: -2, moat: -2 }; // AI が立ちたい場所
+  const TVAL = { high: 2, back: .5, deep: -1.5, mud: -2, ice: -2, moat: -2 }; // AI が立ちたい場所
   const tval = (st, fl, i) => TVAL[terrAt(st, fl, i)] || 0;
   // 指揮：隊長から6マス以上離れた駒は、次の巡の動き出しが1遅れる。隊長がいなくなったら、味方が2マス以内にいない駒が遅れる
   function command(st) { const out = []; if (!st.command) return out;
@@ -491,7 +490,7 @@ const ENG = (() => {
     if (kind === 'duel') { // 決闘（v213）：盤と人物を選ぶ。東（tosa）と西（mima）に1〜5人ずつ。cfg = { map, tosa:[key], mima:[key] }
       const c = Object.assign({ map: 'kawara', tosa: ['ryoma'], mima: ['sasaki'] }, cfg || {}), M = DUEL_MAPS[c.map] || DUEL_MAPS.kawara;
       let terr = null, base = null;
-      if (c.map === 'sakura') { base = scenario('sakurada'); terr = {}; for (const k in base.terr) if (['moat', 'back', 'cover'].includes(base.terr[k])) terr[k] = base.terr[k]; } // 雪の地形は使わない
+      if (c.map === 'sakura') { base = scenario('sakurada'); terr = {}; for (const k in base.terr) if (['moat', 'back'].includes(base.terr[k])) terr[k] = base.terr[k]; } // 雪の地形は使わない
       else if (isYg(c.map)) { XOBS.clear(); }
       else if (M.fl >= 4) { XOBS.clear(); }
       else { XOBS.clear(); [[34, 9, '大八車'], [34, 10, '大八車'], [36, 8, '天水桶'], [36, 12, '天水桶'], [33, 6, '柳'], [37, 15, '柳'], [33, 13, '天水桶']].forEach(([rr, cc, k]) => XOBS.set(rr * COLS + cc, k)); }
@@ -528,7 +527,7 @@ const ENG = (() => {
       // 雪・氷・ぬかるみ・雪の山は行列と一緒に北へ。濠ぎわ・壁ぎわ・物陰は盤の絵に合わせてそのまま
       for (const k in T0) if (T0[k] === 'moat') terr[k] = T0[k];
       for (const k in T0) if (['deep', 'ice', 'mud', 'high'].includes(T0[k])) { const j = north(+k); if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j]) terr[j] = T0[k]; }
-      for (const k in T0) if (['back', 'cover'].includes(T0[k]) && !terr[k]) terr[k] = T0[k];
+      for (const k in T0) if (T0[k] === 'back' && !terr[k]) terr[k] = T0[k];
       for (const u of U) if (u.side === 'mima') u.i = north(u.i);
       for (const u of U) delete terr[u.i];
       delete terr[GOAL];
@@ -539,7 +538,6 @@ const ENG = (() => {
       const pick = f => { const out = []; for (let i = 0; i < N; i++) if (HXI[2][i].walk && f(i)) out.push(i); return out; };
       const stalls = []; // v325：新しい盤では番所・櫓・木は盤のデータ（通れないマス）にした
       for (const s of stalls) for (const i of s.cells) { XOBS.set(i, s.tree ? '木' : s.n === 'banshou' ? '番所' : '屋台'); delete terr[i]; }
-      for (const s of stalls) for (const i of s.cells) for (let d = 0; d < 6; d++) { const j = NB[i * 6 + d]; if (j >= 0 && HXI[2][j].walk && !XOBS.has(j) && !terr[j]) terr[j] = 'cover'; } // v191：人の立ち位置でも物陰にする（前は人のいるマスを飛ばして、印が抜けていた）
       // 3対5（井伊を含む。盤が読める人数に）。地形は14人ぶんの立ち位置をよけて決めてから、人を減らす
       const V = U.filter(u => ['関', '森', '有村', '井伊', '河西', '永田', '日下部', '小河原'].includes(u.short));
       V.forEach((u, k) => { u.id = k; if (u.short === '河西') u.lead = true; });
@@ -1067,7 +1065,7 @@ const ENG = (() => {
     P0(aM, '初太刀', 2, a.c === 'shodachi'); P0(aM, '槍が狭い所でつかえる', -1, hasTr(u, 'yari') && !!LOW[u.fl][u.i]);
     P0(dM, '二の太刀がない', -1, v.niUntil != null && st.turn <= v.niUntil);
     P0(aM, '雪の山の上から', 2, tu === 'high'); P0(aM, '凍った足場', -2, tu === 'ice');
-    P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '雪の山', 2, tv === 'high'); P0(dM, 'ぬかるみ', -2, tv === 'mud'); P0(dM, '凍った足場', -2, tv === 'ice');
+    P0(dM, '雪の山', 2, tv === 'high'); P0(dM, 'ぬかるみ', -2, tv === 'mud'); P0(dM, '凍った足場', -2, tv === 'ice');
     // 挟み撃ち（v640・ダルマさん 2026-12-23）：相手から2マス以内に刀を持った味方がもう1人いて、相手から見て自分と反対側（120°以上）。自分も味方も、相手が視界の中
     P0(aM, '挟み撃ち', 1, !sub && sees(u, v) && st.units.some(w => pinchOK(st, v, u, w)));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
@@ -1118,7 +1116,7 @@ const ENG = (() => {
     P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '相手が構えていない', 2, !v.guard && v.stance === 'なし'); P0(aM, '背後から', 2, behind); P0(aM, '横から', 1, zone === '横'); P0(aM, '踏み込み', 1, !!a.fumiAtk); P0(aM, '物陰から不意打ち', 1, !!u.hidden); P0(aM, '雪の山の上から', 2, tu === 'high'); P0(aM, '凍った足場', -2, tu === 'ice');
     P0(aM, '挟み撃ち', 1, sees(u, v) && st.units.some(w => pinchOK(st, v, u, w)));
     P0(dM, '中段の剣先（踏み込みを止める）', 1, v.stance === '中段' && !!a.fumiAtk); P0(dM, '傷', v.mods.def); P0(dM, '酒に酔っている', -1, v.drunk > 0); P0(dM, '遅れて札なし', LAGPEN, !!LAGPEN && v.lagSeg === seg); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段の上', -2, isStairs(v.fl, v.i)); P0(dM, '二の太刀がない', -1, v.niUntil != null && st.turn <= v.niUntil);
-    P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '雪の山', 2, tv === 'high'); P0(dM, 'ぬかるみ', -2, tv === 'mud'); P0(dM, '凍った足場', -2, tv === 'ice');
+    P0(dM, '雪の山', 2, tv === 'high'); P0(dM, 'ぬかるみ', -2, tv === 'mud'); P0(dM, '凍った足場', -2, tv === 'ice');
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     const FD = st.judge === 'fuda' ? fudaPair(st, u, v, { seg, att: u.id, tgt: v.id, tech, am, dm, aM, dM, tr: [] }) : null, one = FD ? true : st.dice === 1, a1 = FD ? FD[0] : d6(R), a2 = one ? 0 : d6(R), d1 = FD ? FD[1] : d6(R), d2 = one ? 0 : d6(R);
     const ar = a1 + a2, dr = d1 + d2, diff0 = ar + am - (dr + dm), crit = st.crit && one && a1 === 6, guardC = st.crit && one && d1 === 6, t0 = diff0 <= 0 ? -1 : diff0 <= 2 ? 0 : diff0 <= 5 ? 1 : 2, t1 = Math.max(-1, Math.min(2, t0 + (crit ? 1 : 0) - (guardC ? 1 : 0))), diff = t1 === t0 ? diff0 : [0, 1, 3, 6][t1 + 1];
@@ -1155,7 +1153,7 @@ const ENG = (() => {
     if (!cand.length) { say(`${u.name}の短筒は撃つ相手がいない（弾は残った）`, seg, 'miss'); u.spUsed.tanzutsu--; return null; }
     const v = cand[0], tv = terrAt(st, v.fl, v.i);
     const aM = [['短筒', 5]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
-    P0(aM, '傷', u.mods.atk); P0(aM, '遠い（4マス以上）', -1, dist(u.i, v.i) >= 4); P0(aM, '動いている相手', -1, SHOT_MV.includes(v.nowC)); /* v656（ダルマさん 2026-12-23） */ P0(dM, '物陰', 2, tv === 'cover'); P0(dM, '傷', v.mods.def); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
+    P0(aM, '傷', u.mods.atk); P0(aM, '遠い（4マス以上）', -1, dist(u.i, v.i) >= 4); P0(aM, '動いている相手', -1, SHOT_MV.includes(v.nowC)); /* v656（ダルマさん 2026-12-23） */ P0(dM, '傷', v.mods.def); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     const am = aM.reduce((t, x) => t + x[1], 0), dm = dM.reduce((t, x) => t + x[1], 0);
     const rcX = R();
     const FD = st.judge === 'fuda' ? fudaPair(st, u, v, { seg, att: u.id, tgt: v.id, tech: '短筒', am, dm, aM, dM, tr: [] }) : null, one = FD ? true : st.dice === 1, a1 = FD ? FD[0] : d6(R), a2 = one ? 0 : d6(R), d1 = FD ? FD[1] : d6(R), d2 = one ? 0 : d6(R), /* v266：st.dice=1 ならさいころ1つ */ ar = a1 + a2, dr = d1 + d2, diff = ar + am - (dr + dm), tech = '短筒';
