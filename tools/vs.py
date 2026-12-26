@@ -7,21 +7,22 @@
 #   python3 tools/vs.py order '<作戦JSON>' ['ひとこと']  v549「アプリAI＋クロード」の作戦を置く（{"本間":{"go":"BE12"}}。命令は orders.js）
 #   python3 tools/vs.py draw ['<札の案>']            盤を絵にする（/tmp/vs/board.png。見える所・相手から見える所・案で動いたあと）
 #   python3 tools/vs.py say 'ひとこと'  /  why '種明かし' [巡]   v744：アプリの「クロードの独り言」に出す
+#   python3 tools/vs.py eta <分>                       v757：アプリの「あと約◯分」を出し直す（考えが延びるとき）
 #   python3 tools/vs.py wait [秒]                      v744「対局」：まだ答えていない盤が届くまで待つ（既定 560 秒）。終わりの記録（logs/learn）が増えたら「終わった」と出す
 import subprocess, sys, os, json, re, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def sh(c, b=False): return subprocess.run(c, shell=True, capture_output=True, text=not b, cwd=R).stdout
 sh('git fetch -q --depth=1 origin +logs:refs/remotes/origin/logs 2>/dev/null || git fetch -q --depth=1 origin logs')
 if len(sys.argv) > 1 and sys.argv[1] == 'wait':
-    lim = time.time() + float(sys.argv[2] if len(sys.argv) > 2 else 560); key = lambda f: (lambda g: g[g.find('-2') + 1:] if '-2' in g else g)(f.split('/')[2]); L0 = None
+    came = False; lim = time.time() + float(sys.argv[2] if len(sys.argv) > 2 else 560); key = lambda f: (lambda g: g[g.find('-2') + 1:] if '-2' in g else g)(f.split('/')[2]); L0 = None
     while True:
         F = sh('git ls-tree -r --name-only origin/logs logs/vs/ logs/learn/').split(); L = {f for f in F if f.startswith('logs/learn/')}; V = [f for f in F if f.startswith('logs/vs/') and f.endswith('_s.json')]; new = max(V, key=lambda f: (key(f), f)) if V else ''
-        if new and new.replace('_s.json', '_c.json') not in F: print('届いた ' + new); break
+        if new and new.replace('_s.json', '_c.json') not in F: print('届いた ' + new, flush=True); came = True; break
         if L0 is not None and L - L0: print('対局が終わった ' + ' '.join(sorted(L - L0))); break
         L0 = L if L0 is None else L0
         if time.time() > lim: print('まだ届かない（いちばん新しい盤 ' + new + ' には答えずみ）'); break
         time.sleep(5); sh('git fetch -q --depth=1 origin +logs:refs/remotes/origin/logs')
-    sys.exit()
+    if not came: sys.exit() # 届いたときは、下で「届いた・考え中」の印を置いてから終わる
 files = [f for f in sh('git ls-tree -r --name-only origin/logs logs/vs/').split() if f.endswith('.json')]
 if not files: sys.exit('対局がまだありません')
 gid = sorted({f.split('/')[2] for f in files}, key=lambda g: g[g.find('-2') + 1:] if '-2' in g else g)[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
@@ -62,7 +63,25 @@ def mur():
 # v744：クロードの独り言（アプリの小さな窓に出る）。say＝考えている間のひとこと（自分の手はばらさない）、why＝札が開いた巡の種明かし（番号を省くとひとつ前の巡）
 def murmur(k, text, tt=None):
     M = mur(); M['items'].append({'t': tt if tt else (int(t) - 1 if k == 'why' else int(t)), 'k': 'why' if k == 'why' else 'think', 'x': text}); M['items'] = M['items'][-40:]
+    if cfile not in files: mark(M)
     print('独り言を置きました' if push({mfile: json.dumps(M, ensure_ascii=False)}, f'Claude の独り言 {gid} {t}巡目') else '置けませんでした')
+# v757（ダルマさん 2026-12-27 00:55「今考え中！やあと何分ぐらい」→見本イ）：アプリに「届いた・考え中・あと何分」を出す。m.json の st＝{t:巡, s:考え始め, at:最後に動いた時, eta:できる見込み}（ミリ秒）
+ETA0 = 3 # はじめの見込み（分）
+def now_ms(): return int(time.time() * 1000)
+def mark(M, minutes=None): # 盤を受け取った・見込みを変えた・ひとことを置いた
+    st = M.get('st') or {}
+    if st.get('t') != int(t): st = {'t': int(t), 's': now_ms(), 'eta': now_ms() + ETA0 * 60000}
+    st['at'] = now_ms()
+    if minutes is not None: st['eta'] = now_ms() + int(float(minutes) * 60000)
+    M['st'] = st; return M
+def seen():
+    if cfile in files: return
+    M = mur()
+    if (M.get('st') or {}).get('t') != int(t): push({mfile: json.dumps(mark(M), ensure_ascii=False)}, f'Claude 受け取り {gid} {t}巡目'); print(f'（アプリに「考え中・あと約{ETA0}分」と出しました。延びるときは vs.py eta 分）')
+if len(sys.argv) > 1 and sys.argv[1] == 'wait': seen(); sys.exit()
+if len(sys.argv) > 1 and sys.argv[1] == 'eta':
+    if cfile in files: sys.exit('この巡の札はもう置いてあります')
+    print('見込みを出しました' if push({mfile: json.dumps(mark(mur(), sys.argv[2]), ensure_ascii=False)}, f'Claude の見込み {gid} {t}巡目') else '置けませんでした'); sys.exit()
 if len(sys.argv) > 1 and sys.argv[1] == 'draw':
     print(sh(f"python3 tools/vs_draw.py {loc} '{sys.argv[2] if len(sys.argv) > 2 else ''}' /tmp/vs/board.png"))
 elif len(sys.argv) > 1 and sys.argv[1] == 'try':
@@ -92,6 +111,7 @@ elif len(sys.argv) > 1 and sys.argv[1] in ('put', 'order', 'check'):
     if say: M['items'] = (M['items'] + [{'t': int(t), 'k': 'say', 'x': say}])[-40:]
     print('置きました' if push({cfile: body, mfile: json.dumps(M, ensure_ascii=False)}, f'Claude の札 {gid} {t}巡目') else '置けませんでした')
 else:
+    seen()
     print(f'{last}' + ('（この巡はもう答えた）' if cfile in files else ''))
     print(sh(f'node tools/vs_show.js {loc}'))
     try:

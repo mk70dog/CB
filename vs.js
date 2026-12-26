@@ -34,7 +34,7 @@ const VS = {
     const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => was.includes(+k) && (seen.includes(+k) || st.units[k].out)));
     const prev = G.vs.turn === t ? G.vs.prev || null : G.vs.mine && G.vs.turn === t - 1 ? { turn: t - 1, plans: pick(G.vs.mine), pos: pick(G.vs.pos) } : null;
     G.vs.prev = prev; G.vs.seen = seen; G.vs.pos = {}; st.units.forEach(u => { if (u.side === G.me && !u.out) G.vs.pos[u.id] = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance }; });
-    G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; if (G.net) G.netMsg = '部屋 ' + G.vs.room + '：Claude の札を待っています'; render(); try { saveGame(); } catch (e) {}
+    G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.cst = null; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; if (G.net) G.netMsg = '部屋 ' + G.vs.room + '：Claude の札を待っています'; render(); try { saveGame(); } catch (e) {}
     const s = VS.mask(st, G.vs.side, G.me);
     const body = { gid: G.vs.gid, kind: st.kind, coop: !!G.net, turn: t, prev, strat: G.vs.strat ? { why, orders: G.vs.orders || {} } : undefined, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
     if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
@@ -46,7 +46,7 @@ const VS = {
   // v744（ダルマさん 2026-12-26 19:44「う」）：待っている間は10秒ごとに独り言（m.json）を読む。そこに「この巡の札を置いた」（ready）とあれば、すぐ札を取りに行く
   async murmur() { if (typeof G === 'undefined' || !G || !G.vs || document.hidden || VS.mb || !lgTok()) return; const now = Date.now(), ov = G.st && G.st.over; if (ov && !G.vs.tov) G.vs.tov = now; if (!(G.phase === 'vswait' || (ov && now - G.vs.tov < 15 * 60000))) return; /* 終わったあとも15分、最後の種明かしを待つ */ const el = ov ? 0 : now - G.vs.t0; if (now < (VS.mnext || 0)) return; VS.mnext = now + (el < 30 * 60000 ? 10000 : 60000); VS.mb = true; const g = G, t = G.st.turn, gid = G.vs.gid;
     try { const r = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}/contents/logs/vs/${gid}/m.json?ref=${LGR.br}&t=${now}`, { headers: lgH(), cache: 'no-store' }); const rem = r.headers.get('x-ratelimit-remaining'); if (rem) G.vs.rate = `${rem} / ${r.headers.get('x-ratelimit-limit')}`; if (rem && +rem < 300 || r.status === 403 || r.status === 429) VS.mnext = Date.now() + 60000;
-      if (r.ok && G === g) { const j = JSON.parse(VS.un64((await r.json()).content)); if (MUR.set(j.items) && G.net && typeof NET !== 'undefined' && NET.murmurPut) NET.murmurPut(t, MUR.list().slice(-10)); if (j.ready === t && G.phase === 'vswait' && G.vs.turn === t && VS.rdy !== gid + t) { VS.rdy = gid + t; VS.check(); } } }
+      if (r.ok && G === g) { const j = JSON.parse(VS.un64((await r.json()).content)); if (MUR.set(j.items) && G.net && typeof NET !== 'undefined' && NET.murmurPut) NET.murmurPut(t, MUR.list().slice(-10)); if (G.vs && j.st && j.st.t === t) G.vs.cst = j.st; VS.tick(); if (j.ready === t && G.phase === 'vswait' && G.vs.turn === t && VS.rdy !== gid + t) { VS.rdy = gid + t; VS.check(); } } }
     catch (e) { VS.mnext = Date.now() + 30000; } finally { VS.mb = false; } },
   poll() { clearTimeout(VS.timer); if (G.phase !== 'vswait') return; const el = Date.now() - G.vs.t0; if (el < 10 * 60000) VS.timer = setTimeout(() => { if (!document.hidden) VS.check(); VS.poll(); }, 60000); },
   async check() { if (G.phase !== 'vswait') return; const t = G.vs.turn;
@@ -54,7 +54,18 @@ const VS = {
       const lim = r.headers.get('x-ratelimit-limit'), rem = r.headers.get('x-ratelimit-remaining'); if (lim) G.vs.rate = `${rem} / ${lim}`;
       if (r.status === 404) { G.vs.msg = G.vs.msg && !/^⚠/.test(G.vs.msg) ? 'まだ Claude の札はありません。チャットで「手番」と送ってください。' : G.vs.msg; render(); return; } if (!r.ok) { G.vs.msg = `⚠ 読めませんでした（${r.status}）`; render(); return; }
       const j = JSON.parse(VS.un64((await r.json()).content)); VS.got(j); } catch (e) { G.vs.msg = '⚠ ' + e.message; render(); } },
-  tick() { const el = document.getElementById('vsel'); if (el) { const n = Math.max(0, Math.round((Date.now() - G.vs.t0) / 1000)); el.textContent = Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); } },
+  // v757（ダルマさん 2026-12-27 00:57「イ」）：届いた→考え中→札を置く、の3つの段と、残り時間の棒。1秒ごとに書き直す。もとは m.json の st（tools/vs.py）
+  stat(now = Date.now()) { const v = G.vs, m = v.msg || '', c = v.cst && v.cst.t === v.turn ? v.cst : null, w = v.strat ? '作戦' : '手番', el = now - v.t0;
+    if (VS.rdy === v.gid + v.turn) return { n: 3, p: 100, b: '札を置きました' };
+    if (/^⚠|取り消せません|相方の iPad/.test(m)) return { n: c ? 1 : 0, p: 0, b: m, bad: /^⚠/.test(m) };
+    if (/^盤のようす/.test(m)) return { n: 0, p: 0, b: '送っています' };
+    if (!c) return el < 90000 ? { n: 0, p: 0, b: '届くのを待っています' } : { n: 0, p: 0, bad: 1, b: 'まだ届いていません', s: `チャットで${v.strat ? '「作戦」' : '「対局」か「手番」'}と送ってください` };
+    const left = c.eta - now, p = Math.max(4, Math.min(95, 100 * (now - c.s) / Math.max(1, c.eta - c.s)));
+    if (left < -120000 && now - c.at > 240000) return { n: 1, p: 95, bad: 1, b: '止まったかもしれません', s: `チャットで「${w}」と送ってください` };
+    return { n: 1, p, b: left > 45000 ? `あと 約${Math.max(1, Math.round(left / 60000))}分` : left > -15000 ? 'まもなくです' : '長引いています', s: left <= -15000 ? 'まだ考えています' : '' }; },
+  statHTML() { const v = G.vs, x = VS.stat(), n = Math.max(0, Math.round((Date.now() - v.t0) / 1000)), st = (t, k) => `<div class="${x.n > k ? 'ok' : x.n === k ? 'on' : ''}"><i>${x.n > k ? '✓' : x.n === k ? '…' : ''}</i>${t}</div>`;
+    return `<div class="vst3">${st('届いた', 0)}${st('考え中', 1)}${st('札を置く', 2)}</div><div class="vbar"><i style="width:${x.p.toFixed(0)}%"></i></div><div class="vrow"><b class="${x.bad ? 'bad' : ''}">${x.b}</b><span>${v.turn}巡目${v.strat ? '・作戦' : ''}・${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}</span></div>${x.s ? `<div class="vsub">${x.s}</div>` : ''}`; },
+  tick() { const el = document.getElementById('vsst'); if (!el || !G.vs) return; const h = VS.statHTML(); if (el._h !== h) { el._h = h; el.innerHTML = h; } },
   got(j) { if (G.phase !== 'vswait') return; clearTimeout(VS.timer); const st = G.st, plans = {}, bad = []; E.setView(G.vs.side); // v684：クロードの札は、クロードの側が知っている戸で確かめる
     for (const u of st.units) { if (u.side === G.me) { plans[u.id] = (G.vs.mine[u.id] || []).slice(); continue; }
       if (G.vs.strat) { plans[u.id] = null; continue; }
@@ -79,10 +90,10 @@ const VS = {
     if (G.phase !== 'vswait') return; clearTimeout(VS.timer); G.st.units.forEach(u => { if (u.side === G.me) G.plans[u.id] = (G.vs.mine[u.id] || []).slice(); }); G.phase = 'plan'; G.panelOpen = true; sysLog && sysLog('操作', `Claude との対戦：${t}巡目の決定を取り消した`); flashMsg('決定を取り消しました'); },
   giveUp() { if (!confirm('この巡は Claude を待たずに、AI に札を決めさせますか？')) return; clearTimeout(VS.timer); VS.got({ plans: {} , ai: true }); },
   // v755（ダルマさん 2026-12-27「イ」）：待つ間のパネルは、待ち時間・出した札・ボタン2つだけ。記録と AI に任せるは「ほか」にたたむ。困ったとき（⚠）と「作戦」の合図は、文も出す
-  html() { const v = G.vs, m = v.msg || '', T = G.st.temax || 4, warn = /^⚠|取り消せません/.test(m), say = warn || v.strat ? m : /^盤のようす|相方の iPad/.test(m) ? m : /^まだ/.test(m) ? 'まだ届いていません' : '届くと、自動で始まります';
+  html() { const v = G.vs, T = G.st.temax || 4;
     const rows = G.st.units.filter(u => u.side === G.me && !u.out && !u.kago && (!G.net || typeof myU !== 'function' || myU(u))).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += '<i>遅</i>'; const P = (v.mine || {})[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
     const log = G.st.log.filter(lateOK).slice(-40).reverse().map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${evText(e)}</div>`).join('');
-    return `<div class="wwrap vsw"><div class="wt"><span>クロードを待っています</span><b id="vsel">0:00</b></div><div class="ws${warn ? ' bad' : ''}">${v.turn}巡目${v.strat ? '・作戦' : ''}。${say}</div>${rows}
+    return `<div class="wwrap vsw"><div id="vsst">${VS.statHTML()}</div>${rows}
     <details class="log" ${v.more ? 'open' : ''} ontoggle="G.vs&&(G.vs.more=this.open)"><summary>ほか（記録・AI に任せる）</summary><p class="vst">「対局」の最中でなければ、チャットで「${v.strat ? '作戦' : '手番'}」と送ってください。${v.rate ? '<br>GitHub の残り ' + v.rate + ' 回（1時間）' : ''}</p><button class="repbtn" onclick="VS.giveUp()">この巡は AI に任せる</button>${log}</details>
     <div class="wfoot">${G.net ? '' : '<button class="wcan" onclick="VS.cancel()">決定を取り消す</button>'}<button class="wre" onclick="VS.check()">⟳ 再確認</button></div></div>`; },
 };
