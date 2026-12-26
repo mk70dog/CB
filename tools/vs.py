@@ -14,7 +14,23 @@ if not files: sys.exit('対局がまだありません')
 gid = sorted({f.split('/')[2] for f in files})[-1]; mine = sorted(f for f in files if f.split('/')[2] == gid)
 ss = [f for f in mine if f.endswith('_s.json')]; last = ss[-1]; t = re.search(r't(\d+)_s', last).group(1)
 cfile = last.replace('_s.json', '_c.json'); os.makedirs('/tmp/vs', exist_ok=True); loc = f'/tmp/vs/{gid}_t{t}_s.json'
-open(loc, 'w').write(sh(f'git show origin/logs:{last}'))
+def opened(txt): # v721：相手の手札と山は送られてこない。まだ出していない札を混ぜて、仮の手札・山にする（試しの計算用）。前の版のデータは、見てはいけない欄を消す
+    import random
+    try: b = json.loads(txt)
+    except Exception: return txt
+    s = b['st']; [s.pop(k, None) for k in ('repSig', 'lastPl', 'rep', 'srch', 'found')]; me = b['claude']; F = s.get('fudaOpen')
+    if F is None and s.get('fuda'): F = {k: dict(u=f['u'], log=f['log'], **({'h': f['h']} if k == me else {})) for k, f in s['fuda'].items()}
+    if F:
+        s['fuda'] = {}
+        for k, f in F.items():
+            R = [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6]
+            for c in f['u'] + f.get('h', []): R.remove(c)
+            random.Random(b['gid'] + str(b['turn']) + k).shuffle(R); h = f.get('h'); 
+            if h is None: h, R = R[:3], R[3:]
+            s['fuda'][k] = dict(d=R, h=h, u=f['u'], log=f['log'], n=1)
+        s['fudaGuess'] = 'tosa' if me == 'mima' else 'mima'
+    return json.dumps(b, ensure_ascii=False)
+open(loc, 'w').write(opened(sh(f'git show origin/logs:{last}')))
 if len(sys.argv) > 1 and sys.argv[1] == 'draw':
     print(sh(f"python3 tools/vs_draw.py {loc} '{sys.argv[2] if len(sys.argv) > 2 else ''}' /tmp/vs/board.png"))
 elif len(sys.argv) > 1 and sys.argv[1] == 'try':

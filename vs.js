@@ -10,18 +10,32 @@ const VS = {
   async hash(s) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } },
   start(cfg) { const d = new Date(), p = n => String(n).padStart(2, '0');
     G.vs = { gid: `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`, cfg, side: G.me === 'tosa' ? 'mima' : 'tosa' }; },
+  // v721（ダルマさん 2026-12-26 09:53）：Claude へ送る盤。Claude の側（cl）が知ってよい物だけを選んで写す（消す物を並べる形だと、新しい欄が増えたときに漏れる。前は repSig・lastPl・fuda に全員の場所と札が残っていた）
+  KEEP: ['kind', 'map', 'cfg', 'obs', 'turn', 'maxTurn', 'over', 'ryomaHint', 'goal', 'terr', 'tfl', 'stalls', 'dice', 'crit', 'judge', 'temax', 'rain', 'dark', 'leaderMorale', 'command', 'need', 'lamp', 'awake', 'rcUsed'],
+  mask(st, cl, me) { const vis = new Set(E.visibleTo(st, cl)), c = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x)), s = {}; for (const k of VS.KEEP) if (st[k] !== undefined) s[k] = c(st[k]);
+    const FIX = ['name', 'short', 'side', 'id', 'atk', 'def', 'mor', 'rx', 'lead', 'pic', 'sp', 'tr', 'kodachi', 'fist', 'kago', 'merchant', 'feud', 'key'];
+    s.units = st.units.map(u => { if (u.side === me && !u.out && !vis.has(u.id)) { const o = {}; for (const k of FIX) if (u[k] !== undefined) o[k] = c(u[k]); return Object.assign(o, { hidden: true, fl: -1, i: -1, dir: 0, life: u.mor, wounds: 0, delay: 0, ki: 0, mis: null, stance: '?', armed: true, out: false, mods: { atk: 0, def: 0 }, queue: [], unseen: 1 }); }
+      const o = c(u); for (const k in o) if (k.startsWith('__')) delete o[k]; if (u.side === me) o.queue = []; return o; });
+    s.log = []; s.last = c(Object.fromEntries(Object.entries(st.last || {}).filter(([k]) => k.startsWith(cl))));
+    // 落ちている刀など：Claude の側から見えるマスの物だけ。はじめから置いてある物は、枕元の刀のほかは場所が決まっているので出す
+    const eye = st.units.filter(u => u.side === cl && !u.out); s.items = c((st.items || []).filter(it => eye.some(u => E.canSee(u, it.fl, it.i)) || !/の刀$|枕元/.test(it.what || '')));
+    if (st.deploy && st.deploy[cl]) s.deploy = { [cl]: c(st.deploy[cl]) };
+    if (st.kd) { const K = c(st.kd[cl] || {}); s.kd = { [cl]: K }; s.open = Object.keys(K); } else if (st.open) s.open = c(st.open); // v684：クロードの側が知っている戸だけ
+    // 勝負札：Claude の側は手札まで。相手は「出した札」だけ。どちらも、まだ出していない山の順番は出さない（left＝まだ出していない枚数）
+    if (st.fuda) { s.fudaOpen = {}; for (const k in st.fuda) { const f = st.fuda[k]; s.fudaOpen[k] = { left: f.d.length + f.h.length, u: c(f.u), log: c(f.log) }; if (k === cl) s.fudaOpen[k].h = c(f.h); } }
+    return s; },
   // 決定を押したとき（commit から）
   async send(hp) { const st = G.st, t = st.turn, mine = {}; st.units.forEach(u => { if (u.side === G.me) mine[u.id] = hp ? hp[u.id] || [] : G.plans[u.id]; }); // v465：協力では2人の札（hp）をまとめて
     // v549：「アプリAI＋クロード」— 止まる所（はじめ・新しい敵・傷・3巡）でなければ、クロードに聞かずに作戦どおりアプリの AI が札を出す
     let why = ''; if (G.vs.strat) { why = ORD.stopWhy(st, G.vs.side, G.vs.mem); if (!why) { G.vs.mine = mine; G.vs.turn = t; G.phase = 'vswait'; G.vs.t0 = Date.now(); return VS.got({ orders: {}, keep: true }); } }
     const salt = Math.random().toString(36).slice(2), h = await VS.hash(JSON.stringify(mine) + salt);
-    const prev = G.vs.turn === t ? G.vs.prev || null : G.vs.mine && G.vs.turn === t - 1 ? { turn: t - 1, plans: G.vs.mine, pos: G.vs.pos || {} } : null; /* v482：前の巡にダルマさんが出した札（もう開いた札）と、その巡の始めの場所。Claude がくせを覚えるため */
-    G.vs.prev = prev; G.vs.pos = {}; st.units.forEach(u => { if (u.side === G.me && !u.out) G.vs.pos[u.id] = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance }; });
+    const seen = [...E.visibleTo(st, G.vs.side)], was = G.vs.seen || [];
+    // v482：前の巡にダルマさんが出した札（もう開いた札）と、その巡の始めの場所。Claude がくせを覚えるため。v721：巡の始めも終わりも Claude の側から見えていた駒のぶんだけ
+    const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => was.includes(+k) && (seen.includes(+k) || st.units[k].out)));
+    const prev = G.vs.turn === t ? G.vs.prev || null : G.vs.mine && G.vs.turn === t - 1 ? { turn: t - 1, plans: pick(G.vs.mine), pos: pick(G.vs.pos) } : null;
+    G.vs.prev = prev; G.vs.seen = seen; G.vs.pos = {}; st.units.forEach(u => { if (u.side === G.me && !u.out) G.vs.pos[u.id] = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance }; });
     G.vs.mine = mine; G.vs.salt = salt; G.vs.turn = t; G.vs.t0 = Date.now(); G.vs.msg = '盤のようすを送っています…'; G.phase = 'vswait'; if (G.net) G.netMsg = '部屋 ' + G.vs.room + '：Claude の札を待っています'; render(); try { saveGame(); } catch (e) {}
-    const s = JSON.parse(JSON.stringify(st)); delete s.seed; // さいころの種は送らない
-    // v463：Claude の側から見えていないダルマさんの駒は隠す（場所・傷・遅れ・気を出さない）。覚えているのは Claude の側の「最後に見た所」だけ。記録も送らない
-    { const vis = new Set(E.visibleTo(st, G.vs.side)); s.units = s.units.map(u => u.side === G.me && !u.out && !vis.has(u.id) ? Object.assign(u, { hidden: true, fl: -1, i: -1, life: u.mor, wounds: 0, delay: 0, ki: 0, misue: null, mis: null, stance: '?' }) : u);
-      s.last = Object.fromEntries(Object.entries(s.last || {}).filter(([k]) => k.startsWith(G.vs.side))); s.log = []; if (G.vs.side === 'mima') { s.items = (s.items || []).filter(it => !/枕元/.test(it.what)); delete s.srch; delete s.found; } if (s.kd) { const K = s.kd[G.vs.side]; s.open = Object.keys(K); s.kd = { [G.vs.side]: K }; } } // v684：クロードの側が知っている戸だけを送る // v680：枕元の刀で寝所が分からないように
+    const s = VS.mask(st, G.vs.side, G.me);
     const body = { gid: G.vs.gid, kind: st.kind, coop: !!G.net, turn: t, prev, strat: G.vs.strat ? { why, orders: G.vs.orders || {} } : undefined, claude: G.vs.side, human: G.me, cfg: G.vs.cfg, hash: h, appv: typeof APPV !== 'undefined' ? APPV : 0, st: s };
     if (!lgTok()) { G.vs.msg = '⚠ GitHub のトークンが入っていません（設定の「Claude に送る」で入れる）'; render(); return; }
     try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = (G.vs.strat ? '送りました（' + why + '）。チャットで「作戦」と送ってください。' : '送りました。チャットで「手番」と送ってください。'); }

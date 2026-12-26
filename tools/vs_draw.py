@@ -4,7 +4,7 @@
 import json, sys, math, subprocess, os
 from PIL import Image, ImageDraw, ImageFont
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IMG = ['b1.jpg', 'b2.jpg', 'b3.jpg', 'b4.jpg', 'b5.jpg', 'b6.jpg', 'b12.jpg', 'b13.jpg', 'b14.jpg', 'b15.jpg', 'b9.jpg', 'b16.jpg', 'b10.jpg', 'b17.jpg', 'b18.jpg', 'b19.jpg', 'b11.jpg']
+IMG = ['b1.jpg', 'b2.jpg', 'b3.jpg', 'b4.jpg', 'b5.jpg', 'b6.jpg', 'b12.jpg', 'b13.jpg', 'b14.jpg', 'b15.jpg', 'b9.jpg', 'b16.jpg', 'b10.jpg', 'b17.jpg', 'b18.jpg', 'b19.jpg', 'b11.jpg', 'b20.jpg', 'b21.jpg']
 f, plan = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 and sys.argv[2].strip().startswith('{') else '')
 out = sys.argv[3] if len(sys.argv) > 3 else (sys.argv[2] if len(sys.argv) > 2 and not plan else '/tmp/vs/board.png')
 D = json.loads(subprocess.run(['node', R + '/tools/vs_draw.js', f] + ([plan] if plan else []), capture_output=True, text=True, cwd=R).stdout)

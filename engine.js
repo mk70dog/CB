@@ -822,11 +822,12 @@ const ENG = (() => {
   // v710（ダルマさん 2026-12-26 01:04「ア」）：近江屋の屋根・物干し・樽の上と、裏庭（外）の人は、おたがいに見える。見えるだけで、刀・短筒・剣気は同じ階だけ
   // 線の上を、上の階の外のマスが続く間は上の階の見通しで、そこから先は下の階の見通しで調べる
   // v717：天満屋も同じ（屋根・薪の上・手すりの窓ぎわと、裏庭・中庭）。上の階 fu、下の階 fu−1。灯が消えた二階の座敷は、外からも2マス先まで
-  const airUp = (fu, i) => HXI[fu][i] && HXI[fu][i].walk && (/^(積んだ醤油樽|北の土間の屋根|物干し|積んだ薪|奥の棟の屋根|渡り廊下の屋根)$/.test(HXI[fu][i].name) || (fu === 18 && DROPF.has(i))), airLo = (f, i) => HXI[f][i] && HXI[f][i].walk && inFl(f, i) && outdoor(f, i) && !['street'].includes(HXI[f][i].area);
-  const airPair = (a, b) => (a === 1 && b === 0) || (a === 18 && b === 17);
-  function airLos(fu, a, b) { const L = fu - 1, k = (fu * N + a) * N + b, c = airCache.get(k); if (c !== undefined) return c; let ok = false; // a＝上のマス、b＝下のマス
+  const airUp = (fu, i) => HXI[fu][i] && HXI[fu][i].walk && (/^(積んだ醤油樽|北の土間の屋根|物干し|積んだ薪|奥の棟の屋根|渡り廊下の屋根|露台)$/.test(HXI[fu][i].name) || (fu === 18 && DROPF.has(i))), airLo = (f, i) => HXI[f][i] && (f !== 9 || HXI[9][i].name === '主庭') /* v721（ダルマさん 2026-12-26 09:53）：角屋は、二階の露台と主庭だけ */ && HXI[f][i].walk && inFl(f, i) && outdoor(f, i) && !['street'].includes(HXI[f][i].area);
+  const AIRL = { 1: 0, 18: 17, 16: 9 }, airPair = (a, b) => AIRL[a] === b; // 上の階 → 下の階
+  const airOut = i => { const h = HXI[9][i]; return !h.tall && (h.name === '主庭' || !h.walk && h.area === 'garden'); }; // 角屋：露台からの線は、ずっと主庭の上を通ること（座敷や屋根の下は通さない）
+  function airLos(fu, a, b) { const L = AIRL[fu], k = (fu * N + a) * N + b, c = airCache.get(k); if (c !== undefined) return c; let ok = false; // a＝上のマス、b＝下のマス
     if (airUp(fu, a) && airLo(L, b)) { const n = Math.max(1, Math.ceil(Math.hypot(cx(b) - cx(a), cy(b) - cy(a)) / 4)); let e = a, f = b, down = false; ok = true;
-      for (let t = 1; t <= n && ok; t++) { const h = hexAt(cx(a) + (cx(b) - cx(a)) * t / n, cy(a) + (cy(b) - cy(a)) * t / n); if (h < 0 || h === e) continue; if (!down && airUp(fu, h)) { e = h; continue; } if (!down) { down = true; f = h; if (h !== b && !airLo(L, h) && !(HXI[L][h] && !HXI[L][h].tall)) ok = false; break; } }
+      for (let t = 1; t <= n && ok; t++) { const h = hexAt(cx(a) + (cx(b) - cx(a)) * t / n, cy(a) + (cy(b) - cy(a)) * t / n); if (h < 0 || h === e) continue; if (!down && airUp(fu, h)) { e = h; continue; } if (fu === 16) { if (h !== b && !airOut(h)) ok = false; if (!down) { down = true; f = h; } continue; } if (!down) { down = true; f = h; if (h !== b && !airLo(L, h) && !(HXI[L][h] && !HXI[L][h].tall)) ok = false; break; } }
       ok = ok && los(fu, a, e) && los(L, f, b); }
     airCache.set(k, ok); return ok; }
   const darkAt = (fl, i) => fl === DARKF && !outdoor(fl, i); // 灯が消えても、屋根の上（外）は変わらない
