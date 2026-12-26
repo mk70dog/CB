@@ -156,11 +156,13 @@ const IDSC = {}, IDS = fl => IDSC[fl] || (IDSC[fl] = (() => { let d = ''; for (l
 // v676（ダルマさん 2026-12-25：駒を選んだときだけマスを出す。見本イ）：選んでいる駒が、残りの手でこの巡に行けるマス（走る・戸の遅れも数える）と、予定の道
 let RCH = { k: '' };
 function reachCells(u) { const st0 = G.st, vis = E.visibleTo(st0, u.side), hid = v => v.side !== u.side && !v.out && !vis.has(v.id), st = Object.assign({}, st0, { units: st0.units.map(v => hid(v) ? Object.assign({}, v, { out: true }) : v), bod: E.bodies(st0) }) /* まだ見えていない敵は、いないものとして数える（マスの欠けで居場所が分からないように） */, plan = G.plans[u.id] || [], k = [st.turn, u.id, u.fl, u.i, u.dir, u.delay, E.TEMAX, (st.open || []).length, [...vis].join(), JSON.stringify(plan)].join('|'); if (RCH.st === st0 && RCH.k === k) return RCH.v;
-  const s0 = E.applyPlan(st, u, plan), out = new Set((s0.path || [[u.fl, u.i]]).map(q => q[0] * E.N + q[1])), cost = p => E.planTime(p) + (E.applyPlan(st, u, p).lag || 0), best = new Map(), q = [[plan, cost(plan)]]; best.set((s0.fl * E.N + s0.i) * 6 + s0.dir, q[0][1]);
+  const s0 = E.applyPlan(st, u, plan), out = new Set((s0.path || [[u.fl, u.i]]).map(q => q[0] * E.N + q[1])), cost = p => E.planTime(p) + (E.applyPlan(st, u, p).lag || 0), best = new Map(), to = new Map(), q = [[plan, cost(plan)]]; /* to＝そのマスで止まれる、いちばん早い札の並び（v735：押したときも同じ並びを使う） */ best.set((s0.fl * E.N + s0.i) * 6 + s0.dir, q[0][1]);
   const C = [{ c: 'run' }, { c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'tl' }, { c: 'tr' }, { c: 'about' }];
   for (let h = 0; h < q.length && h < 1500; h++) for (const a of C) { if (!E.canAdd(st, u, q[h][0], a)) continue; const p = q[h][0].concat([a]), e = E.applyPlan(st, u, p); if (!e.ok) continue; const t = E.planTime(p) + (e.lag || 0), key = (e.fl * E.N + e.i) * 6 + e.dir;
-    for (const c of e.path) out.add(c[0] * E.N + c[1]); if (best.has(key) && best.get(key) <= t) continue; best.set(key, t); q.push([p, t]); }
-  RCH = { st: st0, k, v: out }; return out; }
+    { const cl = e.fl * E.N + e.i, w = t * 100 + p.slice(plan.length).reduce((n, x) => n + (/^(back|step)/.test(x.c) ? 3 : 1), 0); out.add(cl); if (!to.has(cl) || w < to.get(cl)[0]) to.set(cl, [w, p]); } if (best.has(key) && best.get(key) <= t) continue; best.set(key, t); q.push([p, t]); }
+  RCH = { st: st0, k, v: out, to }; return out; }
+// v735（ダルマさん 2026-12-26 14:30）：色の付いたマスなのに届かないことがあった。続けて下がる・ぬかるみ・戸の手間を、道の探し方が数えていなかった。色を付けたときの札の並びで行く
+function reachRoute(u, fl, goal) { reachCells(u); const t = RCH.to && RCH.to.get(fl * E.N + goal); return t ? t[1].slice((G.plans[u.id] || []).length) : null; }
 function reachSVG(fl) { const u = G.st.units[G.sel]; if (!u || u.out || !myU(u)) return ''; const c = [...new Set([...reachCells(u)].filter(k => onFl(Math.floor(k / E.N), k % E.N, fl)).map(k => k % E.N))]; /* v707（ログ 2026-12-25 23:56）：階段のマスは、下の階を見ているときも出す */ return cellsSVG(fl, c); }
 // v677：配置では、選んだ駒を置けるマス（置く場所の決まっている場面・駒は、まわりのマス＝向きを変えられる所）
 function setupCells(u) { const st = G.st, z = E.zoneFor(st, u); if (!u || u.side !== G.me || u.kago || u.stay) return []; if (!z) return [...Array(E.N).keys()].filter(i => E.dist(i, u.i) <= 1); return z.filter(i => i === u.i || !st.units.some(w => w !== u && w.side === G.me && w.fl === u.fl && w.i === i)); }
@@ -711,6 +713,7 @@ function moveTo(fl, goal) {
   if (fl === s0.fl && goal === s0.i) return turnAtEnd(u, plan, s0); // v251：行き先（いまの場所）をもう一度タップすると、着いたあと右へ回る
   let cards;
   cards = routeCards(s0, fl, goal);
+  { const fits = c => { const p = plan.slice(); for (const a of c) { if (!E.canAdd(G.st, u, p, a)) return false; p.push(a); } const e = E.applyPlan(G.st, u, p); return e.ok && e.fl === fl && e.i === goal; }; if (!cards || !fits(cards)) { const c = reachRoute(u, fl, goal); if (c && c.length && fits(c)) cards = c; } }
   if (!cards) { flashMsg('そこへは行けません'); return; }
   // 階段のマスをタップしたら、着いたあとそのまま上り下りする
   if (!cards.length) return;
