@@ -104,16 +104,16 @@ def roof(C,P,lv,m,seed=8):
   out=out*(1-ms[...,None])+moss*ms[...,None]
   li=np.clip(N(5)-.72,0,1)*np.clip(N(30)+.1,0,1)*3*lv;li=np.clip(li,0,.5)[...,None];out=out*(1-li)+(g[...,None]*1.45+8)*np.float32([.92,1.0,.98])*li # 白い地衣
   s=cv2.blur(m.astype(np.float32),(round(1.2*P),)*2)[...,None];return np.clip(C*(1-s)+out*s,0,255).astype(np.uint8)
-# 小物（樽・荷車・机など木の物）を古びさせる：雨風で灰色がかった木・木目・縁の黒ずみ・足もとの土。できあがった絵に使う
-WOODOBJ=('樽','天水桶','大桶','荷車','大八車','机','座卓','飯台','作業台','材木','縁台','床几','木箱','長持','まな板','帳場','薪','荷')
+# 小物（樽・荷車・机など木の物）を古びさせる（ダルマさん 2026-12-26 21:54「ア」＝lv .6）：雨風で灰色がかった木・木目・縁の黒ずみ・足もとの土。できあがった絵に使う
+WOODOBJ=('樽','天水桶','大桶','荷車','大八車','机','座卓','飯台','作業台','材木','縁台','床几','木箱','長持','まな板','帳場','薪')
 def propmask(C,P,f): # 物のマスのまわりで、黒い輪郭に囲まれた中だけを拾う（外から塗り広げて届かない所）
-  H,W=C.shape[:2];K=lambda z,ks:z[2] and any(k in z[2] for k in ks) and '屋根' not in z[2]
-  z=hexm(H,W,P,f,lambda z:K(z,WOODOBJ),8)|hexm(H,W,P,f,lambda z:K(z,('荷車','大八車')),46)|hexm(H,W,P,f,lambda z:K(z,('机','座卓','大桶','材木')),18)
+  H,W=C.shape[:2];nm=lambda z:(z[2] or '')+(z[1] if '積んだ' in z[1] else '');K=lambda z,ks:any(k in nm(z) for k in ks) and '屋根' not in nm(z)
+  z=hexm(H,W,P,f,lambda z:K(z,WOODOBJ),8)|hexm(H,W,P,f,lambda z:K(z,('荷車','大八車')),46)|hexm(H,W,P,f,lambda z:K(z,('机','座卓','大桶','材木','積んだ醤油樽')),40 if f=='f2' else 18)
   g=cv2.cvtColor(C,cv2.COLOR_BGR2GRAY).astype(np.float32);lo=cv2.blur(g,(round(9*P),)*2)+1;ink=(g<lo*.52)|(g<11);ink=cv2.morphologyEx(ink.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))
   fr=((z>0)&(ink==0)).astype(np.uint8);n,l=cv2.connectedComponents(fr,connectivity=4);ed=(z>0)&(cv2.erode(z,np.ones((3,3),np.uint8))==0);hit=np.zeros(n,bool);hit[np.unique(l[ed])]=1;hit[0]=0
   m=((z>0)&~hit[l]).astype(np.uint8);k=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(round(r*P)|1,)*2);m=cv2.morphologyEx(cv2.morphologyEx(m,cv2.MORPH_CLOSE,k(1)),cv2.MORPH_OPEN,k(4.4))
   n,l,q,_=cv2.connectedComponentsWithStats(m,connectivity=4);core=hexm(H,W,P,f,lambda z:K(z,WOODOBJ),-6);ok=(q[:,4]>90*P*P)&(np.bincount(l.ravel(),(core>0).ravel(),n)>0);ok[0]=0;return ok[l].astype(np.uint8)
-def props(C,P,f,lv=1.0,seed=21,show=None):
+def props(C,P,f,lv=.6,seed=21,show=None):
   H,W=C.shape[:2];m=propmask(C,P,f)
   if show is not None:show.append(m)
   if not m.any():return C
@@ -126,13 +126,15 @@ def props(C,P,f,lv=1.0,seed=21,show=None):
   o=C.astype(np.float32);gy=o.mean(2,keepdims=True);q=min(.75,.38*lv);o2=(o*(1-q)+gy*np.float32([.93,1.0,1.06])*q)*np.clip(L,.3,1.35)[...,None]
   mo=np.clip(N(6)*.6+N(2.4)*.4-.30+.35*np.exp(-d/2.2),0,1)*lv;mo=np.clip(mo*.8,0,.34)[...,None]*np.clip(ink,.3,1)[...,None];dust=gy*np.float32([.98,1.10,1.18]);o2=o2*(1-mo)+dust*mo # 土ぼこり
   bl=(1-ink)[...,None]*.22*min(1,lv);o2=o2*(1-bl)+(base[...,None]*np.float32([.5,.55,.62]))*bl # まっ黒な輪郭を少しやわらげる
-  a=cv2.blur(m.astype(np.float32),(round(.9*P),)*2)[...,None];o=o*(1-a)+o2*a
+  t=cv2.blur(C,(round(1.5*P)|1,)*2).astype(np.float32);wd=np.clip((t[...,2]-t[...,0]+1)/9,0,1)*np.clip((235-t.max(2))/40,0,1) # 水・石・雪・紙には付けない
+  a=(cv2.blur(m.astype(np.float32),(round(.9*P),)*2)*wd)[...,None];o=o*(1-a)+o2*a
   do=cv2.distanceTransform(1-m,cv2.DIST_L2,3)/P;gn2=np.clip(1-do/(5.5+3.5*N(5)),0,1)*(m==0) # 足もと：土がたまって暗くなじむ
   sh=(np.clip(gn2,0,1)**1.3*.36*min(1.3,lv)*(.7+.4*N(2.5))).clip(0,.6)[...,None];o=o*(1-sh)
   return np.clip(o,0,255).astype(np.uint8)
+def fin(C,P,f):return props(roofs(C,P,f),P,f) # 仕上げ：屋根と小物
 def last(): # 近江屋・先斗町（できあがった絵に使う）。もとの絵は art/omiya90_board{1,2}.jpg と ponto90_doors.run の出力。python3 tools/furubi.py
   import ponto90_doors as D
   sv=lambda n,C:cv2.imwrite(n,C,[1,88])
-  for i in(1,2):sv(f'b{i}.jpg',roofs(age(cv2.imread(f'art/omiya90_board{i}.jpg'),3,f'f{i}',wall=True),3,f'f{i}'))
-  for n,o in(('moon','b5.jpg'),('snow','b5y.jpg')):D.run(n,'/tmp/_p.png');C=age(cv2.imread('/tmp/_p.png'),3189/1147,'f5',wall=True);sv(o,C if n=='snow' else roofs(C,3189/1147,'f5'))
+  for i in(1,2):sv(f'b{i}.jpg',fin(age(cv2.imread(f'art/omiya90_board{i}.jpg'),3,f'f{i}',wall=True),3,f'f{i}'))
+  for n,o in(('moon','b5.jpg'),('snow','b5y.jpg')):D.run(n,'/tmp/_p.png');C=age(cv2.imread('/tmp/_p.png'),3189/1147,'f5',wall=True);sv(o,props(C,3189/1147,'f5') if n=='snow' else fin(C,3189/1147,'f5'))
 if __name__=='__main__':last()

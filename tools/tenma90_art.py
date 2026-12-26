@@ -51,7 +51,7 @@ def finish(C,f,F1=None):
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);z[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return C
-def build():C1=base1();F1=finish(FB.age(C1,P,'f18'),0);return FB.roofs(F1,P,'f18'),FB.roofs(finish(FB.age(base2(C1),P,'f19'),1,F1),P,'f19')
+def build():C1=base1();F1=finish(FB.age(C1,P,'f18'),0);return FB.fin(F1,P,'f18'),FB.fin(finish(FB.age(base2(C1),P,'f19'),1,F1),P,'f19')
 def save(d):
   for n,C in zip(('b20','b21'),build()):cv2.imwrite(f'{d}/{n}.jpg',cv2.resize(C[:int(int(BH)*P),:int(int(BW)*P)],(round(int(BW)*3.4),round(int(BH)*3.4)),interpolation=cv2.INTER_AREA),[1,88])
 if __name__=='__main__':save(sys.argv[1])
