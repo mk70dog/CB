@@ -549,9 +549,9 @@ function renderPanel() {
   h += tl + `<div class="lseg${t4}"><span>視界</span>${[1, 2, 3, 4, 5].slice(0, G.st.temax || 4).map(k => `<button class="${G.losSeg === k ? 'on' : ''}" onclick="G.losSeg=G.losSeg===${k}?0:${k};render()">${k}</button>`).join('')}</div>` + `<div class="inkbtns"><button onclick="undoCard()">一枚<br>戻す</button><button onclick="G.plans[G.sel]=[];followFloor();render()">消す</button></div>`; // 任せる・全員任せるは v183 で消した（autoPlan・autoAll の関数は残す）
   // カード
   const s0 = E.applyPlan(st, u, plan);
-  const groups = [['構え', ['stance', 'misue', 'wait', 'kuma']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']],
+  const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
-    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'take', 'open', 'close']]] /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
+    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'kuma', 'open', 'close', 'take']]] /* v753：熊の胆は「向き・他」へ（ダルマさん 2026-12-26 23:28） */ /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
   const left = (G.st.temax || 4) - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
