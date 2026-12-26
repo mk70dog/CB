@@ -18,7 +18,7 @@ function area(c0) { const cc = c0 % E.COLS, rr = Math.floor(c0 / E.COLS), out = 
   return out.join('\n'); }
 const MV = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'back', s: 'l' }, { c: 'back', s: 'r' }, { c: 'tr' }, { c: 'tl' }, { c: 'about' }, { c: 'sider' }, { c: 'sidel' }, { c: 'stepr' }, { c: 'stepl' },
   ...['上段', '中段', '下段', '八相'].map(s => ({ c: 'stance', s })), { c: 'wait' }, { c: 'fumi', s: 'l' }, { c: 'fumi', s: 'r' }, ...Object.keys(E.TECH).filter(t => t !== '突き').map(t => ({ c: 'cut', t })), { c: 'thrust' }, { c: 'lunge' },
-  { c: 'block' }, { c: 'parry' }, { c: 'take' }, { c: 'open' }, { c: 'close' }, { c: 'iki' }];
+  { c: 'block' }, { c: 'parry' }, { c: 'take' }, { c: 'open' }, { c: 'close' }, { c: 'kuma' }];
 const avail = u => MV.concat(foes.map(v => ({ c: 'misue', v: v.id })), (u.sp || []).map(c => ({ c }))).filter(a => E.CARDS[a.c] && E.canAdd(st, u, [], a));
 if (!planArg) {
   console.log(`== 対局 ${B.gid}　${st.turn}巡目 / ${st.maxTurn || '∞'}　Claude＝${me}　（${B.cfg ? "盤 " + B.cfg.map : st.kind}、アプリ v${B.appv}）`);
