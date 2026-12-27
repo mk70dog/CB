@@ -1375,12 +1375,14 @@ function miniState(u, show) { if (!show || u.out || u.esc) return ''; const st =
   return h; }
 function fillMini() {
   const u = G && G.st && G.st.units.find(x => cardOf(x) === MINI.src); if (!u) return;
+  const fv = G.phase === 'play' && G.playFrame && G.playFrame.units && G.playFrame.units[u.id], ua = fv ? Object.assign({}, u, { life: fv.life, out: fv.out, esc: fv.esc, stance: fv.stance, armed: fv.armed, mods: { atk: fv.am ?? u.mods.atk, def: fv.dm ?? u.mods.def } }) : u; // v773（ログ 2026-12-27 22:51「山崎の胆の数値が合っていない」）：斬り合いを見せている間は、盤の駒と同じ「その手の」胆を出す
+  { const u = ua;
   const show = u.side === G.me || u.out || E.visibleTo(G.st, G.me).has(u.id), life = show ? u.life : u.mor;
   const ab = (u.sp || []).filter(k => E.CARDS[k]).map(k => `<div class="mab"><u class="k">札</u><em>${E.CARDS[k].n}</em>　${SPD_TIP[k] || ''}</div>`).join('') + (u.tr || []).filter(k => TR_TIP[k]).map(k => `<div class="mab"><u class="t">性質</u><em>${TR_TIP[k][0]}</em>　${TR_TIP[k][1]}</div>`).join('');
   MINI.el.className = 'cmp';
   MINI.el.innerHTML = `<div class="mgrip">⠿</div><div class="mfc">${face(u).replace('<img ', '<img draggable="false" ')}${u.short || ''}</div><div class="mnm">${u.name}</div>
     <div class="mst"><b>攻${u.atk + (show ? u.mods.atk : 0)}</b><b>守${u.def + (show ? u.mods.def : 0)}</b><b>胆${life}/${u.mor}</b><i>${u.esc ? '逃げ切った' : u.out ? '倒れた' : u.armed ? u.stance : '刀なし'}</i></div>${ab}
-    <div class="mlf">${Array.from({ length: u.mor }, (_, k) => `<span class="${k >= life ? 'x' : ''}">${k + 1}</span>`).join('')}</div>${miniState(u, show)}<button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`;
+    <div class="mlf">${Array.from({ length: u.mor }, (_, k) => `<span class="${k >= life ? 'x' : ''}">${k + 1}</span>`).join('')}</div>${miniState(u, show)}<button class="mx" aria-label="閉じる" onclick="closeMini()">✕</button>`; }
 }
 // カーソルを駒に合わせると剣客札が出て、外すと消える（指は今まで通りタップ）
 { let off = 0; const stay = () => { clearTimeout(off); off = 0; };
