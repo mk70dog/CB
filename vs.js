@@ -46,7 +46,7 @@ const VS = {
   // v744（ダルマさん 2026-12-26 19:44「う」）：待っている間は10秒ごとに独り言（m.json）を読む。そこに「この巡の札を置いた」（ready）とあれば、すぐ札を取りに行く
   async murmur() { if (typeof G === 'undefined' || !G || !G.vs || document.hidden || VS.mb || !lgTok()) return; const now = Date.now(), ov = G.st && G.st.over; if (ov && !G.vs.tov) G.vs.tov = now; if (!(G.phase === 'vswait' || (ov && now - G.vs.tov < 15 * 60000))) return; /* 終わったあとも15分、最後の種明かしを待つ */ const el = ov ? 0 : now - G.vs.t0; if (now < (VS.mnext || 0)) return; VS.mnext = now + (el < 30 * 60000 ? 10000 : 60000); VS.mb = true; const g = G, t = G.st.turn, gid = G.vs.gid;
     try { const r = await fetch(`https://api.github.com/repos/${LGR.owner}/${LGR.repo}/contents/logs/vs/${gid}/m.json?ref=${LGR.br}&t=${now}`, { headers: lgH(), cache: 'no-store' }); const rem = r.headers.get('x-ratelimit-remaining'); if (rem) G.vs.rate = `${rem} / ${r.headers.get('x-ratelimit-limit')}`; if (rem && +rem < 300 || r.status === 403 || r.status === 429) VS.mnext = Date.now() + 60000;
-      if (r.ok && G === g) { const j = JSON.parse(VS.un64((await r.json()).content)); if (MUR.set(j.items) && G.net && typeof NET !== 'undefined' && NET.murmurPut) NET.murmurPut(t, MUR.list().slice(-10)); if (G.vs && j.st && j.st.t === t) G.vs.cst = j.st; VS.tick(); if (j.ready === t && G.phase === 'vswait' && G.vs.turn === t && VS.rdy !== gid + t) { VS.rdy = gid + t; VS.check(); } } }
+      if (r.ok && G === g) { const j = JSON.parse(VS.un64((await r.json()).content)); if (MUR.set(j.items) && G.net && typeof NET !== 'undefined' && NET.murmurPut) NET.murmurPut(t, MUR.list().slice(-10)); if (G.vs && j.st && j.st.t === t) G.vs.cst = j.st; VS.share(); VS.tick(); if (j.ready === t && G.phase === 'vswait' && G.vs.turn === t && VS.rdy !== gid + t) { VS.rdy = gid + t; VS.check(); } } }
     catch (e) { VS.mnext = Date.now() + 30000; } finally { VS.mb = false; } },
   poll() { clearTimeout(VS.timer); if (G.phase !== 'vswait') return; const el = Date.now() - G.vs.t0; if (el < 10 * 60000) VS.timer = setTimeout(() => { if (!document.hidden) VS.check(); VS.poll(); }, 60000); },
   async check() { if (G.phase !== 'vswait') return; const t = G.vs.turn;
@@ -55,17 +55,18 @@ const VS = {
       if (r.status === 404) { G.vs.msg = G.vs.msg && !/^⚠/.test(G.vs.msg) ? 'まだ Claude の札はありません。チャットで「手番」と送ってください。' : G.vs.msg; render(); return; } if (!r.ok) { G.vs.msg = `⚠ 読めませんでした（${r.status}）`; render(); return; }
       const j = JSON.parse(VS.un64((await r.json()).content)); VS.got(j); } catch (e) { G.vs.msg = '⚠ ' + e.message; render(); } },
   // v757（ダルマさん 2026-12-27 00:57「イ」）：届いた→考え中→札を置く、の3つの段と、残り時間の棒。1秒ごとに書き直す。もとは m.json の st（tools/vs.py）
-  stat(now = Date.now()) { const v = G.vs, m = v.msg || '', c = v.cst && v.cst.t === v.turn ? v.cst : null, w = v.strat ? '作戦' : '手番', el = now - v.t0;
-    if (VS.rdy === v.gid + v.turn) return { n: 3, p: 100, b: '札を置きました' };
+  stat(now = Date.now(), v = G.vs) { const m = v.msg || '', c = v.cst && v.cst.t === v.turn ? v.cst : null, w = v.strat ? '作戦' : '手番', el = now - v.t0;
+    if (v.rdy === true || VS.rdy === v.gid + v.turn) return { n: 3, p: 100, b: '札を置きました' };
     if (/^⚠|取り消せません|相方の iPad/.test(m)) return { n: c ? 1 : 0, p: 0, b: m, bad: /^⚠/.test(m) };
     if (/^盤のようす/.test(m)) return { n: 0, p: 0, b: '送っています' };
     if (!c) return el < 90000 ? { n: 0, p: 0, b: '届くのを待っています' } : { n: 0, p: 0, bad: 1, b: 'まだ届いていません', s: `チャットで${v.strat ? '「作戦」' : '「対局」か「手番」'}と送ってください` };
     const left = c.eta - now, p = Math.max(4, Math.min(95, 100 * (now - c.s) / Math.max(1, c.eta - c.s)));
     if (left < -120000 && now - c.at > 240000) return { n: 1, p: 95, bad: 1, b: '止まったかもしれません', s: `チャットで「${w}」と送ってください` };
     return { n: 1, p, b: left > 45000 ? `あと 約${Math.max(1, Math.round(left / 60000))}分` : left > -15000 ? 'まもなくです' : '長引いています', s: left <= -15000 ? 'まだ考えています' : '' }; },
-  statHTML() { const v = G.vs, x = VS.stat(), n = Math.max(0, Math.round((Date.now() - v.t0) / 1000)), st = (t, k) => `<div class="${x.n > k ? 'ok' : x.n === k ? 'on' : ''}"><i>${x.n > k ? '✓' : x.n === k ? '…' : ''}</i>${t}</div>`;
+  statHTML(v = G.vs) { const x = VS.stat(Date.now(), v), n = Math.max(0, Math.round((Date.now() - v.t0) / 1000)), st = (t, k) => `<div class="${x.n > k ? 'ok' : x.n === k ? 'on' : ''}"><i>${x.n > k ? '✓' : x.n === k ? '…' : ''}</i>${t}</div>`;
     return `<div class="vst3">${st('届いた', 0)}${st('考え中', 1)}${st('札を置く', 2)}</div><div class="vbar"><i style="width:${x.p.toFixed(0)}%"></i></div><div class="vrow"><b class="${x.bad ? 'bad' : ''}">${x.b}</b><span>${v.turn}巡目${v.strat ? '・作戦' : ''}・${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}</span></div>${x.s ? `<div class="vsub">${x.s}</div>` : ''}`; },
-  tick() { const el = document.getElementById('vsst'); if (!el || !G.vs) return; const h = VS.statHTML(); if (el._h !== h) { el._h = h; el.innerHTML = h; } },
+  share() { const v = G.vs; if (!G.net || !v || !v.room || typeof NET === 'undefined' || !NET.vsStatPut || G.phase !== 'vswait') return; NET.vsStatPut(v.turn, { t0: v.t0, cst: v.cst && v.cst.t === v.turn ? v.cst : null, msg: /^⚠/.test(v.msg || '') ? v.msg : '', strat: !!v.strat, rdy: VS.rdy === v.gid + v.turn }); }, // v762：相方の画面も同じにする
+  tick() { const el = document.getElementById('vsst'), v = G.phase === 'wait' ? G.vsMate || G.vsMate0 : G.vs; if (!el || !v) return; const h = VS.statHTML(v); if (el._h !== h) { el._h = h; el.innerHTML = h; } },
   got(j) { if (G.phase !== 'vswait') return; clearTimeout(VS.timer); const st = G.st, plans = {}, bad = []; E.setView(G.vs.side); // v684：クロードの札は、クロードの側が知っている戸で確かめる
     for (const u of st.units) { if (u.side === G.me) { plans[u.id] = (G.vs.mine[u.id] || []).slice(); continue; }
       if (G.vs.strat) { plans[u.id] = null; continue; }
@@ -115,4 +116,4 @@ setInterval(() => { try { VS.murmur(); MUR.draw(); MUR.lock(); } catch (e) {} },
 // 待っている間は iPad の画面を消さない（クロードが付きっきりのとき、画面が消えると札を取りに行けない）
 MUR.lock = async () => { const need = typeof G !== 'undefined' && G && MUR.on() && MUR.wait() && !document.hidden && !G.st.over; if (need && !MUR.wl && !MUR.wb && navigator.wakeLock) { MUR.wb = true; try { MUR.wl = await navigator.wakeLock.request('screen'); MUR.wl.addEventListener('release', () => { MUR.wl = null; }); } catch (e) { MUR.wb2 = 1; } finally { setTimeout(() => { MUR.wb = false; }, MUR.wb2 ? 60000 : 2000); } } else if (!need && MUR.wl) { const w = MUR.wl; MUR.wl = null; try { await w.release(); } catch (e) {} } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof G !== 'undefined' && G && G.phase === 'vswait') { VS.mnext = 0; VS.check(); } }); // チャットからアプリに戻った時に1回見る
-setInterval(() => { if (typeof G !== 'undefined' && G && G.phase === 'vswait') VS.tick(); }, 1000);
+setInterval(() => { if (typeof G !== 'undefined' && G && (G.phase === 'vswait' || G.phase === 'wait')) { VS.tick(); if (G.phase === 'vswait') VS.share(); } }, 1000);
