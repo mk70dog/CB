@@ -5,8 +5,8 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { abura: { tosa: '御陵衛士（逃げ延びる）', mima: '新選組（討ち取る）' }, teradaya: { tosa: '龍馬と三吉（裏へ抜ける）', mima: '伏見奉行所（龍馬を捕らえる）' }, duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
-const myU = u => u.side === G.me && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ
+const SIDE_NAME2 = { aratame: { tosa: '長州の間者（逃げ延びる）', mima: '新選組（間者を討つ）' }, hikeshi: { tosa: '辰五郎の一家（新吉を連れ戻す）', mima: '名張屋の一家（賭場を守る）' }, abura: { tosa: '御陵衛士（逃げ延びる）', mima: '新選組（討ち取る）' }, teradaya: { tosa: '龍馬と三吉（裏へ抜ける）', mima: '伏見奉行所（龍馬を捕らえる）' }, duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
+const myU = u => u.side === G.me && !u.npc && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ。v771：賭場の客（npc）はアプリが動かす
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
 // 顔：絵がないときは、名前の一字を丸に
@@ -22,7 +22,7 @@ function newGame(me, seed, kind, cfg) {
   G = { st, me, plans: {}, react: {}, sel: null, floor: 1, phase: 'plan', zoom: 0, frames: null, showIds: true, panelOpen: true };
   st.units.forEach(u => { G.plans[u.id] = []; G.react[u.id] = 'keep'; });
   const mine = st.units.filter(u => u.side === me);
-  const first = mine.find(u => !u.kago && !(u.stay && st.deploy && st.deploy[me])) || mine[0]; G.sel = first.id; G.floor = first.fl;
+  const first = mine.find(u => !u.kago && !u.npc && !(u.stay && st.deploy && st.deploy[me])) || mine[0]; G.sel = first.id; G.floor = first.fl;
   // 配置を選ぶ場面（桜田門）は、相手の駒を先に置いてから、自分の駒を置く
   if (st.deploy) { G.phase = 'setup'; E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', E.rng((st.seed * 31 + 7) >>> 0)); /* v567：種から決める（2台の協力で、AI の側の配置が両方の端末で同じになるように） */ G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); }
   else { G.phase = 'setup'; G.start = st.units.map(u => ({ i: u.i, dir: u.dir })); } // v245：配置のない場面も、始める前に向きだけ変えられる（場所は変えない）
@@ -277,6 +277,7 @@ function counterSVG(u, view, opts = {}) {
   if (opts.sel) s += `<circle class="selring" r="${(17 / CS).toFixed(2)}" fill="none" stroke="#14100b" stroke-width="${(3.6 / CS).toFixed(2)}" stroke-opacity=".55"/><circle r="${(17 / CS).toFixed(2)}" fill="none" stroke="#e3b341" stroke-width="${(2.2 / CS).toFixed(2)}"/>`;
   s += cntName2(u.name, view.out ? '#d8d8d8' : '#efe2c2');
   if (!view.out) s += cntNums2(u, view);
+  if (!view.out && ((u.kyaku && ((u.spy && u.side === G.me) || u.rev)) || u.bound)) { const t = u.bound ? '縄' : u.spy ? '間' : '客', bg = u.bound ? '#7a6a4e' : u.spy ? '#a3201a' : '#5a6b3a'; s += `<g transform="translate(-12.2 10.2)"><circle r="5.8" fill="${bg}" stroke="#f0e6cc" stroke-width=".9"/><text y="2.6" text-anchor="middle" font-size="7.4" font-weight="900" fill="#fff">${t}</text></g>`; } // v771：間＝長州の間者（自分の側か、正体が分かったとき）、客＝改めてただの客、縄＝縛られている
   if (!view.out && G.phase === 'plan' && view === u && (u.ishukuW != null || u.ishukuNo != null)) s += '<g transform="translate(12.2 -10.2)"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#111" stroke="#f0c75e" stroke-width=".9"/><g transform="translate(-1.6 0.6) rotate(-25) scale(.95)"><path d="M0 -3.4 C2.3 -0.7 2.6 0.9 2.6 1.5 A2.6 2.6 0 0 1 -2.6 1.5 C-2.6 0.9 -2.3 -0.7 0 -3.4z" fill="#4fb0ff" stroke="#d8f0ff" stroke-width=".35"/></g><g transform="translate(2.6 -1.8) rotate(-25) scale(.62)"><path d="M0 -3.4 C2.3 -0.7 2.6 0.9 2.6 1.5 A2.6 2.6 0 0 1 -2.6 1.5 C-2.6 0.9 -2.3 -0.7 0 -3.4z" fill="#4fb0ff" stroke="#d8f0ff" stroke-width=".35"/></g>' + (u.ishukuW == null ? `<line x1="-4.6" y1="4.6" x2="4.6" y2="-4.6" stroke="#e0322a" stroke-width="1.5" stroke-linecap="round"/>` : '') + '</g>'; /* v515：人斬りは萎縮しない印（斜め線） */ // v485：萎縮の印（黒い四角・金の縁・青い汗）
   if (!view.out && G.phase === 'plan' && view === u && G.st) { const pb = E.pinchBy(G.st, u), pv = pb && pb.some(w => w.side !== G.me) ? E.visibleTo(G.st, G.me) : null; if (pb && pb.every(w => w.side === G.me || pv.has(w.id))) s += `<g transform="translate(-12.2 -10.2)"><title>挟み撃ち：${pb.map(w => w.short || w.name).join('と')}に挟まれている（攻めが＋1）</title><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#111" stroke="#f0c75e" stroke-width=".9"/><path d="M-4.4 -2.6 L-4.4 2.6 L-0.9 0z M4.4 -2.6 L4.4 2.6 L0.9 0z" fill="#e0322a"/></g>`; } // v640：挟み撃ちの印（見本ア）
   s += '</g>';
@@ -497,7 +498,7 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
 const REACH_IMG = new Set(['harite', 'taiatari', 'katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi']); // v337：届く範囲の図入りの札
-function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=720' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, kuma: 38, thrust: 8, block: 9, parry: 10 }[a.c];
+function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=720' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, kuma: 38, aratame: 39, thrust: 8, block: 9, parry: 10 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=524';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=524';
   if (['thrust', 'block', 'parry'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
@@ -529,7 +530,7 @@ function renderPanel() {
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'vswait') { P.innerHTML = VS.html(); VS.tick(); return; }
   if (G.phase === 'wait') { P.innerHTML = waitHTML(); return; }
-  const mine = st.units.filter(u => u.side === G.me);
+  const mine = st.units.filter(u => u.side === G.me && !u.npc);
   const u = st.units[G.sel], plan = G.plans[u.id];
   let h = `<div class="head"><b>${st.turn}巡目${' / ' + (st.maxTurn || E.turnMax(st))}</b><span class="hn">${st.kind === 'duel' ? 'チャンバラ　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m)).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
@@ -551,7 +552,7 @@ function renderPanel() {
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
-    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'kuma', 'open', 'close', 'take']]] /* v753：熊の胆は「向き・他」へ（ダルマさん 2026-12-26 23:28） */ /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
+    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'kuma', 'open', 'close', 'take', 'aratame']]] /* v753：熊の胆は「向き・他」へ（ダルマさん 2026-12-26 23:28） */ /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
   const left = (G.st.temax || 4) - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
@@ -574,6 +575,8 @@ function renderPanel() {
     const grid = gname === '移動' || gname === '向き', gap = '<span class="hcard hgap"></span>';
     for (const e of list) { if (e === null) { body += gap; continue; } const [k, sd] = Array.isArray(e) ? e : [e]; const c = E.CARDS[k];
       if (OPEN(st.kind) && !st.items.length && k === 'take') { if (grid) body += gap; continue; }
+      if (k === 'aratame' && st.kind !== 'aratame') continue; // v771：賭場改めだけの札
+      if (k === 'take' && st.kind === 'aratame' && !(u.fukuro && !u.armed)) { if (grid) body += gap; continue; }
       if ((k === 'close' || k === 'open') && !E.SHO[s0.fl].includes(1)) { if (grid) body += gap; continue; } // 戸のない盤では出さない
       if (sd) { body += bkMark(k, plan, cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`)); continue; }
       if (k === 'fumi') { body += cardBtn(c, { c: k, s: 'l' }, `${c.n}・左前`) + cardBtn(c, { c: k, s: 'r' }, `${c.n}・右前`) + /* v442：左前・右前の2枚 */ '<div class="fplus"><b>＋</b>つぎに攻め<small>時1・攻め＋1</small></div><div class="fbox">'; fbox = true; continue; } // v352：踏み込むは攻めと組んで使う
@@ -595,7 +598,7 @@ function renderPanel() {
   P.innerHTML = `<div class="pmain">${h}${bottomButtons(u)}</div>` + logHTML();
 }
 function setupHTML() {
-  const st = G.st, mine = st.units.filter(u => u.side === G.me && !u.kago), u = st.units[G.sel], far = outOfCommand(st), lead = mine.find(m => m.lead);
+  const st = G.st, mine = st.units.filter(u => u.side === G.me && !u.kago && !u.npc), u = st.units[G.sel], far = outOfCommand(st), lead = mine.find(m => m.lead);
   return `<div class="pmain"><div class="head"><b>${st.deploy && st.deploy[G.me] ? '配置' : '向き'}</b>　${sideName(st.kind, G.me)}<button class="help" onclick="$('#help').style.display=''">？</button></div>
     <div class="roster">${mine.map(m => `<button class="seal ${G.pick && m.id === G.sel ? 'on' : ''}" onclick="pickUnit(${m.id})"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${!st.command ? '' : m.lead ? '隊長' : far.includes(m.id) ? '指揮外（遅れ1）' : '指揮内'}</small></button>`).join('')}</div>
     <div class="hint">${G.msg || !(st.deploy && st.deploy[G.me]) ? G.msg || '始める前に、味方の向きを決めます。駒を選んで、まわりのマスをタップするとそちらを向きます。駒をもう一度タップしても回ります。置く場所は変えられません。' : `駒を選んで、<b>黄色の枠の中</b>のマスをタップして置きます。選んだ駒をもう一度タップすると向きが回ります。${lead && st.command ? `隊長の${lead.short}から6マス以上離れた駒は、動き出しが1遅れます。` : ''}${st.kind === 'omiya' ? G.me === 'tosa' ? '<br><b>龍馬と中岡は二階のいちばん南の八畳、藤吉は一階の中廊下か店の間</b>に置けます。刀は、龍馬のものが右の壁ぎわ、中岡のものが左の壁ぎわにあり、動きません。離れて座ると、取りに行くまで素手です。' : '<br><b>表（店先の土間）と裏（裏木戸のそば）</b>に、4人を自由に分けられます。表からは店の奥の階段で、裏からは裏庭に積んだ醤油樽（Q17→R16→R17）をつたって、二階へ上がれます。' : ''}${st.kind === 'yagi' && G.me === 'tosa' ? '<br><b>3つの部屋のどこで寝ていてもかまいません。</b>刀は枕元（すぐそばのマス）へ、いっしょに動きます。刺客には、見つかるまで居場所は分かりません。' : ''}${['yagi', 'yagi2'].includes(st.kind) && G.me === 'mima' ? '<br><b>北の庭と南の庭、どちらにも置けます。</b>4人の分け方は自由です（4人とも片側でもかまいません）。' : ''}`}</div>
@@ -1099,7 +1102,7 @@ function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = '
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 2; // 保存の形を変えたら SAVEV を上げる
-const KINDN = { omiya: '近江屋事件', duel: 'チャンバラ', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜', abura: '油小路事件' };
+const KINDN = { aratame: '賭場改め', hikeshi: '江戸の火消し', omiya: '近江屋事件', duel: 'チャンバラ', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜', abura: '油小路事件' };
 const NETK = 'cb_netgame'; // 2台の対戦の途中（v199：更新しても同じ部屋で続けられる）
 function saveGame() {
   if (!G) return false;
@@ -1654,7 +1657,7 @@ const BOOK_ORGS = [
 const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
 let BOOK_PPL = null;
 function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
-  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'hanaya', 'teradaya', 'abura']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
+  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'aratame', 'hikeshi', 'hanaya', 'teradaya', 'abura']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
     const ks = Object.keys(E.ROSTER).filter(k => !m.has(E.ROSTER[k].name));
     for (let n = 0; n < ks.length; n += 10) for (const u of E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units) if (!m.has(u.name)) m.set(u.name, u);
   } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }

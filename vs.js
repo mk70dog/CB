@@ -15,7 +15,7 @@ const VS = {
   mask(st, cl, me) { const vis = new Set(E.visibleTo(st, cl)), c = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x)), s = {}; for (const k of VS.KEEP) if (st[k] !== undefined) s[k] = c(st[k]);
     const FIX = ['name', 'short', 'side', 'id', 'atk', 'def', 'mor', 'rx', 'lead', 'pic', 'sp', 'tr', 'kodachi', 'fist', 'kago', 'merchant', 'feud', 'key'];
     s.units = st.units.map(u => { if (u.side === me && !u.out && !vis.has(u.id)) { const o = {}; for (const k of FIX) if (u[k] !== undefined) o[k] = c(u[k]); return Object.assign(o, { hidden: true, fl: -1, i: -1, dir: 0, life: u.mor, wounds: 0, delay: 0, ki: 0, mis: null, stance: '?', armed: true, out: false, mods: { atk: 0, def: 0 }, queue: [], unseen: 1 }); }
-      const o = c(u); for (const k in o) if (k.startsWith('__')) delete o[k]; if (u.side === me) o.queue = []; return o; });
+      const o = c(u); for (const k in o) if (k.startsWith('__')) delete o[k]; if (u.side === me) o.queue = []; if (u.side === me && u.kyaku && !u.rev) { delete o.spy; delete o.fukuro; delete o.npc; } return o; }); // v771：まだ正体の分からない客は、Claude にも見分けがつかない
     s.log = []; s.last = c(Object.fromEntries(Object.entries(st.last || {}).filter(([k]) => k.startsWith(cl))));
     // 落ちている刀など：Claude の側から見えるマスの物だけ。はじめから置いてある物は、枕元の刀のほかは場所が決まっているので出す
     const eye = st.units.filter(u => u.side === cl && !u.out); s.items = c((st.items || []).filter(it => eye.some(u => E.canSee(u, it.fl, it.i)) || !/の刀$|枕元/.test(it.what || '')));
