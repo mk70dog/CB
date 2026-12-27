@@ -433,7 +433,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   if (!sv) { bw.innerHTML = `<svg id="board" viewBox="0 0 ${BW(fl)} ${BH(fl)}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cntclip" clipPathUnits="userSpaceOnUse"><circle r="14.6"/></clipPath></defs><image class="mapimg" width="${BW(fl)}" height="${BH(fl)}"/><g id="bl"></g></svg>`; sv = bw.querySelector('svg#board'); }
   if (sv.getAttribute('viewBox') !== `0 0 ${BW(fl)} ${BH(fl)}`) { sv.setAttribute('viewBox', `0 0 ${BW(fl)} ${BH(fl)}`); const im0 = sv.querySelector('image.mapimg'); im0.setAttribute('width', BW(fl)); im0.setAttribute('height', BH(fl)); }
   sv.setAttribute('width', BW(fl) * z); sv.setAttribute('height', BH(fl) * z);
-  const mi = sv.querySelector('image.mapimg'); if (mi.getAttribute('href') !== MAPSRC) mi.setAttribute('href', MAPSRC);
+  const mi = sv.querySelector('image.mapimg'); if (mi.getAttribute('href') !== MAPSRC) mi.setAttribute('href', MAPSRC); { const fz = st.kind === 'abura' && fl === 11 ? 'brightness(.6) saturate(.9)' : ''; if (mi.style.filter !== fz) mi.style.filter = fz; } // v775（ダルマさん 2026-12-27「イ」）：油小路の盤を暗く
   sv.querySelector('#bl').innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; scrollToUnit(); }
   const svg = $('#board');
   const tapHex = ev => { if (G.misPick) { G.misPick = false; G.msg = ''; } const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
