@@ -18,7 +18,7 @@ def place(a, S, XO, YB):
 if art == 'block': s_, i_ = K[9][0], K[9][1]; a = acell(s_, i_)
 elif art.startswith('K') and art[1:].isdigit(): a = acell(K[int(art[1:])][0], K[int(art[1:])][1])
 else: a = lift(Image.open(art).convert('RGB'))
-c = action(place(a, S, float(os.environ.get('XO', .5)), float(os.environ.get('YB', 0))), name, '', t, sp); d = ImageDraw.Draw(c)
+c = action(place(a, S, float(os.environ.get('XO', .5)), float(os.environ.get('YB', 0))), name, os.environ.get('SUB', ''), t, sp); d = ImageDraw.Draw(c)
 if not os.environ.get('PLAIN'): d.rounded_rectangle((30, 470, 110, 550), 10, fill=INK); d.text((70, 478), '特', font=f(56), fill=CRM, anchor='ma')
 c = c.resize((240, 348), Image.LANCZOS); c.save(os.environ.get('OUT') or f'cards/s_{key}.jpg', quality=88)
 if chip:
