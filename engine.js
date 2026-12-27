@@ -1076,7 +1076,12 @@ const ENG = (() => {
     // 槍（いつも効く性質）：突きは2マス先にも届く。まん中のマスが空いていて、襖・壁ごしでないこと
     const yari = hasTr(u, 'yari') && (a.c === 'thrust' || a.c === 'sandan'), rkind = yari ? 'yari' : a.c === 'katate' && REACH2 ? 'katate' : 'sword';
     const cand = st.units.filter(v => alive(v) && v.side !== u.side && !oryoSafe(st, v) && near(u, v) && (reachOK(st, u, v, rkind, tech === '突き') || a.mutual === v.id) && frontArc(u, v) && (!ex.only || v === ex.only) && (a.mutual == null || a.mutual === v.id));
-    if (!cand.length) { if (nth === 1) say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は空を斬った`, seg, 'miss'); if (a.c === 'thrust') u.delay += 1; return null; }
+    if (!cand.length) { if (nth === 1) { // v769（ダルマさん 2026-12-27「ア」）：前に人がいて届かなかったときは、だれがじゃまをしたかを言う（盤に点線と赤い×）
+        const bv = st.units.find(v => alive(v) && v.side !== u.side && v.fl === u.fl && !oryoSafe(st, v) && near(u, v) && frontArc(u, v) && (!ex.only || v === ex.only) && reachOK(Object.assign({}, st, { units: [u, v] }), u, v, rkind, tech === '突き'));
+        const bw = bv && st.units.filter(w => alive(w) && w !== u && w !== bv && w.fl === u.fl && dist(w.i, u.i) < dist(bv.i, u.i) && dist(w.i, bv.i) < dist(u.i, bv.i)).sort((x, y) => dist(x.i, u.i) - dist(y.i, u.i))[0];
+        if (bw) say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は、${bw.name}が前にいて${bv.name}に届かない`, seg, 'miss', { type: 'reachx', att: u.id, tgt: bv.id, by: bw.id, ally: bw.side === u.side });
+        else say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は空を斬った`, seg, 'miss'); }
+      if (a.c === 'thrust') u.delay += 1; return null; }
     cand.sort((x, y) => ((y.id === a.aim) - (x.id === a.aim)) || (x.life - y.life) || (x.id - y.id)); let v = cand[0]; // v667：ねらう相手（a.aim）に届けばその敵、なければ胆の少ない敵（とどめ）を先に
     // 身代わり：井伊を狙った攻めは、となりの護衛（刀を持つ）が受ける
     let sub = false;
