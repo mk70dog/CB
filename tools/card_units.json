@@ -1281,5 +1281,31 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs64": {
+  "name": "鬼頭大膳",
+  "short": "大膳",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 7,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs65": {
+  "name": "細谷源内",
+  "short": "源内",
+  "side": "tosa",
+  "atk": 5,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
