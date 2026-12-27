@@ -1588,6 +1588,13 @@ const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.m
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
 const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; if (o.pic === null) return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#efe6d0"/><text x="30" y="41" font-size="32" text-anchor="middle" font-family="serif" fill="#241c12">${r.short[0]}</text></svg>`).replace(/'/g, '%27'); return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=524`; };
 const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' + c.mima.map(k => E.ROSTER[k].short).join('・');
+// v772（ダルマさん 2026-12-27「い」）：剣客を組のタブで分け、攻め・守り・胆・名前で並べる。どの組にもない人は「すべて」だけに出る
+const DGR = { 新選組: ['okita', 'hijikata', 'harada', 'serizawa', 'nagakura', 'saito', 'kondo', 'inoue', 'yoshimura', 'tani', 'shimada', 'niimi', 'matsubara', 'todo', 'yamazaki', 'kunieda'],
+  志士: ['ryoma', 'kogoro', 'takechi', 'izo', 'shinbei', 'gensai', 'hanjiro', 'oishi', 'nakaoka', 'tokichi', 'miyabe', 'yoshida', 'mochizuki', 'otaka', 'kitazoe', 'mutsu', 'miyoshi', 'oryo', 'nakai', 'sugano', 'hikoroku'],
+  '見廻組・幕臣': ['sasaki', 'imai', 'katsurah', 'watanabe', 'takahashi', 'doi', 'sakurai', 'otani', 'sakakibara', 'tesshu', 'iba', 'deishu', 'yakuro', 'miura'],
+  御陵衛士: ['ito', 'shinohara', 'hattori', 'kano', 'toyama', 'monai', 'suzuki'] };
+function duelList() { const R = E.ROSTER, g = DGR[DUELC.tab], o = Object.keys(R), L = (g ? g.filter(k => R[k]) : o).slice(), sk = DUELC.sort || 'a', v = (k, f) => f === 'm' ? R[k].m : R[k][f];
+  if (sk === 'n') L.sort((x, y) => R[x].short.localeCompare(R[y].short, 'ja')); else L.sort((x, y) => v(y, sk) - v(x, sk) || (R[y].a + R[y].d + R[y].m) - (R[x].a + R[x].d + R[x].m) || o.indexOf(x) - o.indexOf(y)); return L; }
 function duelHTML() {
   const R = E.ROSTER, sum = sd => DUELC[sd].reduce((a, k) => [a[0] + R[k].a, a[1] + R[k].d], [0, 0]);
   const fc = k => `<div class="f" data-k="${k}" onclick="event.stopPropagation();duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}</div>`;
@@ -1595,10 +1602,12 @@ function duelHTML() {
   return `<div class="dmaps">${Object.entries(E.DUEL_MAPS).filter(([, m]) => !m.off).map(([k, m]) => `<button class="${k === DUELC.map ? 'on' : ''}" onclick="duelMap('${k}')">${m.t}</button>`).join('')}</div>
     <div class="dsel">${side('tosa', '東')}${side('mima', '西')}</div>
     <div class="dnote dn2"><span>${DUELV ? '顔を押すと、剣客札が開く' : '金の枠の側を押して、顔を押すと入る（押すと外れる）。数字は攻・守・胆'}</span><span class="dvw"><button class="${DUELV ? '' : 'on'}" onclick="event.stopPropagation();duelView(false)">入れる</button><button class="${DUELV ? 'on' : ''}" onclick="event.stopPropagation();duelView(true)">剣客札を見る</button></span></div>
-    <div class="pool ${DUELV ? 'vw' : ''}">${Object.keys(R).map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" data-k="${k}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m - 2 /* v502：胆は札と同じ（実際の胆＝m−2） */}</small></div>`).join('')}</div>
+    <div class="dtabs">${['すべて', ...Object.keys(DGR)].map(g => `<button class="${(DUELC.tab || 'すべて') === g ? 'on' : ''}" onclick="event.stopPropagation();DUELC.tab='${g}';duelDraw()">${g}${g === 'すべて' ? '' : `<small>${DGR[g].filter(k => R[k]).length}</small>`}</button>`).join('')}</div>
+    <div class="dsort">並び：${[['a', '攻め順'], ['d', '守り順'], ['m', '胆順'], ['n', '名前']].map(([k, t]) => `<button class="${(DUELC.sort || 'a') === k ? 'on' : ''}" onclick="event.stopPropagation();DUELC.sort='${k}';duelDraw()">${t}</button>`).join('・')}</div>
+    <div class="pool ${DUELV ? 'vw' : ''}">${duelList().map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" data-k="${k}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m - 2 /* v502：胆は札と同じ（実際の胆＝m−2） */}</small></div>`).join('')}</div>
 `;
 }
-function duelAIHTML() { if (DUELC.ai === 'mix') DUELC.ai = 'normal'; /* v549：「読ませない」はやめた */ return `<div class="dai"><span>相手</span>${[['normal', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。決定のたびにチャットで「手番」' })[DUELC.ai || 'normal']}</small></div>`; } // v549：アプリAI・アプリAI＋クロード・クロード
+function duelAIHTML() { if (DUELC.ai === 'mix') DUELC.ai = 'normal'; /* v549：「読ませない」はやめた */ return `<div class="dai"><span>相手</span>${[['normal', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${(DUELC.ai || 'normal') === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。チャットで「対局」と入れておく' })[DUELC.ai || 'normal']}</small></div>`; } // v549：アプリAI・アプリAI＋クロード・クロード
 // v452：顔の一覧の高さを、枠の中に残っている高さに合わせる（iPad では上が大きく出て、一覧が枠の外へ押し出されていた）。最低 110px
 function duelFit() { document.querySelectorAll('.duelpick .pool').forEach(p => { const b = p.closest('.sbody'); if (!b || !b.clientHeight) return;
   p.style.height = ''; const top = p.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop, cs = getComputedStyle(b), pad = parseFloat(cs.paddingBottom) || 0;
