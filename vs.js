@@ -11,7 +11,7 @@ const VS = {
   start(cfg) { const d = new Date(), p = n => String(n).padStart(2, '0');
     G.vs = { gid: `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`, cfg, side: G.me === 'tosa' ? 'mima' : 'tosa' }; },
   // v721（ダルマさん 2026-12-26 09:53）：Claude へ送る盤。Claude の側（cl）が知ってよい物だけを選んで写す（消す物を並べる形だと、新しい欄が増えたときに漏れる。前は repSig・lastPl・fuda に全員の場所と札が残っていた）
-  KEEP: ['kind', 'map', 'cfg', 'obs', 'turn', 'maxTurn', 'over', 'ryomaHint', 'goal', 'terr', 'tfl', 'stalls', 'dice', 'crit', 'judge', 'temax', 'rain', 'dark', 'leaderMorale', 'command', 'need', 'lamp', 'awake', 'rcUsed'],
+  KEEP: ['kind', 'map', 'cfg', 'obs', 'turn', 'maxTurn', 'over', 'ryomaHint', 'goal', 'terr', 'tfl', 'stalls', 'dice', 'crit', 'judge', 'temax', 'rain', 'dark', 'leaderMorale', 'command', 'need', 'lamp', 'awake', 'rcUsed', 'kane', 'exitC'],
   mask(st, cl, me) { const vis = new Set(E.visibleTo(st, cl)), c = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x)), s = {}; for (const k of VS.KEEP) if (st[k] !== undefined) s[k] = c(st[k]);
     const FIX = ['name', 'short', 'side', 'id', 'atk', 'def', 'mor', 'rx', 'lead', 'pic', 'sp', 'tr', 'kodachi', 'fist', 'kago', 'merchant', 'feud', 'key'];
     s.units = st.units.map(u => { if (u.side === me && !u.out && !vis.has(u.id)) { const o = {}; for (const k of FIX) if (u[k] !== undefined) o[k] = c(u[k]); return Object.assign(o, { hidden: true, fl: -1, i: -1, dir: 0, life: u.mor, wounds: 0, delay: 0, ki: 0, mis: null, stance: '?', armed: true, out: false, mods: { atk: 0, def: 0 }, queue: [], unseen: 1 }); }

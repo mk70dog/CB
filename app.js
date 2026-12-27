@@ -5,7 +5,7 @@ var STSC = { a: .6, l: .65, dx: 26 }; // v204：B（6〜7割） // 階段の口�
 const E = ENG;
 const $ = s => document.querySelector(s);
 const SIDE_NAME = { tosa: '土佐（龍馬を守る）', mima: '京都見廻組（龍馬を討つ）' };
-const SIDE_NAME2 = { aratame: { tosa: '長州の間者（逃げ延びる）', mima: '新選組（間者を討つ）' }, hikeshi: { tosa: '辰五郎の一家（新吉を連れ戻す）', mima: '名張屋の一家（賭場を守る）' }, abura: { tosa: '御陵衛士（逃げ延びる）', mima: '新選組（討ち取る）' }, teradaya: { tosa: '龍馬と三吉（裏へ抜ける）', mima: '伏見奉行所（龍馬を捕らえる）' }, duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
+const SIDE_NAME2 = { oshigari: { tosa: '浪士（金を持ち出す）', mima: '用心棒と新選組（店を守る）' }, aratame: { tosa: '長州の間者（逃げ延びる）', mima: '新選組（間者を討つ）' }, hikeshi: { tosa: '辰五郎の一家（新吉を連れ戻す）', mima: '名張屋の一家（賭場を守る）' }, abura: { tosa: '御陵衛士（逃げ延びる）', mima: '新選組（討ち取る）' }, teradaya: { tosa: '龍馬と三吉（裏へ抜ける）', mima: '伏見奉行所（龍馬を捕らえる）' }, duel: { tosa: '東', mima: '西' }, brawl: { tosa: '浪人', mima: '新選組' }, sakurada: { tosa: '水戸・薩摩の浪士', mima: '井伊家の行列' }, yagi: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, yagi2: { tosa: '芹沢側（生き延びる）', mima: '刺客（芹沢を討つ）' }, honma: { tosa: '本間（生き延びる）', mima: '刺客（本間を討つ）' }, hanaya: { tosa: '三浦と新選組（三浦を守る）', mima: '海援隊（龍馬の仇討ち）' }, sanjo: { tosa: '肥後の浪士（菅野を守る）', mima: '新選組（井上を守る）' }, ikedaya: { tosa: '志士（逃げ延びる）', mima: '新選組（討ち取る）' }, sumiya: { tosa: '志士（豪商を逃がす）', mima: '新選組（豪商を捕らえる）' } };
 const myU = u => u.side === G.me && !u.npc && (!G.mine || G.mine.includes(u.id)); // 協力プレーでは自分の受け持ちだけ。v771：賭場の客（npc）はアプリが動かす
 const sideName = (kind, sd) => (SIDE_NAME2[kind] || SIDE_NAME)[sd];
 const OPEN = k => k !== 'omiya'; // 通りの場面（回り込みあり・階段なし）
@@ -277,6 +277,7 @@ function counterSVG(u, view, opts = {}) {
   if (opts.sel) s += `<circle class="selring" r="${(17 / CS).toFixed(2)}" fill="none" stroke="#14100b" stroke-width="${(3.6 / CS).toFixed(2)}" stroke-opacity=".55"/><circle r="${(17 / CS).toFixed(2)}" fill="none" stroke="#e3b341" stroke-width="${(2.2 / CS).toFixed(2)}"/>`;
   s += cntName2(u.name, view.out ? '#d8d8d8' : '#efe2c2');
   if (!view.out) s += cntNums2(u, view);
+  if (!view.out && G.st && G.st.kind === 'oshigari' && G.st.kane && G.st.kane.by === u.id) s += `<g transform="translate(12.2 10.2)"><circle r="5.8" fill="#b8860b" stroke="#f0e6cc" stroke-width=".9"/><text y="2.6" text-anchor="middle" font-size="7.4" font-weight="900" fill="#fff">金</text></g>`; // v777：金包みを持っている
   if (!view.out && ((u.kyaku && ((u.spy && u.side === G.me) || u.rev)) || u.bound)) { const t = u.bound ? '縄' : u.spy ? '間' : '客', bg = u.bound ? '#7a6a4e' : u.spy ? '#a3201a' : '#5a6b3a'; s += `<g transform="translate(-12.2 10.2)"><circle r="5.8" fill="${bg}" stroke="#f0e6cc" stroke-width=".9"/><text y="2.6" text-anchor="middle" font-size="7.4" font-weight="900" fill="#fff">${t}</text></g>`; } // v771：間＝長州の間者（自分の側か、正体が分かったとき）、客＝改めてただの客、縄＝縛られている
   if (!view.out && G.phase === 'plan' && view === u && (u.ishukuW != null || u.ishukuNo != null)) s += '<g transform="translate(12.2 -10.2)"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#111" stroke="#f0c75e" stroke-width=".9"/><g transform="translate(-1.6 0.6) rotate(-25) scale(.95)"><path d="M0 -3.4 C2.3 -0.7 2.6 0.9 2.6 1.5 A2.6 2.6 0 0 1 -2.6 1.5 C-2.6 0.9 -2.3 -0.7 0 -3.4z" fill="#4fb0ff" stroke="#d8f0ff" stroke-width=".35"/></g><g transform="translate(2.6 -1.8) rotate(-25) scale(.62)"><path d="M0 -3.4 C2.3 -0.7 2.6 0.9 2.6 1.5 A2.6 2.6 0 0 1 -2.6 1.5 C-2.6 0.9 -2.3 -0.7 0 -3.4z" fill="#4fb0ff" stroke="#d8f0ff" stroke-width=".35"/></g>' + (u.ishukuW == null ? `<line x1="-4.6" y1="4.6" x2="4.6" y2="-4.6" stroke="#e0322a" stroke-width="1.5" stroke-linecap="round"/>` : '') + '</g>'; /* v515：人斬りは萎縮しない印（斜め線） */ // v485：萎縮の印（黒い四角・金の縁・青い汗）
   if (!view.out && G.phase === 'plan' && view === u && G.st) { const pb = E.pinchBy(G.st, u), pv = pb && pb.some(w => w.side !== G.me) ? E.visibleTo(G.st, G.me) : null; if (pb && pb.every(w => w.side === G.me || pv.has(w.id))) s += `<g transform="translate(-12.2 -10.2)"><title>挟み撃ち：${pb.map(w => w.short || w.name).join('と')}に挟まれている（攻めが＋1）</title><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="#111" stroke="#f0c75e" stroke-width=".9"/><path d="M-4.4 -2.6 L-4.4 2.6 L-0.9 0z M4.4 -2.6 L4.4 2.6 L0.9 0z" fill="#e0322a"/></g>`; } // v640：挟み撃ちの印（見本ア）
@@ -393,6 +394,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   if (G.phase === 'plan') for (const c of allyClash()) if (c.fl === fl && !planTop.includes(`clash${c.i}`)) planTop += `<g class="clash${c.i}" transform="translate(${E.cx(c.i)} ${E.cy(c.i) - 14})" pointer-events="none"><circle r="8.5" fill="#ffd257" stroke="#14100b" stroke-width="1.6"/><text y="4.2" text-anchor="middle" font-size="12" font-weight="900" fill="#14100b">！</text></g>`;
   // 駕籠の行き先（桜田門の橋）：朱の旗
   if (st.goal != null && fl === 2) { const x = E.cx(st.goal), y = E.cy(st.goal); s += `<g class="goalflag" pointer-events="none"><path d="${hexPath(st.goal)}" fill="#c8261a" fill-opacity=".22" stroke="#c8261a" stroke-width="4"/><line x1="${x - 8}" y1="${y + 16}" x2="${x - 8}" y2="${y - 34}" stroke="#14100b" stroke-width="4"/><path d="M${x - 8} ${y - 34}H${x + 30}V${y - 10}H${x - 8}Z" fill="#c8261a"/><text x="${x + 11}" y="${y - 17}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">門</text></g>`; }
+  if (st.kind === 'oshigari' && st.kane && st.kane.by == null && st.kane.fl === fl) s += `<g transform="translate(${E.cx(st.kane.i)} ${E.cy(st.kane.i)}) scale(.7)" pointer-events="none"><rect x="-14" y="-11" width="28" height="22" rx="3" fill="#3a2812" stroke="#d4a537" stroke-width="2.4"/><text y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#f0c75e">金</text></g>`; // v777：金箱（落ちた金包み）
   // 刀などの物
   // 刀の場所の印は自分の側の人の刀だけ（相手の刀の場所は出さない）
   const ownSw = it => { const o = st.units.find(u => it.what.startsWith(u.short || u.name)); return !o || o.side === G.me; };
@@ -498,7 +500,7 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7 };
 const REACH_IMG = new Set(['harite', 'taiatari', 'katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi']); // v337：届く範囲の図入りの札
-function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=720' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, kuma: 38, aratame: 39, thrust: 8, block: 9, parry: 10 }[a.c];
+function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=720' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, kuma: 38, aratame: 39, kane: 40, thrust: 8, block: 9, parry: 10 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=524';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=524';
   if (['thrust', 'block', 'parry'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
@@ -552,7 +554,7 @@ function renderPanel() {
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
-    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'kuma', 'open', 'close', 'take', 'aratame']]] /* v753：熊の胆は「向き・他」へ（ダルマさん 2026-12-26 23:28） */ /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
+    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'kuma', 'open', 'close', 'take', 'aratame', 'kane']]] /* v753：熊の胆は「向き・他」へ（ダルマさん 2026-12-26 23:28） */ /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
   const left = (G.st.temax || 4) - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
@@ -576,6 +578,7 @@ function renderPanel() {
     for (const e of list) { if (e === null) { body += gap; continue; } const [k, sd] = Array.isArray(e) ? e : [e]; const c = E.CARDS[k];
       if (OPEN(st.kind) && !st.items.length && k === 'take') { if (grid) body += gap; continue; }
       if (k === 'aratame' && st.kind !== 'aratame') continue; // v771：賭場改めだけの札
+      if (k === 'kane' && !(st.kind === 'oshigari' && u.side === 'tosa' && st.kane && st.kane.by == null)) continue; // v777：押し借りの浪士だけの札
       if (k === 'take' && st.kind === 'aratame' && !(u.fukuro && !u.armed)) { if (grid) body += gap; continue; }
       if ((k === 'close' || k === 'open') && !E.SHO[s0.fl].includes(1)) { if (grid) body += gap; continue; } // 戸のない盤では出さない
       if (sd) { body += bkMark(k, plan, cardBtn(c, { c: k, s: sd }, `${c.n}・${k === 'fwd' ? (sd === 'l' ? '左前' : '右前') : (sd === 'l' ? '左後ろ' : '右後ろ')}`)); continue; }
@@ -1102,7 +1105,7 @@ function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = '
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 2; // 保存の形を変えたら SAVEV を上げる
-const KINDN = { aratame: '賭場改め', hikeshi: '江戸の火消し', omiya: '近江屋事件', duel: 'チャンバラ', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜', abura: '油小路事件' };
+const KINDN = { oshigari: '押し借り', aratame: '賭場改め', hikeshi: '江戸の火消し', omiya: '近江屋事件', duel: 'チャンバラ', sakurada: '桜田門外の変', brawl: '乱戦', yagi: '芹沢鴨暗殺', yagi2: '八木邸（新）', honma: '本間精一郎暗殺', sumiya: '刀は玄関に', ikedaya: '池田屋の夜', sanjo: '河原の助太刀', hanaya: '花屋町の襲撃', teradaya: '寺田屋の夜', abura: '油小路事件' };
 const NETK = 'cb_netgame'; // 2台の対戦の途中（v199：更新しても同じ部屋で続けられる）
 function saveGame() {
   if (!G) return false;
@@ -1172,7 +1175,7 @@ function drawBook() {
 // ---------- 解決の見せ方（案3：足あと＋案A：刀の軌跡） ----------
 function cardLabel(a) { const c = E.CARDS[a.c]; return a.c === 'stance' ? `構える・${a.s}` : a.c === 'cut' ? `斬る・${a.t}` : c.n; }
 // 再生中の札は斬り合いの行動だけ（移動・向き・構え・待つは出さない。人数が多いと盤が札で埋まるため）
-const FIGHT_CARDS = ['harite', 'taiatari', 'tanzutsu', 'nukiuchi', 'kotengu', 'shodachi', 'rikioshi', 'sandan', 'katate', 'kodachi', 'mikiri', 'nito', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'take'];
+const FIGHT_CARDS = ['harite', 'taiatari', 'metsu', 'oshidasu', 'tanzutsu', 'nukiuchi', 'kotengu', 'shodachi', 'rikioshi', 'sandan', 'katate', 'kodachi', 'mikiri', 'nito', 'kabuto', 'cut', 'thrust', 'block', 'parry', 'take'];
 function cardNow(id) { const a = G.playFrame && G.playFrame.units[id].now; return a && FIGHT_CARDS.includes(a.c) ? cardLabel(a) + (a.more ? '…' : '') : null; }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
@@ -1359,7 +1362,7 @@ function miniCard(id) {
   MINI.src = src; MINI.id = id; MINI.st = G.st; fillMini(); dodge(MINI.el, id);
 }
 // v457：剣客札の窓は、顔＋数値＋能力の横長（案A）。押すと今までどおり札の全体
-const SPD_TIP = { harite: '素手で顔を張る。攻め＋2。当たると胆−2・遅れ1・気0。「受け止める」「払う」で止まらない', taiatari: '素手でぶつかる。攻め＋2。当たると胆−1・遅れ2で、1マス後ろへ押す（壁・人・下り階段なら胆−2）。「受け止める」で止まる', shodachi: '構えの技で斬る。攻め＋2。1ゲームに1回。止められると次の巡の終わりまで守り−1', rikioshi: '上段から面。受け止められても、受けた側も遅れ2', kotengu: '一手で斬る（技は構えで決まる）。抜き打ちより遅く、突きより速い', nito: '2手のあいだ面・袈裟・胴を受け止め、止めたら小刀で胴へ斬り返す（攻め−1）', tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '中段・下段から、巡のはじめの攻めだけ。攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
+const SPD_TIP = { oshidasu: '押し出す。構えの技で斬り、当たると相手を1マス後ろへ（遅れ1）。壁や人に押しつけると遅れ2', metsu: '灰を投げる。1マス先の相手は遅れ2。受けでは止まらない。1ゲームに1回', harite: '素手で顔を張る。攻め＋2。当たると胆−2・遅れ1・気0。「受け止める」「払う」で止まらない', taiatari: '素手でぶつかる。攻め＋2。当たると胆−1・遅れ2で、1マス後ろへ押す（壁・人・下り階段なら胆−2）。「受け止める」で止まる', shodachi: '構えの技で斬る。攻め＋2。1ゲームに1回。止められると次の巡の終わりまで守り−1', rikioshi: '上段から面。受け止められても、受けた側も遅れ2', kotengu: '一手で斬る（技は構えで決まる）。抜き打ちより遅く、突きより速い', nito: '2手のあいだ面・袈裟・胴を受け止め、止めたら小刀で胴へ斬り返す（攻め−1）', tanzutsu: '5マス以内の正面を撃つ。受けでは止まらない', nukiuchi: '中段・下段から、巡のはじめの攻めだけ。攻め＋2', sandan: '中段から三度まで続けて突く', katate: '上段・八相から2マス先まで届く。攻め−1', kodachi: '中段・下段から、ふところへ入る', mikiri: '下段で待ち、どの技も止める。相手は遅れ3', kabuto: '上段から面、攻め＋2' };
 const TR_TIP = { yari: ['槍突き', '突きが槍突きになる。2マス先の3マスと3マス先の2マスまで届く。狭い所では攻め−1'], hitokiri: ['人斬り', '萎縮しない'] };
 // v743（ダルマさん 2026-12-26 17:52「う」）：遅れ・傷・酔い・気などの印と、2マス以内の敵との剣気のくらべ（萎縮しないときは、その訳）
 function miniState(u, show) { if (!show || u.out || u.esc) return ''; const st = G.st, sn = w => w.short || w.name, sg = v => (v > 0 ? '＋' : '−') + Math.abs(v), C = [], m = u.mods || {};
@@ -1517,7 +1520,7 @@ function toraDet(t) {
   // v731（ダルマさん 2026-12-26 13:01）：いつも使う物だけを上に。場面だけの物は、下に場面の名でまとめる
   if (t === 'mods') return `@@攻めと守りに足す数の全部@@<div class="tcol"><div><h5>攻めに足す</h5>` + tb(['こと', '値'], [['気（見据えるたびに＋1、上限3。その相手だけ）', '＋気'], ['後ろから（受けは効かない）', sg(2)], ['横から（受けは効かない）', sg(1)], ['挟み撃ち（反対側の2マス以内に、刀を持った味方。2人とも相手が視界の中）', sg(1)], ['物陰から不意打ち', sg(1)], ['相手が構えていない', sg(2)], ['上段からの面', sg(1)], ['踏み込むのすぐあとの攻め', sg(1)], ['1マス先への小手・胴（近間）／面・袈裟・逆袈裟（近すぎ）', sg(1) + '／' + sg(-1)], ['突き', sg(-1)], ['傷（結果札）', '−1〜−2']])
     + `<p class="tn">構えの相性（＋2・−1）は「構えと技」の頁。近間・近すぎは「斬る」の札のとき。兜割り・初太刀も、1マス先の面・袈裟・逆袈裟は近すぎになる。壁ぎわなど背を守る地形では、後ろから斬っても＋0。</p></div><div><h5>守りに足す</h5>` + tb(['こと', '値'], [['中段で、踏み込んできた相手に', sg(1)], ['階段・積んだ樽や薪の上', sg(-2)], ['刀を持っていない', sg(-2)], ['遅れて札がない手', sg(-1)], ['傷（結果札）', '−1〜−2']])
-    + `</div></div>@@特別札・特技@@` + tb(['札・人', '値'], [['抜き打ち・兜割り・初太刀', '攻め＋2'], ['初太刀をしのがれたあと（次の巡の終わりまで）', '守り−1'], ['片手打ち', '攻め−1'], ['三段突き 2本目／3本目', '攻め−1／−2'], ['二刀受けの斬り返し', '攻め−1'], ['張り手・体当たり（素手）', '攻め＋2'], ['短筒', '攻の代わりに5。4マス以上は−1、その手に動いている相手は−1'], ['小太刀の人が、1マス先を斬る', '攻め＋1'], ['槍を狭い所で使う', '攻め−1']])
+    + `</div></div>@@特別札・特技@@` + tb(['札・人', '値'], [['抜き打ち・兜割り・初太刀', '攻め＋2'], ['初太刀をしのがれたあと（次の巡の終わりまで）', '守り−1'], ['片手打ち', '攻め−1'], ['三段突き 2本目／3本目', '攻め−1／−2'], ['二刀受けの斬り返し', '攻め−1'], ['張り手・体当たり（素手）', '攻め＋2'], ['短筒', '攻の代わりに5。4マス以上は−1、その手に動いている相手は−1'], ['小太刀の人が、1マス先を斬る', '攻め＋1'], ['槍を狭い所で使う', '攻め−1'], ['押し出す（当たると）', '相手は1マス後ろへ・遅れ1（押せなければ遅れ2）'], ['目つぶし', '1マス先の相手は遅れ2（勝負札なし）']])
     + `@@この場面だけの決まり@@` + tb(['場面', 'こと', '値'], [['桜田門外の変', '雪の山', '守り＋2。山の上から斬ると攻め＋2'], ['', '凍った足場', '攻め−2・守り−2'], ['', '駕籠の中', '守り＋4'], ['芹沢鴨暗殺', 'ぬかるみ', '守り−2'], ['芹沢鴨暗殺・本間精一郎暗殺', '酒に酔っている', '攻め−1・守り−1'], ['池田屋の夜', '因縁の相手（山崎と大高）', '攻め＋1']]);
   if (t === 'tech') return `@@構えの細かい決まり@@` + tb(['構え', '出せる技', '攻めて強い相手', '攻めて弱い相手'], [['上段', '面・袈裟', '中段 ＋2', '下段 −1'], ['八相', '袈裟・小手', '中段 ＋2', '下段 −1'], ['中段', '胴・小手・突き', '−（下段とは五分）', '上段・八相 −1'], ['下段', '逆袈裟・突き', '上段・八相 ＋2', '中段 −1']])
     + `<p class="tn">上段は大技で攻める：面は攻め＋1。<br>八相は鴨居の下・天井の低い所の上段（上段を選ぶと八相になる）。面は打てない。<br>中段は剣先で制する：踏み込んできた相手に守り＋1。胴・小手・突きのどれが来るか読まれにくい。<br>下段は下から：逆袈裟・突き。逆袈裟は脚をねらう。<br>上段（八相）と下段は直接変えられない（中段を通る）。</p>`
@@ -1594,7 +1597,8 @@ const duelNames = c => c.tosa.map(k => E.ROSTER[k].short).join('・') + ' 対 ' 
 const DGR = { 新選組: ['okita', 'hijikata', 'harada', 'serizawa', 'nagakura', 'saito', 'kondo', 'inoue', 'yoshimura', 'tani', 'shimada', 'niimi', 'matsubara', 'todo', 'yamazaki', 'kunieda'],
   志士: ['ryoma', 'kogoro', 'takechi', 'izo', 'shinbei', 'gensai', 'hanjiro', 'oishi', 'nakaoka', 'tokichi', 'miyabe', 'yoshida', 'mochizuki', 'otaka', 'kitazoe', 'mutsu', 'miyoshi', 'oryo', 'nakai', 'sugano', 'hikoroku'],
   '見廻組・幕臣': ['sasaki', 'imai', 'katsurah', 'watanabe', 'takahashi', 'doi', 'sakurai', 'otani', 'sakakibara', 'tesshu', 'iba', 'deishu', 'yakuro', 'miura'],
-  御陵衛士: ['ito', 'shinohara', 'hattori', 'kano', 'toyama', 'monai', 'suzuki'] };
+  御陵衛士: ['ito', 'shinohara', 'hattori', 'kano', 'toyama', 'monai', 'suzuki'],
+  浪人: ['daizen', 'gennai'] }; // v777
 function duelList() { const R = E.ROSTER, g = DGR[DUELC.tab], o = Object.keys(R), L = (g ? g.filter(k => R[k]) : o).slice(), sk = DUELC.sort || 'a', v = (k, f) => f === 'm' ? R[k].m : R[k][f];
   if (sk === 'n') L.sort((x, y) => R[x].short.localeCompare(R[y].short, 'ja')); else L.sort((x, y) => v(y, sk) - v(x, sk) || (R[y].a + R[y].d + R[y].m) - (R[x].a + R[x].d + R[x].m) || o.indexOf(x) - o.indexOf(y)); return L; }
 function duelHTML() {
@@ -1668,7 +1672,7 @@ const BOOK_ORGS = [
 const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
 let BOOK_PPL = null;
 function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo = [...E.XOBS];
-  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'aratame', 'hikeshi', 'hanaya', 'teradaya', 'abura']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
+  try { for (const k of ['omiya', 'sakurada', 'yagi', 'honma', 'sumiya', 'ikedaya', 'sanjo', 'aratame', 'hikeshi', 'oshigari', 'hanaya', 'teradaya', 'abura']) for (const u of E.scenario(k).units) if (!m.has(u.name)) m.set(u.name, u);
     const ks = Object.keys(E.ROSTER).filter(k => !m.has(E.ROSTER[k].name));
     for (let n = 0; n < ks.length; n += 10) for (const u of E.scenario('duel', { map: 'kawara', tosa: ks.slice(n, n + 5), mima: ks.slice(n + 5, n + 10) }).units) if (!m.has(u.name)) m.set(u.name, u);
   } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }
