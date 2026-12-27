@@ -1175,6 +1175,8 @@ function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].len
 const swingSVG = (ax, ay, bx, by, p) => { const ang = Math.atan2(by - ay, bx - ax), r = Math.hypot(bx - ax, by - ay) * .95, s0 = ang - .9, s1 = s0 + 1.8 * p;
   return `<path d="M${ax} ${ay} L${ax + r * Math.cos(s0)} ${ay + r * Math.sin(s0)} A${r} ${r} 0 0 1 ${ax + r * Math.cos(s1)} ${ay + r * Math.sin(s1)}Z" fill="#fff" opacity=".4" stroke="#fff" stroke-width="1.5"/>`; };
 const sparkSVG = (x, y, c = '#ffd257') => `<g transform="translate(${x} ${y})">${[0, 45, 90, 135].map(r => `<line x1="-9" y1="0" x2="9" y2="0" transform="rotate(${r})" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`).join('')}<circle r="3" fill="#fff"/></g>`;
+const ukeSVG = (ax, ay, bx, by) => { const ang = Math.atan2(ay - by, ax - bx), R = 20, p = a => `${(bx + R * Math.cos(a)).toFixed(1)} ${(by + R * Math.sin(a)).toFixed(1)}`, d = `M${p(ang - 1.1)} A${R} ${R} 0 0 1 ${p(ang + 1.1)}`;
+  return `<path d="${d}" fill="none" stroke="#7fc4ff" stroke-width="7" opacity=".35" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#dff1ff" stroke-width="2.6" stroke-linecap="round"/>`; };
 const slashSVG = (x, y) => `<line x1="${x - 12}" y1="${y - 12}" x2="${x + 12}" y2="${y + 12}" stroke="#e0402a" stroke-width="4.5" stroke-linecap="round"/><line x1="${x - 12}" y1="${y - 12}" x2="${x + 12}" y2="${y + 12}" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`;
 // 1つの手を動かす：駒をすべらせ、そのあと斬り合いを刀の弧で見せる。かかる時間（ミリ秒）を返す
 function animSeg(from, f) {
@@ -1195,7 +1197,7 @@ function animSeg(from, f) {
   const layer = () => { let L = svg.querySelector('#fxl'); if (!L) { L = document.createElementNS('http://www.w3.org/2000/svg', 'g'); L.id = 'fxl'; L.setAttribute('pointer-events', 'none'); (svg.querySelector('#bl') || svg).appendChild(L); } return L; };
   for (const e of evs) { const A = f.units[e.d.att], T = f.units[e.d.tgt], ax = E.cx(A.i), ay = E.cy(A.i), bx = E.cx(T.i), by = E.cy(T.i), mx = (ax + bx) / 2, my = (ay + by) / 2;
     let mark = '', lab = '', col = '#14100b';
-    if (e.d.type === 'guard') { mark = sparkSVG(mx, my); lab = `${e.d.guard}で止めた`; col = '#2f6d9a'; }
+    if (e.d.type === 'guard') { mark = ukeSVG(ax, ay, bx, by); lab = ({ 受け止める: '受け止めた！', 払う: '払った！', 見切り: '見切った！' })[e.d.guard] || `${e.d.guard}で受けた！`; col = '#2f6d9a'; } // v765（ダルマさん 2026-12-27「い」）：受けた側の前に、青白い光の弧
     else if (e.d.res === 'はずれ') { mark = sparkSVG(mx, my, '#cfd6e2'); lab = 'しのいだ'; col = '#5a6b3a'; }
     else { mark = e.d.bare ? sparkSVG(mx, my, '#ffd257') : slashSVG(bx, by); lab = e.d.bare ? '当たった' : e.d.res; col = '#a3201a'; }
     if (e.d.type === 'atk' && G.judge && G.judge.length) { mark = ''; lab = ''; } // サイコロを振る前に結果を見せない
