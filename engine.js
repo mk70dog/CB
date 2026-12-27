@@ -592,8 +592,8 @@ const ENG = (() => {
       const bare = { armed: false, stance: 'なし' };
       const U = [
         P('豪商 丹波屋', 'tosa', 16, c('AB14'), angDir(c('AB14'), c('Z14')), 2, 2, 6, 3, { short: '丹波屋', pic: 'rs57', merchant: true, armed: false, stance: 'なし' }),
-        ros('kogoro', 'tosa', 16, 'Y13', 'AA14', Object.assign({ lead: 1 }, bare)), ros('takechi', 'tosa', 16, 'Z15', 'AB14', bare),
-        ros('hanjiro', 'tosa', 16, 'AD13', 'AB14', bare), ros('shinbei', 'tosa', 16, 'AD15', 'AB14', bare),
+        ros('kogoro', 'tosa', 16, 'Y13', 'AA14', Object.assign({ lead: 1 }, bare)), ros('takechi', 'tosa', 9, 'AE13', 'AN8', bare), /* v760（ダルマさん 2026-12-27）：桂と丹波屋は二階の青貝の間、武市・半次郎・新兵衛は一階の水屋（帳場の刀まで9〜11マス） */
+        ros('hanjiro', 'tosa', 9, 'AD14', 'AN8', bare), ros('shinbei', 'tosa', 9, 'AC13', 'AN8', bare),
         ros('nagakura', 'mima', 9, SUM_S[0], 'AZ4', { lead: 1 }), ros('saito', 'mima', 9, SUM_S[1], 'AZ4'),
         ros('harada', 'mima', 9, SUM_S[2], 'AZ4'), ros('todo', 'mima', 9, 'A14', 'C14', { delay: SUMIYA_D })
       ];
