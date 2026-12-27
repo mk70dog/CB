@@ -257,7 +257,7 @@ const ENG = (() => {
     // 特技（その人だけの札）。uses：1ゲームの回数（なければ1巡に1回）
     tanzutsu: { n: '短筒', t: 1, sp: 1, k: 'atk', x: 1, uses: 2, d: '5マス以内の、見えている正面の相手を撃つ。攻撃力の代わりに5で、相手の守りと比べる（判定は斬り合いと同じ。4マス以上は−1、その手に動いている相手は−1、物陰は守り＋2）。受けでは止まらない。外すと遅れ1。1ゲームに2発' },
     nukiuchi: { n: '抜き打ち', t: 1, sp: 1, k: 'atk', x: 1, d: '鞘から抜きざまに斬る。中段か下段からだけ（中段は小手、下段は逆袈裟）。巡のはじめの攻め（その巡でまだ攻めていないとき）にだけ使える。攻め＋2。何度でも。1マス先でも近すぎにならない' }, // v507：1ゲーム1回 → 毎巡のはじめの攻めだけ（ダルマさん）
-    sandan: { n: '三段突き', t: 2, sp: 3, k: 'atk', x: 1, d: '中段から、続けて三度突く。受けで止められても、しのがれても次を突く（2本目は攻め−1、3本目は−2）。当たればそこで終わり。1巡に1回' },
+    sandan: { n: '三段突き', t: 1, sp: 3, k: 'atk', x: 1, d: '受けを破る。中段から、続けて三度突く。受け止める・払うでは止まらない。しのがれても次を突く（2本目は攻め−1、3本目は−2）。当たればそこで終わり。1巡に1回' }, // v767（ダルマさん 2026-12-27「特徴がわかりやすいほうが使いやすい」）：1手・受けを破る
     katate: { n: '片手打ち', t: 1, sp: 4, k: 'atk', x: 1, d: '上段か八相から、片手で伸ばして2マス先の3マスに届く（ふつうの刀は真正面の1マスだけ）。速いが攻め−1。1巡に1回' },
     kodachi: { n: '小太刀', t: 2, sp: 1, k: 'atk', x: 1, d: '中段か下段から、1マス先の相手のふところへ入って斬る（中段は小手、下段は逆袈裟）。「斬る」より速い。1巡に1回' },
     mikiri: { n: '見切り', t: 1, sp: 1, k: 'def', x: 1, d: '下段で待ち、正面から来たどの技も紙一重でかわす。かわされた相手は遅れ3。1巡に1回' },
@@ -1084,7 +1084,8 @@ const ENG = (() => {
       if (g) { say(`${g.name}が${v.name}の身代わりに入る`, seg, 'guard'); v = g; sub = true; } }
     const zone = sub ? '正面' : zoneOf(v, u.i);
     // 受けで止まるか
-    const pierce = a.c === 'sandan' && nth > 1; // v348：小太刀・兜割りも、読みが合えば止まる
+    const pierce = a.c === 'sandan' && v.guard !== 'mikiri'; // v348：小太刀・兜割りも、読みが合えば止まる。v767：三段突きは受けを破る（見切りだけは止まる）
+    if (pierce && nth === 1 && v.guard && !u.hidden && zone === '正面' && STOPS[v.guard] && STOPS[v.guard].includes(tech)) say(`${u.name}の三段突きが、${v.name}の${CARDS[v.guard].n}を破る`, seg, 'info');
     if (v.guard && !u.hidden && !pierce && zone === '正面' && STOPS[v.guard].includes(tech)) { // v258：受けが効くのは正面（左右30°）から来た斬りだけ
       return () => { if (!alive(u) || !alive(v)) return; if (a.c === 'sandan') { say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${nth}本目の突きを止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: 0 }); u.ki = 0; const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); return; }
         const pen = PENALTY[v.guard]; u.delay += pen; u.ki = 0;
