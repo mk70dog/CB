@@ -588,7 +588,7 @@ function renderPanel() {
     if (fbox) body += '</div>';
     if (body.replace(/<span class="hcard hgap"><\/span>/g, '')) shown.push([gname, body]); }
   const cur = shown.find(g => g[0] === G.ctab) || shown.find(g => g[0] === '攻め') || shown[0];
-  h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === '向き' ? '向き・他' : g[0]}</button>`).join('')}</div>`;
+  h += `<div class="tabs">${shown.map(g => `<button class="${g === cur ? 'on' : ''}" onclick="G.ctab='${g[0]}';render()">${g[0] === '向き' ? '向き・他' : g[0]}${g[0] === '受け' && (u.sp || []).some(k => E.CARDS[k] && E.CARDS[k].k === 'def') ? '<span class="tabsp">特</span>' : ''}</button>`).join('')}</div>`;
   // 酔い：移動のタブで、動く実行札がもう出せないときだけ、札の上に帯を出す
   if (cur[0] === '移動' && u.drunk > 0 && plan.filter(x => E.MOVES.includes(x.c)).length >= 2) h += `<div class="drunkbar">🍶 酔い：動く実行札は1巡に2枚まで（あと${u.drunk}巡）</div>`;
   h += `<div class="cards"><div class="cg ${cur[0] === '移動' || cur[0] === '向き' ? 'g3' : ''}">${cur[1]}</div></div>`;
