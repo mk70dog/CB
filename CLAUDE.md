@@ -129,6 +129,10 @@
 - アプリの待つ画面（v757・見本イ）：vs.js の VS.stat・statHTML（届いた→考え中→札を置く・残り時間の棒）。もとは m.json の st（t・s・at・eta）。確かめは tools/wait_stat_test.py。
 - アプリ側：vs.js の MUR（窓）・VS.murmur（10秒ごとに m.json を読む）。置き場所は logs/vs/<対局>/m.json（items＝think・say・why、ready＝札を置いた巡）。相方へは NET.murmurPut。確かめは tools/murmur_test.py。
 
+## 巡の始めに盤を送る（v763・ダルマさん 2026-12-27「指紋を使わない形」）
+- Claude との対戦では、アプリが巡の始め（ダルマさんが札を考える前）に盤を送る（vs.js の VS.pre）。ダルマさんが考えている間に、Claude も考えて札を置く。決定のとき札がもう置いてあれば、すぐ開く。送る盤は Claude の側から見える物だけで、ダルマさんの札も指紋も入らない（pre:true）。Claude の札に指紋は使わない（GitHub を見れば先に見える）。確かめは tools/pre_send_test.py。
+- 相手のはじめ（シナリオ・チャンバラ・2台の協力）は「🤖 クロード」（v763）。
+
 ## Claude と対戦するとき（「手番」と言われたとき）
 - 送られてくる盤は、Claude の側から見える物だけ（v721・vs.js の mask）。相手の手札と山は、残りの札を混ぜた仮のもの。st に新しい欄を足して、Claude も知ってよい物なら VS.KEEP に足す。自分の側の動きは、札が開くまで返事や途中の文に書かない。
 - 計画を出す前に `docs/claude_play.md`（対戦メモ）を読む。読みは `python3 tools/vs.py`、出すのは `python3 tools/vs.py put '<json>' 'msg'`。

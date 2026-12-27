@@ -208,7 +208,7 @@ async function netCreate(mySide) {
   catch (e) { $('#netinfo').textContent = '接続できません：' + e.message; sysLog('エラー', 'create ' + e.message); }
 }
 // ---- 協力プレーの部屋づくり ----
-const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null };
+const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null, opp: 'claude' }; // v763：協力の相手のはじめは「🤖 クロード」
 const COOPK = { find: f => netKinds().find(f) }; // v567：場面の一覧は netKinds() から（題の「シナリオ」に並ぶものすべて。これから足す場面も）
 function netMode(m) { $('#netinfo').textContent = ''; COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
   $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none'; if (m === 'coop') coopDraw(); else vsSide(COOP.vsSide || 'tosa'); }

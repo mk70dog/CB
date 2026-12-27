@@ -1,4 +1,4 @@
-var SCAI = (() => { try { return localStorage.getItem('cb_scai') || 'ai'; } catch (e) { return 'ai'; } })(); // v481
+var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.setItem('cb_ai763', '1'); localStorage.setItem('cb_scai', 'claude'); } return localStorage.getItem('cb_scai') || 'claude'; } catch (e) { return 'claude'; } })(); // v481。v763（ダルマさん 2026-12-27）：相手のはじめは「🤖 クロード」
 // シナリオカード（シナリオを選ぶ窓の中身）。能力の数字はルール（E.scenario）から読む
 (function () {
   const BLUE = '#2f5f73', RED = '#a3201a';

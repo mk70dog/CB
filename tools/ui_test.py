@@ -9,6 +9,7 @@ async def main():
       errs=[];pg.on('pageerror',lambda e:errs.append(str(e)+' @ '+(e.stack or '').split('\n')[1].strip() if (e.stack or '').count('\n') else str(e)));pg.on('console',lambda m:errs.append(m.text+' @ '+str(m.location.get('lineNumber'))) if m.type=='error' else None)
       await pg.goto('file://'+__import__('os').path.abspath('index.html')+'');await pg.wait_for_timeout(300)
       await pg.screenshot(path=f'/tmp/ui_title_{name}.png')
+      await pg.evaluate("scAI('ai')")  # v763：相手のはじめが Claude になったので、アプリAI で通しを試す
       await pg.click('#tmenu .it')
       await pg.click('#pk-list >> text=近江屋事件')
       await pg.screenshot(path=f'/tmp/ui_scard_{name}.png')

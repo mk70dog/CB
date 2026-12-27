@@ -1107,7 +1107,7 @@ function saveGame() {
   try {
     if (G.st.over) { localStorage.removeItem(key); return false; }
     const plans = {}, react = {}; G.st.units.filter(u => u.side === G.me).forEach(u => { plans[u.id] = G.plans[u.id]; react[u.id] = G.react[u.id]; });
-    localStorage.setItem(key, JSON.stringify({ v: SAVEV, ver: APPV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds, net, vs: G.vs ? { gid: G.vs.gid, cfg: G.vs.cfg, side: G.vs.side, room: G.vs.room, kind: G.vs.kind, turn: G.vs.turn, mine: G.vs.mine, pos: G.vs.pos, strat: G.vs.strat, orders: G.vs.orders, mem: G.vs.mem, mur: G.vs.mur, wait: G.phase === 'vswait' } : null, at: Date.now() })); // v455：Claude との対戦も保存（更新のあとふつうの AI になっていた）
+    localStorage.setItem(key, JSON.stringify({ v: SAVEV, ver: APPV, st: G.st, me: G.me, plans, react, sel: G.sel, floor: G.floor, showIds: G.showIds, net, vs: G.vs ? { gid: G.vs.gid, cfg: G.vs.cfg, side: G.vs.side, room: G.vs.room, kind: G.vs.kind, turn: G.vs.turn, mine: G.vs.mine, pos: G.vs.pos, strat: G.vs.strat, orders: G.vs.orders, mem: G.vs.mem, mur: G.vs.mur, preK: G.vs.preK, prev: G.vs.prev, seen: G.vs.seen, wait: G.phase === 'vswait' } : null, at: Date.now() })); // v455：Claude との対戦も保存（更新のあとふつうの AI になっていた）
     return true;
   } catch (e) { return false; }
 }
@@ -1122,7 +1122,7 @@ function resumeGame() {
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
-    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos, strat: d.vs.strat, orders: d.vs.orders, mem: d.vs.mem, mur: d.vs.mur } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
+    G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos, strat: d.vs.strat, orders: d.vs.orders, mem: d.vs.mem, mur: d.vs.mur, preK: d.vs.preK, prev: d.vs.prev, seen: d.vs.seen } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
     syncTemax();
     if (d.net) { NET.resume(d.net); sysLog('通信', `部屋 ${d.net.room} の続きから（T${G.st.turn}）`); }
     render();
@@ -1575,8 +1575,8 @@ function showTora(tab) { if (tab) TORA = tab; const old = tab ? 0 : ($('#book .t
   el.innerHTML = `<div class="bbox"><div class="btabs">${TORA_TABS.map(([k, n]) => `<button class="${TORA === k ? 'on' : ''}" onclick="showTora('${k}')">${n}</button>`).join('')}<button class="bx" style="margin-left:auto" onclick="$('#book').remove()">✕</button></div><div class="bbody torab">${toraHTML(TORA)}</div></div>`; if (old) $('#book .torab').scrollTop = old; }
 
 // ---- 決闘の人選び（v213）：盤と、東・西に1〜5人ずつ。1台の決闘のシナリオカードと「2台で遊ぶ」で使う ----
-const DUELC = { map: 'ponto', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa', ai: 'normal' };
-try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map] || E.DUEL_MAPS[DUELC.map].off) DUELC.map = 'ponto'; } catch (e) {}
+const DUELC = { map: 'ponto', tosa: ['ryoma'], mima: ['sasaki'], cur: 'tosa', ai: 'claude' };
+try { const v = JSON.parse(localStorage.getItem('cb_duel') || 'null'); if (v && v.tosa && v.mima) Object.assign(DUELC, v); ['tosa', 'mima'].forEach(sd => { DUELC[sd] = DUELC[sd].filter(k => E.ROSTER[k]); }); if (!E.DUEL_MAPS[DUELC.map] || E.DUEL_MAPS[DUELC.map].off) DUELC.map = 'ponto'; if (!localStorage.getItem('cb_aiduel763')) { localStorage.setItem('cb_aiduel763', '1'); DUELC.ai = 'claude'; } } catch (e) {} // v763：相手のはじめは「🤖 クロード」
 const duelCfg = () => ({ map: DUELC.map, tosa: DUELC.tosa.slice(), mima: DUELC.mima.slice() });
 const duelReady = () => DUELC.tosa.length > 0 && DUELC.mima.length > 0;
 const RFACE = k => { const r = E.ROSTER[k], o = r.o || {}; if (o.pic === null) return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#efe6d0"/><text x="30" y="41" font-size="32" text-anchor="middle" font-family="serif" fill="#241c12">${r.short[0]}</text></svg>`).replace(/'/g, '%27'); return `pt/${o.pic || 'p' + OMIYA_CARD.indexOf(r.name)}.jpg?v=524`; };

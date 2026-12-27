@@ -29,6 +29,9 @@ const VS = {
     // v549：「アプリAI＋クロード」— 止まる所（はじめ・新しい敵・傷・3巡）でなければ、クロードに聞かずに作戦どおりアプリの AI が札を出す
     let why = ''; if (G.vs.strat) { why = ORD.stopWhy(st, G.vs.side, G.vs.mem); if (!why) { G.vs.mine = mine; G.vs.turn = t; G.phase = 'vswait'; G.vs.t0 = Date.now(); return VS.got({ orders: {}, keep: true }); } }
     const salt = Math.random().toString(36).slice(2), h = await VS.hash(JSON.stringify(mine) + salt);
+    if (G.vs.preK === G.vs.gid + ':' + t) { // v763：この巡の盤は巡の始めに送ってある。Claude の札がもう置いてあれば、すぐ開く
+      G.vs.mine = mine; G.vs.salt = salt; G.vs.cst = G.vs.cst && G.vs.cst.t === t ? G.vs.cst : null; G.vs.msg = ''; G.phase = 'vswait'; if (G.net) G.netMsg = '部屋 ' + G.vs.room + '：Claude の札を待っています'; render(); try { saveGame(); } catch (e) {}
+      sysLog && sysLog('操作', `Claude との対戦：${t}巡目を決定（盤は巡の始めに送ってある）`); VS.mnext = 0; VS.check(); VS.poll(); return; }
     const seen = [...E.visibleTo(st, G.vs.side)], was = G.vs.seen || [];
     // v482：前の巡にダルマさんが出した札（もう開いた札）と、その巡の始めの場所。Claude がくせを覚えるため。v721：巡の始めも終わりも Claude の側から見えていた駒のぶんだけ
     const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => was.includes(+k) && (seen.includes(+k) || st.units[k].out)));
@@ -41,6 +44,15 @@ const VS = {
     try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); G.vs.msg = (G.vs.strat ? '送りました（' + why + '）。チャットで「作戦」と送ってください。' : '送りました。「対局」の最中なら、このまま待てます。ちがうときは、チャットで「手番」と送ってください。'); }
     catch (e) { G.vs.msg = /422|sha/.test(e.message) ? 'この巡はもう送ってあります。チャットで「手番」と送ってください。' : '⚠ 送れませんでした：' + e.message; }
     sysLog && sysLog('操作', `Claude との対戦：${t}巡目を送った ${G.vs.gid}`); G.vs.n = 0; render(); VS.poll(); },
+  // v763（ダルマさん 2026-12-27「指紋を使わない形」）：巡の始めに盤を送る。ダルマさんが札を考えている間に、Claude も考える。送るのは Claude の側から見える盤だけ（決定の前と同じ）
+  async pre() { const v = G.vs, st = G.st; if (!v || v.strat || !st || st.over || G.phase !== 'plan' || v.preBusy || !lgTok()) return; const t = st.turn, k = v.gid + ':' + t; if (v.preK === k) return; v.preBusy = true;
+    try { const seen = [...E.visibleTo(st, v.side)], was = v.seen || [], pick = o => Object.fromEntries(Object.entries(o || {}).filter(([q]) => was.includes(+q) && (seen.includes(+q) || st.units[q].out)));
+      const prev = v.turn === t ? v.prev || null : v.mine && v.turn === t - 1 ? { turn: t - 1, plans: pick(v.mine), pos: pick(v.pos) } : null;
+      const body = { gid: v.gid, kind: st.kind, coop: !!G.net, turn: t, prev, pre: true, claude: v.side, human: G.me, cfg: v.cfg, hash: '', appv: typeof APPV !== 'undefined' ? APPV : 0, st: VS.mask(st, v.side, G.me) };
+      try { await lgPut('logs/' + VS.path(t, 's'), VS.b64(JSON.stringify(body))); } catch (e) { if (!/422|sha/.test(e.message)) throw e; }
+      v.prev = prev; v.seen = seen; v.pos = {}; st.units.forEach(u => { if (u.side === G.me && !u.out) v.pos[u.id] = { fl: u.fl, i: u.i, dir: u.dir, stance: u.stance }; }); v.turn = t; v.cst = null; v.t0 = Date.now(); v.preK = k;
+      sysLog && sysLog('操作', `Claude との対戦：${t}巡目の盤を巡の始めに送った ${v.gid}`); try { saveGame(); } catch (e) {} }
+    catch (e) { sysLog && sysLog('エラー', 'Claude へ盤を先に送れなかった：' + e.message); v.preNext = Date.now() + 30000; } finally { v.preBusy = false; } },
   timer: null,
   // 読みに行く回数を少なく（前に ASL で1時間100回ほどで止まったことがある）：アプリに戻ってきた時に1回＋開いたままなら1分に1回、10分でやめる
   // v744（ダルマさん 2026-12-26 19:44「う」）：待っている間は10秒ごとに独り言（m.json）を読む。そこに「この巡の札を置いた」（ready）とあれば、すぐ札を取りに行く
@@ -117,3 +129,4 @@ setInterval(() => { try { VS.murmur(); MUR.draw(); MUR.lock(); } catch (e) {} },
 MUR.lock = async () => { const need = typeof G !== 'undefined' && G && MUR.on() && MUR.wait() && !document.hidden && !G.st.over; if (need && !MUR.wl && !MUR.wb && navigator.wakeLock) { MUR.wb = true; try { MUR.wl = await navigator.wakeLock.request('screen'); MUR.wl.addEventListener('release', () => { MUR.wl = null; }); } catch (e) { MUR.wb2 = 1; } finally { setTimeout(() => { MUR.wb = false; }, MUR.wb2 ? 60000 : 2000); } } else if (!need && MUR.wl) { const w = MUR.wl; MUR.wl = null; try { await w.release(); } catch (e) {} } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof G !== 'undefined' && G && G.phase === 'vswait') { VS.mnext = 0; VS.check(); } }); // チャットからアプリに戻った時に1回見る
 setInterval(() => { if (typeof G !== 'undefined' && G && (G.phase === 'vswait' || G.phase === 'wait')) { VS.tick(); if (G.phase === 'vswait') VS.share(); } }, 1000);
+setInterval(() => { try { if (typeof G !== 'undefined' && G && G.vs && G.phase === 'plan' && !(G.vs.preNext > Date.now())) VS.pre(); } catch (e) {} }, 2000); // v763
