@@ -632,18 +632,18 @@ const ENG = (() => {
       if (kind === 'aratame') { // 賭場改め：土蔵の賭場の客6人のうち2人が長州の間者。新選組4人と会津小鉄の一家2人が踏み込む
         const bare = { armed: false, stance: 'なし', kyaku: true };
         const K = ['一', '二', '三', '四', '五', '六'], at = ['AP7', 'AP8', 'AP9', 'AR7', 'AR8', 'AR9'];
-        const U = K.map((k, n) => pp('客' + k, '客' + k, 'tosa', at[n], 'AQ8', 5, 4, 8, Object.assign({}, bare, n === 1 || n === 4 ? { spy: true, fukuro: true } : { npc: true })));
+        const U = K.map((k, n) => pp('客' + k, '客' + k, 'tosa', at[n], 'AQ8', 5, 4, 8, Object.assign({ pic: 'rs60' }, bare, n === 1 || n === 4 ? { spy: true, fukuro: true } : { npc: true })));
         U.push(ros('nagakura', 'mima', 'AK8', 'AN8', { lead: 1 }), ros('saito', 'mima', 'AL7', 'AN8'), ros('harada', 'mima', 'AK7', 'AN8'), ros('todo', 'mima', 'AL8', 'AN8'),
-          pp('会津小鉄', '小鉄', 'mima', 'AX5', 'AX9', 6, 5, 10, { pic: 'rs45' }), pp('小鉄の子分', '子分', 'mima', 'AV16', 'AV12', 5, 4, 8, { pic: 'rs55' }));
+          pp('会津小鉄', '小鉄', 'mima', 'AX5', 'AX9', 6, 5, 10, { pic: 'rs58' }), pp('小鉄の子分', '子分', 'mima', 'AV16', 'AV12', 5, 4, 8, { pic: 'rs62' }));
         U.forEach((u, k) => { u.id = k; });
         const ex = [...Array(N).keys()].filter(i => HXI[4][i] && HXI[4][i].walk && inFl(4, i) && (Math.floor(i / COLS) >= 55 || Math.floor(i / COLS) === 0));
         return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('AQ8') }, maxTurn: 0, exitC: ex, deploy: { tosa: Z(['土蔵の賭場']) } };
       }
       // 江戸の火消し：名張屋新蔵の一家に捕まった子分を、新門辰五郎の一家が連れ戻す。鳶口は槍のように届く。逃げ道は河原の桟橋
       const tobi = { tr: ['yari'] };
-      const U = [pp('新門辰五郎', '辰五郎', 'tosa', 'Y30', 'T28', 6, 5, 10, Object.assign({ lead: 1, pic: 'rs09' }, tobi)), pp('辰五郎の子分 亀吉', '亀吉', 'tosa', 'Y29', 'T28', 5, 4, 8, Object.assign({}, tobi)), pp('辰五郎の子分 留吉', '留吉', 'tosa', 'Z30', 'T28', 5, 4, 8, Object.assign({}, tobi)),
+      const U = [pp('新門辰五郎', '辰五郎', 'tosa', 'Y30', 'T28', 6, 5, 10, Object.assign({ lead: 1, pic: 'rs09' }, tobi)), pp('辰五郎の子分 亀吉', '亀吉', 'tosa', 'Y29', 'T28', 5, 4, 8, Object.assign({}, tobi)), pp('辰五郎の子分 留吉', '留吉', 'tosa', 'Z30', 'T28', 5, 4, 8, Object.assign({ pic: 'rs59' }, tobi)),
         pp('子分 新吉', '新吉', 'tosa', 'C22', 'C20', 4, 4, 8, { armed: false, stance: 'なし', bound: true }),
-        pp('名張屋新蔵', '新蔵', 'mima', 'C21', 'C25', 6, 5, 10, { lead: 1, pic: 'rs45' }), pp('名張屋の子分 源太', '源太', 'mima', 'D23', 'D25', 5, 4, 8, { pic: 'rs55' }), pp('名張屋の子分 与七', '与七', 'mima', 'C19', 'C25', 5, 4, 8, { pic: 'rs56' }), pp('名張屋の子分 猪之助', '猪之助', 'mima', 'B25', 'H27', 5, 4, 8, { pic: 'rs55' })];
+        pp('名張屋新蔵', '新蔵', 'mima', 'C21', 'C25', 6, 5, 10, { lead: 1, pic: 'rs45' }), pp('名張屋の子分 源太', '源太', 'mima', 'D23', 'D25', 5, 4, 8, { pic: 'rs62' }), pp('名張屋の子分 与七', '与七', 'mima', 'C19', 'C25', 5, 4, 8, { pic: 'rs61' }), pp('名張屋の子分 猪之助', '猪之助', 'mima', 'B25', 'H27', 5, 4, 8, { pic: 'rs63' })];
       U.forEach((u, k) => { u.id = k; });
       return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('C22') }, maxTurn: 0, exitC: Z(['桟橋']), deploy: { mima: Z(['賭場', '賭場の前土間', '賭場の縁側']) } };
     }
@@ -1646,7 +1646,7 @@ const ENG = (() => {
       if (u.kyaku) { const near1 = st.units.some(w => alive(w) && w.side !== u.side && w.fl === u.fl && dist(w.i, u.i) <= 1); if (u.spy && !u.armed && near1) return [{ c: 'take' }]; if (u.spy && u.armed && near1) return null; return npcPlan(st, u); }
       const T = st.units.filter(w => alive(w) && w.kyaku && w.spy && w.rev).sort((a, b) => dist(a.i, u.i) - dist(b.i, u.i))[0], Q = st.units.filter(w => alive(w) && w.kyaku && !w.rev).sort((a, b) => dist(a.i, u.i) - dist(b.i, u.i))[0];
       if (T && dist(T.i, u.i) <= 2) return null; // 正体の分かった間者が近ければ、ふつうの AI で斬り合う
-      if (u.pic === 'rs45' || u.pic === 'rs55') { if (T && dist(T.i, u.i) <= 4) return walkPlan(st, u, (fl, i) => fl === T.fl && dist(i, T.i) <= 1, null); return [{ c: 'wait' }]; } // 会津の一家は門を固める
+      if (u.short === '小鉄' || u.short === '子分') { if (T && dist(T.i, u.i) <= 4) return walkPlan(st, u, (fl, i) => fl === T.fl && dist(i, T.i) <= 1, null); return [{ c: 'wait' }]; } // 会津の一家は門を固める
       const tg = T || Q; if (!tg) return [{ c: 'wait' }];
       if (!T && dist(tg.i, u.i) === 1) { const p = faceTo(st, u, [], tg.i); if (canAdd(st, u, p, { c: 'aratame' })) p.push({ c: 'aratame' }); return p.length ? p : [{ c: 'wait' }]; }
       const p = walkPlan(st, u, (fl, i) => fl === tg.fl && dist(i, tg.i) === 1 && !occupied(st, fl, i, u), null, [], 3); faceTo(st, u, p, tg.i); if (!T && p.length < 4) { const s = applyPlan(st, u, p); if (dist(s.i, tg.i) === 1 && canAdd(st, u, p, { c: 'aratame' })) p.push({ c: 'aratame' }); } return p.length ? p : [{ c: 'wait' }]; })(); if (sp0) return sp0; }

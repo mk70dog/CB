@@ -1203,5 +1203,83 @@
   "fist": true,
   "sp": [],
   "kago": false
+ },
+ "rs58": {
+  "name": "会津小鉄",
+  "short": "小鉄",
+  "side": "mima",
+  "atk": 6,
+  "def": 5,
+  "mor": 8,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs59": {
+  "name": "留吉",
+  "short": "留吉",
+  "side": "tosa",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs60": {
+  "name": "客",
+  "short": "客",
+  "side": "tosa",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
+ },
+ "rs61": {
+  "name": "与七",
+  "short": "与七",
+  "side": "mima",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs62": {
+  "name": "源太",
+  "short": "源太",
+  "side": "mima",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs63": {
+  "name": "猪之助",
+  "short": "猪之助",
+  "side": "mima",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
  }
 }
