@@ -10,7 +10,7 @@ function expand(u, list) { const plan = [];
       for (let n = 0; n < 8 && path; n++) { const s = E.applyPlan(st, u, plan); if (s.i === tgt && (fl == null || s.fl === fl)) break;
         const k = path.findIndex(p => p[0] === s.fl && p[1] === s.i); const nx = path[k + 1]; if (!nx) break;
         let best = null; for (const c of MV) { if (!E.canAdd(st, u, plan, c)) continue; const t = E.applyPlan(st, u, plan.concat([c])); const j = path.findIndex(p => p[0] === t.fl && p[1] === t.i);
-          const sc = (j > k ? j * 10 : -99) + (t.dir === E.dirTo(nx[1], (path[k + 2] || nx)[1]) ? 1 : 0); if (j > k && (!best || sc > best[0])) best = [sc, c]; }
+          const lastSlow = plan.length && ['stepl', 'stepr', 'back'].includes(plan[plan.length - 1].c), slow = ['stepl', 'stepr', 'back'].includes(c.c); const sc = (j > k ? j * 10 : -99) + (t.dir === E.dirTo(nx[1], (path[k + 2] || nx)[1]) ? 1 : 0) - (slow ? (lastSlow ? 15 : 2) : 0); if (j > k && (!best || sc > best[0])) best = [sc, c]; }
         if (!best) { const want = E.dirTo(s.i, nx[1]); const rel = (want - s.dir + 6) % 6; const c = rel === 3 ? { c: 'about' } : rel < 3 ? { c: 'tr' } : { c: 'tl' }; if (want < 0 || !E.canAdd(st, u, plan, c)) break; plan.push(c); continue; }
         plan.push(best[1]); }
       continue; }
