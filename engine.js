@@ -242,7 +242,7 @@ const ENG = (() => {
     about: { n: '振り返る', t: 2, sp: 4, k: 'turn', d: '180°。気は0' },
     stance: { n: '構える', t: 1, sp: 4, k: 'stance', d: '構えを選ぶ。上段と下段は直接変えられず、中段を通る' },
     misue: { n: '見据える', t: 1, sp: 4, k: 'stance', d: '見えている相手を1人選んで見据える。気＋1（上限3）。気はその相手を打つときだけ攻めに足す。相手が見えなくなる・ほかの相手を打つ・走る・振り返ると気は0' }, // v332：気をためるのは「見据える」だけ
-    cut: { n: '斬る', t: 2, sp: 3, k: 'atk', d: '前の相手を斬る。出せる技は構えで決まる（小手だけ速2）' },
+    cut: { n: '斬る', t: 2, sp: 3, k: 'atk', d: '前の相手を斬る。出せる技は構えで決まる。重い技（面・袈裟・胴・逆袈裟）は時2。軽い小手は時1・速2・攻め−1で、外す・しのがれると遅れ1' },
     thrust: { n: '突き', t: 1, sp: 3, k: 'atk', d: '速いが攻め−1。空を突く・しのがれると遅れ1（中段・下段）' },
     block: { n: '受け止める', t: 1, sp: 1, k: 'def', d: '上の受け。正面から来た面・袈裟・胴を止める' }, // v348：受けは上下2枚。相手の構えを読んで選ぶ
     parry: { n: '払う', t: 1, sp: 1, k: 'def', d: '下の受け。正面から来た逆袈裟・小手・突きを止める' },
@@ -269,12 +269,12 @@ const ENG = (() => {
     rikioshi: { n: '力押し', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面。受け止められても、受けた側も遅れ2（払う・かわすで止められたときはふつう）。1巡に1回。1マス先でも近すぎにならない' }, // v519：榊原鍵吉・島田魁（怪力を札に）
     harite: { n: '張り手', t: 1, sp: 2, k: 'atk', x: 1, d: '素手で、1マス先の相手の顔を張る。攻め＋2。「受け止める」「払う」では止まらない。当たると胆−2・相手は遅れ1・気0（結果札はめくらない）。1巡に1回' }, // v718（ダルマさん 2026-12-26 09:11）：山田藤吉（もと力士）
     taiatari: { n: '体当たり', t: 2, sp: 4, k: 'atk', x: 1, d: '素手で、1マス先の相手へぶつかる。攻め＋2。当たると胆−1・相手は遅れ2で、1マス後ろへ押し、空いたマスへ入る。後ろが壁や人なら押せずに胆−2。下り階段なら転げ落ちて胆−2。「受け止める」で止まる。1巡に1回' },
-    oshidasu: { n: '押し出す', t: 1, sp: 3, k: 'atk', x: 1, d: '構えの技で斬る。当たると、相手を1マス後ろへ押しやる（遅れ1）。後ろが壁や人なら押せず、打ちつけて遅れ2。1巡に1回' }, // v777（ダルマさん 2026-12-28）：用心棒の大男・鬼頭大膳
+    oshidasu: { n: '押し出す', t: 2, sp: 3, k: 'atk', x: 1, d: '構えの技で斬る。当たると、相手を1マス後ろへ押しやる（遅れ1）。後ろが壁や人なら押せず、打ちつけて遅れ2。1巡に1回' }, // v777（ダルマさん 2026-12-28）：用心棒の大男・鬼頭大膳
     metsu: { n: '目つぶし', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '灰を投げる。1マス先の相手は目が見えず、遅れ2。勝負札はめくらない（受けでは止まらない）。1ゲームに1回' }, // v777：用心棒の小男・細谷源内
     kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。1巡に1回' }
   };
-  const TECH = { '面': ['上段'], '袈裟': ['上段', '八相'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['中段', '八相'], '突き': ['中段', '下段'] }; // v215：八相（鴨居の下の上段）は袈裟と小手
-  const STOPS = { block: ['面', '袈裟', '胴'], parry: ['逆袈裟', '小手', '突き'], dodge: ['面', '突き', '胴'], retreat: ['面', '小手', '突き'], mikiri: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'], nito: ['面', '袈裟', '胴'] };
+  const TECH = { '面': ['上段'], '袈裟': ['八相'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['上段', '八相'], '突き': ['中段', '下段'] }; // v778（ダルマさん 2026-12-28）：どの構えも重い技（時2）と軽い技（時1・攻め−1）。上段＝面・小手、八相＝袈裟・小手、中段＝胴・突き、下段＝逆袈裟・突き。小手は受け止めるで止まる // v215：八相（鴨居の下の上段）は袈裟と小手
+  const STOPS = { block: ['面', '袈裟', '胴', '小手'], parry: ['逆袈裟', '突き'], dodge: ['面', '突き', '胴'], retreat: ['面', '小手', '突き'], mikiri: ['面', '袈裟', '逆袈裟', '胴', '小手', '突き'], nito: ['面', '袈裟', '胴', '小手'] };
   const PENALTY = { block: 2, parry: 2, dodge: 2, retreat: 0, mikiri: 3, nito: 2 }; // v276：受けで止めたら、斬った側は遅れ2（見切りは3）
   const TECH_PART = { '短筒': '胴', '面': '頭', '袈裟': '肩', '逆袈裟': '脚', '胴': '胴', '小手': '利き腕', '突き': '胴' };
   const beats = { '上段': '中段', '八相': '中段', '中段': '下段', '下段': '上段' }, beatsV = (a, b) => beats[a] === b || (a === '下段' && b === '八相'); // 下段は上段にも八相にも強い
@@ -887,7 +887,7 @@ const ENG = (() => {
   const ishukuWhy = (st, u) => { const w = st.units[u.ishukuW]; return w ? { w, face: frontArc(u, w), me: nerve(u), him: nerve(w) } : null; };
   // v739（ダルマさん 2026-12-26 16:07「ア」）：横に移動も、後ろへと同じ（横向きのまま続けて動けば、背を見せる不利なしに前へと同じ速さで逃げられた）。後ろへと横に移動をまぜても、続けば2手
   const SLOWM = c => c === 'back' || c === 'stepl' || c === 'stepr';
-  const cT = (plan, k) => CARDS[plan[k].c].k === 'atk' && k > 0 && plan[k - 1].c === 'fumi' ? 1 : k > 0 && SLOWM(plan[k].c) && SLOWM(plan[k - 1].c) ? 2 : CARDS[plan[k].c].t; // v350：踏み込むのすぐあとの攻めは時1。v585：後ろへを続けると、2枚目からは時2
+  const cT = (plan, k) => plan[k].c === 'cut' && plan[k].t === '小手' ? 1 : CARDS[plan[k].c].k === 'atk' && k > 0 && plan[k - 1].c === 'fumi' ? 1 : k > 0 && SLOWM(plan[k].c) && SLOWM(plan[k - 1].c) ? 2 : CARDS[plan[k].c].t; // v350：踏み込むのすぐあとの攻めは時1。v585：後ろへを続けると、2枚目からは時2
   const planTime = plan => plan.reduce((t, a, k) => t + cT(plan, k), 0);
   const kumaTo = u => Math.min(5, u.mor); // 熊の胆で戻る所
   function canAdd(st, u, plan, a) { TEMAX = st.temax || 4;
@@ -1134,7 +1134,7 @@ const ENG = (() => {
         const bw = bv && st.units.filter(w => alive(w) && w !== u && w !== bv && w.fl === u.fl && dist(w.i, u.i) < dist(bv.i, u.i) && dist(w.i, bv.i) < dist(u.i, bv.i)).sort((x, y) => dist(x.i, u.i) - dist(y.i, u.i))[0];
         if (bw) say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は、${bw.name}が前にいて${bv.name}に届かない`, seg, 'miss', { type: 'reachx', att: u.id, tgt: bv.id, by: bw.id, ally: bw.side === u.side });
         else say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は空を斬った`, seg, 'miss'); }
-      if (a.c === 'thrust') u.delay += 1; return null; }
+      if (a.c === 'thrust' || (a.c === 'cut' && tech === '小手')) u.delay += 1; return null; }
     cand.sort((x, y) => ((y.id === a.aim) - (x.id === a.aim)) || (x.life - y.life) || (x.id - y.id)); let v = cand[0]; // v667：ねらう相手（a.aim）に届けばその敵、なければ胆の少ない敵（とどめ）を先に
     // 身代わり：井伊を狙った攻めは、となりの護衛（刀を持つ）が受ける
     let sub = false;
@@ -1157,10 +1157,10 @@ const ENG = (() => {
     const tu = terrAt(st, u.fl, u.i), tv = terrAt(st, v.fl, v.i);
     const behind = !sub && fromBehind(u, v) && tv !== 'back';
     const aM = [['攻撃力', u.atk]], dM = [['守備力', v.def]], P0 = (L, t, x, c = true) => { if (c && x) L.push([t, x]); };
-    P0(aM, '二刀の斬り返し（小刀）', -1, !!a.nitoC); P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '気', u.mis === v.id ? u.ki : 0); P0(aM, '突き', -1, a.c === 'thrust'); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし')); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge' || !!a.fumiAtk); P0(aM, '片手打ち', -1, a.c === 'katate'); P0(aM, '近すぎ（1マス先）', -1, dist(u.i, v.i) === 1 && u.armed && !u.fist && ['cut', 'kabuto', 'shodachi'].includes(a.c) /* v635：抜き打ち・力押し・小天狗は近くても強い（近すぎなし） */ && !['小手', '胴'].includes(tech) && !u.kodachi && !a.nitoC); P0(aM, '近間の' + tech, 1, dist(u.i, v.i) === 1 && ['小手', '胴'].includes(tech) && a.c === 'cut' && !a.nitoC); /* v524：小手・胴は近間（1マス先）に向く。ふつうの斬るだけ攻め＋1（特別札には乗せない。ダルマさん） */ P0(aM, '小太刀（近間に強い）', 1, dist(u.i, v.i) === 1 && !!u.kodachi && ['cut', 'nukiuchi'].includes(a.c)); /* v464：1マス80cm。2マス（1.6m）が一足一刀の間合い、1マス先は近すぎ */ P0(aM, '抜き打ち', 2, a.c === 'nukiuchi'); P0(aM, '兜割り', 2, a.c === 'kabuto'); P0(aM, `三段突きの${nth}本目`, 1 - nth, a.c === 'sandan' && nth > 1); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden);
+    P0(aM, '二刀の斬り返し（小刀）', -1, !!a.nitoC); P0(aM, '傷', u.mods.atk); P0(aM, '酒に酔っている', -1, u.drunk > 0); P0(aM, '気', u.mis === v.id ? u.ki : 0); P0(aM, '突き', -1, a.c === 'thrust'); P0(aM, '小手（軽い）', -1, a.c === 'cut' && tech === '小手'); P0(aM, '相手が構えていない', 2, !v.guard && (v.stance === 'なし')); P0(aM, '背後から', 2, behind); P0(aM, '踏み込み', 1, a.c === 'lunge' || !!a.fumiAtk); P0(aM, '片手打ち', -1, a.c === 'katate'); P0(aM, '近すぎ（1マス先）', -1, dist(u.i, v.i) === 1 && u.armed && !u.fist && ['cut', 'kabuto', 'shodachi'].includes(a.c) /* v635：抜き打ち・力押し・小天狗は近くても強い（近すぎなし） */ && !['小手', '胴'].includes(tech) && !u.kodachi && !a.nitoC); P0(aM, '近間の' + tech, 1, dist(u.i, v.i) === 1 && ['小手', '胴'].includes(tech) && a.c === 'cut' && !a.nitoC); /* v524：小手・胴は近間（1マス先）に向く。ふつうの斬るだけ攻め＋1（特別札には乗せない。ダルマさん） */ P0(aM, '小太刀（近間に強い）', 1, dist(u.i, v.i) === 1 && !!u.kodachi && ['cut', 'nukiuchi'].includes(a.c)); /* v464：1マス80cm。2マス（1.6m）が一足一刀の間合い、1マス先は近すぎ */ P0(aM, '抜き打ち', 2, a.c === 'nukiuchi'); P0(aM, '兜割り', 2, a.c === 'kabuto'); P0(aM, `三段突きの${nth}本目`, 1 - nth, a.c === 'sandan' && nth > 1); P0(aM, '横から', 1, zone === '横'); P0(aM, '物陰から不意打ち', 1, !!u.hidden);
     if (beatsV(u.stance, v.stance)) P0(aM, `構え（${u.stance}は${v.stance}に強い）`, u.stance === '中段' ? 0 : 2) /* v701（ダルマさん 2026-12-25 22:57）：上段→中段・下段→上段（八相）は＋2（v699 では＋3）、中段→下段は0 */; else if (beatsV(v.stance, u.stance)) aM.push([`構え（${u.stance}は${v.stance}に弱い）`, -1]);
     // v215：構えの持ち味。上段は面が重いが胴・小手に隙、中段は踏み込みを剣先で止める、下段は返しが鋭い
-    P0(aM, '上段からの面', 1, u.stance === '上段' && tech === '面' && a.c !== 'kabuto'); /* v699：上段の隙（胴で守り−1）はやめた */
+    P0(aM, '上段からの面', 1, u.stance === '上段' && tech === '面' && a.c !== 'kabuto'); P0(aM, '八相からの袈裟', 1, u.stance === '八相' && tech === '袈裟'); // v778 /* v699：上段の隙（胴で守り−1）はやめた */
     P0(dM, '中段の剣先（踏み込みを止める）', 1, v.stance === '中段' && !!a.fumiAtk);
     P0(dM, '傷', v.mods.def); P0(dM, '酒に酔っている', -1, v.drunk > 0); P0(dM, '駕籠の中', 4, !!v.kago); P0(dM, '遅れて札なし', LAGPEN, !!LAGPEN && v.lagSeg === seg); P0(dM, '刀を持っていない', -2, !v.armed); P0(dM, '階段を駆けた直後', -2, v.rush > 0); P0(dM, '階段の上', -2, isStairs(v.fl, v.i));
     // いつも効く性質
@@ -1186,7 +1186,7 @@ const ENG = (() => {
       
       const D = { type: 'atk', att: u.id, tgt: v.id, far: dist(u.i, v.i), tech, card: CARDS[a.c].x ? CARDS[a.c].n : null, ar, am, dr, dm, aM, dM, diff, aD: [a1, a2], dD: [d1, d2], mode: FD ? 'fuda' : 'dice', one, crit: !!crit, guardC: !!guardC, diff0, tr: trL };
       if (diff <= 0 && first) { u.niUntil = st.turn + 1; say(`${u.name}の初太刀はかわされた。二の太刀がない（次の巡の終わりまで守り−1）`, seg, 'info'); }
-      if (diff <= 0) { say(`${u.name}の${a.c === 'sandan' ? `${nth}本目の` : ''}${tech}を${v.name}がしのいだ（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); if (a.c === 'thrust') u.delay += 1; if (a.c === 'sandan' && nth < 3) { const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); } return; }
+      if (diff <= 0) { say(`${u.name}の${a.c === 'sandan' ? `${nth}本目の` : ''}${tech}を${v.name}がしのいだ（攻め${one ? am - (7 - a1) : ar + am} 対 守り${one ? dm - (7 - d1) : dr + dm}）`, seg, 'miss', Object.assign(D, { res: 'はずれ' })); if (a.c === 'thrust' || (a.c === 'cut' && tech === '小手')) u.delay += 1; if (a.c === 'sandan' && nth < 3) { const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); } return; }
       // 結果札
       // 結果札の、その段の欄で当たる所を決める
       const tier = diff <= 2 ? 0 : diff <= 5 ? 1 : 2, rc = D.rc = drawCard(st, rcX, tier), cell = rc.k, aim = TECH_PART[tech] || '胴';
