@@ -423,7 +423,7 @@ const ENG = (() => {
     sasaki: { name: '佐々木只三郎', short: '佐々木', a: 6, d: 5, m: 9, rx: 1, o: { kodachi: true, sp: ['kodachi'] } },
     imai: { name: '今井信郎', short: '今井', a: 6, d: 4, m: 8, rx: 1, o: { sp: ['katate'] } },
     katsurah: { name: '桂早之助', short: '桂早', a: 6, d: 4, m: 8, rx: 1, o: { kodachi: true, sp: ['kodachi'] } },
-    okita: { name: '沖田総司', short: '沖田', a: 7, d: 5, m: 8, /* v505：病のことから胆6 */ rx: 1, o: { pic: 'yg04', sp: ['sandan'] } },
+    okita: { name: '沖田総司', short: '沖田', a: 7, d: 5, m: 9, /* v505：病のことから胆6 → v764（ダルマさん 2026-12-27「ア」）：どの場面も胆7 */ rx: 1, o: { pic: 'yg04', sp: ['sandan'] } },
     hijikata: { name: '土方歳三', short: '土方', a: 6, d: 5, m: 9, rx: 1, o: { pic: 'yg03' } },
     harada: { name: '原田左之助', short: '原田', a: 6, d: 4, m: 8, rx: 1, o: { pic: 'yg06', tr: ['yari'] } },
     serizawa: { name: '芹沢鴨', short: '芹沢', a: 7, d: 5, m: 10, rx: 2, o: { pic: 'yg00' } },
@@ -588,7 +588,7 @@ const ENG = (() => {
         P('浪人 黒木弥十郎', 'tosa', 0, at('AS5'), 0, 5, 4, 7, 2, { short: '黒木', pic: null }),
         P('浪人 赤松源吾', 'tosa', 0, at('AT6'), 0, 5, 3, 7, 2, { short: '赤松', pic: null }),
         P('浪人 柴田小平太', 'tosa', 0, at('AU5'), 0, 4, 4, 6, 3, { short: '柴田', pic: null }),
-        P('沖田総司', 'mima', 0, at('AS18'), 3, 7, 5, 8, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
+        P('沖田総司', 'mima', 0, at('AS18'), 3, 7, 5, 9, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
         P('永倉新八', 'mima', 0, at('AT17'), 3, 6, 5, 9, 1, { short: '永倉', pic: 'rs00', sp: ['mikiri'] })
       ];
       U.forEach((u, k) => { u.id = k; });
@@ -685,7 +685,7 @@ const ENG = (() => {
         P('平山五郎', 'tosa', YF, yi([10, 10], 6, 7), 1, 4, 4, 7, 2, { short: '平山', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg01' }),
         P('平間重助', 'tosa', YF, yi([15, 10], 5, 1), 1, 5, 4, 7, 2, { short: '平間', armed: false, stance: 'なし', drunk: 3, delay: 3, sleep: true, pic: 'yg02' }),
         P('土方歳三', 'mima', YF, yi([22, 9], 14, 3), 4, 6, 5, 9, 1, { short: '土方', lead: 1, pic: 'yg03' }),
-        P('沖田総司', 'mima', YF, yi([22, 10], 14, 4), 4, 7, 5, 8, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
+        P('沖田総司', 'mima', YF, yi([22, 10], 14, 4), 4, 7, 5, 9, 1, { short: '沖田', pic: 'yg04', sp: ['sandan'] }),
         P('山南敬助', 'mima', YF, yi([3, 5], 0, 2), 1, 5, 4, 8, 2, { short: '山南', pic: 'yg05' }),
         P('原田左之助', 'mima', YF, yi([3, 9], 0, 6), 1, 6, 4, 8, 1, { short: '原田', pic: 'yg06', tr: ['yari'] })
       ];
