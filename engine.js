@@ -389,11 +389,20 @@ const ENG = (() => {
   const AB_HIDE = { 永倉: [['W13', 'X14'], ['AQ13', 'AQ14'], ['AA10', 'AB10']], 山崎: [['AQ13', 'AQ14'], ['AT19', 'AT18'], ['W13', 'X14']], 島田: [['AA24', 'AB24'], ['AA25', 'AB24'], ['Z24', 'AB24']], 大石: [['AL25', 'AK25'], ['AM25', 'AK25'], ['AL26', 'AK25']], 原田: [['AL7', 'AK7'], ['AM7', 'AK7'], ['AM8', 'AK8']], 宮川: [['AA9', 'AB9'], ['Z9', 'AB9'], ['Z8', 'AB8']] };
   function aburaHide(st, R) { const used = new Set(); for (const u of st.units) if (u.side === 'mima' && AB_HIDE[u.short]) { const L = AB_HIDE[u.short], k = Math.floor(R() * L.length); for (let t = 0; t < L.length; t++) { const [a, b] = L[(k + t) % L.length].map(L2I); if (used.has(a)) continue; used.add(a); u.i = a; u.dir = angVert(a, b); break; } } }
   // 開始前の配置（AI の側）：浪士は隊長の近くに集まって駕籠を向き、護衛は駕籠のまわりで外を向く
+  // v761：角屋。志士（AI）は丹波屋と桂を同じ座敷に、ほかの3人は別々の座敷に置く。新選組（AI）は門口のどこかに置く（藤堂は裏の道のまま）
+  const SUM_ROOMS = ['青貝の間', '桧垣の間', '梅の間', '囲の間', '八景の間', '孔雀の間', '三畳', '馬の間', '草花の間', '緞子の間', '扇の間', '御簾の間　奥', '御簾の間　口'];
+  const SUM_Z = (f, nm) => [...Array(N).keys()].filter(i => HXI[f][i] && HXI[f][i].walk && inFl(f, i) && HXI[f][i].name === nm);
+  function sumiyaDeploy(st, side, R) { const mine = st.units.filter(u => u.side === side && !u.stay), used = new Set(), pick = L => { const c = L.filter(i => !used.has(i)); const i = c.length ? c[Math.floor(R() * c.length)] : L[0]; used.add(i); return i; };
+    const faceIn = (u, L) => { const mx = L.reduce((a, i) => a + cx(i), 0) / L.length, my = L.reduce((a, i) => a + cy(i), 0) / L.length; let b = L[0]; for (const i of L) if (Math.hypot(cx(i) - mx, cy(i) - my) < Math.hypot(cx(b) - mx, cy(b) - my)) b = i; u.dir = b === u.i ? u.dir : angVert(u.i, b); };
+    if (side === 'mima') { for (const u of mine) { u.i = pick(st.deploy.mima); u.dir = angVert(u.i, L2I('AZ4')); } return; }
+    const rooms = SUM_ROOMS.slice(); for (let k = rooms.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [rooms[k], rooms[j]] = [rooms[j], rooms[k]]; }
+    mine.forEach((u, k) => { const L = SUM_Z(16, rooms[u.merchant || u.lead ? 0 : k - 1]); u.fl = 16; u.i = pick(L); faceIn(u, L); }); }
   function deploy(st, side, R) {
     if (st.kind === 'yagi' && side === 'mima' && st.deploy && st.deploy.mima) return yagiSplit(st, R);
     if (st.kind === 'omiya' && st.deploy && st.deploy.per) return omiyaDeploy(st, side, R);
     if (st.kind === 'yagi' && side === 'tosa' && st.deploy && st.deploy.tosa) return yagiSleep(st, R);
     if (st.kind === 'abura' && side === 'mima' && st.deploy && st.deploy.mima) return aburaHide(st, R);
+    if (st.kind === 'sumiya' && st.deploy && st.deploy[side]) return sumiyaDeploy(st, side, R);
     if (!st.deploy || !st.deploy[side] || ['abura', 'yagi', 'yagi2', 'ikedaya', 'sanjo', 'hanaya', 'teradaya'].includes(st.kind)) return; const kago = st.units.find(u => u.kago), Z = st.deploy[side]; // v565：八木邸の AI の刺客は、はじめの置き場所（北2人・南2人）のまま
     const mine = st.units.filter(u => u.side === side && !u.kago).sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
     const taken = new Set(st.units.filter(u => u.side !== side || u.kago).map(u => u.i));
@@ -592,14 +601,14 @@ const ENG = (() => {
       const bare = { armed: false, stance: 'なし' };
       const U = [
         P('豪商 丹波屋', 'tosa', 16, c('AB14'), angDir(c('AB14'), c('Z14')), 2, 2, 6, 3, { short: '丹波屋', pic: 'rs57', merchant: true, armed: false, stance: 'なし' }),
-        ros('kogoro', 'tosa', 16, 'Y13', 'AA14', Object.assign({ lead: 1 }, bare)), ros('takechi', 'tosa', 9, 'AE13', 'AN8', bare), /* v760（ダルマさん 2026-12-27）：桂と丹波屋は二階の青貝の間、武市・半次郎・新兵衛は一階の水屋（帳場の刀まで9〜11マス） */
-        ros('hanjiro', 'tosa', 9, 'AD14', 'AN8', bare), ros('shinbei', 'tosa', 9, 'AC13', 'AN8', bare),
+        ros('kogoro', 'tosa', 16, 'Y13', 'AA14', { lead: 1 }), ros('takechi', 'tosa', 16, 'Z15', 'AB14'), /* v761（ダルマさん 2026-12-27）：刀は角屋の小僧が二階へ届けた。志士は5人とも二階で、刀を持って始める。置き場所は始める前に選ぶ（相手には見えない） */
+        ros('hanjiro', 'tosa', 16, 'AD13', 'AB14'), ros('shinbei', 'tosa', 16, 'AD15', 'AB14'),
         ros('nagakura', 'mima', 9, SUM_S[0], 'AZ4', { lead: 1 }), ros('saito', 'mima', 9, SUM_S[1], 'AZ4'),
-        ros('harada', 'mima', 9, SUM_S[2], 'AZ4'), ros('todo', 'mima', 9, 'A14', 'C14', { delay: SUMIYA_D })
+        ros('harada', 'mima', 9, SUM_S[2], 'AZ4'), ros('todo', 'mima', 9, 'A14', 'C14', { delay: SUMIYA_D, stay: true })
       ];
       U.forEach((u, k) => { u.id = k; });
-      const items = [['AO8', '桂の刀'], ['AO9', '武市の刀'], ['AN8', '半次郎の刀'], ['AN9', '新兵衛の刀']].map(([t, w]) => ({ fl: 9, i: c(t), what: w + '（帳場の刀箪笥）' }));
-      return { kind, obs: [], units: U, items, turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 16, i: U[0].i }, maxTurn: 0 };
+      const ZT = SUM_ROOMS.flatMap(nm => SUM_Z(16, nm)), ZM = SUM_Z(9, '門口');
+      return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 16, i: U[0].i }, maxTurn: 0, deploy: { tosa: ZT, mima: ZM } };
     }
     if (kind === 'sanjo') { // v570：河原の助太刀（作り話）。司馬遼太郎「三条磧乱刃」の筋を借りた。井上と国枝が二人だけで肥後の浪士の宿へ斬り込み、両方に助太刀が来る。盤は先斗町と鴨川の河原（f5）
       XOBS.clear(); const c = t => { for (let i = 0; i < N; i++) if (idOf(i) === t) return i; };
