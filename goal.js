@@ -18,7 +18,7 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'dochu') return { tosa: [G('豪商が伏見へ'), W(U.find(u => u.short === '黒岩'))], mima: [W(U[0]), T('tosa', 2, '用心棒', dn('tosa', u => u.yojinbo))] }; // v788
   if (k === 'rikishi') return { tosa: [T('mima', 4, '力士', dn('mima'))], mima: [W(U[0]), T('tosa', 2, '浪士組', dn('tosa'))] };
   if (k === 'shinobi') return { tosa: [G(snGoal(st))], mima: [T('tosa', 3, '用心棒の側'), G('24巡たつ')] };
-  if (k === 'futatsu') return { tosa: [W(U.find(u => u.short === '小鉄'))], mima: [W(U.find(u => u.short === '新蔵'))] };
+  if (k === 'futatsu') { const C = { go: '提灯を掛け替える', lo: '掛け替えられる' }; return { tosa: [W(U.find(u => u.short === '小鉄')), C], mima: [W(U.find(u => u.short === '新蔵')), C] }; } // v825
   if (k === 'oshigari') return { tosa: [G('金を誓願寺へ'), T('mima', 3, '店の側')], mima: [W(U.find(u => u.short === '黒岩')), all('tosa', '浪士')] }; // v777
   if (k === 'sanjo') return { tosa: [W(U.find(u => u.short === '井上')), T('mima', 3, '新選組')], mima: [W(U[0]), T('tosa', 3, '肥後の浪士')] };
   if (k === 'hanaya') return { tosa: [G('三浦が脱出'), T('mima', 3, '海援隊')], mima: [W(U[0])] };
@@ -31,10 +31,11 @@ function goalHTML(st, me, short) { // short＝狭いバー用の短い言い方�
   const g = goalsOf(st), op = me === 'tosa' ? 'mima' : 'tosa';
   const pips = c => c.m > 1 ? `<span class="gp">${Array.from({ length: c.m }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}</span>` : '';
   const one = (c, win) => { const left = c.m - c.n, hot = c.m > 1 && left === 1 ? ' hot' : '';
-    const t = c.who ? `${c.who}${win ? 'を倒す' : 'が倒れる'}` : c.go ? (c.m > 1 ? `あと<b>${left}</b>人${c.go}` : c.go) : short ? `あと<b>${left}</b>人` : win ? `あと<b>${left}</b>人倒す` : `あと<b>${left}</b>人やられる`;
+    const t = c.who ? `${c.who}${win ? 'を倒す' : 'が倒れる'}` : c.go ? (c.m > 1 ? `あと<b>${left}</b>人${c.go}` : !win && c.lo || c.go) : short ? `あと<b>${left}</b>人` : win ? `あと<b>${left}</b>人倒す` : `あと<b>${left}</b>人やられる`;
     return `<span class="gc${hot}">${t}${pips(c)}</span>`; };
   const row = (cs, win) => `<div class="gr ${win ? 'gw' : 'gl'}"><em>${win ? '勝' : '負'}</em>${cs.map(c => one(c, win)).join('<u>／</u>')}</div>`;
-  return row(g[me], true) + row(g[op], false); }
+  const L = st.ch && typeof chLamp === 'function' ? (() => { const C = typeof G !== 'undefined' && G && G.st === st ? chNow(st) : st.ch, one2 = (sd, nm) => { const n = C[sd] || 0, own = n < 2; return `<svg viewBox="-3 -9 50 88">${chLamp(own ? nm : sd === 'tosa' ? '鉄' : '名', n !== 1, (sd === 'mima') === own, true)}</svg>`; }; return `<div class="gch">${one2('tosa', '名')}${one2('mima', '鉄')}</div>`; })() : ''; // v825：両家の提灯
+  return row(g[me], true) + row(g[op], false) + L; }
 function fitGoal(d, f, min) { const over = () => [...d.children].some(x => x.scrollWidth > x.clientWidth + 1), dn = to => { while (f > to && over()) d.style.fontSize = (f -= .5) + 'px'; }; d.classList.remove('nopip'); d.style.fontSize = f + 'px'; dn(Math.max(min, 12.5)); if (over()) d.classList.add('nopip'); dn(min); return !over(); } // 字を少し縮め、だめなら菱形の印を消し、さらに縮める
 function drawGoal() { document.querySelectorAll('.goalbar').forEach(x => x.remove()); const bw = $('#boardwrap'), gm = $('#game'), fb = $('#floors'), ti = $('#title');
   if (ti && getComputedStyle(ti).display !== 'none') return; // v694（ログ 2026-12-25 19:43）：題の画面では出さない（メニューにかぶっていた）
@@ -68,3 +69,16 @@ function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#g
 window.addEventListener('resize', () => setTimeout(() => { try { drawAl(); } catch (e) {} }, 80));
 { const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawAl(); } catch (e) {} }; }
 { const ti = $('#title'); if (ti && window.MutationObserver) new MutationObserver(() => { try { drawAl(); } catch (e) {} }).observe(ti, { attributes: true, attributeFilter: ['style', 'class'] }); } // 題の画面との行き来で、出し直す・消す
+
+// v825（ダルマさん 2026-12-28 23:39「ア」）：二つの一家の提灯が変わったときの帯
+function drawCh() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#game'), ti = $('#title'), off = !st || !st.ch || st.over || !gm || gm.style.display === 'none' || (ti && getComputedStyle(ti).display !== 'none') || document.body.classList.contains('jon'), q0 = $('#chsplash');
+  if (!st || !st.ch) { if (q0) q0.remove(); return; } if (off) { if (q0) q0.remove(); return; }
+  const C = chNow(st), o = G.chS; G.chS = Object.assign({ sd: st.seed }, C); if (!o || o.sd !== st.seed || st.turn === 1) return; const NM = { tosa: '名張屋', mima: '会津小鉄' }, me = G.me, op = me === 'tosa' ? 'mima' : 'tosa', M = [];
+  if (C[op] === 1 && !o[op]) M.push([`${NM[op]}の灯を消した！`, '次の巡の終わりまで守りきれば、提灯を掛け替えて勝ち', '']);
+  if (C[me] === 1 && !o[me]) M.push([`${NM[me]}の灯が消えた！`, '次の巡の終わりまでに陣地へ戻らなければ、掛け替えられて負け', 'bad']);
+  if (!C[me] && o[me] === 1) M.push(['灯を守った！', `${NM[me]}の提灯に、また灯がともった`, '']); if (!C[op] && o[op] === 1) M.push([`${NM[op]}の灯が、またともった`, '敵が陣地へ戻った', '']);
+  if (!M.length) return; const r = $('#boardwrap').getBoundingClientRect(), q = q0 || document.body.appendChild(document.createElement('div')); clearTimeout(drawCh.t); q.id = 'chsplash'; q.className = M.some(m => m[2]) ? 'bad' : ''; q.onclick = () => q.remove(); q.innerHTML = M.map(m => `<b>${m[0]}</b><p>${m[1]}</p>`).join('');
+  const pn = $('#panel'), pr = pn && !document.body.classList.contains('pclosed') ? pn.getBoundingClientRect() : null, R = pr && pr.width && pr.left > r.left + 100 && pr.height > r.height * .6 ? Math.min(r.right, pr.left) : r.right;
+  Object.assign(q.style, { left: r.left + 'px', width: R - r.left + 'px', top: r.top + 20 + 'px' }); drawCh.t = setTimeout(() => q.remove(), 6000); }
+{ const _r = render; render = function () { _r(); try { drawCh(); } catch (e) {} }; }
+{ const ti = $('#title'); if (ti && window.MutationObserver) new MutationObserver(() => { try { drawCh(); } catch (e) {} }).observe(ti, { attributes: true, attributeFilter: ['style', 'class'] }); }
