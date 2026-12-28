@@ -46,3 +46,15 @@ if (document.fonts && document.fonts.addEventListener) document.fonts.addEventLi
 window.addEventListener('resize', () => setTimeout(() => { try { drawGoal(); } catch (e) {} }, 60));
 { const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawGoal(); } catch (e) {} }; }
 { const _t = typeof showTitle === 'function' ? showTitle : null; if (_t) showTitle = function () { _t(); document.querySelectorAll('.goalbar').forEach(x => x.remove()); }; } // v694（ログ 2026-12-25 19:43）：題へ戻ったら帯を消す
+
+// v820（ダルマさん 2026-12-28 20:24「ウ」）：忍び込みの段（静か › 怪しむ › 騒ぎ）を盤の上に出し、騒ぎになった時に1回、大きく知らせる
+function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#game'), S = st && st.sn; let d = $('#almeter');
+  if (!S || st.over || !gm || gm.style.display === 'none' || document.body.classList.contains('jon')) { if (d) d.remove(); if (!S || st.over) { const q = $('#alsplash'); if (q) q.remove(); } return; }
+  const F = (G.playFrame && G.playFrame.sn) || S, al = F.al, me = G.me === 'tosa', saw = al < 2 && (G.playFrame ? !!F.saw : st.units.some(u => u.side === 'mima' && !u.out && u.saw > 0));
+  const t = al === 2 ? (me ? '一家のみなが追ってくる' : '忍び込んだ者を討て') : saw ? (me ? '見つかった。3手目に声が上がる' : '3手目に声を上げる') : al === 1 ? (me ? '物音に気づいて、見に来る' : '物音がした') : (me ? 'まだ気づかれていない' : '変わったことはない');
+  if (!d) { d = document.createElement('div'); d.id = 'almeter'; document.body.appendChild(d); } d.className = 'al' + (saw ? 2 : al); d.innerHTML = ['静か', '怪しむ', '騒ぎ'].map((x, k) => `<span class="${k === (saw ? 1 : al) ? 'on' : ''}">${x}</span>`).join('<u>›</u>') + `<small>${t}</small>`;
+  const r = $('#boardwrap').getBoundingClientRect(); d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + 8 + 'px';
+  if (al < 2) G.alS = 1; else if (G.alS) { G.alS = 0; const q = $('#alsplash') || document.body.appendChild(document.createElement('div')), who = F.who || S.who || '一家の者'; q.id = 'alsplash'; q.onclick = () => q.remove(); q.innerHTML = `<b>騒ぎになった！</b><p>${who}が大声を上げた。${me ? '一家のみなが追ってくる。<br>もう、声を立てさせずに倒すことはできない' : '一家のみなが知った。<br>表の喜助と大吉も、まもなく駆けつける'}</p><i>押すと閉じる</i>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .3 + 'px' }); setTimeout(() => q.remove(), 6000); } }
+{ const _r = render; render = function () { _r(); try { drawAl(); } catch (e) {} }; }
+window.addEventListener('resize', () => setTimeout(() => { try { drawAl(); } catch (e) {} }, 80));
+{ const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawAl(); } catch (e) {} }; }
