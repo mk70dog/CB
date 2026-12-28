@@ -182,13 +182,18 @@ let NETWAIT = null;
 function openNet() { $('#pk-net').style.display = 'flex'; netMode(COOP.mode); vsKind(COOP.vsKind || 'omiya'); netTab(NETWAIT ? 'make' : ($('#net-join').style.display === '' ? 'join' : 'make')); try { syncStat(); } catch (e) {} }
 function netTab(t) { document.querySelectorAll('#net-tab button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (t === 'join')));
   $('#net-make').style.display = t === 'make' && !NETWAIT ? '' : 'none'; $('#net-wait').style.display = t === 'make' && NETWAIT ? '' : 'none'; $('#net-join').style.display = t === 'join' ? '' : 'none'; $('#pk-net').classList.toggle('jn', t === 'join'); { const e = $('#netinfo'), g = $('#net-make .go'); if (t === 'make' && !NETWAIT) g.before(e); else $('#pk-net .nfb').before(e); } $('#netinfo').textContent = ''; }
+// v792（イ）：シナリオのタブ。題の一覧と「2台で遊ぶ」で同じ作り
+const SC_TABS = [['a', '幕末の事件'], ['b', '用心棒と賭場']];
+function scTabs() { document.querySelectorAll('#title .sctab').forEach(t => { const L = t.nextElementSibling; t.innerHTML = SC_TABS.map(([g, n]) => `<button class="${L.dataset.tab === g ? 'on' : ''}" onclick="scTab(this,'${g}')">${n}<i>${L.querySelectorAll(`[data-g="${g}"]`).length}</i></button>`).join(''); }); }
+function scTab(b, g) { const L = b.parentNode.nextElementSibling; L.dataset.tab = g; L.scrollTop = 0; scTabs(); }
+scTabs();
 // v759（イ）：シナリオは対戦も協力も同じ札で選ぶ。並びは題の「シナリオ」と同じ。「チャンバラ」は、札の所を盤と人物を選ぶ画面に入れ替える
-function netKindDraw() { const k = COOP.vsKind || 'omiya', L = netKinds(), B = [...document.querySelectorAll('.sclist button')].map(b => ({ k: ((b.getAttribute('onclick') || '').match(/pk-(\w+)'/) || [])[1], s: b.getAttribute('style') || '' }));
+function netKindDraw() { const k = COOP.vsKind || 'omiya', L = netKinds(), B = [...document.querySelectorAll('.sclist button')].map(b => ({ k: ((b.getAttribute('onclick') || '').match(/pk-(\w+)'/) || [])[1], s: b.getAttribute('style') || '', g: b.dataset.g || '' }));
   const at = x => { const n = B.findIndex(b => b.k === x); return n < 0 ? 99 : n; };
-  $('#net-kind').innerHTML = L.slice().sort((a, b) => at(a[0]) - at(b[0])).map(([x, n]) => `<button class="${x === k ? 'on' : ''}" style="${(B[at(x)] || { s: '' }).s}" onclick="vsKind('${x}')">${n}</button>`).join('');
-  const d = k === 'duel' && !COOP.cards; $('#net-duel').style.display = d ? '' : 'none'; $('#net-kind').style.display = d ? 'none' : ''; }
+  $('#net-kind').innerHTML = L.slice().sort((a, b) => at(a[0]) - at(b[0])).map(([x, n]) => `<button class="${x === k ? 'on' : ''}" style="${(B[at(x)] || { s: '' }).s}"${(B[at(x)] || {}).g ? ` data-g="${B[at(x)].g}"` : ''} onclick="vsKind('${x}')">${n}</button>`).join('');
+  const d = k === 'duel' && !COOP.cards; $('#net-duel').style.display = d ? '' : 'none'; $('#net-kind').style.display = d ? 'none' : ''; $('#pk-net .sctab').style.display = d ? 'none' : ''; scTabs(); }
 function netCards() { COOP.cards = true; netKindDraw(); }
-function vsKind(k) { if (COOP.kind !== k) COOP.h = null; COOP.vsKind = COOP.kind = k; COOP.cards = false; $('#netinfo').textContent = ''; netKindDraw(); if (k === 'duel') duelDraw(); if (COOP.mode === 'coop') coopDraw(); vsSide(COOP.vsSide || 'tosa'); }
+function vsKind(k) { const sb = document.querySelector(`.sclist button[onclick*="pk-${k}'"]`); if (sb && sb.dataset.g) $('#net-kind').dataset.tab = sb.dataset.g; if (COOP.kind !== k) COOP.h = null; COOP.vsKind = COOP.kind = k; COOP.cards = false; $('#netinfo').textContent = ''; netKindDraw(); if (k === 'duel') duelDraw(); if (COOP.mode === 'coop') coopDraw(); vsSide(COOP.vsSide || 'tosa'); }
 // v567：2台で選べる場面＝題の「シナリオ」の一覧にあるものすべて（scen.js の SCN の順）。新しい場面も、一覧に足せば2台で選べる
 function netKinds() { const L = (window.SCN || []).filter(x => document.querySelector(`.sclist [onclick*="pk-${x.k}'"]`)).map(x => [x.k, x.t]); return L.length ? L : [['omiya', '近江屋事件'], ['duel', 'チャンバラ']]; }
 function vsSide(s) { COOP.vsSide = s; const k = COOP.vsKind || 'omiya'; $('#vs-side').innerHTML = [['tosa', sideName(k, 'tosa')], ['mima', sideName(k, 'mima')]].map(([k, n]) => `<button class="${k === s ? 'on' : ''}" onclick="vsSide('${k}')">${n}</button>`).join(''); }

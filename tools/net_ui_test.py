@@ -20,7 +20,16 @@ async def m():
             if not r['ok'] or r['切れた字'] or r['右の中']>0: print(n,md,k,sd,r); bad+=not r['ok']
           if k in('ikedaya','duel'): await g.wait_for_timeout(300); await g.screenshot(path=f'/tmp/nu_{n}_{md}_{k}.png')
       await g.evaluate("vsKind('duel');0"); await g.click('.nback'); v=await g.evaluate("[document.querySelectorAll('#net-kind button').length,document.querySelector('#net-kind').offsetHeight>0]")
-      await g.click('#net-kind button:nth-child(2)'); v.append(await g.evaluate("[COOP.vsKind,COOP.kind]"))
+      await g.click('#net-kind button[data-g=a]:nth-child(2)'); v.append(await g.evaluate("[COOP.vsKind,COOP.kind]"))
+      # v792：タブ。どのシナリオも、どちらかのタブで枠の中に見えて押せるか（題の一覧と2台の両方）
+      for sel,op in(('#net-kind',"0"),('.sclist',"$('#pk-net').style.display='none';$('#pk-list').style.display='flex';0")):
+        await g.evaluate(op); seen=set(); 
+        for t in(1,2):
+          await g.click(f'{sel}' if False else f'{"#pk-net" if sel=="#net-kind" else "#pk-list"} .sctab button:nth-child({t})'); await g.wait_for_timeout(80)
+          seen|=set(await g.evaluate(f"[...document.querySelectorAll('{sel} button')].filter(b=>{{const r=b.getBoundingClientRect(),h=r.width&&document.elementFromPoint(r.left+r.width/2,r.bottom-6);return h&&h.closest('button')===b}}).map(b=>(b.querySelector('b')||b).textContent)"))
+          await g.screenshot(path=f'/tmp/nt_{n}_{sel[1:]}_{t}.png')
+        v.append(len(seen)); bad+=len(seen)!=len(K)
+      await g.evaluate("$('#pk-list').style.display='none';openNet();0")
       await g.evaluate("netTab('join');0"); await g.wait_for_timeout(200); await g.screenshot(path=f'/tmp/nu_{n}_join.png'); print(n,'戻る',v,'エラー',er); bad+=len(er); await g.close()
     print('ng',bad); await b.close()
 asyncio.run(m())
