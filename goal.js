@@ -53,6 +53,7 @@ window.addEventListener('resize', () => setTimeout(() => { try { drawGoal(); } c
 
 // v820（ダルマさん 2026-12-28 20:24「ウ」）：忍び込みの段（静か › 怪しむ › 騒ぎ）を盤の上に出し、騒ぎになった時に1回、大きく知らせる
 function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#game'), S = st && st.sn; let d = $('#almeter');
+  const ti = $('#title'), onTitle = !!ti && getComputedStyle(ti).display !== 'none'; if (onTitle) { for (const i of ['#almeter', '#alsplash', '#boxsplash']) { const q = $(i); if (q) q.remove(); } return; } // v824（ログ 2026-12-28 22:45）：題の画面に、段の札が残っていた
   if (!S || st.over || !gm || gm.style.display === 'none' || document.body.classList.contains('jon')) { if (d) d.remove(); if (!S || st.over) { for (const i of ['#alsplash', '#boxsplash']) { const q = $(i); if (q) q.remove(); } } return; }
   const F = (G.playFrame && G.playFrame.sn) || S, al = F.al, me = G.me === 'tosa', saw = al < 2 && (G.playFrame ? !!F.saw : st.units.some(u => u.side === 'mima' && !u.out && u.saw > 0));
   const t = al === 2 ? (me ? '灯がともった。みなが追ってくる' : '忍び込んだ者を討て') : saw ? (me ? '見つかった。3手目に声が上がる' : '3手目に声を上げる') : al === 1 ? (me ? '物音に気づいて、見に来る' : '物音がした') : (me ? 'まだ気づかれていない' : '変わったことはない');
@@ -66,3 +67,4 @@ function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#g
 { const _r = render; render = function () { _r(); try { drawAl(); } catch (e) {} }; }
 window.addEventListener('resize', () => setTimeout(() => { try { drawAl(); } catch (e) {} }, 80));
 { const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawAl(); } catch (e) {} }; }
+{ const ti = $('#title'); if (ti && window.MutationObserver) new MutationObserver(() => { try { drawAl(); } catch (e) {} }).observe(ti, { attributes: true, attributeFilter: ['style', 'class'] }); } // 題の画面との行き来で、出し直す・消す
