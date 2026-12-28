@@ -778,7 +778,7 @@ const ENG = (() => {
       const mk = fl => (nm, sh, sd, at, look, a, d, m, o = {}) => P(nm, sd, fl, c(...at), angDir(c(...at), c(...look)), a, d, m, sd === 'tosa' ? 2 : 1, Object.assign({ short: sh, pic: null }, o));
       const yo = (pp, sd, at, look, o = {}) => ['daizen', 'gennai'].map((k, n) => { const r = ROSTER[k]; return pp(r.name, r.short, sd, at[n], look[n], r.a, r.d, r.m, Object.assign({ yojinbo: 1 }, r.o, o)); });
       if (kind === 'dochu') { // 豪商の道中：五条の盤（f7）。用心棒の2人が豪商を伏見へ送る。押し借りの浪士の一味が待ち伏せる
-        const pp = mk(7), U = [pp('豪商 大和屋庄兵衛', '大和屋', 'tosa', [2, 4], [6, 4], 2, 2, 6, { pic: 'rs57', merchant: true, armed: false, stance: 'なし' }),
+        const pp = mk(7), U = [pp('豪商 大和屋庄兵衛', '大和屋', 'tosa', [2, 4], [6, 4], 2, 2, 6, { pic: 'rs93', merchant: true, armed: false, stance: 'なし' }),
           ...yo(pp, 'tosa', [[3, 5], [1, 5]], [[7, 5], [5, 5]]),
           pp('黒岩源八郎', '黒岩', 'mima', [40, 22], [30, 22], 6, 5, 9, { lead: 1 }), pp('島村伝蔵', '島村', 'mima', [42, 23], [30, 23], 5, 4, 8), pp('堀辰之助', '堀', 'mima', [44, 22], [30, 22], 5, 4, 8), pp('森喜三次', '森', 'mima', [46, 23], [30, 23], 5, 5, 8)];
         U[1].lead = 1; U.forEach((u, k) => { u.id = k; });
@@ -790,7 +790,7 @@ const ENG = (() => {
       const a = L2I, w = (nm, sh, sd, at, look, x, y, z, o = {}) => P(nm, sd, 4, a(at), angDir(a(at), a(look)), x, y, z, sd === 'tosa' ? 2 : 1, Object.assign({ short: sh, pic: null }, o));
       const yj = (k, at) => { const r = ROSTER[k]; return w(r.name, r.short, 'mima', at, 'AM16', r.a, r.d, r.m, Object.assign({ yojinbo: 1 }, r.o)); };
       const U = [w('名張屋新蔵', '新蔵', 'tosa', 'AK23', 'AK18', 6, 5, 10, { lead: 1 }), w('名張屋の子分 源太', '源太', 'tosa', 'AM22', 'AM17', 5, 4, 8, { pic: 'rs62' }), w('名張屋の子分 与七', '与七', 'tosa', 'AF21', 'AF17', 5, 4, 8, { pic: 'rs61' }), w('黒岩源八郎', '黒岩', 'tosa', 'AK19', 'AK16', 6, 5, 9), w('赤松兵庫', '赤松', 'tosa', 'AN19', 'AN16', 6, 4, 8),
-        w('会津小鉄', '小鉄', 'mima', 'AQ8', 'AN8', 6, 5, 10, { lead: 1, pic: 'rs58' }), w('小鉄の子分', '子分', 'mima', 'AS8', 'AU8', 5, 4, 8), w('小鉄の代貸 文吉', '文吉', 'mima', 'AN9', 'AK9', 5, 5, 8, { pic: 'rs63' }), yj('daizen', 'AU13'), yj('gennai', 'AV12')];
+        w('会津小鉄', '小鉄', 'mima', 'AQ8', 'AN8', 6, 5, 10, { lead: 1, pic: 'rs58' }), w('小鉄の子分', '子分', 'mima', 'AS8', 'AU8', 5, 4, 8), w('小鉄の代貸 文吉', '文吉', 'mima', 'AN9', 'AK9', 5, 5, 8, { pic: 'rs92' }), yj('daizen', 'AU13'), yj('gennai', 'AV12')];
       U.forEach((u, k) => { u.id = k; });
       const Z = nm => [...Array(N).keys()].filter(i => HXI[4][i] && HXI[4][i].walk && inFl(4, i) && nm.includes(HXI[4][i].name) && !U.some(u => u.i === i));
       return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: a('AL23') }, maxTurn: 0, dark: true, ch: { tosa: 0, mima: 0 }, deploy: { tosa: Z(['茶屋三', '茶屋三の台所', '茶屋三の前土間']), mima: Z(['土蔵の賭場', '蔵の庭']) } };

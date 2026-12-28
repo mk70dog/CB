@@ -1645,5 +1645,31 @@
   "fist": true,
   "sp": [],
   "kago": false
+ },
+ "rs92": {
+  "name": "文吉",
+  "short": "文吉",
+  "side": "mima",
+  "atk": 5,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs93": {
+  "name": "大和屋",
+  "short": "大和屋",
+  "side": "tosa",
+  "atk": 2,
+  "def": 2,
+  "mor": 4,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
  }
 }
