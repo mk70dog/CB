@@ -514,7 +514,10 @@ const ENG = (() => {
   for (const k in DUEL_MAPS) if (DUEL_MAPS[k].flb == null) pullIn(DUEL_MAPS[k]);
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
   const ENVN = (k, d) => +((typeof process !== 'undefined' && process.env && process.env[k]) || d), IKE_H = ENVN('IKE_H', 40), OSH_D = ENVN('OSH_D', 8), IKE_N = ENVN('IKE_N', 2), SJ_E = ENVN('SJ_E', 3), SJ_P = ENVN('SJ_P', 1.2), SAN_H = ENVN('SAN_H', 20), AB_N = ENVN('AB_N', 4), AB_L = ENVN('AB_L', 3), AB_D = ENVN('AB_D', 3), HAN_D = ENVN('HAN_D', 2), HAN_K = ENVN('HAN_K', 4), TD_D = ENVN('TD_D', 40), TD_L = ENVN('TD_L', 4), TD_O = ENVN('TD_O', 0), HAN_L = ENVN('HAN_L', 3), SAN_D = ENVN('SAN_D', 5); // v568：池田屋（土方の着く遅れ・逃げ切る人数）
-  function scenario(kind = 'omiya', cfg) { const s = scenario0(kind, cfg); if (s.dice == null) s.dice = 1; if (s.crit == null) s.crit = true; if (!s.kd) { const o = Object.fromEntries((s.open || []).map(k => [k, 1])); s.kd = { tosa: Object.assign({}, o), mima: Object.assign({}, o) }; } return s; } // v266：ふつうはさいころ1つ・出目は小さいほど良い・1は会心／紙一重
+  // v786（ダルマさん 2026-12-28）：シナリオの人物の剣客札（Gemini の絵）。場面と名前で札を決める（同じ名前の別人がいるため）
+  const SC_PIC = { oshigari: { 島村伝蔵: 'rs66', 黒岩源八郎: 'rs67', 堀辰之助: 'rs68', 森喜三次: 'rs70' }, hikeshi: { 新門辰五郎: 'rs69', '子分 新吉': 'rs71', '辰五郎の子分 亀吉': 'rs72', 名張屋新蔵: 'rs73' }, aratame: { 小鉄の子分: 'rs74' },
+    teradaya: { 村瀬主水: 'rs75', 木田半蔵: 'rs76', 奥野伝八: 'rs77', 沼田権六: 'rs78', 留吉: 'rs79', 佐川庄助: 'rs80', 弥市: 'rs81' } };
+  function scenario(kind = 'omiya', cfg) { const s = scenario0(kind, cfg); { const pm = SC_PIC[kind]; if (pm) for (const u of s.units) if (pm[u.name]) u.pic = pm[u.name]; } if (s.dice == null) s.dice = 1; if (s.crit == null) s.crit = true; if (!s.kd) { const o = Object.fromEntries((s.open || []).map(k => [k, 1])); s.kd = { tosa: Object.assign({}, o), mima: Object.assign({}, o) }; } return s; } // v266：ふつうはさいころ1つ・出目は小さいほど良い・1は会心／紙一重
   function scenario0(kind = 'omiya', cfg) {
     const P = (name, side, fl, i, dir, a, d, m, rx, opt = {}) => Object.assign({ name, side, fl, i, dir, atk: a, def: d, mor: m - 2, life: m - 2, rx, stance: '中段', armed: true, ki: 0, delay: 0, wounds: 0, out: false, mods: { atk: 0, def: 0 }, norun: false, lead: 0, rxUsed: false }, opt);
     if (kind === 'duel') { // 決闘（v213）：盤と人物を選ぶ。東（tosa）と西（mima）に1〜5人ずつ。cfg = { map, tosa:[key], mima:[key] }
