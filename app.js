@@ -316,15 +316,18 @@ function planLate() { const st = G.st; for (const u of st.units) { if (!myU(u) |
 // v822：密書盗り。騒ぎになるまでは、灯の消えた角屋の絵（b15n・b11n）
 const snDark = () => { const S = G && G.st && G.st.sn, F = G && G.playFrame && G.playFrame.sn; return !!S && (F || S).al < 2; };
 // 見えている見張りの、提灯の明かり（見つかる所）。壁や閉まった戸の向こうは入らない
-function snLight(fl, sty = 2) { const st = G.st; if (!st.sn || G.me !== 'tosa' || !snDark() || !['plan', 'setup'].includes(G.phase)) return ''; const vis = E.visibleTo(st, 'tosa'); let h = '';
+function snLight(fl) { const st = G.st; if (!st.sn || G.me !== 'tosa' || !snDark() || !['plan', 'setup'].includes(G.phase)) return ''; const vis = E.visibleTo(st, 'tosa'); let h = '';
   for (const u of st.units) { if (u.side !== 'mima' || u.out || u.fl !== fl || !vis.has(u.id)) continue; const L = []; for (let i = 0; i < E.N; i++) if (i !== u.i && E.dist(i, u.i) <= E.SN_EYE && E.inFl(fl, i) && E.HXI[fl][i].walk && E.canSee(u, fl, i)) L.push(i); if (!L.length) continue;
-    const o = outline(L.concat(u.i)), R = (E.SN_EYE + .6) * 36;
-    if (sty === 1) h += L.map(i => `<path d="${hexPath(i, .97)}" fill="#ff9d3c" fill-opacity=".34"/>`).join('');
-    else { h += `<clipPath id="snc${u.id}">${L.concat(u.i).map(i => `<path d="${hexPath(i, 1.03)}"/>`).join('')}</clipPath><radialGradient id="sng${u.id}" gradientUnits="userSpaceOnUse" cx="${E.cx(u.i)}" cy="${E.cy(u.i)}" r="${R}"><stop offset="0" stop-color="#ffd98a" stop-opacity=".78"/><stop offset=".45" stop-color="#ffab4a" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a2a" stop-opacity=".24"/></radialGradient><circle clip-path="url(#snc${u.id})" cx="${E.cx(u.i)}" cy="${E.cy(u.i)}" r="${R}" fill="url(#sng${u.id})"/>`;
-      if (sty === 3) h += `<path d="${o}" fill="none" stroke="#ffb75e" stroke-width="2.6" stroke-linecap="round"/>`; } }
+    
+    h += L.map(i => `<path d="${hexPath(i, .97)}" fill="#ff9d3c" fill-opacity=".34"/>`).join('');
+  }
   return h ? `<g class="snlight" pointer-events="none">${h}</g>` : ''; }
 // 選んでいる人の計画で、いちばん遠くまで聞こえる音の輪
-function snRing(fl) { const st = G.st; if (!st.sn || G.me !== 'tosa' || G.phase !== 'plan' || !G.pick) return ''; const u = st.units[G.sel]; if (!u || u.out || u.side !== 'tosa') return ''; const b = E.snLoud(st, u, G.plans[u.id] || []); if (!b || b[2] !== fl) return '';
+function snRing(fl) { const st = G.st; if (!st.sn) return ''; const nz = st.sn.nz && st.sn.nz.fl === fl && G.phase === 'plan' ? `<g pointer-events="none" transform="translate(${E.cx(st.sn.nz.i)} ${E.cy(st.sn.nz.i)})"><circle r="13" fill="#10212e" stroke="#8fd0ff" stroke-width="2"/><text y="5.5" text-anchor="middle" font-size="15" font-weight="700" fill="#d6efff">音</text></g>` : ''; return nz + snStoneSVG(fl) + snRing0(fl); }
+// 小石の落ちる所と、音の届く輪（計画に「小石」があるとき）
+function snStoneSVG(fl) { const st = G.st, u = st.units[G.sel]; if (G.me !== 'tosa' || G.phase !== 'plan' || !G.pick || !u || u.out || u.side !== 'tosa') return ''; const P = G.plans[u.id] || []; let h = ''; P.forEach((a, k) => { if (a.c !== 'koishi') return; const s = E.applyPlan(st, u, P, k), j = E.snStone(st, u, s); if (j < 0 || s.fl !== fl) return; const x = E.cx(j), y = E.cy(j);
+    h += `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${(E.SN_STONE + .5) * 36}" fill="#ffd257" fill-opacity=".04" stroke="#ffd257" stroke-width="2.4" stroke-dasharray="4 9"/><path d="${hexPath(j, .92)}" fill="#ffd257" fill-opacity=".45" stroke="#ffd257" stroke-width="2.4"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="900" fill="#14100b">石</text></g>`; }); return h; }
+function snRing0(fl) { const st = G.st; if (!st.sn || G.me !== 'tosa' || G.phase !== 'plan' || !G.pick) return ''; const u = st.units[G.sel]; if (!u || u.out || u.side !== 'tosa') return ''; const b = E.snLoud(st, u, G.plans[u.id] || []); if (!b || b[2] !== fl) return '';
   const x = E.cx(b[3]), y = E.cy(b[3]), R = (b[0] + .5) * 36, t = `${b[1]}　${b[0]}マス先まで聞こえる`, w = t.length * 8.6 + 14, ly = b[0] > 6 ? y - 112 : y - R;
   return `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${R}" fill="#6db7e8" fill-opacity=".06" stroke="#8fd0ff" stroke-width="3" stroke-dasharray="10 7"/><g transform="translate(${x} ${ly})"><rect x="${-w}" y="-15" width="${w * 2}" height="30" rx="15" fill="#10212e" stroke="#8fd0ff" stroke-width="1.6"/><text y="5.5" text-anchor="middle" font-size="16" fill="#d6efff" font-family="'Noto Serif JP',serif">${t}</text></g></g>`; }
 function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? null : G.me); /* v684：計画中は、自分の側が知っている戸だけで数える */ if (G && G.st && G.phase !== 'title') preDoors(); try { syncMini(); } catch (e) {} try { if (typeof LRN !== 'undefined' && G.st) { if (G.st.over) LRN.done(G.st); else if (G.phase === 'plan') LRN.tick(G.st); } } catch (e) {}
@@ -344,7 +347,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   let s = '';
   if (G.phase !== 'plan' && G.phase !== 'setup') G.pick = false; // v676：巡のはじめは、だれも選んでいない
   if (G.pick && G.phase === 'setup') s += st.units[G.sel].fl === fl ? cellsSVG(fl, setupCells(st.units[G.sel])) : ''; else if (G.pick && G.phase === 'plan') s += reachSVG(fl); // v677：配置のあいだも、選んだときだけ
-  s += partsSVG(st, fl); if (st.sn) s += snLight(fl, G.snSty || 3); // v822
+  s += partsSVG(st, fl); if (st.sn) s += snLight(fl); // v822（ダルマさん 22:36「ア」：マスごとに同じ濃さ）
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += blockSVG(fl) + edgeSVG(st, fl);
   if (G.doorOn) s += doorSVG(fl);
@@ -519,7 +522,7 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7, '片手面': '3k' }; // v779
 const REACH_IMG = new Set(['bou', 'harite', 'taiatari', 'katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi']); // v337：届く範囲の図入りの札
-function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=720' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, kuma: 38, aratame: 39, kane: 40, saga: 41, thrust: 8, block: 9, parry: 10 }[a.c];
+function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=720' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, kuma: 38, aratame: 39, kane: 40, saga: 41, koishi: 42, thrust: 8, block: 9, parry: 10 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=524';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=524';
   if (['thrust', 'block', 'parry'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
@@ -573,7 +576,7 @@ function renderPanel() {
   const s0 = E.applyPlan(st, u, plan);
   const groups = [['構え', ['stance', 'misue', 'wait']], ['攻め', ['fumi', 'cut', 'thrust']], ['受け', ['block', 'parry']],
     // 移動と向きは 3×3 のます目（null は空き）。階段は移動のまん中の列
-    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'kuma', 'open', 'close', 'take', 'aratame', 'kane', 'saga']]] /* v753：熊の胆は「向き・他」へ（ダルマさん 2026-12-26 23:28） */ /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
+    ['移動', [['fwd', 'l'], 'run', ['fwd', 'r'], 'stepl', null, 'stepr', ['back', 'l'], null, ['back', 'r']]], ['向き', ['tl', 'about', 'tr', 'kuma', 'open', 'close', 'take', 'aratame', 'kane', 'saga', 'koishi']]] /* v753：熊の胆は「向き・他」へ（ダルマさん 2026-12-26 23:28） */ /* v692：「他」は向きのタブの2段目（ダルマさん 2026-12-25「ア」） */;
   const left = (G.st.temax || 4) - u.delay - E.planTime(plan) - (s0.lag || 0);
   let hint = '', tip = null;
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
@@ -597,6 +600,7 @@ function renderPanel() {
     for (const e of list) { if (e === null) { body += gap; continue; } const [k, sd] = Array.isArray(e) ? e : [e]; const c = E.CARDS[k];
       if (OPEN(st.kind) && !st.items.length && k === 'take') { if (grid) body += gap; continue; }
       if (k === 'aratame' && st.kind !== 'aratame') continue; // v771：賭場改めだけの札
+      if (k === 'koishi' && !(st.sn && u.side === 'tosa')) continue; // v822
       if (k === 'saga' && !(st.sn && u.side === 'tosa' && st.sn.by == null)) continue; // v817：忍び込みの用心棒だけの札
       if (k === 'kane' && !(st.kind === 'oshigari' && u.side === 'tosa' && st.kane && st.kane.by == null)) continue; // v777：押し借りの浪士だけの札
       if (k === 'take' && st.kind === 'aratame' && !(u.fukuro && !u.armed)) { if (grid) body += gap; continue; }
@@ -1559,7 +1563,7 @@ function toraDet(t) {
   if (t === 'move') return `@@動きの細かい決まり@@` + tb(['こと', '決まり'], [['1巡', '4手で、24巡で引き分け'], ['閉まった襖・障子・戸', '「前へ」で開ける1手、次の手で通る（合わせて2手。通ったあとは開いたまま）。「開ける」（1手）なら手前から開けるだけ。通った直後なら「閉じる」（1手）で閉じられる'], ['倒れた人のマス', 'またぐ1手、次の手で入る（合わせて2手）。その巡に倒れた人は、次の巡から数える'], ['階段', '前へで上り下り。上にいる間は、振り返る・後ろへは時間＋1'], ['走る', 'すぐ前の札が「前へ」のときだけ使える（1巡に2枚まで。前へ→走る→前へ→走るで6マス）。間に遅れが入ると走れず、1マスだけ進む'], ['背を見せて動く', '3マス以内の敵が自分の視界の外にいて、敵からは見えているとき、前へ・横に移動・走るのたびに遅れ1（つぎの「走る」は1マスになる）。前の3マス以内に見えている敵がいれば、遅れない'], ['続けて後ろへ・横に移動', '1枚目は時1、2枚目からは時2（2つをまぜても同じ）']])
     + `@@音の細かい決まり@@<p class="tn">見えない相手の音が聞こえると、盤に印が出る。近ければ足あとの印で<b>場所まで</b>分かる。遠ければ点線の丸で、<b>丸の中のどこか</b>とだけ分かる（丸のまん中にいるとは限らない）。</p>`
     + tb(['音（聞こえるマス）', '場所まで', '気配だけ'], [['向きを変えるだけ', 1, 3], ['前へ・横に移動・後ろへ・刀を取る・戸を閉じる', 3, 7], ['踏み込む・階段・樽・薪', 5, 10], ['走る・襖や戸を開ける', 7, 14], ['窓から飛び下りる・体当たり・張り手', 8, 16], ['斬り合い（当たる・受ける・しのぐ）', 10, 20], ['短筒', 'どこでも', '−'], ['ちがう階', '−', '半分まで'], ['雨・雪', '半分', '半分'], ['酔った人', '2倍', '2倍'], ['構える・待つ・空を斬る', '音はしない', '−']])
-    + `@@この場面だけの決まり@@` + tb(['場面', 'こと', '決まり'], [['密書盗り', '探す（時2）', 'すぐそばか足もとの文箱を開ける。落ちた密書もこれで拾う'], ['', '声を立てさせずに倒す', '騒ぎになる前に、見張りのだれにも見られていない用心棒が斬ると、必ず倒す'], ['', '「！」の印', '次の巡の3手目に声を上げて、騒ぎになる'], ['近江屋・天満屋', '積んだ樽・積んだ薪', '階段と同じ。ただし昇るときは1マスごとに遅れ1、2マス先へは刀が届かない'], ['近江屋・天満屋・角屋', '屋根・物干し・露台・樽や薪の上と、下の庭', 'おたがいに見える。刀・短筒・剣気は、同じ階の相手だけ（樽や薪のいちばん下の段と、その下は届く）'], ['近江屋', '屋根の瓦', '入ると遅れ1。走れない'], ['天満屋', '二階の手すりの窓', '「前へ」で中庭へ飛び下りる。遅れ2。下から窓へは戻れない'], ['桜田門外の変', '深い雪', '入ると遅れ1。走れない'], ['', '濠ぎわ', '傷を受けると、濠に落ちて倒れる'], ['芹沢鴨暗殺', 'ぬかるみ（庭）', '入ると遅れ1。走れない'], ['', '暗い家の中', '走れない']]);
+    + `@@この場面だけの決まり@@` + tb(['場面', 'こと', '決まり'], [['密書盗り', '小石（時1・2回）', '正面の4マス先に落とす。8マス以内の見張り2人までが見に行く'], ['', '探す（時2）', 'すぐそばか足もとの文箱を開ける。落ちた密書もこれで拾う'], ['', '声を立てさせずに倒す', '騒ぎになる前に、見張りのだれにも見られていない用心棒が斬ると、必ず倒す'], ['', '「！」の印', '次の巡の3手目に声を上げて、騒ぎになる'], ['近江屋・天満屋', '積んだ樽・積んだ薪', '階段と同じ。ただし昇るときは1マスごとに遅れ1、2マス先へは刀が届かない'], ['近江屋・天満屋・角屋', '屋根・物干し・露台・樽や薪の上と、下の庭', 'おたがいに見える。刀・短筒・剣気は、同じ階の相手だけ（樽や薪のいちばん下の段と、その下は届く）'], ['近江屋', '屋根の瓦', '入ると遅れ1。走れない'], ['天満屋', '二階の手すりの窓', '「前へ」で中庭へ飛び下りる。遅れ2。下から窓へは戻れない'], ['桜田門外の変', '深い雪', '入ると遅れ1。走れない'], ['', '濠ぎわ', '傷を受けると、濠に落ちて倒れる'], ['芹沢鴨暗殺', 'ぬかるみ（庭）', '入ると遅れ1。走れない'], ['', '暗い家の中', '走れない']]);
   const M = Object.values(E.ROSTER).map(r => r.m - 2);
   return `@@胆と、熊の胆@@` + tb(['胆（命の残り）', '中身'], [['はじめ', `剣客札の胆（${Math.min(...M)}〜${Math.max(...M)}）`], ['皮一枚', '−2'], ['肉まで', '−4（所によって攻−1、走れない）'], ['骨まで', '−6（所によって攻−2、守−2、刀を落とす）。会心の致命傷は−8'], ['0', '倒れる'], ['胆7以上の人', '「骨まで」1つなら倒れない（致命傷なら、胆8の人も倒れる）'], ['熊の胆（3手・1人1局に1回）', '胆が4以下のとき。3手のあいだ何もできず、3手目の終わりに胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）。飲み終わる前に斬られると、薬はなくなる。傷は治らない']])
     + `@@遅れ@@` + tb(['遅れ', '中身'], [['付くとき', '結果札・受けで止められる・突きをはずす・剣気に萎縮・戸や段など'], ['効き目', 'その手数だけ、行動が後ろへずれる。遅れて札がない手に斬られると守り−1'], ['減り方', '巡の終わりに半分になる（端数は切り捨て）']])
