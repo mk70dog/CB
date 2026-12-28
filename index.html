@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>チャンバラ万歳</title>
-<link rel="apple-touch-icon" href="icon.png?v=474">
-<link rel="icon" href="icon512.png?v=474">
-<meta name="apple-mobile-web-app-title" content="チャンバラ万歳">
+<title>チャンバラ兄弟</title>
+<link rel="apple-touch-icon" href="icon.png?v=794">
+<link rel="icon" href="icon512.png?v=794">
+<meta name="apple-mobile-web-app-title" content="チャンバラ兄弟">
 <meta name="claude:search" content="A hex-and-counter samurai sword-fighting board game set in a two-storey Kyoto merchant house in 1867. Each player secretly lines up timed action cards for their swordsmen, then both plans are revealed and resolved segment by segment with dice and result cards, against a computer opponent. Looks like a hand-painted Edo-period cutaway floor plan with wargame counters, in the spirit of Gunslinger.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reggae+One&family=Yuji+Syuku&display=swap">
 <style>
@@ -15,9 +15,9 @@ button{font-family:inherit;font-size:15px;border:1.5px solid var(--ink);backgrou
 button:disabled{opacity:.3}
 button.on{background:#ffd257}
 /* 最初のメニュー：絵（3:2）の下の欄にボタンを重ねる */
-#title{--h:min(100dvh,66.667vw);position:fixed;inset:0;overflow:auto;background:linear-gradient(#d80015 calc(var(--h)*.593),#fff 0);font-family:var(--f)}
+#title{--h:min(100dvh,66.667vw);position:fixed;inset:0;overflow:auto;background:linear-gradient(#ffffff calc(var(--h)*0.5925),#e80010 0);font-family:var(--f)}
 #poster{position:relative;width:calc(var(--h)*1.5);margin:0 auto}#poster img{display:block;width:100%;height:var(--h)}
-.tver{position:absolute;left:8px;top:6px;color:#fff;font-size:11px;opacity:.85}
+.tver{position:absolute;left:8px;top:6px;color:#3a332a;font-size:11px;opacity:.85}
 #tmenu{position:absolute;left:0;right:0;top:calc(var(--h)*.854);height:calc(var(--h)*.146);background:#fff;display:flex;flex-direction:column;gap:6px;padding:2px calc((100% - var(--h)*1.5)/2 + 14px) 6px}
 #tmenu button{font-weight:900;line-height:1.15;min-height:0;padding:0 4px;border-radius:6px;white-space:nowrap;overflow:hidden}
 .tsc{flex:46;display:flex;gap:11px;min-height:0}.tsc button{flex:1;background:#111;border-color:#111;color:#fff;font-size:17px}
@@ -25,7 +25,7 @@ button.on{background:#ffd257}
 .tsc small{display:block;font-size:11px;color:#ccc}.tsc #resume{background:#d80015;border-color:#d80015}.tsc #resume small{color:#fff}
 .tut{flex:32;display:flex;gap:8px;min-height:0}.tut button{flex:1;background:#fff;border:2px solid #111;font-size:13px}
 .upv{font-size:11px;font-weight:700}
-@media (orientation:portrait){#title{--h:66.667vw;background:linear-gradient(#d80015 calc(var(--h)*.593),#fff 0)}
+@media (orientation:portrait){#title{--h:66.667vw;background:linear-gradient(#ffffff calc(var(--h)*0.5925),#e80010 0)}
 #tmenu{position:static;height:auto;padding:16px 20px 30px;gap:14px}
 .tsc{flex:none}#tmenu .tsc button{height:96px;font-size:23px}.tsc .scbtn b{font-size:40px}.tsc .scbtn small,.tsc small{font-size:14px;margin-top:6px}
 .tut{flex:none}#tmenu .tut button{height:52px;font-size:16px}}
@@ -690,7 +690,7 @@ body.jon #boardwrap{margin-right:0;margin-bottom:44vh}#jpop .jpcols{flex-directi
 #book table.tmx{table-layout:fixed}#book table.tmx th,#book table.tmx td{text-align:center;padding:7px 2px}#book table.tmx td.tq0{color:#8d949e}#book table.tmx td.tq1{background:#7a6a4e!important}#book table.tmx td.tq2{background:#b0641c!important}#book table.tmx td.tq3{background:#a3201a!important}#book table.tmx td.tq4{background:#5c0e0b!important;color:#ffd66b;font-weight:700}
 </style></head><body><svg width="0" height="0" style="position:absolute"><filter id="jrough"><feTurbulence baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter></svg>
 <div id="title">
-  <div id="poster"><img src="title.jpg?v=473" alt="チャンバラ万歳"><span class="tver">試作 <span id="appv"></span></span></div>
+  <div id="poster"><img src="title.jpg?v=794" alt="チャンバラ兄弟"><span class="tver">試作 <span id="appv"></span></span></div>
   <div id="tmenu"><!-- v269：下の黒い帯にボタン -->
     <button class="it" onclick="$('#pk-list').style.display='flex'"><i></i><span><b>シナリオ</b><small>近江屋・芹沢・池田屋・チャンバラほか</small></span></button>
     <button class="it" onclick="openNet()"><i></i><span><b>二台で</b><small>2台の iPad で遊ぶ</small></span></button>
