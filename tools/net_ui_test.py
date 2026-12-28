@@ -20,7 +20,7 @@ async def m():
             if not r['ok'] or r['切れた字'] or r['右の中']>0: print(n,md,k,sd,r); bad+=not r['ok']
           if k in('ikedaya','duel'): await g.wait_for_timeout(300); await g.screenshot(path=f'/tmp/nu_{n}_{md}_{k}.png')
       await g.evaluate("vsKind('duel');0"); await g.click('.nback'); v=await g.evaluate("[document.querySelectorAll('#net-kind button').length,document.querySelector('#net-kind').offsetHeight>0]")
-      await g.click('#net-kind button[data-g=a]:nth-child(2)'); v.append(await g.evaluate("[COOP.vsKind,COOP.kind]"))
+      await g.click('#net-kind button[data-g=a]:nth-child(2)'); await g.click('.npk .xx'); v.append(await g.evaluate("[COOP.vsKind,COOP.kind]"))
       # v792：タブ。どのシナリオも、どちらかのタブで枠の中に見えて押せるか（題の一覧と2台の両方）
       for sel,op in(('#net-kind',"0"),('.sclist',"$('#pk-net').style.display='none';$('#pk-list').style.display='flex';0")):
         await g.evaluate(op); seen=set(); 
