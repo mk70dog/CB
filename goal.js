@@ -3,7 +3,7 @@
 // v820（ダルマさん 2026-12-28 20:47）：密書を見つけたら、だれが持っているかを金の札で出す。守る側には出さない
 function snGoal(st) { const S = st.sn, g = typeof G !== 'undefined' && G && G.st === st ? G : null, F = g && g.playFrame && g.playFrame.sn, by = F ? F.by : S.by, op = F && F.op ? F.op : S.box.map(b => b.op), chip = t => `<span class="gsho">密書 ${t}</span>`;
   if (g && g.me !== 'tosa') return '密書を持ち出される';
-  return by != null ? chip(st.units[by].short) + (S.know === 2 ? `${S.door === '裏' ? '裏木戸' : '表の門'}へ` : S.sig ? 'お艶に戸を聞く' : '外へ（戸はまだ）') : S.at ? chip('落ちた') + '拾って外へ' : `密書を探す（残り${op.filter(x => !x).length}箱）`; }
+  return by != null ? chip(st.units[by].short) + '裏木戸へ' : S.at ? chip('落ちた') + '拾って外へ' : `密書を探す（残り${op.filter(x => !x).length}箱）`; }
 function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => u.side === sd), dn = (sd, f) => S(sd).filter(u => u.out && !u.esc && (!f || f(u))).length, nm = u => u.short || u.name;
   const T = (sd, m, name, n) => ({ team: sd, n: n == null ? dn(sd) : n, m, nm: name }), all = (sd, name) => S(sd).length === 1 ? { who: nm(S(sd)[0]) } : T(sd, S(sd).length, name), W = u => ({ who: nm(u) }), G = (go, n, m) => ({ go, n, m });
   if (k === 'duel') return { tosa: [all('mima', '西の組')], mima: [all('tosa', '東の組')] };
@@ -17,7 +17,7 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'kadowakashi') return { tosa: [G('お艶を外へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U[0]), T('tosa', 2, '戸面と母屋木', dn('tosa', u => u !== U[0]))] };
   if (k === 'dochu') return { tosa: [G('豪商が伏見へ'), W(U.find(u => u.short === '黒岩'))], mima: [W(U[0]), T('tosa', 2, '用心棒', dn('tosa', u => u.yojinbo))] }; // v788
   if (k === 'rikishi') return { tosa: [T('mima', 4, '力士', dn('mima'))], mima: [W(U[0]), T('tosa', 2, '浪士組', dn('tosa'))] };
-  if (k === 'shinobi') return { tosa: [G(snGoal(st))], mima: [T('tosa', 2, '用心棒'), G('24巡たつ')] };
+  if (k === 'shinobi') return { tosa: [G(snGoal(st))], mima: [T('tosa', 3, '用心棒の側'), G('24巡たつ')] };
   if (k === 'futatsu') return { tosa: [W(U.find(u => u.short === '小鉄'))], mima: [W(U.find(u => u.short === '新蔵'))] };
   if (k === 'oshigari') return { tosa: [G('金を誓願寺へ'), T('mima', 3, '店の側')], mima: [W(U.find(u => u.short === '黒岩')), all('tosa', '浪士')] }; // v777
   if (k === 'sanjo') return { tosa: [W(U.find(u => u.short === '井上')), T('mima', 3, '新選組')], mima: [W(U[0]), T('tosa', 3, '肥後の浪士')] };
@@ -55,13 +55,14 @@ window.addEventListener('resize', () => setTimeout(() => { try { drawGoal(); } c
 function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#game'), S = st && st.sn; let d = $('#almeter');
   if (!S || st.over || !gm || gm.style.display === 'none' || document.body.classList.contains('jon')) { if (d) d.remove(); if (!S || st.over) { for (const i of ['#alsplash', '#boxsplash']) { const q = $(i); if (q) q.remove(); } } return; }
   const F = (G.playFrame && G.playFrame.sn) || S, al = F.al, me = G.me === 'tosa', saw = al < 2 && (G.playFrame ? !!F.saw : st.units.some(u => u.side === 'mima' && !u.out && u.saw > 0));
-  const t = al === 2 ? (me ? '一家のみなが追ってくる' : '忍び込んだ者を討て') : saw ? (me ? '見つかった。3手目に声が上がる' : '3手目に声を上げる') : al === 1 ? (me ? '物音に気づいて、見に来る' : '物音がした') : (me ? 'まだ気づかれていない' : '変わったことはない');
+  const t = al === 2 ? (me ? '灯がともった。みなが追ってくる' : '忍び込んだ者を討て') : saw ? (me ? '見つかった。3手目に声が上がる' : '3手目に声を上げる') : al === 1 ? (me ? '物音に気づいて、見に来る' : '物音がした') : (me ? 'まだ気づかれていない' : '変わったことはない');
   if (!d) { d = document.createElement('div'); d.id = 'almeter'; document.body.appendChild(d); } d.className = 'al' + (saw ? 2 : al); d.innerHTML = ['静か', '怪しむ', '騒ぎ'].map((x, k) => `<span class="${k === (saw ? 1 : al) ? 'on' : ''}">${x}</span>`).join('<u>›</u>') + `<small>${t}</small>`;
   const r = $('#boardwrap').getBoundingClientRect(); d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + 8 + 'px';
   // 文箱の当たり・はずれ（ダルマさん 2026-12-28 20:40「ア」）。守る側には知らせない
   if (me) { const op = F.op || S.box.map(b => b.op ? 1 : 0), n = op.reduce((a, b) => a + b, 0), by = F.by, o = G.boxS; G.boxS = { op, n, by }; if (o && (n > o.n || (by != null && o.by == null))) { const hit = by != null && o.by == null, k = op.findIndex((x, i) => x && !o.op[i]), u = hit && st.units[by], rest = S.box.filter((b, i) => !op[i]).map(b => b.nm);
-    const q = $('#boxsplash') || document.body.appendChild(document.createElement('div')); clearTimeout(drawAl.t); q.id = 'boxsplash'; q.className = hit ? 'hit' : ''; q.onclick = () => q.remove(); q.innerHTML = hit ? `<b>${n > o.n ? '密書を見つけた！' : '密書を拾った！'}</b><p>${u.short}が持った。あとは、錠のあいた戸から外へ</p>` : `<b>空だった</b><p>${S.box[k].nm}の文箱は空。残りは ${rest.join('・')}</p>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .14 + 'px' }); drawAl.t = setTimeout(() => q.remove(), 6000); } }
-  if (al < 2) G.alS = 1; else if (G.alS) { G.alS = 0; const q = $('#alsplash') || document.body.appendChild(document.createElement('div')), who = F.who || S.who || '一家の者'; q.id = 'alsplash'; q.onclick = () => q.remove(); q.innerHTML = `<b>騒ぎになった！</b><p>${who}が大声を上げた。${me ? '一家のみなが追ってくる。<br>もう、声を立てさせずに倒すことはできない' : '一家のみなが知った。<br>奥の喜助と大吉も、まもなく駆けつける'}</p><i>押すと閉じる</i>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .3 + 'px' }); setTimeout(() => q.remove(), 6000); } }
+    const q = $('#boxsplash') || document.body.appendChild(document.createElement('div')); clearTimeout(drawAl.t); q.id = 'boxsplash'; q.className = hit ? 'hit' : ''; q.onclick = () => q.remove(); q.innerHTML = hit ? `<b>${n > o.n ? '密書を見つけた！' : '密書を拾った！'}</b><p>${u.short}が持った。あとは、裏木戸から外へ</p>` : `<b>空だった</b><p>${S.box[k].nm}の文箱は空。残りは ${rest.join('・')}</p>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .14 + 'px' }); drawAl.t = setTimeout(() => q.remove(), 6000); } }
+  if (me) { const h = F.help || 0, o = G.helpS; G.helpS = h; if (o === 0 && h) { const q = $('#boxsplash') || document.body.appendChild(document.createElement('div')); clearTimeout(drawAl.t); q.id = 'boxsplash'; q.className = 'oen'; q.onclick = () => q.remove(); q.innerHTML = '<b>お艶が助けに来た！</b><p>裏木戸から入ってくる。次の巡から動かせる</p>'; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .14 + 'px' }); drawAl.t = setTimeout(() => q.remove(), 6000); } } // v822
+  if (al < 2) G.alS = 1; else if (G.alS) { G.alS = 0; const q = $('#alsplash') || document.body.appendChild(document.createElement('div')), who = F.who || S.who || '見張り'; q.id = 'alsplash'; q.onclick = () => q.remove(); q.innerHTML = `<b>騒ぎになった！</b><p>${who}が大声を上げた。${me ? '灯がともり、見張りがみな追ってくる。<br>3巡見つからなければ静まる。それまでは、声を立てさせずに倒すことはできない' : '灯がともり、仲間のみなが知った'}</p><i>押すと閉じる</i>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .3 + 'px' }); setTimeout(() => q.remove(), 6000); } }
 { const _r = render; render = function () { _r(); try { drawAl(); } catch (e) {} }; }
 window.addEventListener('resize', () => setTimeout(() => { try { drawAl(); } catch (e) {} }, 80));
 { const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawAl(); } catch (e) {} }; }

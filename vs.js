@@ -12,8 +12,8 @@ const VS = {
     G.vs = { gid: `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`, cfg, side: G.me === 'tosa' ? 'mima' : 'tosa' }; },
   // v721（ダルマさん 2026-12-26 09:53）：Claude へ送る盤。Claude の側（cl）が知ってよい物だけを選んで写す（消す物を並べる形だと、新しい欄が増えたときに漏れる。前は repSig・lastPl・fuda に全員の場所と札が残っていた）
   KEEP: ['kind', 'map', 'cfg', 'obs', 'turn', 'maxTurn', 'over', 'ryomaHint', 'goal', 'terr', 'tfl', 'stalls', 'dice', 'crit', 'judge', 'temax', 'rain', 'dark', 'leaderMorale', 'command', 'need', 'lamp', 'awake', 'rcUsed', 'kane', 'exitC'],
-  // v817：忍び込みの秘密。守る側（Claude）には、文箱を開けられたか・密書がだれの手にあるか・お艶の戸は出さない。攻める側には、本物の文箱を出さない
-  snMask(S, cl) { const o = JSON.parse(JSON.stringify(S)); delete o.openT; if (cl === 'mima') { o.box.forEach(b => delete b.op); for (const k of ['door', 'know', 'sig', 'got', 'at']) delete o[k]; o.by = null; o.lock = { 裏: 1, 表: 1 }; } else { delete o.real; delete o.post; delete o.wp; if (o.know !== 2) o.lock = { 裏: 1, 表: 1 }; if (!o.know) delete o.door; } return o; },
+  // v817：忍び込みの秘密。本物の文箱はどちらにも出さない。守る側（Claude）には、文箱を開けられたか・密書がだれの手にあるか・お艶が来たかも出さない
+  snMask(S, cl) { const o = JSON.parse(JSON.stringify(S)); delete o.openT; delete o.real; if (cl === 'mima') { o.box.forEach(b => delete b.op); for (const k of ['got', 'at', 'help']) delete o[k]; o.by = null; } else { delete o.post; delete o.wp; } return o; },
   mask(st, cl, me) { const vis = new Set(E.visibleTo(st, cl)), c = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x)), s = {}; for (const k of VS.KEEP) if (st[k] !== undefined) s[k] = c(st[k]); if (st.sn) s.sn = VS.snMask(st.sn, cl);
     const FIX = ['name', 'short', 'side', 'id', 'atk', 'def', 'mor', 'rx', 'lead', 'pic', 'sp', 'tr', 'kodachi', 'fist', 'kago', 'merchant', 'feud', 'key'];
     s.units = st.units.map(u => { if (u.side !== cl && !u.out && !vis.has(u.id)) { const o = {}; for (const k of FIX) if (u[k] !== undefined) o[k] = c(u[k]); return Object.assign(o, { hidden: true, fl: -1, i: -1, dir: 0, life: u.mor, wounds: 0, delay: 0, ki: 0, mis: null, stance: '?', armed: true, out: false, mods: { atk: 0, def: 0 }, queue: [], unseen: 1 }); }
