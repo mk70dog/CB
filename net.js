@@ -190,8 +190,12 @@ scTabs();
 // v759（イ）：シナリオは対戦も協力も同じ札で選ぶ。並びは題の「シナリオ」と同じ。「チャンバラ」は、札の所を盤と人物を選ぶ画面に入れ替える
 function netKindDraw() { const k = COOP.vsKind || 'omiya', L = netKinds(), B = [...document.querySelectorAll('.sclist button')].map(b => ({ k: ((b.getAttribute('onclick') || '').match(/pk-(\w+)'/) || [])[1], s: b.getAttribute('style') || '', g: b.dataset.g || '' }));
   const at = x => { const n = B.findIndex(b => b.k === x); return n < 0 ? 99 : n; };
-  $('#net-kind').innerHTML = L.slice().sort((a, b) => at(a[0]) - at(b[0])).map(([x, n]) => `<button class="${x === k ? 'on' : ''}" style="${(B[at(x)] || { s: '' }).s}"${(B[at(x)] || {}).g ? ` data-g="${B[at(x)].g}"` : ''} onclick="vsKind('${x}')">${n}</button>`).join('');
+  $('#net-kind').innerHTML = L.slice().sort((a, b) => at(a[0]) - at(b[0])).map(([x, n]) => `<button class="${x === k ? 'on' : ''}" style="${NOBIG.includes(x) ? (B[at(x)] || { s: '' }).s : `--sc:url(sc/big/${x}.jpg)`}"${(B[at(x)] || {}).g ? ` data-g="${B[at(x)].g}"` : ''} onclick="netTap('${x}')">${n}</button>`).join('');
   const d = k === 'duel' && !COOP.cards; $('#net-duel').style.display = d ? '' : 'none'; $('#net-kind').style.display = d ? 'none' : ''; $('#pk-net .sctab').style.display = d ? 'none' : ''; scTabs(); }
+// v819（ダルマさん 2026-12-28 19:57「ア」）：札を押すと、1人のときと同じ説明の窓を開く。下のボタンは対局を始めず、その側を選んで戻る（scen.js の scStart）
+function netTap(k) { vsKind(k); if (k === 'duel') return; const p = $('#pk-' + k); if (!p) return; p.classList.add('npk'); p.classList.toggle('co', COOP.mode === 'coop'); const b = p.querySelector('.sbody'); p.style.display = 'flex'; if (b) b.scrollTop = 0; }
+function netPick(side, k) { const p = $('#pk-' + k); p.style.display = 'none'; p.classList.remove('npk', 'co'); if (COOP.mode === 'coop') coopSide(side); else vsSide(side); }
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sclist button')) document.querySelectorAll('.npk').forEach(p => p.classList.remove('npk', 'co')); }, true); // 題の一覧から開くときは、いつもの窓
 function netCards() { COOP.cards = true; netKindDraw(); }
 function vsKind(k) { const sb = document.querySelector(`.sclist button[onclick*="pk-${k}'"]`); if (sb && sb.dataset.g) $('#net-kind').dataset.tab = sb.dataset.g; if (COOP.kind !== k) COOP.h = null; COOP.vsKind = COOP.kind = k; COOP.cards = false; $('#netinfo').textContent = ''; netKindDraw(); if (k === 'duel') duelDraw(); if (COOP.mode === 'coop') coopDraw(); vsSide(COOP.vsSide || 'tosa'); }
 // v567：2台で選べる場面＝題の「シナリオ」の一覧にあるものすべて（scen.js の SCN の順）。新しい場面も、一覧に足せば2台で選べる

@@ -519,6 +519,7 @@ body #umenu .uhead{background:#0d0e11cc;color:#f0c75e}body #umenu button{color:#
 /* v792（ダルマさん 2026-12-28 10:41「イ」）：シナリオは2つのタブに分ける（data-g＝a 幕末の事件・b 用心棒と賭場。チャンバラは印なし＝両方に出す）。1つのタブに12枚まで */
 #title .sctab{display:flex;gap:8px;margin:0 0 8px;flex:none}#title .sctab button{flex:1;min-height:0;height:40px;padding:0;font-size:17px;background:#14161c;color:#c9ced6;border:0;border-radius:10px}#title .sctab button.on{color:#ffd76a;box-shadow:inset 0 0 0 2px #e3b341;background:#2a2f39}.sctab i{font-style:normal;font-size:12px;margin-left:8px;opacity:.75}
 #title [data-tab=a]>button[data-g=b],#title [data-tab=b]>button[data-g=a]{display:none!important}
+#title .npk{z-index:60}.npk .duelai{display:none!important}#title .tpop.npk .sides .scai-s{font-size:0!important}.npk .scai-s::after{content:'この側を持つ';font-size:12px}.npk.co .scai-s::after{content:'2人でこの側を持つ'} /* v819 */
 /* v759（ダルマさん 2026-12-27 07:35「イ」）：2台で遊ぶ＝左にシナリオの札、右に選ぶ物。1画面に入れる */
 #title #pk-net>div{width:min(96vw,1000px);max-width:none;max-height:96vh;max-height:96dvh;padding:10px 18px 12px}#pk-net h3{font-size:22px;margin:0 0 8px}#title #pk-net .xx{top:4px;right:6px;transform:scale(.8)}
 #pk-net .nm .stat{position:absolute;left:150px;top:9px;margin:0;background:none;font-size:13px}#pk-net .tabs2{margin:0 0 8px}#pk-net .tabs2 button{font-size:17px;padding:8px}

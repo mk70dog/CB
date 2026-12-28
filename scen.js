@@ -2,7 +2,7 @@ var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.
 // シナリオカード（シナリオを選ぶ窓の中身）。能力の数字はルール（E.scenario）から読む
 (function () {
   const BLUE = '#2f5f73', RED = '#a3201a';
-  const NOBIG = ['sakurada', 'yagi2', 'shinobi', 'brawl']; // 場面の大きい絵（sc/big）がまだない場面。盤の絵を見せる。絵が届いたら消す
+  const NOBIG = window.NOBIG = ['sakurada', 'yagi2', 'shinobi', 'brawl']; // 場面の大きい絵（sc/big）がまだない場面。盤の絵を見せる。絵が届いたら消す
   const S = [
     { k: 'omiya', t: '近江屋事件', date: '慶応三年十一月十五日　夜', map: 'b2.jpg?v=693', pos: '50% 50%/190%',
       story: '河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。',
@@ -165,4 +165,4 @@ function scAIHTML() { return `<div class="dai"><span>相手</span>${[['ai', 'ア
 function scAI(k) { SCAI = k; try { localStorage.setItem('cb_scai', k); } catch (e) {}
   document.querySelectorAll('.scard .sfoot .duelai').forEach(el => { if (!el.closest('#pk-duel')) el.innerHTML = scAIHTML(); });
   document.querySelectorAll('.scard .scai-s').forEach(el => { el.textContent = k === 'claude' ? '相手はクロード' : k === 'strat' ? '相手はアプリAI＋クロード' : 'この側で遊ぶ'; }); }
-function scStart(side, kind) { if (kind === 'omiya') newGame(side); else newGame(side, undefined, kind); G.vs = null; if (SCAI === 'claude' || SCAI === 'strat') { VS.start({ kind }); G.vs.strat = SCAI === 'strat'; if (typeof render === 'function') render(); } }
+function scStart(side, kind) { const np = document.querySelector('#pk-' + kind); if (np && np.classList.contains('npk')) return netPick(side, kind); /* v819：2台の画面から開いた窓 */ if (kind === 'omiya') newGame(side); else newGame(side, undefined, kind); G.vs = null; if (SCAI === 'claude' || SCAI === 'strat') { VS.start({ kind }); G.vs.strat = SCAI === 'strat'; if (typeof render === 'function') render(); } }
