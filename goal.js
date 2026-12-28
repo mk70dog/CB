@@ -1,5 +1,9 @@
 // v672（ダルマさん 2026-12-24：下のバーに、カッコよく）：勝ち負けの条件と「あと何人」を、下のバーのまん中にいつも出す（バーが縦のときや、空きが足りないときは盤の下の段）。決まりのもとは engine.js の checkOver
 // 1つの条件：{ who:'菅野' }＝その人が倒れる ／ { team:側, n:倒れた数, m:いる数, nm:組の名 } ／ { go:'三浦が逃げ切る', n, m }
+// v820（ダルマさん 2026-12-28 20:47）：密書を見つけたら、だれが持っているかを金の札で出す。守る側には出さない
+function snGoal(st) { const S = st.sn, g = typeof G !== 'undefined' && G && G.st === st ? G : null, F = g && g.playFrame && g.playFrame.sn, by = F ? F.by : S.by, op = F && F.op ? F.op : S.box.map(b => b.op), chip = t => `<span class="gsho">密書 ${t}</span>`;
+  if (g && g.me !== 'tosa') return '密書を持ち出される';
+  return by != null ? chip(st.units[by].short) + (S.know === 2 ? `${S.door === '裏' ? '裏木戸' : '表の門'}へ` : S.sig ? 'お艶に戸を聞く' : '外へ（戸はまだ）') : S.at ? chip('落ちた') + '拾って外へ' : `密書を探す（残り${op.filter(x => !x).length}箱）`; }
 function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => u.side === sd), dn = (sd, f) => S(sd).filter(u => u.out && !u.esc && (!f || f(u))).length, nm = u => u.short || u.name;
   const T = (sd, m, name, n) => ({ team: sd, n: n == null ? dn(sd) : n, m, nm: name }), all = (sd, name) => S(sd).length === 1 ? { who: nm(S(sd)[0]) } : T(sd, S(sd).length, name), W = u => ({ who: nm(u) }), G = (go, n, m) => ({ go, n, m });
   if (k === 'duel') return { tosa: [all('mima', '西の組')], mima: [all('tosa', '東の組')] };
@@ -13,7 +17,7 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'kadowakashi') return { tosa: [G('お艶を外へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U[0]), T('tosa', 2, '朔太郎と三朗', dn('tosa', u => u !== U[0]))] };
   if (k === 'dochu') return { tosa: [G('豪商が伏見へ'), W(U.find(u => u.short === '黒岩'))], mima: [W(U[0]), T('tosa', 2, '用心棒', dn('tosa', u => u.yojinbo))] }; // v788
   if (k === 'rikishi') return { tosa: [T('mima', 4, '力士', dn('mima'))], mima: [W(U[0]), T('tosa', 2, '浪士組', dn('tosa'))] };
-  if (k === 'shinobi') { const S = st.sn; return { tosa: [G(S.by != null ? (S.know === 2 ? `密書を${S.door === '裏' ? '裏木戸' : '表の門'}へ` : S.sig ? '三味線が鳴った。お艶に戸を聞く' : '密書を外へ（戸はまだ）') : '密書を探して外へ')], mima: [T('tosa', 2, '用心棒'), G('24巡守りきる')] }; } // v817
+  if (k === 'shinobi') return { tosa: [G(snGoal(st))], mima: [T('tosa', 2, '用心棒'), G('24巡たつ')] };
   if (k === 'futatsu') return { tosa: [W(U.find(u => u.short === '小鉄'))], mima: [W(U.find(u => u.short === '新蔵'))] };
   if (k === 'oshigari') return { tosa: [G('金を誓願寺へ'), T('mima', 3, '店の側')], mima: [W(U.find(u => u.short === '黒岩')), all('tosa', '浪士')] }; // v777
   if (k === 'sanjo') return { tosa: [W(U.find(u => u.short === '井上')), T('mima', 3, '新選組')], mima: [W(U[0]), T('tosa', 3, '肥後の浪士')] };
