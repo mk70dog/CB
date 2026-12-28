@@ -59,7 +59,7 @@ const ENG = (() => {
   const YCLUTTER2 = new Map([[9 * COLS + 6, '文机']]); // v613：八木邸（新）の中の間
   const clutterOf = fl => fl === 1 ? CLUTTER : fl === 3 ? YCLUTTER : fl === 15 ? YCLUTTER2 : null;
   const isYg = k => k === 'yagi' || k === 'yagi2', ygF = st => st.kind === 'yagi2' ? 15 : 3; // v613：八木邸（新）は盤だけちがう同じ場面
-  const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : isYg(st.kind) ? (sd === 'tosa' ? '芹沢側' : '刺客') : st.kind === 'honma' ? (sd === 'tosa' ? '本間' : '刺客') : ['sumiya', 'ikedaya'].includes(st.kind) ? (sd === 'tosa' ? '志士' : '新選組') : st.kind === 'sanjo' ? (sd === 'tosa' ? '肥後の浪士' : '新選組') : st.kind === 'aratame' ? (sd === 'tosa' ? '長州の間者' : '新選組') : st.kind === 'hikeshi' ? (sd === 'tosa' ? '辰五郎の一家' : '名張屋の一家') : st.kind === 'oshigari' ? (sd === 'tosa' ? '浪士' : '店の側') : st.kind === 'dochu' ? (sd === 'tosa' ? '用心棒' : '浪士') : st.kind === 'sannin' ? (sd === 'tosa' ? '三人の用心棒' : '浪人') : st.kind === 'kadowakashi' ? (sd === 'tosa' ? '大膳と源内' : '名張屋の一家') : st.kind === 'futatsu' ? (sd === 'tosa' ? '名張屋の一家' : '会津小鉄の一家') : st.kind === 'hanaya' ? (sd === 'tosa' ? '三浦方' : '海援隊') : st.kind === 'abura' ? (sd === 'tosa' ? '御陵衛士' : '新選組') : st.kind === 'teradaya' ? (sd === 'tosa' ? '龍馬方' : '捕り方') : sd === 'tosa' ? '土佐側' : '見廻組';
+  const SN = (st, sd) => st.kind === 'duel' ? (sd === 'tosa' ? '東' : '西') : isYg(st.kind) ? (sd === 'tosa' ? '芹沢側' : '刺客') : st.kind === 'honma' ? (sd === 'tosa' ? '本間' : '刺客') : ['sumiya', 'ikedaya'].includes(st.kind) ? (sd === 'tosa' ? '志士' : '新選組') : st.kind === 'sanjo' ? (sd === 'tosa' ? '肥後の浪士' : '新選組') : st.kind === 'aratame' ? (sd === 'tosa' ? '長州の間者' : '新選組') : st.kind === 'hikeshi' ? (sd === 'tosa' ? '辰五郎の一家' : '名張屋の一家') : st.kind === 'oshigari' ? (sd === 'tosa' ? '浪士' : '店の側') : st.kind === 'dochu' ? (sd === 'tosa' ? '用心棒' : '浪士') : st.kind === 'sannin' ? (sd === 'tosa' ? '三人の用心棒' : '浪人') : st.kind === 'kadowakashi' ? (sd === 'tosa' ? '朔太郎と木三朗' : '名張屋の一家') : st.kind === 'futatsu' ? (sd === 'tosa' ? '名張屋の一家' : '会津小鉄の一家') : st.kind === 'hanaya' ? (sd === 'tosa' ? '三浦方' : '海援隊') : st.kind === 'abura' ? (sd === 'tosa' ? '御陵衛士' : '新選組') : st.kind === 'teradaya' ? (sd === 'tosa' ? '龍馬方' : '捕り方') : sd === 'tosa' ? '土佐側' : '見廻組';
   // 階段：階段のマスは二階の盤に置き、ふつうに歩いて上り下りする（v158）。v288：階段を2か所に（つながったマスの組ごとに1本）
   //   奥の階段：一階は北から入り、二階の南の口に出る（v289）。表の階段（坪庭の西）：一階は西から入り、二階は東へ出る（v291）。
   const mkStair = (LO, HI, btFn, wide) => { /* wide：幅2マスの階段。下の口も2マス（90cmの近江屋） */ if (!F[LO] || !F[HI]) return { lo: LO, hi: HI, flights: [], cells: [], foot: [], top: [], bot: -1, f0: { cells: [], bot: -1, bots: [], foot: [], top: [] } }; const all = []; for (let i = 0; i < N; i++) if (HXI[LO][i].area === 'stairs' && HXI[HI][i].area === 'stairs') all.push(i); /* v477：階段は階の組ごと（近江屋 0・1、寺田屋 10・12） */
@@ -269,9 +269,9 @@ const ENG = (() => {
     rikioshi: { n: '力押し', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面。鎬で受けられても、受けた側も遅れ2（払う・かわすで止められたときはふつう）。1巡に1回。1マス先でも近すぎにならない' }, // v519：榊原鍵吉・島田魁（怪力を札に）
     harite: { n: '張り手', t: 1, sp: 2, k: 'atk', x: 1, d: '素手で、1マス先の相手の顔を張る。攻め＋2。「鎬で受ける」「払う」では止まらない。当たると胆−2・相手は遅れ1・気0（結果札はめくらない）。1巡に1回' }, // v718（ダルマさん 2026-12-26 09:11）：山田藤吉（もと力士）
     taiatari: { n: '体当たり', t: 2, sp: 4, k: 'atk', x: 1, d: '素手で、1マス先の相手へぶつかる。攻め＋2。当たると胆−1・相手は遅れ2で、1マス後ろへ押し、空いたマスへ入る。後ろが壁や人なら押せずに胆−2。下り階段なら転げ落ちて胆−2。「鎬で受ける」で止まる。1巡に1回' },
-    oshidasu: { n: '押し出す', t: 2, sp: 3, k: 'atk', x: 1, d: '構えの技で斬る。当たると、相手を1マス後ろへ押しやる（遅れ1）。後ろが壁や人なら押せず、打ちつけて遅れ2。1巡に1回' }, // v777（ダルマさん 2026-12-28）：用心棒の大男・鬼頭大膳
+    oshidasu: { n: '押し出す', t: 2, sp: 3, k: 'atk', x: 1, d: '構えの技で斬る。当たると、相手を1マス後ろへ押しやる（遅れ1）。後ろが壁や人なら押せず、打ちつけて遅れ2。1巡に1回' }, // v777（ダルマさん 2026-12-28）：用心棒の大男・豚面朔太郎
     shikomi: { n: '仕込み', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '三味線に隠した仕込み刀で斬る。構えていなくても、1マス先の相手へ1手で斬れる。攻め＋2（女が刀を持っているとは思っていない）。1ゲームに1回' }, // v789（ダルマさん 2026-12-28）：謎の女・お艶
-    metsu: { n: '目つぶし', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '灰を投げる。1マス先の相手は目が見えず、遅れ2。勝負札はめくらない（受けでは止まらない）。1ゲームに1回' }, // v777：用心棒の小男・細谷源内
+    metsu: { n: '目つぶし', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '灰を投げる。1マス先の相手は目が見えず、遅れ2。勝負札はめくらない（受けでは止まらない）。1ゲームに1回' }, // v777：用心棒の小男・母屋木三朗
     kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。1巡に1回' }
   };
   const TECH = { '面': ['上段'], '袈裟': ['八相'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['八相'], '片手面': ['上段'], '突き': ['中段', '下段'] }; // v779：上段の軽い技は片手面（ダルマさん「上段から小手は変」→ア）。v778（ダルマさん 2026-12-28）：どの構えも重い技（時2）と軽い技（時1・攻め−1）。上段＝面・片手面、八相＝袈裟・小手、中段＝胴・突き、下段＝逆袈裟・突き。小手は鎬で受けるで止まる // v215：八相（鴨居の下の上段）は袈裟と小手
@@ -464,9 +464,9 @@ const ENG = (() => {
     yakuro: { name: '斎藤弥九郎', short: '弥九郎', a: 7, d: 5, m: 7, rx: 2, o: { pic: 'rs15' } }, // v232：神道無念流・練兵館を開く。「力の斎藤」
     yoshimura: { name: '吉村貫一郎', short: '吉村', a: 6, d: 5, m: 9, rx: 2, o: { pic: 'rs16' } }, // v232：北辰一刀流・神道流、新選組の撃剣師範
     tani: { name: '谷三十郎', short: '谷', a: 5, d: 5, m: 8, rx: 2, o: { pic: 'rs17' } }, // v232：直心流・種田流槍術、新選組七番組長
-    daizen: { name: '鬼頭大膳', short: '大膳', a: 6, d: 5, m: 9, rx: 1, o: { pic: 'rs64', sp: ['oshidasu'] } }, // v777（ダルマさん 2026-12-28）：作り話の用心棒の2人組。越後の脱藩浪人の大男
-    oen: { name: 'お艶', short: 'お艶', a: 5, d: 4, m: 8, rx: 1, o: { pic: 'rs82', sp: ['shikomi'] } }, // v789：大膳と源内の仲間の謎の女。門付けの三味線弾き
-    gennai: { name: '細谷源内', short: '源内', a: 5, d: 5, m: 8, rx: 1, o: { pic: 'rs65', sp: ['metsu'] } }, // 大膳の相棒。片目の小男
+    daizen: { name: '豚面朔太郎', short: '朔太郎', a: 6, d: 5, m: 9, rx: 1, o: { pic: 'rs64', sp: ['oshidasu'] } }, // v777（ダルマさん 2026-12-28）：作り話の用心棒の2人組。越後の脱藩浪人の大男
+    oen: { name: 'お艶', short: 'お艶', a: 5, d: 4, m: 8, rx: 1, o: { pic: 'rs82', sp: ['shikomi'] } }, // v789：朔太郎と木三朗の仲間の謎の女。門付けの三味線弾き
+    gennai: { name: '母屋木三朗', short: '木三朗', a: 5, d: 5, m: 8, rx: 1, o: { pic: 'rs65', sp: ['metsu'] } }, // 朔太郎の相棒。片目の小男
     shimada: { name: '島田魁', short: '島田', a: 5, d: 6, m: 9, rx: 2, o: { pic: 'rs18', sp: ['rikioshi'] } }, // v234：心形刀流、新選組二番組伍長。怪力の巨漢
     oishi: { name: '大石鍬次郎', short: '大石', a: 7, d: 4, m: 8, rx: 2, o: { pic: 'rs19', tr: ['hitokiri'] } }, // v234：「人斬り鍬次郎」、新選組の監察
     niimi: { name: '新見錦', short: '新見', a: 6, d: 5, m: 8, rx: 2, o: { pic: 'rs20' } }, // v236：神道無念流免許皆伝、壬生浪士組の局長の一人（芹沢派）
@@ -528,7 +528,7 @@ const ENG = (() => {
   const TEST_NEAR_STAIRS = false; // true にすると見廻組を一階の階段の近くから始める（試し用）
   const ENVN = (k, d) => +((typeof process !== 'undefined' && process.env && process.env[k]) || d), IKE_H = ENVN('IKE_H', 40), OSH_D = ENVN('OSH_D', 8), IKE_N = ENVN('IKE_N', 2), SJ_E = ENVN('SJ_E', 3), SJ_P = ENVN('SJ_P', 1.2), SAN_H = ENVN('SAN_H', 20), AB_N = ENVN('AB_N', 4), AB_L = ENVN('AB_L', 3), AB_D = ENVN('AB_D', 3), HAN_D = ENVN('HAN_D', 2), HAN_K = ENVN('HAN_K', 4), TD_D = ENVN('TD_D', 40), TD_L = ENVN('TD_L', 4), TD_O = ENVN('TD_O', 0), HAN_L = ENVN('HAN_L', 3), SAN_D = ENVN('SAN_D', 5); // v568：池田屋（土方の着く遅れ・逃げ切る人数）
   // v786（ダルマさん 2026-12-28）：シナリオの人物の剣客札（Gemini の絵）。場面と名前で札を決める（同じ名前の別人がいるため）
-  const SC_PIC = { oshigari: { 島村伝蔵: 'rs66', 黒岩源八郎: 'rs67', 堀辰之助: 'rs68', 森喜三次: 'rs70' }, hikeshi: { 新門辰五郎: 'rs69', '子分 新吉': 'rs71', '辰五郎の子分 亀吉': 'rs72', 名張屋新蔵: 'rs73' }, aratame: { 小鉄の子分: 'rs74' }, futatsu: { 名張屋新蔵: 'rs73', 小鉄の子分: 'rs74' }, dochu: { 島村伝蔵: 'rs66', 黒岩源八郎: 'rs67', 堀辰之助: 'rs68', 森喜三次: 'rs70' }, sannin: { 島村伝蔵: 'rs66', 黒岩源八郎: 'rs67', 堀辰之助: 'rs68', 森喜三次: 'rs70' }, kadowakashi: { 名張屋新蔵: 'rs73' },
+  const SC_PIC = { oshigari: { 島村伝蔵: 'rs66', 黒岩源八郎: 'rs67', 堀辰之助: 'rs68', 森喜三次: 'rs70' }, hikeshi: { 新門辰五郎: 'rs69', '子分 新吉': 'rs71', '辰五郎の子分 亀吉': 'rs72', 名張屋新蔵: 'rs73' }, aratame: { 小鉄の子分: 'rs74' }, futatsu: { 名張屋新蔵: 'rs73', 小鉄の子分: 'rs74' }, dochu: { 島村伝蔵: 'rs66', 黒岩源八郎: 'rs67', 堀辰之助: 'rs68', 森喜三次: 'rs70' }, sannin: { 島村伝蔵: 'rs66', 黒岩源八郎: 'rs67', 堀辰之助: 'rs68', 森喜三次: 'rs70', 赤松兵庫: 'rs83', 宇野十蔵: 'rs84' }, kadowakashi: { 名張屋新蔵: 'rs73' },
     teradaya: { 村瀬主水: 'rs75', 木田半蔵: 'rs76', 奥野伝八: 'rs77', 沼田権六: 'rs78', 留吉: 'rs79', 佐川庄助: 'rs80', 弥市: 'rs81' } };
   // v788：始める前のくじ（種から決めるので、2台でも同じ）。二つの一家：用心棒の2人がどちらにつくか
   function prep(st) { if (st.kind !== 'futatsu' || st.lotDone) return; st.lotDone = 1; const sd = (Math.floor(st.seed / 7) % 2) ? 'mima' : 'tosa', boss = st.units.find(u => u.side === sd && u.lead);
@@ -662,7 +662,7 @@ const ENG = (() => {
           if (h.walk && inFl(12, i) && h.area === 'tatami' && !U.some(u => u.i === i)) ZT.push(i); if (g.walk && inFl(10, i) && g.name === '浜通り' && q >= 3 && q <= 19 && !U.some(u => u.i === i)) ZM.push(i); }
         return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 12, i: U[0].i }, maxTurn: 0, dark: true, deploy: { tosa: ZT, mima: ZM } };
       }
-      // かどわかし：八木邸の盤（f3）。名張屋の一家にさらわれたお艶を、大膳と源内が雨の夜に助け出す。お艶は縛られている（すぐそばに味方が立つと縄が解ける）
+      // かどわかし：八木邸の盤（f3）。名張屋の一家にさらわれたお艶を、朔太郎と木三朗が雨の夜に助け出す。お艶は縛られている（すぐそばに味方が立つと縄が解ける）
       const pp = mk(3), U = [ro(pp, 'oen', 'tosa', [9, 11], [9, 9], { bound: true, stance: 'なし' }), ro(pp, 'daizen', 'tosa', [24, 20], [24, 16], { lead: 1 }), ro(pp, 'gennai', 'tosa', [25, 20], [25, 16]),
         pp('名張屋新蔵', '新蔵', 'mima', [10, 12], [10, 10], 6, 5, 10, { lead: 1 }), pp('名張屋の子分 源太', '源太', 'mima', [14, 10], [16, 10], 5, 4, 8, { pic: 'rs62' }), pp('名張屋の子分 与七', '与七', 'mima', [18, 7], [20, 7], 5, 4, 8, { pic: 'rs61' }), pp('名張屋の子分 猪之助', '猪之助', 'mima', [9, 6], [9, 8], 5, 4, 8, { pic: 'rs63' })];
       U.forEach((u, k) => { u.id = k; });
@@ -1324,12 +1324,12 @@ const ENG = (() => {
       if (alive(v) && terrAt(st, v.fl, v.i) === 'moat') { v.out = true; say(`${v.name}は濠に落ちた`, seg, 'out'); leaderDown(st, v, seg, say, R); }
     };
   }
-  // v777：押し出す（鬼頭大膳）。斬りが当たって相手が立っていれば、1マス後ろへ押しやる。押した側は動かない
+  // v777：押し出す（豚面朔太郎）。斬りが当たって相手が立っていれば、1マス後ろへ押しやる。押した側は動かない
   function oshi(st, u, v, seg, say) { const P = shove(st, u, v);
     if (P.to && P.k !== 'fall' && P.k !== 'drop') { v.fl = P.to[0]; v.i = P.to[1]; v.thr = null; v.delay += 1; say(`${u.name}は${v.name}を押し出した（1マス下がって遅れ1）`, seg, 'info'); }
     else if (P.k === 'fall' || P.k === 'drop') { v.fl = P.to[0]; v.i = P.to[1]; v.thr = null; v.delay += 2; say(`${u.name}は${v.name}を押し出した。${P.k === 'fall' ? '階段を転げ落ちる' : '下へ転げ落ちる'}（遅れ2）`, seg, 'info'); }
     else if (P.k !== 'stay') { v.delay += 2; say(`${u.name}は${v.name}を${P.k === 'wall' ? '壁' : '後ろの人'}へ押しつけた（遅れ2）`, seg, 'info'); } }
-  // v777：目つぶし（細谷源内）。1マス先の相手に灰を投げる。判定なしで遅れ2
+  // v777：目つぶし（母屋木三朗）。1マス先の相手に灰を投げる。判定なしで遅れ2
   function metsu(st, u, a, seg, say) {
     const v = st.units.filter(w => alive(w) && w.side !== u.side && !w.bound && !(w.kyaku && w.rev && !w.spy) && w.fl === u.fl && dist(u.i, w.i) === 1 && frontArc(u, w) && reachOK(st, u, w, 'sword')).sort((x, y) => ((y.id === a.aim) - (x.id === a.aim)) || (x.id - y.id))[0];
     if (!v) { say(`${u.name}の目つぶしは、だれにも当たらなかった`, seg, 'miss'); return null; }
@@ -1410,7 +1410,7 @@ const ENG = (() => {
     if (st.kind === 'kadowakashi') { const o = U[0], ex = new Set(st.exitC || []), sz = U.find(u => u.short === '新蔵'); // v790
       if (alive(o) && !o.bound && ex.has(o.i)) return st.over = { win: 'tosa', why: 'お艶を屋敷の外へ連れ出した' };
       if (o.out) return st.over = { win: 'mima', why: 'お艶を討ち取った' };
-      if (U.filter(u => u.yojinbo && u !== o).every(u => u.out)) return st.over = { win: 'mima', why: '大膳と源内を2人とも倒した' };
+      if (U.filter(u => u.yojinbo && u !== o).every(u => u.out)) return st.over = { win: 'mima', why: '朔太郎と木三朗を2人とも倒した' };
       if (sz.out) return st.over = { win: 'tosa', why: '名張屋新蔵が倒れて、一家は逃げ散った' };
       if (st.turn > turnMax(st)) return st.over = { win: 'draw', why: `${turnMax(st)}巡で決着つかず` }; return null; }
     if (st.kind === 'dochu') { const m = U[0], ex = new Set(st.exitC || []), hd = U.find(u => u.short === '黒岩'); // v788

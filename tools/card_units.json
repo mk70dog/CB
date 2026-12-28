@@ -1283,8 +1283,8 @@
   "kago": false
  },
  "rs64": {
-  "name": "鬼頭大膳",
-  "short": "大膳",
+  "name": "豚面朔太郎",
+  "short": "朔太郎",
   "side": "tosa",
   "atk": 6,
   "def": 5,
@@ -1296,8 +1296,8 @@
   "kago": false
  },
  "rs65": {
-  "name": "細谷源内",
-  "short": "源内",
+  "name": "母屋木三朗",
+  "short": "木三朗",
   "side": "tosa",
   "atk": 5,
   "def": 5,
@@ -1519,6 +1519,32 @@
  "rs82": {
   "name": "お艶",
   "short": "お艶",
+  "side": "tosa",
+  "atk": 5,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs83": {
+  "name": "赤松兵庫",
+  "short": "赤松",
+  "side": "tosa",
+  "atk": 6,
+  "def": 4,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [],
+  "kago": false
+ },
+ "rs84": {
+  "name": "宇野十蔵",
+  "short": "宇野",
   "side": "tosa",
   "atk": 5,
   "def": 4,
