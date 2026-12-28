@@ -2,6 +2,7 @@ var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.
 // シナリオカード（シナリオを選ぶ窓の中身）。能力の数字はルール（E.scenario）から読む
 (function () {
   const BLUE = '#2f5f73', RED = '#a3201a';
+  const NOBIG = ['sakurada', 'yagi2', 'shinobi', 'brawl']; // 場面の大きい絵（sc/big）がまだない場面。盤の絵を見せる。絵が届いたら消す
   const S = [
     { k: 'omiya', t: '近江屋事件', date: '慶応三年十一月十五日　夜', map: 'b2.jpg?v=693', pos: '50% 50%/190%',
       story: '河原町通の醤油商・近江屋の二階で、坂本龍馬と中岡慎太郎が話し込んでいる。店先に、京都見廻組の一団が訪ねてきた。',
@@ -143,16 +144,20 @@ var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.
         <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div>`;
       duelDraw(); continue; }
     const sc = E.scenario(x.k), box = document.querySelector('#pk-' + x.k + '>div');
+    // v818（ダルマさん 2026-12-28 19:50）：場面の絵の下に前の盤の絵を敷いていたので、絵が届くまでの一瞬に見えていた。絵のある場面では敷かず、題の画面のうちに絵を読んでおく
     const table = ([, name, members, win], n) => `<h4 style="color:${n ? RED : BLUE}">${name}</h4><table><colgroup><col style="width:52px"><col style="width:104px">${'<col style="width:52px">'.repeat(3)}<col></colgroup><tr><th></th><th></th><th>攻</th><th>守</th><th>胆</th><th></th></tr>${members.map(m => {
       const u = sc.units.find(u => u.short === m);
       const pc = typeof cardOf === 'function' && cardOf(u); return `<tr><td${pc ? ` class="pcface" onclick="event.stopPropagation();showPCard('${pc}')"` : ''}>${face(u)}</td><td class="n">${m}</td><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td class="nt">${x.note[m] || ''}</td></tr>`; }).join('')}</table><div class="win">勝ち：${win}</div>`;
     const arg = x.k === 'omiya' ? '' : `,undefined,'${x.k}'`;
     box.className = 'scard';
-    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || ENG.TURN_MAX}</b></div><div class="smap" style="background:url(sc/big/${x.k}.jpg) center 40%/cover no-repeat,url(${x.map}) ${x.pos}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
+    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || ENG.TURN_MAX}</b></div><div class="smap" style="background:${NOBIG.includes(x.k) ? `url(${x.map}) ${x.pos}` : `#14161c url(sc/big/${x.k}.jpg) center 40%/cover no-repeat`}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
       <p>${x.story}</p>${x.sides.map(table).join('')}<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}${sc.maxTurn ? '' : `<li>24巡が終わっても決着がつかなければ、引き分け</li>`}</ul></div>
       <div class="sfoot"><div class="duelai">${scAIHTML()}</div><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="scStart('${side}','${x.k}')">${name}<small class="scai-s">${SCAI === 'claude' ? '相手は Claude' : 'この側で遊ぶ'}</small></button>`).join('')}</div>
       <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;
   }
+  // 場面の絵を、題の画面のうちに1枚ずつ読んで持っておく（開いた時にすぐ出る）
+  const L = S.filter(x => x.k !== 'duel' && !NOBIG.includes(x.k)).map(x => x.k), keep = window.SCBIG = []; const nx = () => { const k = L.shift(); if (!k) return; const m = new Image(); keep.push(m); m.onload = m.onerror = () => setTimeout(nx, 30); m.src = 'sc/big/' + k + '.jpg'; };
+  setTimeout(nx, 1200);
 })();
 
 // v481：シナリオを1人で遊ぶときも、相手を Claude にできる（決闘と同じしくみ。vs.js）
