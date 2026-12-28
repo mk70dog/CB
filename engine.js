@@ -409,7 +409,7 @@ const ENG = (() => {
       const t = U.find(w => w.side === 'tosa' && alive(w) && sees(g, w)), b = t ? null : U.find(w => w.side === 'mima' && w.out && w.i >= 0 && canSee(g, w.fl, w.i));
       if (!t && !b) { g.saw = 0; continue; } g.saw = (g.saw || 0) + 1; if (g.saw === 1) { g.sawT = st.turn; say(b ? `${g.name}が倒れた仲間に気づいた` : `${g.name}が${t.name}に気づいた`, seg, 'see'); }
       if (st.turn > g.sawT && seg >= SN_CRY && !(g.delay > 0)) { S.al = 2; S.alT = st.turn; S.who = g.short; say(`${g.name}が大声を上げた。屋敷じゅうが騒ぎになる`, seg, 'heavy'); if (t) for (const w of U) if (w.side === 'tosa' && alive(w) && sees(g, w)) st.last['mima' + w.id] = { fl: w.fl, i: w.i, heard: true, t: st.turn }; break; } }
-    if (S.al === 2 && st.turn > S.alT && seg === TEMAX) for (const w of U) if (w.stay) { w.stay = false; w.delay = 0; } // 表の2人は、騒ぎの次の次の巡から動く
+    if (S.al === 2 && st.turn > S.alT && seg === TEMAX) for (const w of U) if (w.stay) { w.stay = false; w.delay = 0; } // 奥の2人は、騒ぎの次の次の巡から動く（表は錠がかかっているので、女仕事部屋に置く）
     if (S.al === 0 && U.some(w => w.side === 'tosa' && alive(w) && st.last['mima' + w.id] && !st.last['mima' + w.id].gone)) S.al = 1;
     if (S.al === 1 && !U.some(w => w.side === 'tosa' && alive(w) && st.last['mima' + w.id] && !st.last['mima' + w.id].gone && !(st.turn - (st.last['mima' + w.id].t || st.turn) > 3)) && !U.some(g => g.saw)) S.al = 0;
     const o = U.find(u => u.nt); if (o && S.lock[S.door] && o.i === L2I(S.door === '裏' ? 'D14' : 'BB4')) { S.lock[S.door] = 0; S.sig = st.turn; useOpen(st); say('どこかで三味線の音色がした', seg, 'see'); }
@@ -713,7 +713,7 @@ const ENG = (() => {
       const g = (nm, sh, fl, at, a, d, m, o = {}) => P(nm, 'mima', fl, c(at), 0, a, d, m, 1, Object.assign({ short: sh, pic: null }, o));
       const U = [ro('daizen', 'P3', { lead: 1 }), ro('gennai', 'R3'),
         g('名張屋新蔵', '新蔵', 16, 'AA15', 6, 5, 10, { lead: 1 }), g('名張屋の子分 源太', '源太', 9, 'L8', 5, 4, 8), g('名張屋の子分 与七', '与七', 9, 'AI18', 5, 4, 8), g('名張屋の子分 猪之助', '猪之助', 9, 'AO13', 5, 4, 8), g('名張屋の子分 権八', '権八', 9, 'P20', 5, 4, 8), g('名張屋の子分 五平', '五平', 16, 'AS18', 5, 4, 8),
-        g('名張屋の子分 喜助', '喜助', 9, 'BF20', 5, 4, 8, { stay: true, delay: 999 }), g('名張屋の子分 大吉', '大吉', 9, 'BF22', 5, 4, 8, { stay: true, delay: 999 }),
+        g('名張屋の子分 喜助', '喜助', 9, 'AZ15', 5, 4, 8, { stay: true, delay: 999 }), g('名張屋の子分 大吉', '大吉', 9, 'BB15', 5, 4, 8, { stay: true, delay: 999 }),
         P(ROSTER.oen.name, 'npc', 9, c('AF7'), 0, ROSTER.oen.a, ROSTER.oen.d, ROSTER.oen.m, 1, { short: 'お艶', pic: ROSTER.oen.o.pic, npc: true, nt: true, armed: false, stance: 'なし' })];
       U.forEach((u, k) => { u.id = k; });
       const W = i => HXI[9][i].walk && inFl(9, i), A = [...Array(N).keys()], ex = A.filter(i => W(i) && (HXI[9][i].name === '裏木戸の外' || (HXI[9][i].name === '揚屋町の通り' && Math.floor(i / COLS) === 54 && i % COLS <= 6)));
@@ -1150,7 +1150,7 @@ const ENG = (() => {
     U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; u.lagN = -(u.delay || 0); u.late = null; u.gait = false; });
     const seen0 = { tosa: visibleTo(st, 'tosa'), mima: visibleTo(st, 'mima') };
     const frames = []; PF = { ev, frames, part: null };
-    const snap = (seg, now) => ({ seg, open: (st.open || []).slice(), kd: st.kd ? { tosa: Object.assign({}, st.kd.tosa), mima: Object.assign({}, st.kd.mima) } : null, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, esc: u.esc, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, now: now[u.id] || null, saw: u.saw })), sn: st.sn ? { al: st.sn.al, who: st.sn.who, saw: U.some(u => u.side === 'mima' && alive(u) && u.saw > 0), lock: Object.assign({}, st.sn.lock), by: st.sn.by } : undefined, ev: ev.filter(e => e.seg === seg) });
+    const snap = (seg, now) => ({ seg, open: (st.open || []).slice(), kd: st.kd ? { tosa: Object.assign({}, st.kd.tosa), mima: Object.assign({}, st.kd.mima) } : null, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, esc: u.esc, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, now: now[u.id] || null, saw: u.saw })), sn: st.sn ? { al: st.sn.al, who: st.sn.who, saw: U.some(u => u.side === 'mima' && alive(u) && u.saw > 0), op: st.sn.box.map(b => b.op ? 1 : 0), got: st.sn.got, lock: Object.assign({}, st.sn.lock), by: st.sn.by } : undefined, ev: ev.filter(e => e.seg === seg) });
     for (let seg = 1; seg <= TEMAX; seg++) {
       const done = [], noisy = [], now = {};
       { const vt = visibleTo(st, 'tosa'), vm = visibleTo(st, 'mima'); for (const u of U) u.hidden = !(u.side === 'tosa' ? vm : vt).has(u.id); } // この手の始めに相手から見えていない＝物陰
