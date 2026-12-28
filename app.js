@@ -1174,10 +1174,11 @@ window.addEventListener('resize', () => { if (G) { fitZoom(); G.jScr = null; ren
 { const _render = render; let saveT = null; render = function () { _render(); if (G && G.netWarn) { const P = $('#panel'); if (P && !P.querySelector('.netwarn')) P.insertAdjacentHTML('afterbegin', `<div class="netwarn">⚠ ${G.netWarn}</div>`); } jpopSync(); undoSync(); dodgeAll(); judgeAfterRender(); clearTimeout(saveT); saveT = setTimeout(saveGame, 0); }; } // 保存は一拍おく（2台の対戦は newGame の直後に G.net が立つ）
 
 // ---------- カード帳（実行札・剣客札の確認） ----------
-const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', ['fumi', ['cut', '面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'open', 'close', 'wait', 'kuma']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'kabuto']]];
+const CARD_ORDER = [['移動', [['fwd', 'l'], ['fwd', 'r'], 'run', ['back', 'l'], ['back', 'r'], 'stepl', 'stepr', 'tl', 'tr', 'about']], ['構え', [['stance', '上段'], ['stance', '中段'], ['stance', '下段'], 'misue']], ['攻め', ['fumi', ['cut', '面'], ['cut', '片手面'], ['cut', '袈裟'], ['cut', '逆袈裟'], ['cut', '胴'], ['cut', '小手'], 'thrust']], ['受け', ['block', 'parry']], ['そのほか', ['take', 'open', 'close', 'wait', 'kuma']], ['特技', ['tanzutsu', 'nukiuchi', 'sandan', 'katate', 'kodachi', 'mikiri', 'nito', 'kabuto', 'kotengu', 'shodachi', 'rikioshi', 'oshidasu', 'metsu', 'shikomi', 'bou', 'harite', 'taiatari']], ['この場面だけ', ['aratame', 'kane', 'saga', 'koishi']]];
 let BOOK = { tab: 'card', pick: null };
 const bookA = (c, x) => c === 'stance' ? { c, s: x } : c === 'cut' ? { c, t: x } : (c === 'fwd' || c === 'back') ? { c, s: x } : { c };
 const bookName = (c, x, d) => c === 'stance' ? x : c === 'cut' ? x : c === 'fwd' ? (x === 'l' ? '前へ・左前' : '前へ・右前') : c === 'back' ? (x === 'l' ? '後ろへ・左後ろ' : '後ろへ・右後ろ') : d.n;
+const bookT = (c, x, d) => c === 'cut' && ['片手面', '小手'].includes(x) ? 1 : d.t; // 軽い技は時1
 function showBook(tab) { if (tab) BOOK.tab = tab; BOOK.pick = null; drawBook(); }
 function drawBook() {
   let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
@@ -1187,9 +1188,9 @@ function drawBook() {
     if (BOOK.pick) { const [c, x] = BOOK.pick, a = bookA(c, x), d = E.CARDS[c];
       const name = c === 'stance' ? x + 'に構える' : c === 'cut' ? x + '（斬る）' : bookName(c, x, d);
       const more = c === 'stance' ? `出せる技：${Object.keys(E.TECH).filter(t => E.TECH[t].includes(x)).join('・')}` : c === 'cut' ? `構え：${E.TECH[x].join('・')}` : E.STOPS[c] ? `止める技：${E.STOPS[c].join('・')}` : '';
-      h = `<div class="bdet"><span class="bimg"><img src="${cardImg(a)}">${sideBadge(a)}</span><div><h3>${name}</h3><p class="bts"><b>時間 ${d.t}手（約${(d.t * .4).toFixed(1)}秒）</b>　<b>速さ ${E.spOf(a)}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<table class="brows">${cardRows(a, (G && G.st && G.st.units[G.sel]) || { stance: '中段' }).map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table><p class="bnote">時間＝何手かかるか。速＝同じ手で終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
+      h = `<div class="bdet"><span class="bimg"><img src="${cardImg(a)}">${sideBadge(a)}</span><div><h3>${name}</h3><p class="bts"><b>時間 ${bookT(c, x, d)}手（約${(bookT(c, x, d) * .4).toFixed(1)}秒）</b>　<b>速さ ${E.spOf(a)}</b></p><p>${d.d}</p>${more ? `<p>${more}</p>` : ''}<table class="brows">${cardRows(a, (G && G.st && G.st.units[G.sel]) || { stance: '中段' }).map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table><p class="bnote">時間＝何手かかるか。速＝同じ手で終わるときの順番（小さいほど先）。</p><button onclick="BOOK.pick=null;drawBook()">← 一覧へ</button></div></div>`; }
     else h = CARD_ORDER.map(([g, list]) => `<h4>${g}</h4><div class="bgrid">${list.map(it => { const [c, x] = Array.isArray(it) ? it : [it, null], a = bookA(c, x), d = E.CARDS[c];
-      return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${d.t}/${E.spOf(a)}</small></button>`; }).join('')}</div>`).join('');
+      return `<button onclick='BOOK.pick=${JSON.stringify([c, x])};drawBook()'><img src="${cardImg(a)}"><b>${bookName(c, x, d)}</b><small>${bookT(c, x, d)}/${E.spOf(a)}</small></button>`; }).join('')}</div>`).join('');
   } else if (BOOK.tab === 'rcard') { // v714（ダルマさん 2026-12-26 08:02）：結果札。3つの山から1つ選んで、中の札をぜんぶ見せる
     const t = BOOK.pile || 0, CL = ['#7a6a4e', '#b0641c', '#a3201a'];
     h = `<div class="borgs">${RK_LV.map((n, k) => `<button class="borg" style="padding:6px 16px;border-radius:16px;border:2px solid ${CL[k]};background:${k === t ? CL[k] : 'transparent'};color:${k === t ? '#fff' : '#f0e6cc'};font-size:16px;width:auto;height:auto;display:inline-block" onclick="BOOK.pile=${k};drawBook()">${n}</button>`).join('')}</div><p class="bnote">斬り合いで当たると、差で山が決まり、その山から1枚めくります。めくった札で、当たった所と効き目が決まります。山は18枚ずつです。</p>${rkList(t)}`;
@@ -1697,6 +1698,11 @@ const BOOK_ORGS = [
   ['水戸浪士', '#5a5a8a', ['関鉄之介', '森五六郎', '黒沢忠三郎', '稲田重蔵', '広岡子之次郎']],
   ['彦根藩（井伊家）', '#8a3030', ['井伊直弼', '河西忠左衛門', '永田太郎兵衛', '日下部三郎右衛門', '小河原秀之丞', '加田九郎太', '沢村軍六', '越石源次郎']],
   ['幕臣・剣術家', '#6a6a6a', ['男谷精一郎', '榊原鍵吉', '山岡鉄舟', '高橋泥舟', '伊庭八郎', '斎藤弥九郎']],
+  ['用心棒と浪人', '#7a4a2a', ['戸面朔太郎', '母屋木三朗', 'お艶', '黒岩源八郎', '島村伝蔵', '堀辰之助', '森喜三次', '赤松兵庫', '宇野十蔵']],
+  ['侠客', '#8a5a2a', ['会津小鉄', '小鉄の子分', '名張屋新蔵', '名張屋の子分 源太', '名張屋の子分 与七', '名張屋の子分 猪之助']],
+  ['江戸の火消し', '#2f4a7a', ['新門辰五郎', '辰五郎の子分 亀吉', '辰五郎の子分 留吉', '子分 新吉']],
+  ['伏見奉行所', '#4a5a6a', ['村瀬主水', '木田半蔵', '奥野伝八', '沼田権六', '佐川庄助', '留吉', '弥市']],
+  ['大坂の力士', '#8a4030', ['熊川熊次郎', '力士 一', '力士 二', '力士 三', '力士 四', '力士 五', '力士 六']],
   ['そのほか', '#5a5a5a', ['本間精一郎', '大高忠兵衛', '三浦休太郎', '豪商 丹波屋', '井口新助', '峰吉']]];
 // 場面に出ない人（札の数値）
 const BOOK_EXTRA = [['sk02', '黒沢忠三郎', 5, 4, 5], ['sk04', '稲田重蔵', 5, 4, 5], ['sk05', '広岡子之次郎', 5, 3, 5], ['sk11', '加田九郎太', 4, 4, 5], ['sk12', '沢村軍六', 4, 4, 5], ['sk13', '越石源次郎', 4, 4, 5], ['', '井口新助', 1, 1, 4], ['', '峰吉', 1, 1, 4]];
