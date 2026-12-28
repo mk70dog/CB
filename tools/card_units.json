@@ -1554,5 +1554,18 @@
   "fist": false,
   "sp": [],
   "kago": false
+ },
+ "rs85": {
+  "name": "熊川熊次郎",
+  "short": "熊川",
+  "side": "mima",
+  "atk": 5,
+  "def": 4,
+  "mor": 9,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
  }
 }
