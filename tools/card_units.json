@@ -1580,5 +1580,70 @@
   "fist": true,
   "sp": [],
   "kago": false
+ },
+ "rs87": {
+  "name": "力士 二",
+  "short": "力士二",
+  "side": "mima",
+  "atk": 4,
+  "def": 3,
+  "mor": 8,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
+ },
+ "rs88": {
+  "name": "力士 三",
+  "short": "力士三",
+  "side": "mima",
+  "atk": 4,
+  "def": 3,
+  "mor": 8,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
+ },
+ "rs89": {
+  "name": "力士 四",
+  "short": "力士四",
+  "side": "mima",
+  "atk": 4,
+  "def": 3,
+  "mor": 8,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
+ },
+ "rs90": {
+  "name": "力士 五",
+  "short": "力士五",
+  "side": "mima",
+  "atk": 4,
+  "def": 3,
+  "mor": 8,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
+ },
+ "rs91": {
+  "name": "力士 六",
+  "short": "力士六",
+  "side": "mima",
+  "atk": 4,
+  "def": 3,
+  "mor": 8,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
  }
 }
