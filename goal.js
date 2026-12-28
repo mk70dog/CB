@@ -13,6 +13,7 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'kadowakashi') return { tosa: [G('お艶を外へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U[0]), T('tosa', 2, '朔太郎と三朗', dn('tosa', u => u !== U[0]))] };
   if (k === 'dochu') return { tosa: [G('豪商が伏見へ'), W(U.find(u => u.short === '黒岩'))], mima: [W(U[0]), T('tosa', 2, '用心棒', dn('tosa', u => u.yojinbo))] }; // v788
   if (k === 'rikishi') return { tosa: [T('mima', 4, '力士', dn('mima'))], mima: [W(U[0]), T('tosa', 2, '浪士組', dn('tosa'))] };
+  if (k === 'shinobi') { const S = st.sn; return { tosa: [G(S.by != null ? (S.know === 2 ? `密書を${S.door === '裏' ? '裏木戸' : '表の門'}へ` : S.sig ? '三味線が鳴った。お艶に戸を聞く' : '密書を外へ（戸はまだ）') : '密書を探して外へ')], mima: [T('tosa', 2, '用心棒'), G('24巡守りきる')] }; } // v817
   if (k === 'futatsu') return { tosa: [W(U.find(u => u.short === '小鉄'))], mima: [W(U.find(u => u.short === '新蔵'))] };
   if (k === 'oshigari') return { tosa: [G('金を誓願寺へ'), T('mima', 3, '店の側')], mima: [W(U.find(u => u.short === '黒岩')), all('tosa', '浪士')] }; // v777
   if (k === 'sanjo') return { tosa: [W(U.find(u => u.short === '井上')), T('mima', 3, '新選組')], mima: [W(U[0]), T('tosa', 3, '肥後の浪士')] };
