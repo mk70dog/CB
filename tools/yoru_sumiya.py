@@ -1,4 +1,4 @@
-# 密書盗りの、灯の消えた角屋の盤（b15n.jpg＝一階・b11n.jpg＝二階）：python3 tools/yoru_sumiya.py
+# 密書を探せの、灯の消えた角屋の盤（b15n.jpg＝一階・b11n.jpg＝二階）：python3 tools/yoru_sumiya.py
 # もとの絵から、行灯・石灯籠の明かり（ゆるやかな明るさと暖かい色のむら）を割り算で消し、月明かりほどの青い暗さにする。もとの絵を作り直したら、これも流す
 import os, cv2, numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))

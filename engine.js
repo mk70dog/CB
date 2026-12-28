@@ -104,7 +104,7 @@ const ENG = (() => {
     return m; });
   // 決闘の場の置き物（樽・大八車・柳）：通れず、向こうも見えない。一階だけ
   const XOBS = new Map();
-  const SN_EYE = 4; let SNEYE = 0; /* 密書盗り：騒ぎになるまで、見張りの浪人には提灯の明かりの4マス先までしか見えない */ let LOCKG = null; // v817：密書盗りの出口の錠（null＝錠のない場面）
+  const SN_EYE = 4; let SNEYE = 0; /* 密書を探せ：騒ぎになるまで、見張りの浪人には提灯の明かりの4マス先までしか見えない */ let LOCKG = null; // v817：密書を探せの出口の錠（null＝錠のない場面）
   const gateOf = (fl, i, j) => { if (fl !== 9) return ''; const a = HXI[9][i].name, b = HXI[9][j].name, h = n => a === n || b === n; return h('主庭') && h('裏木戸の外') ? '裏' : h('門口') && h('揚屋町の通り') ? '表' : ''; };
   const mvOK = (fl, i, d) => { const j = NB[i * 6 + d]; return !!MOVE[fl][i * 6 + d] && !(LOCKG && j >= 0 && fl === 9 && LOCKG[gateOf(fl, i, j)]) && !(fl !== 1 && XOBS.has(j)); };
   // 一歩：行き先の [階, マス]（階段の下の口では階が変わる）。行けなければ null
@@ -253,8 +253,8 @@ const ENG = (() => {
     close: { n: '閉じる', t: 1, sp: 4, k: 'etc', d: '通ったばかりの戸を閉じる' }, // v660
     wait: { n: '待つ', t: 1, sp: 5, k: 'etc', d: '何もしない。1手あける' }, // v518：「待つ」と「息を整える」を分けた（ダルマさん）
     kane: { n: '金を奪う', t: 2, sp: 4, k: 'etc', d: '帳場の金箱（1マス先かすぐそば）から金包みを奪う。金包みを持つと走れない（押し借りの浪士だけ）' }, // v777
-    koishi: { n: '小石', t: 1, sp: 4, k: 'etc', uses: 2, d: '正面の4マス先へ小石を投げる。落ちた所の物音は8マス先まで聞こえ、近い見張り2人までが見に行く。壁や閉まった戸の向こうへは投げられない（密書盗りの用心棒だけ・1人1局に2回）' }, // v822（ダルマさん 2026-12-28 22:36「1」）
-    saga: { n: '探す', t: 2, sp: 4, k: 'etc', d: '文箱（すぐそばか足もと）を開けて、密書を探す。落ちている密書もこれで拾う（密書盗りの用心棒だけ）' }, // v817
+    koishi: { n: '小石', t: 1, sp: 4, k: 'etc', uses: 2, d: '正面の4マス先へ小石を投げる。落ちた所の物音は8マス先まで聞こえ、近い見張り2人までが見に行く。壁や閉まった戸の向こうへは投げられない（密書を探せの用心棒だけ・1人1局に2回）' }, // v822（ダルマさん 2026-12-28 22:36「1」）
+    saga: { n: '探す', t: 2, sp: 4, k: 'etc', d: '文箱（すぐそばか足もと）を開けて、密書を探す。落ちている密書もこれで拾う（密書を探せの用心棒だけ）' }, // v817
     aratame: { n: '改める', t: 1, sp: 4, k: 'etc', d: '1マス先の客の顔を改める。長州の間者なら正体が分かる（賭場改めの新選組だけ）' }, // v771
     kuma: { n: '熊の胆', t: 3, sp: 5, k: 'etc', uses: 1, d: '気付け薬を飲む。3手かかり、そのあいだ何もできない。3手目の終わりに、胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）。飲み終わる前に斬られると、こぼして薬はなくなる。傷は治らない。1人1局に1回' }, // v723（ダルマさん 2026-12-26 10:38）：「息を整える」をやめて、かわりに入れた
     fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '左前か右前（札で選ぶ）へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。最後の手には置けない。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
@@ -389,7 +389,7 @@ const ENG = (() => {
   function tiedView(st, u) { if (st.__tied || !['hikeshi', 'kadowakashi', 'shinobi'].includes(st.kind)) return null; const T = st.units.filter(w => alive(w) && (w.nt || (w.bound && w.side !== u.side))); if (!T.length) return null;
     const b = Object.assign({}, st, { __tied: true, tcell: T.map(w => w.fl * N + w.i), last: Object.assign({}, st.last) }); b.units = st.units.map(w => T.includes(w) ? Object.assign({}, w, { fl: -1 }) : w); for (const w of T) delete b.last[u.side + w.id];
     const V = visibleTo(st, u.side), k = st.units.filter(w => w.side !== u.side && !w.bound && alive(w)).map(w => { if (V.has(w.id)) return w; const l = st.last[u.side + w.id]; return l && !l.gone && !l.cold ? l : null; }).filter(Boolean).sort((a, c) => (a.fl === u.fl ? dist(a.i, u.i) : 99) - (c.fl === u.fl ? dist(c.i, u.i) : 99))[0]; if (k) b.ryomaHint = { fl: k.fl, i: k.i }; /* 行き先は、いちばん近い敵の所（人質の所へ戻らない） */ return b; }
-  // ---- v817・v822：密書盗り（ダルマさん 2026-12-28 22:28 に筋を変えた）。夜中の3時、閉店後の暗い角屋 f9・f16。戸面と母屋木が、見張りの浪人に気づかれないように密書を探して持ち出す。どちらかが倒れると、お艶が助けに来る ----
+  // ---- v817・v822：密書を探せ（ダルマさん 2026-12-28 22:28 に筋を変えた）。夜中の3時、閉店後の暗い角屋 f9・f16。戸面と母屋木が、見張りの浪人に気づかれないように密書を探して持ち出す。どちらかが倒れると、お艶が助けに来る ----
   // st.sn = { al:0 静か・1 怪しむ・2 騒ぎ, box:[{fl,i,nm,op}], real, by, at, got, lock:{表}, know:2, wp:{}, seenT 騒ぎのあと最後に見られた巡, help お艶が来た巡 }
   const SN_CRY = 3, SN_BOX = [[[9, 'I25', '松の間'], [9, 'Y14', '茶室']], [[9, 'AI21', '客室'], [9, 'AJ9', '台所']], [[16, 'AA14', '青貝の間'], [16, 'AO8', '八景の間'], [16, 'AS13', '馬の間']]],
     SN_WAY = { 島村: ['L8', 'S14', 'G8', 'E16'], 堀: ['W18', 'AI18', 'AS20', 'AI18'], 森: ['AE9', 'AO13', 'AC7'], 赤松: ['H20', 'P20', 'I26', 'Q26'], 宇野: ['AH17', 'AS18', 'AO13', 'AD20'] }, SN_UP = '宇野', SN_CALM = 3;
@@ -741,7 +741,7 @@ const ENG = (() => {
         if (h.name === '河原' && r >= 30 && r <= 36 && q >= 25) ZT.push(i); if ((h.name === '先斗町通' && r >= 5 && r <= 17 && q <= 16) || (h.name === '河原' && r >= 6 && r <= 15 && q >= 26)) ZM.push(i); }
       return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('M22') }, maxTurn: 0, deploy: { tosa: ZT, mima: ZM } };
     }
-    if (kind === 'shinobi') { // v817・v822：密書盗り。角屋の盤（一階 9・二階 16）。お艶は裏の道で控えていて、戸面か母屋木が倒れると来る
+    if (kind === 'shinobi') { // v817・v822：密書を探せ。角屋の盤（一階 9・二階 16）。お艶は裏の道で控えていて、戸面か母屋木が倒れると来る
       XOBS.clear(); const c = L2I, ro = (k, at, o = {}) => { const r = ROSTER[k]; return P(r.name, 'tosa', 9, c(at), angDir(c(at), c('O16')), r.a, r.d, r.m, 2, Object.assign({ short: r.short, yojinbo: 1 }, r.o, o)); };
       const g = (nm, sh, fl, at, a, d, m, o = {}) => P(nm, 'mima', fl, c(at), 0, a, d, m, 1, Object.assign({ short: sh, pic: null }, o));
       const U = [ro('daizen', 'P3', { lead: 1 }), ro('gennai', 'R3'), ro('oen', 'B14', { stay: true, delay: 999, dir: 1 }),
