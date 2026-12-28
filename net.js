@@ -84,11 +84,11 @@ const NET = (() => {
     catch (e) { flashMsg('取り消せませんでした。もう一度押してください'); sysLog('エラー', 'cancel ' + e.message); } finally { busy = false; } }
   let mySetup = null, preT = null, preKey = '';
   // v705（ダルマさん 2026-12-25 23:39）：協力の配置中、自分の駒の場所と向きを相方へ送り（pre/<slot>）、相方の駒を自分の盤にもすぐ出す。同じマスには置けなくなる
-  function preSend() { if (!coop || !room) return; clearTimeout(preT); preT = setTimeout(() => { const p = {}; G.st.units.filter(u => u.side === side && G.mine.includes(u.id)).forEach(u => { p[u.id] = { i: u.i, dir: u.dir }; }); fbReq('PUT', `/g/${room}/pre/${slot}`, p).catch(e => sysLog('エラー', 'pre ' + e.message)); }, 250); }
+  function preSend() { if (!coop || !room) return; clearTimeout(preT); preT = setTimeout(() => { const p = {}; G.st.units.filter(u => u.side === side && mineU(u)).forEach(u => { p[u.id] = { i: u.i, dir: u.dir }; }); fbReq('PUT', `/g/${room}/pre/${slot}`, p).catch(e => sysLog('エラー', 'pre ' + e.message)); }, 250); }
   async function preCheck() { const o = slot === 'h' ? 'g' : 'h', p = await fbReq('GET', `/g/${room}/pre/${o}`); if (!p || !(G.phase === 'setup' || G.setupWait)) return; const k = JSON.stringify(p); if (k === preKey) return; preKey = k; let ch = false;
-    for (const [id, v] of Object.entries(p)) { const u = G.st.units[id]; if (!u || !v || u.side !== side || G.mine.includes(u.id)) continue; const Z = E.zoneFor(G.st, u), i = !Z || !Z.includes(v.i) ? u.i : v.i; if (u.i !== i || (v.dir >= 0 && v.dir < 6 && u.dir !== v.dir)) { u.i = i; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; ch = true; } }
+    for (const [id, v] of Object.entries(p)) { const u = G.st.units[id]; if (!u || !v || u.side !== side || mineU(u)) continue; const Z = E.zoneFor(G.st, u), i = !Z || !Z.includes(v.i) ? u.i : v.i; if (u.i !== i || (v.dir >= 0 && v.dir < 6 && u.dir !== v.dir)) { u.i = i; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; ch = true; } }
     if (ch) { E.pillows(G.st); render(); } }
-  async function setupSend() { const pos = {}; G.st.units.filter(u => u.side === side && (!coop || G.mine.includes(u.id))).forEach(u => { pos[u.id] = { i: u.i, dir: u.dir }; });
+  async function setupSend() { const pos = {}; G.st.units.filter(u => u.side === side && (!coop || mineU(u))).forEach(u => { pos[u.id] = { i: u.i, dir: u.dir }; });
     mySetup = pos; G.setupWait = true; G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の${G.st.deploy ? '配置' : '向き'}を待っています`; render();
     try { await fbReq('PUT', `/g/${room}/setup/${slot}`, pos); sysLog('通信', '配置を送った'); } catch (e) { sysLog('エラー', 'setup ' + e.message); } check(); }
   async function setupCheck() { const all = await fbReq('GET', `/g/${room}/setup`) || {}, need = coop ? ['h', 'g'] : ['tosa', 'mima'];
@@ -100,9 +100,9 @@ const NET = (() => {
       if (occ.has(u.fl * E.N + c) && Z) { const c0 = c, f = Z.filter(x => !occ.has(u.fl * E.N + x)).sort((a, b) => E.dist(a, c0) - E.dist(b, c0) || a - b)[0]; if (f != null) { c = f; bump += (bump ? '・' : '') + u.short; } } // 協力の2人が同じマスに置いたら、あとの駒を近い空きへ（両方の端末で同じ）
       occ.add(u.fl * E.N + c); u.i = c; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; }
     G.setupWait = false; mySetup = null; G.netMsg = `部屋 ${room}`; sysLog('通信', '両方の配置がそろった'); deployDone(true); if (bump) { G.msg = `相方と同じマスに置いたので、${bump}を近くの空きマスへずらしました`; render(); } }
-  const noneLeft = () => !G.st.units.some(u => u.side === side && !u.out && (!coop || G.mine.includes(u.id)));
+  const noneLeft = () => !G.st.units.some(u => u.side === side && !u.out && (!coop || mineU(u)));
   async function send() {
-    const t = G.st.turn, mine = {}; G.st.units.filter(u => u.side === side && (!coop || G.mine.includes(u.id))).forEach(u => { mine[u.id] = { plan: G.plans[u.id], react: G.react[u.id] }; });
+    const t = G.st.turn, mine = {}; G.st.units.filter(u => u.side === side && (!coop || mineU(u))).forEach(u => { mine[u.id] = { plan: G.plans[u.id], react: G.react[u.id] }; });
     salt = Math.random().toString(36).slice(2); myPayload = JSON.stringify(mine);
     G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の決定を待っています`; render();
     // v736（ダルマさん 2026-12-26 14:54）：前は、両方の指紋がそろってから中身を送っていた。先に決定した iPad が眠っていると中身が届かず、決定済みなのに「待っています」のまま進まなかった。協力の相方には隠さなくてよいので、中身もいっしょに置く
@@ -221,7 +221,7 @@ const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null, opp: 'claude' }
 const COOPK = { find: f => netKinds().find(f) }; // v567：場面の一覧は netKinds() から（題の「シナリオ」に並ぶものすべて。これから足す場面も）
 function netMode(m) { $('#netinfo').textContent = ''; COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
   $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none'; if (m === 'coop') coopDraw(); else vsSide(COOP.vsSide || 'tosa'); }
-function coopUnits() { return E.scenario(COOP.kind, COOP.kind === 'duel' ? duelCfg() : undefined).units.filter(u => u.side === COOP.side && !u.kago); }
+function coopUnits() { return E.scenario(COOP.kind, COOP.kind === 'duel' ? duelCfg() : undefined).units.filter(u => u.side === COOP.side && !u.kago && !u.hid); } // v830：控えの助っ人（hid）は、倒れた人を動かしていた人が受け持つので、始めに分けない
 function coopDraw() {
   const us = coopUnits(); if (!COOP.h || !COOP.h.every(id => us.some(u => u.id === id))) COOP.h = us.slice(0, Math.max(1, Math.floor(us.length / 2))).map(u => u.id);
   const seg = (list, cur, fn) => list.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')">${n}</button>`).join('');
