@@ -1725,3 +1725,21 @@ function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo =
   } finally { E.XOBS.clear(); xo.forEach(([i, k]) => E.XOBS.set(i, k)); }
   for (const [pic, name, atk, def, mor] of BOOK_EXTRA) if (!m.has(name)) m.set(name, { name, short: name, pic, atk, def, mor });
   return BOOK_PPL = m; }
+
+// v831（ダルマさん 2026-12-29 07:58「ポップアップのスクロールが時々できない」）：窓の端から引くと、後ろの画面が代わりに動き、その間は窓が動かなかった。見出しやボタンの上から引いても動かなかった。
+// 窓の中で動かせる所がその向きに動けるときは iPad に任せ、動けないとき・ボタンの上などでは、ここで窓の中身を動かす（後ろの画面は動かさない）
+(() => {
+  const scr = e => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY), can = (e, dy) => dy > 0 ? e.scrollTop > 0 : e.scrollTop + e.clientHeight < e.scrollHeight - 1;
+  const rootOf = t => { for (let e = t; e && e !== document.body; e = e.parentElement) { if (e.id === 'title' || e.id === 'medit' || e.id === 'boardwrap') return null; if (getComputedStyle(e).position === 'fixed') return e.querySelector('#boardwrap') ? null : e; } return null; };
+  let T = null, raf = 0;
+  document.addEventListener('touchstart', ev => { cancelAnimationFrame(raf); T = null; if (ev.touches.length !== 1 || !ev.target.closest || ev.target.closest('input,select,textarea')) return; const root = rootOf(ev.target); if (!root) return;
+    const L = []; for (let e = ev.target; e; e = e.parentElement) { if (scr(e)) L.push(e); if (e === root) break; }
+    const r = root.getBoundingClientRect(), full = r.width >= innerWidth * .9 && r.height >= innerHeight * .9; if (!L.length && !full) return;
+    let main = L[0]; if (!main) { let a = 0; for (const e of root.querySelectorAll('*')) { const s = e.clientWidth * e.clientHeight; if (s > a && scr(e)) { a = s; main = e; } } }
+    const p = ev.touches[0]; T = { L, main, x: p.clientX, y: p.clientY, ly: p.clientY, lt: ev.timeStamp, v: 0, m: 0 }; }, { passive: true });
+  document.addEventListener('touchmove', ev => { if (!T || T.m === 1) return; if (ev.touches.length !== 1) { T = null; return; } const p = ev.touches[0], dy = p.clientY - T.y, dx = p.clientX - T.x;
+    if (!T.m) { if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return; if (Math.abs(dx) > Math.abs(dy) || T.L.some(e => can(e, dy))) { T.m = 1; return; } if (!ev.cancelable) { T.m = 1; return; } T.m = 2; }
+    if (ev.cancelable) ev.preventDefault(); if (T.main) T.main.scrollTop -= p.clientY - T.ly; const dt = Math.max(1, ev.timeStamp - T.lt); T.v = .6 * (p.clientY - T.ly) / dt + .4 * T.v; T.ly = p.clientY; T.lt = ev.timeStamp; }, { passive: false });
+  const end = ev => { const t = T; T = null; if (!t || t.m !== 2 || !t.main || ev.timeStamp - t.lt > 80) return; let v = t.v * 16, y = t.main.scrollTop; const go = () => { v *= .95; y -= v; t.main.scrollTop = y; if (Math.abs(v) > .4) raf = requestAnimationFrame(go); }; go(); };
+  document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', () => { T = null; }, { passive: true });
+})();
