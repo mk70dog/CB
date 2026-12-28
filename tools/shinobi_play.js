@@ -1,4 +1,4 @@
-// 忍び込みを1巡ずつ指す（用心棒の側をクロード、一家はアプリの AI）：node tools/shinobi_play.js 種 手の記録.json　例 {"place":{"三朗":"N6"},"t":[{"三朗":[{"go":"X13"}]},{"三朗":[{"kill":"源太"}]},{"三朗":["saga"]}]}
+// 忍び込みを1巡ずつ指す（用心棒の側をクロード、一家はアプリの AI）：node tools/shinobi_play.js 種 手の記録.json　例 {"place":{"母屋木":"N6"},"t":[{"母屋木":[{"go":"X13"}]},{"母屋木":[{"kill":"源太"}]},{"母屋木":["saga"]}]}
 global.MAPDATA=require('../mapdata_node.js');const E=require('../engine.js');const ORD=require('../orders.js')(E);
 const seed=+process.argv[2],mv=JSON.parse(require('fs').readFileSync(process.argv[3]));const st=E.scenario('shinobi');st.seed=seed;st.judge='fuda';st.temax=4;E.prep(st);E.deploy(st,'tosa',E.rng(seed));
 const L=t=>{for(let i=0;i<E.N;i++)if(E.idOf(i)===t)return i};const by=n=>st.units.find(u=>u.short===n);
