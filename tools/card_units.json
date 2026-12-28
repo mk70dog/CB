@@ -1567,5 +1567,18 @@
   "fist": true,
   "sp": [],
   "kago": false
+ },
+ "rs86": {
+  "name": "力士 一",
+  "short": "力士一",
+  "side": "mima",
+  "atk": 4,
+  "def": 3,
+  "mor": 8,
+  "lead": false,
+  "armed": false,
+  "fist": true,
+  "sp": [],
+  "kago": false
  }
 }
