@@ -380,6 +380,17 @@ const ENG = (() => {
     st.units.slice(0, 3).forEach((u, k) => { const c = Z.filter(i => HXI[3][i].name === nm[f[k]] && !used.has(i) && ![0, 1, 2, 3, 4, 5].some(d => used.has(NB[i * 6 + d]))), L = c.length ? c : Z.filter(i => HXI[3][i].name === nm[f[k]] && !used.has(i)); u.i = L[Math.floor(R() * L.length)]; used.add(u.i); u.dir = Math.floor(R() * 6); });
     pillows(st); }
   // 刺客の AI の見当：見えていない芹沢側は、最後に見た・聞いた所にいるものとする。手がかりのない芹沢は、まだ見ていない寝所のうち、自分にいちばん近い所にいるものとして探す
+  // v795：縛られた人（bound）は斬れないので、相手の側の AI には「盤にいない」ことにして考えさせる（囲んで空振りを続けていた）。マスはふさがったまま（tcell）
+  function tiedView(st, u) { if (st.__tied || !['hikeshi', 'kadowakashi'].includes(st.kind)) return null; const T = st.units.filter(w => w.bound && alive(w) && w.side !== u.side); if (!T.length) return null;
+    const b = Object.assign({}, st, { __tied: true, tcell: T.map(w => w.fl * N + w.i), last: Object.assign({}, st.last) }); b.units = st.units.map(w => T.includes(w) ? Object.assign({}, w, { fl: -1 }) : w); for (const w of T) delete b.last[u.side + w.id];
+    const V = visibleTo(st, u.side), k = st.units.filter(w => w.side !== u.side && !w.bound && alive(w)).map(w => { if (V.has(w.id)) return w; const l = st.last[u.side + w.id]; return l && !l.gone && !l.cold ? l : null; }).filter(Boolean).sort((a, c) => (a.fl === u.fl ? dist(a.i, u.i) : 99) - (c.fl === u.fl ? dist(c.i, u.i) : 99))[0]; if (k) b.ryomaHint = { fl: k.fl, i: k.i }; /* 行き先は、いちばん近い敵の所（人質の所へ戻らない） */ return b; }
+  // v795：人質の見張り。敵に気づくまでは持ち場で待ち、ときどき向きを変える。頭は人質から2マス以内にいて、敵が4マス以内に来るまで離れない。null＝ふつうの AI
+  function guardPlan(st, u) { if (!['hikeshi', 'kadowakashi'].includes(st.kind) || u.side !== 'mima' || !alive(u)) return null; const h = st.units.find(w => w.bound && alive(w) && w.side !== u.side); if (!h) return null;
+    const F = st.units.filter(w => w.side !== u.side && !w.bound && alive(w)), V = visibleTo(st, u.side), K = F.map(w => { if (V.has(w.id)) return w; const l = st.last[u.side + w.id]; return l && !l.gone && !l.cold ? l : null; }).filter(Boolean);
+    if (K.some(k => k.fl === u.fl && dist(k.i, u.i) <= 4)) return null;
+    if (K.length && !u.lead) { const dk = w => Math.min(...K.map(k => k.fl === w.fl ? dist(k.i, w.i) : 99)), go = st.units.filter(w => w.side === u.side && !w.lead && alive(w)).sort((a, b) => dk(a) - dk(b) || a.id - b.id).slice(0, 2); if (go.includes(u)) return null; } // 近い2人だけが向かい、残りは人質の部屋を離れない
+    if ((u.lead || K.length) && !(u.fl === h.fl && dist(u.i, h.i) <= 2)) { const p = walkPlan(st, u, (fl, i) => fl === h.fl && dist(i, h.i) <= 2 && dist(i, h.i) > 0 && !occupied(st, fl, i, u), null); if (p.length) return p; }
+    const near = K.filter(k => k.fl === u.fl).sort((a, b) => dist(a.i, u.i) - dist(b.i, u.i))[0], p = near ? faceTo(st, u, [], near.i) : (st.turn + u.id) % 3 === 0 && canAdd(st, u, [], { c: 'tr' }) ? [{ c: 'tr' }] : []; while (p.length < 6 && canAdd(st, u, p, { c: 'wait' })) p.push({ c: 'wait' }); return p.length ? p : null; }
   function yagiGuess(st, u) { if (st.kind !== 'yagi' || u.side !== 'mima' || st.__bel || !st.deploy || !st.deploy.tosa) return null; const vis = visibleTo(st, 'mima'); if (st.units.every(v => v.side === 'mima' || !alive(v) || vis.has(v.id))) return null;
     const b = JSON.parse(JSON.stringify(st)); b.__bel = true; b.bod = bodies(st); /* いないことにした人を、倒れた人と数えない */ const seen = new Set(st.srch || []);
     for (const v of b.units) { if (v.side === 'mima' || !alive(v) || vis.has(v.id) || (v.id === 0 && st.found)) continue; /* いちど見つけた芹沢は、今までどおり追い続ける */ const l = (st.last || {})['mima' + v.id], busy = i => b.units.some(w => w !== v && alive(w) && w.fl === 3 && w.i === i);
@@ -836,7 +847,7 @@ const ENG = (() => {
   }
   const kiCap = u => u.armed ? 3 : 0; // v223：反応をなくし、気の上限は全員3
   const alive = u => !u.out;
-  function occupied(st, fl, i, except) { return st.units.some(u => alive(u) && u !== except && u.fl === fl && u.i === i); }
+  function occupied(st, fl, i, except) { return !!(st.tcell && st.tcell.includes(fl * N + i)) || st.units.some(u => alive(u) && u !== except && u.fl === fl && u.i === i); }
 
   // ---- 計画のシミュレーション（計画中のプレビューと妥当性チェック） ----
   // v666（ダルマさん 2026-12-24）：予定を立てるとき、味方が先に開ける戸は開いているものとして数える。PRE[駒の id] = { 戸の鍵: [[開く手, 閉じる手], …] }。画面（app の preDoors）だけが入れる
@@ -1002,7 +1013,32 @@ const ENG = (() => {
     for (let k = 0; k < plan.length; k++) { if (!BACK_M.includes(plan[k].c)) continue; const s = applyPlan(st, u, plan, k), v = backFoe(st, Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir }), L); if (v) return v; } return null; }
 
   // 最後に見た（聞いた）マスが味方から見えて、そこに相手がいなければ「？」を消す。AI の記憶は残すので、印だけ付ける
-  function yagiSeen(st) { if (st.kind !== 'yagi' || !st.deploy || !st.deploy.tosa) return; const S0 = new Set(st.srch || []), M = st.units.filter(u => u.side === 'mima' && alive(u) && u.fl === 3); for (const i of st.deploy.tosa) if (!S0.has(i) && M.some(u => canSee(u, 3, i))) S0.add(i); st.srch = [...S0]; if (!st.found && visibleTo(st, 'mima').has(0)) st.found = true; } // v680：刺客がもう見た寝所
+  // v795：三人の用心棒。浪人がもう見た二階の座敷のマス。みな見たら、初めから探し直す（相手も動くので）
+  function sanSeen(st) { if (st.kind !== 'sannin' || !st.deploy || !st.deploy.tosa) return; const S0 = new Set(st.srch || []), M = st.units.filter(u => u.side === 'mima' && alive(u) && u.fl === 12); for (const i of st.deploy.tosa) if (!S0.has(i) && M.some(u => canSee(u, 12, i))) S0.add(i); st.srch = sanRooms(st, S0).some(r => r.ok) ? [...S0] : []; }
+  function sanRooms(st, seen) { const G = {}; for (const i of st.deploy.tosa) (G[HXI[12][i].name] = G[HXI[12][i].name] || []).push(i); return Object.entries(G).filter(([, Z]) => Z.length >= 8).map(([nm, Z]) => ({ nm, mid: Z.slice().sort((x, y) => Z.reduce((t, j) => t + dist(x, j) - dist(y, j), 0) || x - y)[0], ok: Z.filter(i => !seen.has(i)).length > Z.length * .4 })); }
+  // v795：新しい場面の攻める側の AI。気づいた敵（いちばん近い1人）へ向かう。三人の用心棒の浪人は、だれも見えなければ2人1組で、まだ見ていない座敷を手分けして探す
+  // v795：座敷の中の敵へは、外から入れるマス（障子・襖のすぐ外）に1人ずつ分かれて並び、3人そろうか3巡たったら、いっせいに踏み込む
+  function sanBreak(st, u) { if (st.kind !== 'sannin' || u.side !== 'mima' || !alive(u) || u.fl !== 12) return null; const V = visibleTo(st, 'mima'), F = st.units.filter(w => w.side !== 'mima' && alive(w));
+    if (F.some(w => V.has(w.id) && w.fl === 12 && dist(w.i, u.i) <= 2)) return null; const K = F.map(w => V.has(w.id) ? w : (l => l && !l.gone && !l.cold && l.fl === 12 && l.i >= 0 ? l : null)(st.last['mima' + w.id])).filter(Boolean).filter(k => HXI[12][k.i].area === 'tatami'); if (!K.length) { const h = hintView(st, u); if (!h || h.__hint.fl !== 12 || dist(h.__hint.i, u.i) > 7) return null; K.push(h.__hint); } // 探している座敷も、同じように口へ分かれて入る
+    const k0 = K.sort((a, b) => dist(a.i, u.i) - dist(b.i, u.i) || a.i - b.i)[0], nm = HXI[12][k0.i].name, inR = i => HXI[12][i].name === nm, D = []; // 口＝座敷のマスとつながる、外のマス
+    for (let i = 0; i < N; i++) if (HXI[12][i].walk && inFl(12, i) && !inR(i) && [0, 1, 2, 3, 4, 5].some(d => { const t = stepTo(12, i, d); return t && t[0] === 12 && HXI[12][t[1]].walk && inR(t[1]); })) D.push(i); if (!D.length) return null;
+    const M = st.units.filter(w => w.side === 'mima' && alive(w) && w.fl === 12 && dist(w.i, k0.i) <= 9).sort((a, b) => dist(a.i, k0.i) - dist(b.i, k0.i) || a.id - b.id), taken = new Set(); let mine = -1, at = 0;
+    const far = D.slice().sort((x, y) => { const q = z => M.reduce((t, w) => t + dist(w.i, z), 0); return q(y) - q(x) || x - y; }); // 前の者ほど奥の口へ（後ろがつかえない）
+    const step = Math.max(1, Math.floor(far.length / Math.max(1, M.length)));
+    M.forEach((w, n) => { const c = far[Math.min(far.length - 1, n * step)], c2 = taken.has(c) ? far.find(z => !taken.has(z)) : c; if (c2 == null) return; taken.add(c2); if (w === u) mine = c2; if (dist(w.i, c2) <= 1) at++; });
+    if (mine < 0 || u.i === mine || at >= Math.min(3, M.length)) return null; const p = walkPlan(st, u, (fl, i) => fl === 12 && i === mine, null, [], 4); if (!p.length) return null; faceTo(st, u, p, k0.i); return p; }
+  // v795：三人の用心棒の黒岩（倒れたら負け）は、一階の店の土間で待ち、手下が2人以下になるか、敵が5マス以内に来たら動く
+  function kuroPlan(st, u) { if (st.kind !== 'sannin' || !u.lead || u.side !== 'mima' || !alive(u)) return null; if (st.units.filter(w => w.side === 'mima' && w !== u && alive(w)).length <= 2) return null; const V = visibleTo(st, 'mima');
+    if (st.units.some(w => w.side !== 'mima' && alive(w) && V.has(w.id) && w.fl === u.fl && dist(w.i, u.i) <= 5)) return null; const AT = 36 * COLS + 11, up = 34 * COLS + 6; if (u.fl === 10 && dist(u.i, AT) > 1) { const p = walkPlan(st, u, (fl, i) => fl === 10 && dist(i, AT) <= 1 && !occupied(st, fl, i, u), null); if (p.length) return p; }
+    const p = faceTo(st, u, [], up); while (p.length < 6 && canAdd(st, u, p, { c: 'wait' })) p.push({ c: 'wait' }); return p.length ? p : null; }
+  function hintView(st, u) { if (st.__hint || u.side !== 'mima' || !['sannin', 'dochu', 'futatsu', 'oshigari'].includes(st.kind) || !alive(u)) return null; const V = visibleTo(st, 'mima');
+    const K = st.units.filter(w => w.side !== 'mima' && alive(w) && !w.npc).map(w => { if (V.has(w.id)) return { v: w, fl: w.fl, i: w.i }; const l = st.last['mima' + w.id]; return l && !l.gone && !l.cold && l.i >= 0 ? { v: w, fl: l.fl, i: l.i } : null; }).filter(Boolean);
+    const at = k => (k.fl === u.fl ? 0 : 20) + dist(k.i, u.i); let h = null;
+    if (st.kind !== 'sannin' && K.some(k => k.v.id === 0)) return null; if (K.length) h = K.sort((a, b) => at(a) - at(b))[0];
+    else if (st.kind === 'sannin') { const L = sanRooms(st, new Set(st.srch || [])).filter(r => r.ok), M = st.units.filter(w => w.side === 'mima' && alive(w)).sort((a, b) => (a.lead ? 1 : 0) - (b.lead ? 1 : 0) || a.id - b.id), g = Math.floor(M.indexOf(u) / 2);
+      for (let k = 0; k <= g && L.length; k++) { const m = M.slice(k * 2, k * 2 + 2), c = L.sort((a, b) => m.reduce((t, w) => t + dist(w.i, a.mid) - dist(w.i, b.mid), 0) || a.mid - b.mid)[0]; if (k === g || L.length === 1) { h = { fl: 12, i: c.mid }; break; } L.splice(L.indexOf(c), 1); } }
+    return h ? Object.assign({}, st, { __hint: h, ryomaHint: { fl: h.fl, i: h.i } }) : null; }
+  function yagiSeen(st) { sanSeen(st); if (st.kind !== 'yagi' || !st.deploy || !st.deploy.tosa) return; const S0 = new Set(st.srch || []), M = st.units.filter(u => u.side === 'mima' && alive(u) && u.fl === 3); for (const i of st.deploy.tosa) if (!S0.has(i) && M.some(u => canSee(u, 3, i))) S0.add(i); st.srch = [...S0]; if (!st.found && visibleTo(st, 'mima').has(0)) st.found = true; } // v680：刺客がもう見た寝所
   function markGone(st) { useOpen(st); for (const side of ['tosa', 'mima']) for (const v of st.units) { const l = st.last[side + v.id];
     if (l && l.vague) { const M = st.units.filter(u => u.side === side && alive(u)), saw = j => M.some(u => canSee(u, l.fl, j)); if (l.gone || !saw(l.i)) continue; if (l.t < st.turn) l.cold = true; /* AI は、まん中を見ていなければ、もう探さない */
       let all = true; for (let j = 0; j < N && all; j++) if (dist(l.i, j) <= 2 && inFl(l.fl, j) && HXI[l.fl][j] && HXI[l.fl][j].walk && !saw(j)) all = false; if (all) l.gone = true; continue; } // 丸の中を全部見て、いなければ消す
@@ -1705,7 +1741,7 @@ const ENG = (() => {
     const mine = st.units.filter(v => v.side === u.side && alive(v) && v.fl === u.fl && !v.kago).sort((a, b) => dist(a.i, c) - dist(b.i, c) || a.id - b.id);
     if (mine[0] !== u || u.i === c || dist(u.i, c) > 12) return null;
     const w = walkTo(st, u, c); return w.length ? w : null; }
-  function aiPlan(st, u, R) { TEMAX = st.temax || 4; { const b = yagiGuess(st, u); if (b) { st = b; u = b.units[u.id]; } } { const lp = learnPlan(st, u); if (lp) return lp; } let p = misueAI(st, u, aiPlan0(st, u, R));
+  function aiPlan(st, u, R) { TEMAX = st.temax || 4; { const gp = guardPlan(st, u) || kuroPlan(st, u) || sanBreak(st, u); if (gp) return gp; const tv = tiedView(st, u) || hintView(st, u); if (tv) st = tv; } { const b = yagiGuess(st, u); if (b) { st = b; u = b.units[u.id]; } } { const lp = learnPlan(st, u); if (lp) return lp; } let p = misueAI(st, u, aiPlan0(st, u, R));
     if (repOn(st, u)) for (let k = 0; k < 12 && repBad(st, u, p); k++) p = misueAI(st, u, aiPlan0(st, u, R));
     return p; }
   // v699（ダルマさん 2026-12-25 22:25）：AI は相手の構えを見て構えを変える。中段には上段、上段（八相）には下段、下段には中段。
@@ -1997,10 +2033,10 @@ const ENG = (() => {
             goal = [(fl, i) => fl === c[0] && i === c[1] && !occupied(st, fl, i, u), (fl, i) => fl === c[0] && dist(i, c[1]) <= 1 && !occupied(st, fl, i, u)]; } } }
       if (goal) {} else
       if (u.side === 'mima') { // 龍馬を見た・聞いた所へ。分からなければ、見つけた土佐の者の所、それもなければ龍馬の部屋（ryomaHint）
-        const r0 = (isYg(st.kind) && alive(st.units[0]) ? { v: st.units[0], fl: st.units[0].fl, i: st.units[0].i } : null) || (st.kind === 'omiya' && alive(st.units[0]) && isRoof(st, st.units[0].fl, st.units[0].i) ? { v: st.units[0], fl: 1, i: st.units[0].i } : null) /* v264：屋根の瓦を踏む音で、龍馬の居場所は分かる */ || known.find(k => k.v.id === 0) || known.filter(k => k.fl === (isYg(st.kind) ? ygF(st) : 1) && !k.v.fist && !/屋根/.test(HXI[k.fl][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
+        const r0 = (isYg(st.kind) && alive(st.units[0]) ? { v: st.units[0], fl: st.units[0].fl, i: st.units[0].i } : null) || (st.kind === 'omiya' && alive(st.units[0]) && isRoof(st, st.units[0].fl, st.units[0].i) ? { v: st.units[0], fl: 1, i: st.units[0].i } : null) /* v264：屋根の瓦を踏む音で、龍馬の居場所は分かる */ || st.__hint || known.find(k => k.v.id === 0) || known.filter(k => k.fl === (isYg(st.kind) ? ygF(st) : 1) && !k.v.fist && !/屋根/.test(HXI[k.fl][k.i].name)).sort((a, b) => dist(a.i, s.i) - dist(b.i, s.i))[0] || st.ryomaHint;
         // 二階で龍馬の近くまで来たら、味方がもう1人来るまで間合いの外（3〜4マス）で待って、そろってから斬り込む
         const mates = st.units.filter(w => w !== u && w.side === 'mima' && alive(w) && w.fl === r0.fl && dist(w.i, r0.i) <= 5).length;
-        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 1 && (!st.maxTurn || st.turn < st.maxTurn - 1) && !isRoof(st, r0.fl, r0.i)) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
+        if (s.fl === r0.fl && dist(s.i, r0.i) <= 5 && mates < 1 && !(st.__hint && (!st.__hint.v || !st.units.some(w => w !== u && w.side === 'mima' && alive(w)))) && (!st.maxTurn || st.turn < st.maxTurn - 1) && !isRoof(st, r0.fl, r0.i)) goal = [(fl, i) => fl === r0.fl && dist(i, r0.i) >= 3 && dist(i, r0.i) <= 4 && !occupied(st, fl, i, u)];
         else if (isYg(st.kind) && s.fl === r0.fl && dist(s.i, r0.i) <= 6) { // 八木邸：刺客は芹沢を囲む。まわりのマスを手分けして受け持つ（逃げ道をふさぐ）
           const ring = []; for (let d = 0; d < 6; d++) { const j = NB[r0.i * 6 + d]; if (j >= 0 && HXI[r0.fl][j].walk) ring.push(j); }
           const mates = st.units.filter(w => w.side === 'mima' && alive(w) && w.fl === r0.fl).sort((a, b) => dist(a.i, r0.i) - dist(b.i, r0.i) || a.id - b.id), taken = new Set(); let mine = -1;
@@ -2137,11 +2173,12 @@ const ENG = (() => {
     if (look != null) for (let n = 0; n < 3; n++) { const t = applyPlan(st, u, plan), r = (angVert(t.i, look) - t.dir + 6) % 6; if (t.i !== tgt || r === 0) break; const c = { c: r === 3 ? 'about' : r < 3 ? 'tr' : 'tl' }; if (!canAdd(st, u, plan, c)) break; plan.push(c); }
     return plan; }
   const CLOSERS = ['omiya', 'yagi', 'yagi2', 'honma', 'sumiya', 'ikedaya', 'hanaya', 'teradaya', 'sanjo', 'abura'];
-  function aiSmart(st, u, R, opt = {}) { TEMAX = st.temax || 4; opt = Object.assign(st.kind === 'duel' ? { k: 48, n: 30, depth: 2, rob: .3, mut: 2 } : {}, opt); // v278：決闘は、2ターン先まで打ってみて、最悪の場合も3割考え、受け・特技の差し込みも試す
+  function aiSmart(st, u, R, opt = {}) { TEMAX = st.temax || 4; { const gp = guardPlan(st, u) || kuroPlan(st, u) || sanBreak(st, u); if (gp) return gp; const tv = tiedView(st, u) || hintView(st, u); if (tv) st = tv; } opt = Object.assign(st.kind === 'duel' ? { k: 48, n: 30, depth: 2, rob: .3, mut: 2 } : {}, opt); // v278：決闘は、2ターン先まで打ってみて、最悪の場合も3割考え、受け・特技の差し込みも試す
     { const b = yagiGuess(st, u); if (b) { st = b; u = b.units[u.id]; } } // v680
     { const lp = learnPlan(st, u); if (lp) return lp; }
     { const nk = nookPlan(st, u); if (nk) return nk; }
     { const op = omiyaPlan(st, u); if (op) return op; }
+    if (st.kind === 'sannin' && u.side === 'mima' && alive(u)) { const V = visibleTo(st, 'mima'); if (!st.units.some(w => w.side !== 'mima' && alive(w) && V.has(w.id) && w.fl === u.fl && dist(w.i, u.i) <= 3)) return aiPlan(st, u, R); } // v795：敵が近くに見えるまでは、斬られるのを怖がって立ち止まらない
     if (!alive(u) || honmaRiver(st, u) || (st.kind === 'honma' && u.side === 'mima' && HONMA_PLAN)) return aiPlan(st, u, R);
     const N = opt.n || 14, K = opt.k || 6, seen = new Set(), cands = [];
     for (let t = 0; t < N * 3 && cands.length < N; t++) { const p = aiPlan(st, u, R), key = JSON.stringify(p); if (!seen.has(key)) { seen.add(key); cands.push(p); } }
