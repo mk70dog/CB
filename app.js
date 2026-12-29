@@ -49,7 +49,7 @@ const preSend = () => { if (G.coop && G.net && G.phase === 'setup' && typeof NET
 function resetSetup() { const st = G.st, L = st.units.filter(u => (G.coop ? myU(u) : u.side === G.me)), occ = new Set(st.units.filter(u => u.side === G.me && !L.includes(u)).map(u => u.fl * E.N + u.i));
   if (L.some(u => occ.has(G.start[u.id].fl * E.N + G.start[u.id].i))) { flashMsg('もとの場所に相方の駒がいるので、戻せません'); return; }
   L.forEach(u => Object.assign(u, G.start[u.id])); E.pillows(st); render(); preSend(); }
-function deployDone(synced) { if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.pillows(st); E.command(st); noteSeen(st); G.phase = 'plan'; G.pick = false; G.terrOn = false; G.msg = null; if (st.kind === 'teradaya' && G.me === 'tosa' && !st.awake && myU(st.units[2])) { G.sel = 2; G.floor = st.units[2].fl; } /* v674：はじめに動けるのは、お龍だけ */ G.scrollTo = true; render(); }
+function deployDone(synced) { if (G) G.wnTip = null; /* v840：罠の解説は、始めたら閉じる */ if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.pillows(st); E.command(st); noteSeen(st); G.phase = 'plan'; G.pick = false; G.terrOn = false; G.msg = null; if (st.kind === 'teradaya' && G.me === 'tosa' && !st.awake && myU(st.units[2])) { G.sel = 2; G.floor = st.units[2].fl; } /* v674：はじめに動けるのは、お龍だけ */ G.scrollTo = true; render(); }
 const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.id);
 
 // ---------- 地形 ----------
@@ -296,15 +296,6 @@ const preOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).
 // 各カードで遅れる理由（雪・泥・襖）
 const lagTOf = (u, plan) => plan.map((a, k) => E.applyPlan(G.st, u, plan, k + 1).lagT || []);
 // 駒の下の札：1巡5手を1字ずつ（遅れは「遅」、2手以上かかる行動の続きは「…」）
-const PLAN_CH = { fumi: '踏', fwd: '前', run: '走', back: '退', tr: '右', tl: '左', about: '振', stance: '構', cut: '斬', thrust: '突', block: '受', parry: '払', take: '取', close: '閉', open: '開', wait: '待', kuma: '胆', stepr: '横', stepl: '横', mikiri: '見', nito: '二' };
-function planTag(u, plan, sel) {
-  const cells = Array(u.delay || 0).fill('遅');
-  const lags = lagsOf(u, plan), pre = preOf(u, plan);
-  plan.forEach((a, j) => { for (let q = 0; q < pre[j]; q++) cells.push(lagTOf(u, plan)[j][q] === 'またぐ' ? '跨' : '戸'); for (let q = 0; q < E.cT(plan, j); q++) cells.push(q ? '…' : PLAN_CH[a.c]); for (let q = (lags[j - 1] || 0) + pre[j]; q < lags[j]; q++) cells.push('遅'); });
-  const x = E.cx(u.i) - 25, y = E.cy(u.i) + 19, c = sel ? '#ffd257' : '#efe2c2';
-  return `<g class="plantag" pointer-events="none"><rect x="${x - 1}" y="${y - 1}" width="${(G.st.temax || 4) * 10 + 2}" height="12" rx="2" fill="#14100b"/>` + [0, 1, 2, 3, 4].slice(0, G.st.temax || 4).map(n => { const t = cells[n];
-    return `<rect x="${x + n * 10 + .5}" y="${y + .5}" width="9" height="9" fill="${t && !'遅戸跨'.includes(t) ? c : '#5a4a36'}"/>` + (t ? `<text x="${x + n * 10 + 5}" y="${y + 8}" text-anchor="middle" font-size="7.5" font-weight="900" fill="${'遅戸跨'.includes(t || '×') ? '#efe2c2' : '#14100b'}">${t}</text>` : ''); }).join('') + '</g>';
-}
 // 剣客札の小窓が開いていれば、選ぶ人を変えたときにその人のカードへ切り替える
 let miniSel = null;
 function syncMini() { if (!MINI || G.sel == null || G.sel === miniSel) { miniSel = G.sel; return; } miniSel = G.sel; const u = G.st && G.st.units[G.sel]; if (u && cardOf(u)) miniCard(G.sel); }
@@ -377,11 +368,11 @@ function wnTipDraw() { const q = document.getElementById('wntip'), k = G && G.st
   Object.assign(d.style, { width: w + 'px', left: (r.left + R - w) / 2 + 'px', bottom: innerHeight - bot + 8 + 'px' }); }
 { const _r = render; render = function () { _r(); try { wnTipDraw(); } catch (e) {} }; }
 window.addEventListener('resize', () => setTimeout(() => { try { wnTipDraw(); } catch (e) {} }, 90));
-// v836：薪が崩れる3マス（赤）と、縄を引ける4マス以内（橙の細い線）。用心棒の側だけに見せる
-function wnFallSVG(m) { const F = E.wnFall(m), O = outline([...Array(E.N).keys()].filter(i => E.inFl(E.WN_FL, i) && E.dist(i, m) <= 4)); return `<path d="${O}" fill="none" stroke="#1a0f06" stroke-width="5" opacity=".5"/><path d="${O}" fill="none" stroke="#ff8a5c" stroke-width="2.2"/>` + F.map(i => `<path d="${hexPath(i, .96)}" fill="#e02a1c" fill-opacity=".42" stroke="#ff3a22" stroke-width="3.2"/>`).join(''); }
+// v836：薪が崩れる3マスと、縄を引ける4マス以内（v840 で墨と生成りの色に）。用心棒の側だけに見せる
+function wnFallSVG(m) { const F = E.wnFall(m), O = outline([...Array(E.N).keys()].filter(i => E.inFl(E.WN_FL, i) && E.dist(i, m) <= 4)); return `<path d="${O}" fill="none" stroke="#14100b" stroke-width="3.6" opacity=".45"/><path d="${O}" fill="none" stroke="#d9c9a3" stroke-width="1.4"/>` + F.map(i => `<path d="${hexPath(i, .96)}" fill="#15100c" fill-opacity=".42" stroke="#d9c9a3" stroke-width="2"/>`).join(''); }
 const wnFallOn = () => { const st = G.st, S = st && st.wn; return !!(S && G.me === 'tosa' && !st.over && S.tr.maki && !S.tr.maki.dn && !G.playFrame && (wnOn() ? G.wnSel === 'maki' : G.phase === 'plan' && st.units.some(u => u.side === 'tosa' && !u.out && (G.plans[u.id] || []).some(a => a.c === 'hiku')))); };
 const wnFallTop = () => { if (!wnFallOn()) return ''; const S = G.st.wn, F = E.wnFall(S.tr.maki.i), x = E.cx(S.tr.maki.i), y = Math.min(...F.map(i => E.cy(i))) - 31;
-  return `<g pointer-events="none">${F.map(i => `<path d="${hexPath(i, .98)}" fill="none" stroke="#ff3a22" stroke-width="3.2"/>`).join('')}<rect x="${x - 46}" y="${y - 13}" width="92" height="23" rx="11" fill="#a3201a" stroke="#ffd9c8" stroke-width="1.4"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#fff">ここに崩れる</text></g>`; };
+  return `<g pointer-events="none">${F.map(i => `<path d="${hexPath(i, .98)}" fill="none" stroke="#d9c9a3" stroke-width="2"/>`).join('')}<rect x="${x - 46}" y="${y - 13}" width="92" height="23" rx="11" fill="#1f1813" stroke="#d9c9a3" stroke-width="1.4"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#f1e6cd">ここに崩れる</text></g>`; };
 function wnSetupHTML() { const S = G.st.wn; return `<div class="wntg">${['dobu', 'nawa', 'yuka', 'nezu', 'maki', 'to'].map(k => `<button class="wntr ${G.wnSel === k ? 'on' : ''}" onclick="wnPick('${k}')"><svg viewBox="-23 -23 46 46" width="34" height="34">${wnImg('wana_' + k, WN_UI[k][2], WN_UI[k][3], 0)}</svg><span><b>${WN_UI[k][0]}</b><small>${WN_UI[k][1]}</small></span></button>`).join('')}</div>
     <div class="wnbx"><b>米びつの中身</b><div>${S.box.map((b, k) => `<button onclick="wnTurnBox(${k})">${b.nm}<i style="background:${WN_C[b.c][1]}">${WN_C[b.c][0]}</i></button>`).join('')}</div><small>タップすると、次の家と中身が入れ替わる</small></div>
     <div class="inkbtns"><button onclick="wnReset()">罠を最初の場所に戻す</button></div>`; }
@@ -459,7 +450,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   // v717：天満屋の二階の、手すりの窓（中庭へ飛び下りられる所）。窓ごとに矢印と札を1つ
   if (fl === 18) { const D = []; for (let i = 0; i < E.N; i++) for (let d = 0; d < 6; d++) if (E.isDrop(fl, i, d)) { const j = E.stepTo(fl, i, d)[1], n = E.HXI[fl][i].name; let g = D.find(g => g.n === n); if (!g) D.push(g = { n, x: [], y: 0 }); g.x.push((E.cx(i) + E.cx(j)) / 2); g.y = (E.cy(i) + E.cy(j)) / 2; }
     for (const g of D) { const x = (Math.min(...g.x) + Math.max(...g.x)) / 2; s += `<g transform="translate(${x} ${g.y}) scale(${STSC.l})" opacity=".75" pointer-events="none"><rect x="-26" y="-9" width="52" height="18" rx="9" fill="#14100b" stroke="#e3b341" stroke-width="1.4"/><text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#e3b341" font-family="'Reggae One',serif">下りる↑</text></g>`; } }
-  // 行動の予定：道すじ・行き先・向きは味方全員ぶん、5手の札は選んでいる人だけ
+  // 行動の予定：道すじ・行き先・向きを味方全員ぶん（v840：駒の下の札のマークはやめた。右の札の並びで見る・ダルマさん 2026-12-29 17:31）
   let planTop = '';
   if (G.phase === 'plan' || G.phase === 'wait') for (const u of st.units) { const plan = G.plans[u.id];
     if (u.side !== G.me || u.out || !plan || !plan.length) continue;
@@ -469,7 +460,6 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
     const moved = p.i !== u.i || p.fl !== u.fl;
     if (onFl(p.fl, p.i, fl) && moved) s += `<path d="${hexPath(p.i, .92)}" fill="${sel ? '#ffd257' : '#efe2c2'}" fill-opacity=".4" stroke="#a3201a" stroke-width="1.6" pointer-events="none"/>`;
     if (onFl(p.fl, p.i, fl) && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/><line x1="20.6" y1="0" x2="27.4" y2="0" stroke="#14100b" stroke-width="1"/></g>`; // v642：予定の矢印にも、まん中に線
-    if (onFl(u.fl, u.i, fl) && sel) planTop += planTag(u, plan, sel); // 5手の札は、選んでいる人のぶんだけ
   }
   // 味方どうしが同じときに同じマスになる所に「！」
   if (G.phase === 'plan') for (const c of allyClash()) if (c.fl === fl && !planTop.includes(`clash${c.i}`)) planTop += `<g class="clash${c.i}" transform="translate(${E.cx(c.i)} ${E.cy(c.i) - 14})" pointer-events="none"><circle r="8.5" fill="#ffd257" stroke="#14100b" stroke-width="1.6"/><text y="4.2" text-anchor="middle" font-size="12" font-weight="900" fill="#14100b">！</text></g>`;
