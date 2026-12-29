@@ -1,0 +1,1 @@
+{"gid": "20261229-232555", "turn": 7, "plans": {"6": [{"c": "fwd", "s": "r"}, {"c": "tr"}, {"c": "aratame"}, {"c": "block"}], "7": [{"c": "aratame"}, {"c": "stepl"}, {"c": "aratame"}, {"c": "block"}], "8": [{"c": "block"}, {"c": "block"}, {"c": "block"}, {"c": "block"}]}, "say": "この巡で、だいぶ見えてくるはずだ"}
