@@ -268,7 +268,10 @@ function cntNums2(u, view) {
     s += `<path class="kimark" d="M${(14.4 * Math.cos(a0)).toFixed(2)} ${(14.4 * Math.sin(a0)).toFixed(2)}A14.4 14.4 0 0 1 ${(14.4 * Math.cos(a1)).toFixed(2)} ${(14.4 * Math.sin(a1)).toFixed(2)}" fill="none" stroke="#fff" stroke-width="2.4"/>`; } // 気の刻み
   return s;
 }
+// v841（ダルマさん 2026-12-29 18:37「実施」・見本ア）：倒れた人は、小さな「倒」の印と苗字だけ。うすい円はタップするため
+function fallenSVG(u, view) { return `<g transform="translate(${E.cx(view.i)} ${E.cy(view.i)})" class="unit fallen" data-id="${u.id}"><circle r="14" fill="#000" fill-opacity="0"/><g opacity=".88"><circle r="7.6" cy="-3" fill="${u.side === 'tosa' ? '#2d566c' : '#26262c'}" stroke="#d9c9a3" stroke-width=".9"/><text y=".4" text-anchor="middle" font-size="9.4" font-weight="900" fill="#d9c9a3" font-family="'Reggae One',serif">倒</text></g><text y="12.6" text-anchor="middle" font-size="6.6" font-weight="800" fill="#e9dfc6" stroke="#14100b" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round" opacity=".85">${u.short || u.name}</text></g>`; }
 function counterSVG(u, view, opts = {}) {
+  if (view.out) return fallenSVG(u, view);
   const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : G.mine && u.side === G.me ? (mineU(u) ? (u.side === 'tosa' ? '#1f7fb0' : '#8c2b22') : '#55585c') : COLOR[u.side]; // v702（ダルマさん 2026-12-25「イ」）：協力では、自分の受け持ちは色つき、相方の駒は灰色
   const lead = u.lead && G.st.command; // 隊長は内側の輪が朱色
   let s = `<g transform="translate(${x} ${y})" class="unit" data-id="${u.id}"><g transform="rotate(${rot})">${u.kago ? `<rect x="-21" y="-13" width="42" height="26" rx="4" fill="#5a3a22" stroke="#14100b" stroke-width="1.4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#3a2614" stroke-width="3" stroke-linecap="round"/><rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="#c9a24a" stroke-width=".8"/>` : ''}`;
@@ -492,7 +495,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
     if (u.side !== G.me && ((G.phase === 'setup' && st.deploy) || (!(frame ? frame.vis.has(u.id) || inJudge.has(u.id) : vis.has(u.id)) && !v.out && !st.over))) continue; // v293：倒れた敵の駒は、見えていなくても出す
     if (v.out) under.push(v.i); else stand.add(v.i);
     s += counterSVG(u, v, { sel: ['plan', 'setup'].includes(G.phase) && !!G.pick && u.id === G.sel }); }
-  for (const i of new Set(under)) if (stand.has(i)) s += `<g class="undr" transform="translate(${E.cx(i) + 13} ${E.cy(i) + 13})" pointer-events="none"><circle r="6.6" fill="#8a8a8a" stroke="#14100b" stroke-width="1.2"/><text y="2.8" text-anchor="middle" font-size="8" font-weight="900" fill="#a3201a">倒</text></g>`; // 足もとに倒れた人がいる印（見えている駒だけ）
+  for (const i of new Set(under)) if (stand.has(i)) s += `<g class="undr" transform="translate(${E.cx(i) + 13} ${E.cy(i) + 13})" pointer-events="none"><circle r="6" fill="#26262c" stroke="#d9c9a3" stroke-width=".9"/><text y="2.8" text-anchor="middle" font-size="7.6" font-weight="900" fill="#d9c9a3">倒</text></g>`; // 足もとに倒れた人がいる印（見えている駒だけ）
   { const me = st.units[G.sel]; if (G.phase === 'plan' && me && myU(me) && !me.out) { const pl = G.plans[G.sel] || [], last = pl.filter(x => x.c === 'misue').pop(), tid = last ? last.v : me.mis, t = tid != null ? st.units[tid] : null;
     if (t && !t.out && t.fl === fl && vis.has(t.id)) s += `<g transform="translate(${E.cx(t.i) + 15} ${E.cy(t.i) - 15})" pointer-events="none" class="miseye"><ellipse rx="8.5" ry="5" fill="#141414" fill-opacity=".9" stroke="#f0c75e" stroke-width="1.8"/><circle r="2.8" fill="#f0c75e"/></g>`; } } // v332：見据えている相手
   s += planTop; if (st.sn) s += snRing(fl); if (st.ch) s += chSVG(fl);
@@ -598,7 +601,7 @@ function swordHint(u) {
 }
 function unitStatus(u) {
   const parts = [u.armed ? u.stance : (u.bou ? '樫の棒' : u.fist ? '素手' : '刀なし'), `気${u.ki}`];
-  if (u.delay) parts.push(`遅れ${u.delay}`); if (u.life < u.mor && !u.out) parts.push(`胆${u.life}/${u.mor}`); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}巡）`); if (u.out) parts.push('倒れた');
+  if (E.lagOf(u)) parts.push(`遅れ${E.lagOf(u)}`); if (u.kc > 0 && !u.out) parts.push(`熊の胆の続き${u.kc}手`); if (u.life < u.mor && !u.out) parts.push(`胆${u.life}/${u.mor}`); if (u.nocmd && !u.out) parts.push('指揮外'); if (u.drunk > 0 && !u.out) parts.push(`酔い（あと${u.drunk}巡）`); if (u.out) parts.push('倒れた');
   if (G.phase === 'plan' && !u.out && u.ishukuW != null) parts.push('萎縮'); if (G.phase === 'plan' && !u.out && u.ishukuW == null && u.ishukuNo != null) { const w = G.st.units[u.ishukuNo]; parts.push(`人斬り（${w.short || w.name}の前でも萎縮しない）`); }
   return parts.join('・');
 }
@@ -623,7 +626,7 @@ function renderPanel() {
   { const y = !u.out && u.ishukuW != null ? E.ishukuWhy(st, u) : null, wn = y && (y.w.short || y.w.name); if (y) h += `<div class="isy"><b>萎縮（1手遅れ）</b><span>${wn}の正面、2マス以内</span><span>${y.face ? `攻＋胆　${u.short || u.name} ${y.me} ＜ ${wn} ${y.him}` : `${wn}の方を向いていない`}</span><em>防ぐ：${!y.face && y.me >= y.him ? `${wn}の方を向く` : '正面を外す／3マス離れる'}</em></div>`; }
   // タイムライン
   const t4 = (G.st.temax || 4) === 4 ? ' t4' : ''; /* v686（ダルマさん 2026-12-25：ウ）：4手のときは幅いっぱいに4枚、視界のボタンは札のすぐ下 */ let tl = `<div class="tl${t4}">`; let used = 0;
-  for (let k = 0; k < u.delay && k < (G.st.temax || 4); k++) { tl += `<div class="slot delay">遅れ</div>`; used++; }
+  for (let k = 0; k < u.delay && k < (G.st.temax || 4); k++) { tl += k < E.lagOf(u) ? `<div class="slot delay">遅れ</div>` : `<div class="slot cardslot kcs"><img src="${cardImg({ c: 'kuma' })}" alt="熊の胆の続き"><b>続</b></div>`; used++; } /* v841：熊の胆の続き（外せない） */
   const lags = lagsOf(u, plan), lagT = lagTOf(u, plan), pre = preOf(u, plan);
   plan.forEach((a, j) => { const c = E.CARDS[a.c]; for (let q = 0; q < pre[j] && used < (G.st.temax || 4); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q] === 'またぐ' ? '人を<br>またぐ' : '戸を<br>開ける'}</div>`; used++; } for (let q = 0; q < E.cT(plan, j); q++) tl += `<div class="slot cardslot ${q ? 'cont' : ''} ${j === plan.length - 1 && G.justAdded && !q ? 'arrive' : ''}" onclick="removeAt(${j})"><img src="${cardImg(a)}" alt="${c.n}">${q ? '<b>続</b>' : sideBadge(a)}${!q && E.cT(plan, j) < c.t ? '<i class="tq">時1</i>' : ''}${!q && E.cT(plan, j) > c.t ? T2 : ''}</div>`; used += E.cT(plan, j); for (let q = (lags[j - 1] || 0) + pre[j]; q < lags[j] && used < (G.st.temax || 4); q++) { tl += `<div class="slot delay">${(lagT[j] || [])[q - (lags[j - 1] || 0)] || '遅れ'}</div>`; used++; } });
   for (let k = used; k < (G.st.temax || 4); k++) tl += `<div class="slot empty">${k + 1}</div>`;
@@ -697,7 +700,7 @@ function lanesHTML() {
   const f = G.playFrame, seg = f ? f.seg : 0, st = G.st; if (!G.lastPlans) return '';
   const rows = st.units.filter(u => u.side === G.me ? true : (f && f.vis.has(u.id)) || (G.everSeen && G.everSeen.has(u.id)));
   return '<div class="lanes">' + rows.map(u => { let t = G.delay0[u.id] || 0, cells = '';
-    for (let k = 0; k < t && k < 5; k++) cells += `<div class="lc dl">遅</div>`;
+    const kc = (G.kc0 || [])[u.id] || 0; for (let k = 0; k < t && k < 5; k++) cells += k < t - kc ? `<div class="lc dl">遅</div>` : `<div class="lc up"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg({ c: 'kuma' })}"><b>続</b></div>`;
     for (const [j, a] of (G.lastPlans[u.id] || []).entries()) { const c = E.CARDS[a.c], ct = E.cT(G.lastPlans[u.id], j); if (t >= (G.st.temax || 4)) break; const pr = ((G.pres || [])[u.id] || [])[j] || 0; for (let q = 0; q < pr && t < (G.st.temax || 4); q++) { cells += `<div class="lc dl">${((G.lagTs || [])[u.id] || [])[j]?.[q] === 'またぐ' ? '跨' : '戸'}</div>`; t++; } const end = t + ct; const open = end <= seg, now = end === seg;
       for (let q = 0; q < ct && t + q < (G.st.temax || 4); q++) cells += `<div class="lc ${open ? 'up' : ''} ${now ? 'now' : ''} ${q ? 'cont' : ''}"><img class="b" src="cards/back.jpg?v=154"><img class="f" src="${cardImg(a)}">${q ? '<b>続</b>' : sideBadge(a)}${!q && ct < c.t ? '<i class="tq">時1</i>' : ''}</div>`; t = end; const L = (G.lags || [])[u.id] || []; if (L[j] - pr > (L[j - 1] || 0) && t < 5) { cells += `<div class="lc dl">遅</div>`; t++; } }
     for (let k = t; k < 5; k++) cells += `<div class="lc em"></div>`;
@@ -716,9 +719,9 @@ const bkMark = (k, plan, h) => E.SLOWM(k) && plan.length && E.SLOWM(plan[plan.le
 function waitHTML() { const w = G.coop ? '相方' : '相手', none = G.coop && !G.st.units.some(u => myU(u) && !u.out), T = G.st.temax || 5, can = G.net && typeof NET !== 'undefined' && NET.canCancel && !/Claude の札を待っています/.test(G.netMsg || ''), set = !!G.setupWait, rm = G.net && typeof NET !== 'undefined' && NET.room;
   const cl = /Claude の札を待っています/.test(G.netMsg || ''), md = !set && G.mateDone && !cl; // v736：何を待っているのかを、そのとおりに書く
   const msg = cl ? `部屋 ${rm || ''}：2人とも決定済み。部屋を作った方がチャットで「手番」` : md ? `${w}は決定済みです。札をそろえています（${w}の iPad が眠っていると進みません。画面をつけてください）` : G.netMsg && !/を待っています$/.test(G.netMsg) ? G.netMsg : rm ? `部屋 ${rm}` : '';
-  const rows = set || !can ? '' : G.st.units.filter(u => myU(u) && !u.out && !u.kago).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += '<i>遅</i>'; const P = G.plans[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
+  const rows = set || !can ? '' : G.st.units.filter(u => myU(u) && !u.out && !u.kago).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += q < E.lagOf(u) ? '<i>遅</i>' : `<img src="${cardImg({ c: 'kuma' })}" alt="熊の胆の続き">`; const P = G.plans[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
   if (cl && typeof VS !== 'undefined') { // v762：Claude を待つ間は、部屋を作った方と同じ画面（届いた・考え中・札を置く、残り時間の棒、出した札）
-    const v = G.vsMate || (G.vsMate0 && G.vsMate0.turn === G.st.turn ? G.vsMate0 : (G.vsMate0 = { turn: G.st.turn, t0: Date.now() })), r2 = G.st.units.filter(u => myU(u) && !u.out && !u.kago).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += '<i>遅</i>'; const P = G.plans[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
+    const v = G.vsMate || (G.vsMate0 && G.vsMate0.turn === G.st.turn ? G.vsMate0 : (G.vsMate0 = { turn: G.st.turn, t0: Date.now() })), r2 = G.st.units.filter(u => myU(u) && !u.out && !u.kago).map(u => { let c = '', t = 0; for (let q = 0; q < (u.delay || 0) && t < T; q++, t++) c += q < E.lagOf(u) ? '<i>遅</i>' : `<img src="${cardImg({ c: 'kuma' })}" alt="熊の胆の続き">`; const P = G.plans[u.id] || []; P.forEach((a, k) => { if (t >= T) return; c += `<img src="${cardImg(a)}" alt="${E.CARDS[a.c].n}">`; t += E.cT(P, k); }); for (; t < T; t++) c += '<i></i>'; return `<div class="wp"><b>${u.short || u.name}</b>${c}</div>`; }).join('');
     return `<div class="wwrap vsw"><div id="vsst">${VS.statHTML(v)}</div>${r2}<details class="log"><summary>ほか（記録）</summary><p class="vst">チャットで「手番」と送るのは、部屋を作った方です。</p>${logHTML()}</details><div class="wfoot"><button class="wre" onclick="NET.check()">⟳ 再確認</button></div></div>`; }
   return `<div class="wwrap"><div class="wt">${cl ? 'Claude の札を待っています…' : md ? '2人とも決定しました' : `${w}の${set ? (G.st.deploy ? '配置' : '向き') : '決定'}を待っています…`}</div>${none ? '<div class="ws">自分の剣客はもういないので、決定は自動で進みます</div>' : ''}${msg ? `<div class="ws">${msg}</div>` : ''}${rows}${can && !md ? `<div class="ws">${w}が決めるまでは、取り消して直せます</div>` : ''}${logHTML()}<div class="wfoot">${can ? '<button class="wcan" onclick="NET.cancel()">決定を取り消す</button>' : ''}<button class="wre" onclick="NET.check()">⟳ 再確認</button></div></div>`; }
 function bottomButtons(u) {
@@ -865,7 +868,7 @@ let SPDI = 1; // v546：再生の速さはいつも「ふつう」
 const SPD = () => SPDS[SPDI][1];
 function cycleSpeed() { SPDI = (SPDI + 1) % SPDS.length; try { localStorage.setItem('cb_speed', SPDI); } catch (e) {} render(); }
 function revealThen(plans, go) { E.setView(null);
-  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def })); preDoors(); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.pres = G.st.units.map(u => preOf(u, plans[u.id] || [])); G.lagTs = G.st.units.map(u => lagTOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay); E.setPre(null);
+  G.pre = G.st.units.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def })); preDoors(); G.lags = G.st.units.map(u => lagsOf(u, plans[u.id] || [])); G.pres = G.st.units.map(u => preOf(u, plans[u.id] || [])); G.lagTs = G.st.units.map(u => lagTOf(u, plans[u.id] || [])); G.lastPlans = plans; G.delay0 = G.st.units.map(u => u.delay); G.kc0 = G.st.units.map(u => u.kc || 0); E.setPre(null);
   const tl = document.querySelector('.tl'); if (tl) tl.scrollIntoView({ block: 'center', behavior: 'smooth' });
   document.querySelectorAll('.cardslot').forEach((el, k) => setTimeout(() => el.classList.add('down'), (250 + k * 90) * SPD()));
   G.revealing = true; const tok = G.revTok = (G.revTok || 0) + 1; setTimeout(() => { if (tok !== G.revTok) return; G.revealing = false; go(); }, 1100 * SPD()); undoSync();
@@ -1206,13 +1209,18 @@ function savedGame() { try { const n = JSON.parse(localStorage.getItem(NETK) || 
   const d = n && n.net && !n.st.over && Date.now() - (n.at || 0) < 6 * 3600e3 && (!s || !s.at || n.at > s.at) ? n : s; if (d && d.st && d.st.kind === 'sakurada' && (d.st.stalls || []).some(t => ['soba', 'tempura', 'keyaki'].includes(t.n))) return null; // v188 より前の桜田門（屋台のある盤）の続きは使わない
   if (d && d.st && (oldBoard(d.st.kind, d.ver) || ({ ikedaya: 669, teradaya: 671, sumiya: 690, abura: 748 })[d.st.map] > (d.ver || 0))) return null;
   return d && d.v === SAVEV && d.st && !d.st.over ? d : null; } catch (e) { return null; } }
+// v841：前の版で「間に合わなかった」ためになくなった熊の胆を、1回分戻す（続きから始めたときに1度だけ）
+function kumaBack(st) { for (const u of st.units) { if (u.out || u.kc || !(u.spUsed || {}).kuma) continue; const L = (st.log || []).filter(e => e.t && e.t.startsWith(u.name) && e.t.includes('熊の胆')), z = L[L.length - 1], y = L[L.length - 2];
+    if (z && y && z.kind === 'late' && y.turn === z.turn && y.t.includes('飲みはじめた')) { u.spUsed = Object.assign({}, u.spUsed, { kuma: 0 }); st.log.push({ turn: st.turn, seg: 0, t: `${u.name}の熊の胆を1回分戻した`, kind: 'info', d: null }); } } }
 function resumeGame() {
   const d = savedGame(); if (!d) return showResume();
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
     G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos, strat: d.vs.strat, orders: d.vs.orders, mem: d.vs.mem, mur: d.vs.mur, preK: d.vs.preK, prev: d.vs.prev, seen: d.vs.seen } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
-    syncTemax(); for (const u of G.st.units) { const t = { 戸面朔太郎: '戸面', 母屋木三朗: '母屋木' }[u.name]; if (t) u.short = t; } // v820（ダルマさん 2026-12-28 21:35）：前の版の続きでも、苗字で出す
+    syncTemax(); for (const u of G.st.units) { const t = { 戸面朔太郎: '戸面', 母屋木三朗: '母屋木' }[u.name]; if (t) u.short = t; }
+    if (!d.net) kumaBack(G.st); // v841
+    // v820（ダルマさん 2026-12-28 21:35）：前の版の続きでも、苗字で出す
     if (d.net) { NET.resume(d.net); sysLog('通信', `部屋 ${d.net.room} の続きから（T${G.st.turn}）`); }
     render();
   } catch (e) { try { localStorage.removeItem(SAVEK); } catch (x) {} G = null; showTitle(); sysLog('エラー', '続きから ' + e.message); }
@@ -1450,7 +1458,7 @@ const SPD_TIP = { bou: '樫の棒で打つ。攻め＋2、当たると胆−3・
 const TR_TIP = { yari: ['槍突き', '突きが槍突きになる。2マス先の3マスと3マス先の2マスまで届く。狭い所では攻め−1'], hitokiri: ['人斬り', '萎縮しない'] };
 // v743（ダルマさん 2026-12-26 17:52「う」）：遅れ・傷・酔い・気などの印と、2マス以内の敵との剣気のくらべ（萎縮しないときは、その訳）
 function miniState(u, show) { if (!show || u.out || u.esc) return ''; const st = G.st, sn = w => w.short || w.name, sg = v => (v > 0 ? '＋' : '−') + Math.abs(v), C = [], m = u.mods || {};
-  if (u.sleep && st.turn === 1 && u.delay) C.push(['r', '寝込み']); if (u.delay) C.push(['r', u.stay && u.delay > 99 ? '控え' : `遅れ${u.delay}`]); const kz = [m.atk && '攻' + sg(m.atk), m.def && '守' + sg(m.def)].filter(Boolean).join('・'); if (kz) C.push(['y', `傷　${kz}`]);
+  if (u.sleep && st.turn === 1 && u.delay) C.push(['r', '寝込み']); if (E.lagOf(u)) C.push(['r', u.stay && u.delay > 99 ? '控え' : `遅れ${E.lagOf(u)}`]); if (u.kc > 0) C.push(['y', `熊の胆の続き${u.kc}手`]); const kz = [m.atk && '攻' + sg(m.atk), m.def && '守' + sg(m.def)].filter(Boolean).join('・'); if (kz) C.push(['y', `傷　${kz}`]);
   if (u.norun && st.kind !== 'sakurada') C.push(['y', '走れない']); if (u.drunk > 0) C.push(['y', `酔い あと${u.drunk}巡`]); if (u.ki > 0) { const t = u.mis != null && st.units[u.mis]; C.push(['g', `気${u.ki}${t ? `　${sn(t)}に` : ''}`]); } if (E.isStairs(u.fl, u.i)) C.push(['y', '段の上　守−2']);
   let h = C.length ? `<div class="zc">${C.map(c => `<b class="${c[0]}">${c[1]}</b>`).join('')}</div>` : '';
   if (G.phase !== 'plan') return h;
@@ -1506,7 +1514,7 @@ function cardRows(a, u) {
   if (['fwd', 'run', 'stepl', 'stepr'].includes(a.c)) rows.push(['注意', '3マス以内の敵に背を見せて動くと、1手遅れる（前の3マス以内に見えている敵がいれば遅れない）']); // v585
   if (E.SLOWM(a.c)) rows.push(['注意', '後ろへ・横に移動を続けて置くと、2枚目からは2手']);
   if (a.c === 'take') rows.push(['使える所', '刀のすぐそばのマス（柄袋の護衛はどこでも）']);
-  if (a.c === 'kuma') rows.push(['使える時', '胆が4以下（もとの胆より減っているとき）。1人1局に1回'], ['効くとき', '3手目の終わりに、胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）'], ['注意', '3手のあいだ何もできない。飲み終わる前に斬られると、薬はなくなる。傷は治らない']);
+  if (a.c === 'kuma') rows.push(['使える時', '胆が4以下（もとの胆より減っているとき）。1人1局に1回'], ['効くとき', '3手目の終わりに、胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）'], ['注意', '3手のあいだ何もできない。飲み終わる前に斬られると、薬はなくなる。遅れで飲み終わらなかったときは、次の巡のはじめに続きを飲む。傷は治らない']);
   return rows;
 }
 // 手札の詳細は要点だけ（長い説明は「札」の一覧）
@@ -1625,7 +1633,7 @@ function toraDet(t) {
     + tb(['音（聞こえるマス）', '場所まで', '気配だけ'], [['向きを変えるだけ', 1, 3], ['前へ・横に移動・後ろへ・刀を取る・戸を閉じる', 3, 7], ['踏み込む・階段・樽・薪', 5, 10], ['走る・襖や戸を開ける', 7, 14], ['窓から飛び下りる・体当たり・張り手', 8, 16], ['斬り合い（当たる・受ける・しのぐ）', 10, 20], ['短筒', 'どこでも', '−'], ['ちがう階', '−', '半分まで'], ['雨・雪', '半分', '半分'], ['酔った人', '2倍', '2倍'], ['構える・待つ・空を斬る', '音はしない', '−']])
     + `@@この場面だけの決まり@@` + tb(['場面', 'こと', '決まり'], [['三人の用心棒', '罠', 'どぶ板（胆−1・遅れ1）、井戸の縄（宙づり。仲間がすぐそばに来るか4手たつまで動けない）、落とし床（遅れ2）、大鼠取り（遅れ2）、薪の山（胆−2・遅れ1）、倒れる戸（遅れ2）。どれも1回だけで、味方もかかる。かかると居場所が知れる'], ['', '縄を引く（時1）', '薪の山から4マス以内の用心棒が使う。薪の山とその先の、3マスに崩れる'], ['', '探す（時2）', '浪人がすぐそばの米びつを開ける。落ちた金もこれで拾う。金を持つと走れない'], ['二つの一家', '提灯', '巡の終わりに陣地に敵だけがいると、灯が消える。次の巡の終わりも敵だけなら、掛け替えられて負け。味方が中へ戻れば、またともる'], ['密書を探せ', '小石（時1・2回）', '正面の4マス先に落とす。8マス以内の見張り2人までが見に行く'], ['', '文箱と「？」', '「？」の部屋の中が視野に入ると、文箱があるかどうか分かる'], ['', '探す（時2）', 'すぐそばか足もとの文箱を開ける。落ちた密書もこれで拾う'], ['', '戸の灯り', '密書を取ると、裏か表の戸が片方だけ開き、横に灯りがともる。だれかの視野に入ると、味方のみなに分かる'], ['', '助っ人', '1人目が倒れるとお艶（仲居部屋から）、2人目が倒れると小鉄の子分（灯りのともった戸から。密書の前なら台所の土間から）が、次の巡から加わる'], ['', '声を立てさせずに倒す', '騒ぎになる前に、見張りのだれにも見られていない用心棒が斬ると、必ず倒す'], ['', '「！」の印', '次の巡の3手目に声を上げて、騒ぎになる'], ['近江屋・天満屋', '積んだ樽・積んだ薪', '階段と同じ。ただし昇るときは1マスごとに遅れ1、2マス先へは刀が届かない'], ['近江屋・天満屋・角屋', '屋根・物干し・露台・樽や薪の上と、下の庭', 'おたがいに見える。刀・短筒・剣気は、同じ階の相手だけ（樽や薪のいちばん下の段と、その下は届く）'], ['近江屋', '屋根の瓦', '入ると遅れ1。走れない'], ['天満屋', '二階の手すりの窓', '「前へ」で中庭へ飛び下りる。遅れ2。下から窓へは戻れない'], ['桜田門外の変', '深い雪', '入ると遅れ1。走れない'], ['', '濠ぎわ', '傷を受けると、濠に落ちて倒れる'], ['芹沢鴨暗殺', 'ぬかるみ（庭）', '入ると遅れ1。走れない'], ['', '暗い家の中', '走れない']]);
   const M = Object.values(E.ROSTER).map(r => r.m - 2);
-  return `@@胆と、熊の胆@@` + tb(['胆（命の残り）', '中身'], [['はじめ', `剣客札の胆（${Math.min(...M)}〜${Math.max(...M)}）`], ['皮一枚', '−2'], ['肉まで', '−4（所によって攻−1、走れない）'], ['骨まで', '−6（所によって攻−2、守−2、刀を落とす）。会心の致命傷は−8'], ['0', '倒れる'], ['胆7以上の人', '「骨まで」1つなら倒れない（致命傷なら、胆8の人も倒れる）'], ['熊の胆（3手・1人1局に1回）', '胆が4以下のとき。3手のあいだ何もできず、3手目の終わりに胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）。飲み終わる前に斬られると、薬はなくなる。傷は治らない']])
+  return `@@胆と、熊の胆@@` + tb(['胆（命の残り）', '中身'], [['はじめ', `剣客札の胆（${Math.min(...M)}〜${Math.max(...M)}）`], ['皮一枚', '−2'], ['肉まで', '−4（所によって攻−1、走れない）'], ['骨まで', '−6（所によって攻−2、守−2、刀を落とす）。会心の致命傷は−8'], ['0', '倒れる'], ['胆7以上の人', '「骨まで」1つなら倒れない（致命傷なら、胆8の人も倒れる）'], ['熊の胆（3手・1人1局に1回）', '胆が4以下のとき。3手のあいだ何もできず、3手目の終わりに胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）。飲み終わる前に斬られると、薬はなくなる。遅れで飲み終わらなかったときは、次の巡のはじめに続きを飲む。傷は治らない']])
     + `@@遅れ@@` + tb(['遅れ', '中身'], [['付くとき', '結果札・受けで止められる・突きをはずす・剣気に萎縮・戸や段など'], ['効き目', 'その手数だけ、行動が後ろへずれる。遅れて札がない手に斬られると守り−1'], ['減り方', '巡の終わりに半分になる（端数は切り捨て）']])
     + `@@剣気@@` + tb(['剣気（巡の終わり）', '中身'], [['効く間合い', '敵が2マス以内（間に壁や物がない）で、自分がその敵の正面（左右60°）にいるとき'], ['萎縮するとき', '自分がその敵を正面に見ていない。または、見ていても「今の攻＋残りの胆」が敵より小さい'], ['同じ数なら', 'どちらも萎縮しない'], ['萎縮すると', '次の巡の動き出しが遅れ1'], ['人斬り', '萎縮しない']])
     + `@@気@@` + tb(['気', '中身'], [['ためる', '「見据える」1回で＋1。上限3'], ['0になるとき', '攻めを出す・斬られて「肉まで」以上・受けで止められる・走る・振り返る・相手が見えなくなる']])
@@ -1661,7 +1669,7 @@ function toraTop(t) { const { hex, tx, svg, pn, tile, card } = TG, B = 'font-wei
       + pn('音の聞こえるマス', br('向きを変える', 1, 3) + br('歩く', 3, 7) + br('踏み込む・階段', 5, 10) + br('走る・戸を開ける', 7, 14) + br('斬り合い', 10, 20) + `<p class="tkey"><u></u>場所まで分かる　<i></i>気配だけ</p><p>短筒は、どこでも聞こえる。雨と雪の日は半分</p>`, 'lf') + `</div>`; }
   if (t === 'wound') { const hp = (n, k) => `<div class="thp"><span>${n}</span>${[...Array(8).keys()].map(i => `<i class="${i >= 8 - k ? 'x' : ''}"></i>`).join('')}<b class="m">−${k}</b></div>`, sl = L => `<div class="tsl">${L.map(x => `<i class="${x ? 'd' : ''}">${x || '札'}</i>`).join('')}</div>`;
     return `<div class="tg g2">` + pn('胆が0になると、倒れる', hp('皮一枚', 2) + hp('肉まで', 4) + hp('骨まで', 6) + '<p>胆8の人が斬られたとき</p>') + pn('遅れの数だけ、動けない', sl(['遅', '遅', 0, 0]) + '<p>遅れ2なら、はじめの2手は動けない。<br>巡の終わりに半分になる（端数は切り捨て）</p>') + `</div>
-      <div class="tg g3">` + pn('熊の胆', card({ c: 'kuma' }, '胆を5まで戻す', ['3手', '1局に1回']) + '<p>飲み終わる前に斬られると、なくなる</p>') + pn('気', card({ c: 'misue', v: 0 }, '見据える', ['＋1ずつ', '3まで']) + '<p>斬りこむときに、攻めに足す</p>') + pn('剣気', '<p class="big">2マス以内の強い敵の正面にいると、次の巡に遅れ1</p><p>強さ＝攻＋残りの胆。敵を見ていないと、強さに関係なく遅れる</p>') + `</div>`; }
+      <div class="tg g3">` + pn('熊の胆', card({ c: 'kuma' }, '胆を5まで戻す', ['3手', '1局に1回']) + '<p>斬られると、なくなる。遅れで飲み終わらなければ、次の巡に続きを飲む</p>') + pn('気', card({ c: 'misue', v: 0 }, '見据える', ['＋1ずつ', '3まで']) + '<p>斬りこむときに、攻めに足す</p>') + pn('剣気', '<p class="big">2マス以内の強い敵の正面にいると、次の巡に遅れ1</p><p>強さ＝攻＋残りの胆。敵を見ていないと、強さに関係なく遅れる</p>') + `</div>`; }
   return `<div class="tg g3">` + [['皮一枚', '差 1〜2', 2], ['肉まで', '差 3〜5', 4], ['骨まで', '差 6以上', 6]].map(([n, d, v], k) => pn(n, `<div class="trk">${rkBack(k)}</div><p><b>${d}</b>　<b class="m">胆−${v}</b></p>`)).join('') + `</div><p class="tn tc">斬ったら、その山から1枚めくる。当たった所が決まる。山は18枚ずつ</p>`; }
 function toraHTML(t) { const src = t === 'tech' ? toraDet('tech') + toraDet('guard') : toraDet(t), P = src.split('@@'); let h = toraTop(t) + '<h5>くわしく　<small>押すと開く</small></h5>';
   for (let i = 1; i < P.length; i += 2) { const k = t + '/' + P[i]; h += `<details class="tdt" ${TORA_OPEN.has(k) ? 'open' : ''} ontoggle="TORA_OPEN[this.open ? 'add' : 'delete']('${k}')"><summary>${P[i]}</summary><div>${P[i + 1]}</div></details>`; }
