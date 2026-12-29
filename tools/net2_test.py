@@ -42,7 +42,7 @@ async def main():
     for pg in (A,B):
         if pg is B and os.environ.get('RELOAD'):  # 1台目が配置を送って待つ間に読み直す
             await A.wait_for_timeout(400); await A.evaluate("saveGame()"); await A.reload(); await A.wait_for_timeout(1800); await A.evaluate(MOCK); await A.evaluate("resumeGame()"); await A.wait_for_timeout(500); print('reloaded',await A.evaluate("G.phase+' '+!!G.setupWait"))
-        await pg.evaluate("""(()=>{const st=G.st;if(typeof wnCan==='function'&&wnCan()){const p=E.wnGet(st.wn),Z=E.wnZones();p.t.dobu=Z.dobu.find(i=>i!==p.t.dobu&&!Object.values(p.t).includes(i));p.c.push(p.c.shift());window.WNOK=E.wnSet(st,p)} /* v835：罠を動かす */ const us=st.units.filter(u=>myU(u)&&!u.kago);const Z=st.deploy&&st.deploy[G.me];
+        await pg.evaluate("""(()=>{const st=G.st;if(typeof wnCan==='function'&&wnCan()){const p=E.wnGet(st.wn),Z=E.wnZones();const q=['dobu','nawa','yuka','maki'].find(k=>p.t[k]!=null);p.t[q]=Z[q].find(i=>i!==p.t[q]&&!Object.values(p.t).includes(i));p.c.push(p.c.shift());window.WNOK=E.wnSet(st,p)} /* v835：罠を動かす */ const us=st.units.filter(u=>myU(u)&&!u.kago);const Z=st.deploy&&st.deploy[G.me];
           for(const u of us){G.sel=u.id; if(Z){const c=Z.find(i=>!st.units.some(v=>v.i===i));if(c!=null)setupTap(c);} u.dir=(u.dir+1)%6;}
           deployDone()})()""")
     print('A wait',await A.evaluate("G.phase+' '+!!G.setupWait"))
