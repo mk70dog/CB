@@ -55,3 +55,7 @@
 ・いちばん下：左右に走る表の通り。木戸の左右に、水を入れた天水桶が1つずつ、左に行灯が1つ
 ・左右の端と上の端：まわりの家の瓦屋根
 ```
+
+## 盤の絵が届いた（ダルマさん 2026-12-29 11:31）
+- もとの絵 art/nagaya90_src.jpg → `python3 tools/nagaya90_cells.py && node tools/nagaya90_map.js && python3 tools/nagaya90_cells.py art` で盤 f20（階19）と b22.jpg。458マス、行けないマスなし。まだどの場面でも使っていない。
+- 罠を置く画面の見本：ア＝絵で置く・イ＝丸札で置く・かかった時の帯（tools/wana_mihon.py。出し先 /tmp/p）。返事待ち。罠・米びつは駒の下に描く。
