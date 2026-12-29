@@ -1686,5 +1686,20 @@
    "rikioshi"
   ],
   "kago": false
+ },
+ "rs95": {
+  "name": "来島又兵衛",
+  "short": "来島",
+  "side": "tosa",
+  "atk": 6,
+  "def": 5,
+  "mor": 8,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [
+   "ikkatsu"
+  ],
+  "kago": false
  }
 }
