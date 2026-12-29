@@ -21,5 +21,5 @@ def cells():
   json.dump({'L':L,'H':H,'cols':p.COLS,'rows':p.ROWS,'W':p.W,'HH':p.H},open('/tmp/nagaya90_cells.json','w'),ensure_ascii=False)
 def art(d='.'):
   import cv2,furubi as FB
-  C=cv2.imread('art/nagaya90_src.jpg');P=C.shape[1]/p.W;C=FB.fin(FB.age(C,P,'f20'),P,'f20');cv2.imwrite(f'{d}/b22.jpg',cv2.resize(C,(1664,round(p.H*1664/p.W))),[1,88])
+  C=cv2.imread('art/nagaya90_src.jpg');P=C.shape[1]/p.W;C=FB.fin(FB.age(C,P,'f20'),P,'f20');cv2.imwrite('/tmp/b22.png',cv2.resize(C,(1664,round(p.H*1664/p.W))));import zaimoku;zaimoku.run('/tmp/b22.png',f'{d}/b22.jpg','ア') # 大工の家の材木（v838）
 if __name__=='__main__':art(*sys.argv[2:3]) if sys.argv[1:2]==['art'] else cells()

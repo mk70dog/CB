@@ -1,4 +1,4 @@
-# 長屋の大工の家の材木3本（きれいな四角で浮いて見える・ダルマさん 2026-12-29 16:18）を直す。python3 tools/zaimoku.py b22.jpg 出す絵 ア|イ
+# 長屋の大工の家の材木3本（きれいな四角で浮いて見える・ダルマさん 2026-12-29 16:18）を直す。nagaya90_cells.py art が、仕上げに ア で呼ぶ（v838）
 # ア＝長さと向きをそろえない、使い込んだ板にする　イ＝材木をなくして畳だけに
 import cv2,numpy as np,sys
 def noise(h,w,sx,sy,rg):
@@ -26,5 +26,5 @@ def run(src,dst,v):
       a=cv2.warpAffine(m,M,(Wd,H),flags=cv2.INTER_LINEAR);q=cv2.warpAffine(p.astype(np.float32),M,(Wd,H),flags=cv2.INTER_LINEAR);sh=np.maximum(cv2.GaussianBlur(cv2.dilate(a,np.ones((5,5))),(0,0),4.5)*.62,cv2.GaussianBlur(np.roll(a,(7,4),(0,1)),(0,0),8)*.42)
       big=big*(1-sh[...,None])+np.float32([12,18,24])*sh[...,None];a=a[...,None];big=big*(1-a)+q*a
     R=cv2.resize(big,(w,h),interpolation=cv2.INTER_AREA)
-  C[y0:y1,x0:x1]=R;cv2.imwrite(dst,C.clip(0,255).astype(np.uint8),[1,92]) if dst.endswith('jpg') else cv2.imwrite(dst,C.clip(0,255).astype(np.uint8))
+  C[y0:y1,x0:x1]=R;cv2.imwrite(dst,C.clip(0,255).astype(np.uint8),[1,88]) if dst.endswith('jpg') else cv2.imwrite(dst,C.clip(0,255).astype(np.uint8))
 if __name__=='__main__':run(*sys.argv[1:4])
