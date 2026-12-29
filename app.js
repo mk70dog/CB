@@ -336,7 +336,7 @@ function snBoxSVG(fl) { const S = snNow(), me = G.me === 'tosa', dk = snDark(); 
 // ---- v835：三人の用心棒の罠（ダルマさん 2026-12-29。置く画面は見本ア＝絵で置く・tools/wana_mihon.py） ----
 const WN_UI = { dobu: ['どぶ板', 'どぶ', 33.5, 50], nawa: ['井戸の縄', '路地・井戸', 36, 34.4], yuka: ['落とし床', '家の中', 35, 33.2], maki: ['薪の山', '路地の壁', 40, 36], to: ['倒れる戸', '家の戸', 28, 37], nezu: ['大鼠取り', '米びつ', 34, 33] }, WN_C = { kin: ['金', '#ffd34d'], kara: ['空', '#cfc8ba'], nezu: ['鼠', '#d8dde3'] };
 const wnImg = (n, w, h, f = 1) => `<image href="parts/${n}.png" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}"${f ? ' filter="url(#wnt)"' : ''}/>`;
-const WN_SZ = .65; // v849（ダルマさん 2026-12-29 20:17「ウ」）：盤の罠は、どぶ板のほかを65%に。点線と暗い丸はなくし、もう働いた罠は薄くする（崩れた薪はそのまま）
+const WN_SZ = .65; // v849（ダルマさん 2026-12-29 20:17「ウ」）：盤の罠は、どぶ板のほかを65%に。点線と暗い丸はなくし、もう働いた罠は薄くする（崩れた薪は濃いまま、大きさは v850 で山と同じに）
 const WN_DX = 391.5, wnFlat = k => k !== 'dobu' && k !== 'yuka'; // v836：どぶ板は溝のまん中へ。床と溝の罠には影を付けない（ダルマさん 2026-12-29「浮いてる」）
 const wnCan = () => G.phase === 'setup' && G.st.wn && G.me === 'tosa' && (!G.coop || mineU(G.st.units[0])); // 協力では、戸面を受け持つ人が罠を決める
 const wnOn = () => wnCan() && !!G.wnMode;
@@ -359,7 +359,7 @@ function wnSVG(fl) { const st = G.st, S = st.wn; if (!S || fl !== E.WN_FL) retur
   if (on && G.wnSel !== 'nezu') for (const v of E.wnZones()[G.wnSel]) { const [x, y] = G.wnSel === 'to' ? [D[v].x, D[v].y] : [G.wnSel === 'dobu' ? WN_DX : E.cx(v), E.cy(v)]; h += `<circle cx="${x}" cy="${y}" r="13" fill="#ffd34d" opacity=".3"/>`; }
   S.box.forEach((b, k) => { const op = Q.opn[k], c = WN_C[b.c], n = op ? b.c === 'nezu' ? 'wana_nezu' : 'komebitsu_kara' : own && b.c === 'nezu' ? 'wana_nezu' : 'komebitsu', big = n !== 'komebitsu'; h += `<g transform="${at(b.i)}">${on && G.wnSel === 'nezu' ? '<circle r="22" fill="#ffd34d" opacity=".35"/>' : ''}${wnLit(E.cx(b.i), E.cy(b.i), n === 'wana_nezu' ? `<g opacity="${op ? .5 : 1}">${wnImg(n, 34 * WN_SZ, 33 * WN_SZ)}</g>` : wnImg(n, 34, big ? 33 : 26.3))}${own && !op && c ? `<circle cx="15" cy="-14" r="9" fill="${c[1]}" stroke="#1a120a" stroke-width="1.4"/><text x="15" y="-10" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1a120a">${c[0]}</text>` : ''}</g>`; });
   for (const k of ['maki', 'dobu', 'nawa', 'yuka', 'to']) { const t = S.tr[k]; if (!t || !(own || Q.dn[k])) continue; const u = WN_UI[k], sel = on && G.wnSel === k, d = Q.dn[k], z = k === 'dobu' ? 1 : WN_SZ, pos = k === 'to' ? `translate(${D[t.n].x} ${D[t.n].y})` : k === 'dobu' ? `translate(${WN_DX} ${E.cy(t.i)})` : at(t.i);
-    if (k === 'maki' && d) { E.wnFall(t.i).forEach((i, n) => { h += `<g transform="${at(i)} rotate(${[20, -35, 70][n]}) scale(.86)">${wnLit(E.cx(i), E.cy(i), wnImg('wana_maki', 36, 32.5))}</g>`; }); continue; }
+    if (k === 'maki' && d) { E.wnFall(t.i).forEach((i, n) => { h += `<g transform="${at(i)} rotate(${[20, -35, 70][n]}) scale(.86)">${wnLit(E.cx(i), E.cy(i), wnImg('wana_maki', 40 * WN_SZ / .86, 36 * WN_SZ / .86))}</g>`; }); continue; }
     h += `<g transform="${pos}">${sel ? '<circle r="25" fill="#ffd34d" opacity=".4"/>' : ''}${wnLit(k === 'to' ? D[t.n].x : k === 'dobu' ? WN_DX : E.cx(t.i), k === 'to' ? D[t.n].y : E.cy(t.i), `<g opacity="${d ? .5 : 1}">${wnImg('wana_' + k, u[2] * z, u[3] * z, wnFlat(k))}</g>`)}</g>`; }
   if (wnFallOn()) h += wnFallSVG(S.tr.maki.i);
   if (Q.at != null) h += `<g transform="${at(Q.at)}"><circle r="11" fill="#ffd34d" stroke="#1a120a" stroke-width="2"/><text y="5" text-anchor="middle" font-size="14" font-weight="900" fill="#1a120a">金</text></g>`;
