@@ -27,4 +27,4 @@ put('cards/r_k03k.jpg','cards/r_k03k.jpg',diagram(CUT))
 for n,g in{'s_metsu':diagram(ADJ),'s_shikomi':diagram(ADJ),'s_oshidasu':diagram(PIERCE)}.items():put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',g)
 put('cards/s_tanzutsu.jpg','cards/r_s_tanzutsu.jpg',far('5マスまで'),16,148)
 for n in('s_nukiuchi','s_kotengu','s_rikioshi'):put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',diagram(PIERCE)) # v635 から近すぎの−1はない
-put('cards/k39.jpg','cards/r_k39.jpg',diagram(ADJ));put('cards/k40.jpg','cards/r_k40.jpg',ring(8),22,98);put('cards/k41.jpg','cards/r_k41.jpg',ring(8),22,98);put('cards/k42.jpg','cards/r_k42.jpg',far('4マス先'),16,98);put('cards/k43.jpg','cards/r_k43.jpg',far('4マスまで'),16,98) # v835：縄を引く（絵は仮）
+put('cards/k39.jpg','cards/r_k39.jpg',diagram(ADJ));put('cards/k40.jpg','cards/r_k40.jpg',ring(8),22,98);put('cards/k41.jpg','cards/r_k41.jpg',ring(8),22,98);put('cards/k42.jpg','cards/r_k42.jpg',far('4マス先'),16,98);put('cards/k43.jpg','cards/r_k43.jpg',far('4マスまで'),16,98) # v835：縄を引く

@@ -93,7 +93,7 @@
 - 罠の絵が届いた（ダルマさん 2026-12-29 12:03）：art/wana_src.jpg → `python3 tools/wana.py parts` で parts/komebitsu・komebitsu_kara・wana_dobu・nawa・yuka・nezu・maki・to.png。届いた絵で見本を作り直して見せた。作り始めの「OK」待ち。
 - 用心棒を AI・クロードが受け持つときは、罠の場所・米びつの中身を毎局変える（浪人の側で遊ぶときのため）。
 
-## 札「縄を引く」（k43・hiku。いまは仮の絵）
+## 札「縄を引く」（k43・hiku。届いて v848 で入れた）
 添付：1枚目 art/kuma_src.jpg、2枚目 parts/wana_maki.png を白い地に置いた物
 届いたら：`PLAIN=1 OUT=cards/k43.jpg python3 tools/new_sp_card.py hiku 縄を引く 1 4 art/hiku_src.jpg` のあと、射程の印の札 cards/r_k43.jpg も tools/reach_v834.py で作り直す
 
