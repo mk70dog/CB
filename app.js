@@ -268,8 +268,8 @@ function cntNums2(u, view) {
     s += `<path class="kimark" d="M${(14.4 * Math.cos(a0)).toFixed(2)} ${(14.4 * Math.sin(a0)).toFixed(2)}A14.4 14.4 0 0 1 ${(14.4 * Math.cos(a1)).toFixed(2)} ${(14.4 * Math.sin(a1)).toFixed(2)}" fill="none" stroke="#fff" stroke-width="2.4"/>`; } // 気の刻み
   return s;
 }
-// v841（ダルマさん 2026-12-29 18:37「実施」・見本ア）：倒れた人は、小さな「倒」の印と苗字だけ。うすい円はタップするため
-function fallenSVG(u, view) { return `<g transform="translate(${E.cx(view.i)} ${E.cy(view.i)})" class="unit fallen" data-id="${u.id}"><circle r="14" fill="#000" fill-opacity="0"/><g opacity=".88"><circle r="7.6" cy="-3" fill="${u.side === 'tosa' ? '#2d566c' : '#26262c'}" stroke="#d9c9a3" stroke-width=".9"/><text y=".4" text-anchor="middle" font-size="9.4" font-weight="900" fill="#d9c9a3" font-family="'Reggae One',serif">倒</text></g><text y="12.6" text-anchor="middle" font-size="6.6" font-weight="800" fill="#e9dfc6" stroke="#14100b" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round" opacity=".85">${u.short || u.name}</text></g>`; }
+// v842（ダルマさん 2026-12-29 19:06「これに変更」・見本イ）：倒れた人は、灰色の駒を6割ほどに縮めて薄くする。赤い×は付けない。見えない円はタップするため
+function fallenSVG(u, view) { return `<g transform="translate(${E.cx(view.i)} ${E.cy(view.i)})" class="unit fallen" data-id="${u.id}"><circle r="14" fill="#000" fill-opacity="0"/><g transform="scale(${(CS * .62).toFixed(3)})" opacity=".62"><circle r="15" fill="#000" opacity=".35" transform="translate(1.5 1.5)"/><circle r="15" fill="#8a8a8a" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".5"/>${cntName2(u.name, '#d8d8d8')}</g></g>`; }
 function counterSVG(u, view, opts = {}) {
   if (view.out) return fallenSVG(u, view);
   const x = E.cx(view.i), y = E.cy(view.i), rot = E.FA(view.dir), c = view.out ? '#8a8a8a' : G.mine && u.side === G.me ? (mineU(u) ? (u.side === 'tosa' ? '#1f7fb0' : '#8c2b22') : '#55585c') : COLOR[u.side]; // v702（ダルマさん 2026-12-25「イ」）：協力では、自分の受け持ちは色つき、相方の駒は灰色
