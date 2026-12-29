@@ -276,7 +276,7 @@ const ENG = (() => {
     taiatari: { n: '体当たり', t: 2, sp: 4, k: 'atk', x: 1, d: '素手で、1マス先の相手へぶつかる。攻め＋2。当たると胆−1・相手は遅れ2で、1マス後ろへ押し、空いたマスへ入る。後ろが壁や人なら押せずに胆−2。下り階段なら転げ落ちて胆−2。「鎬で受ける」で止まる。1巡に1回' },
     oshidasu: { n: '押し出す', t: 2, sp: 3, k: 'atk', x: 1, d: '構えの技で斬る。当たると、相手を1マス後ろへ押しやる（遅れ1）。後ろが壁や人なら押せず、打ちつけて遅れ2。1巡に1回' }, // v777（ダルマさん 2026-12-28）：用心棒の大男・戸面朔太郎
     shikomi: { n: '仕込み', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '三味線に隠した仕込み刀で斬る。構えていなくても、1マス先の相手へ1手で斬れる。攻め＋2（女が刀を持っているとは思っていない）。1ゲームに1回' }, // v789（ダルマさん 2026-12-28）：謎の女・お艶
-    metsu: { n: '目つぶし', t: 1, sp: 1, k: 'atk', x: 1, uses: 1, d: '灰を投げる。1マス先の相手は目が見えず、遅れ2。勝負札はめくらない（受けでは止まらない）。1ゲームに1回' }, // v777：用心棒の小男・母屋木三朗
+    metsu: { n: '砂かけ目潰し', t: 1, sp: 1, k: 'atk', x: 1, uses: 3, d: '砂を投げる。1マス先の相手は目が見えず、遅れ2。同じ相手に2回目からは遅れ1。勝負札はめくらない（受けでは止まらない）。1ゲームに3回' }, // v777：用心棒の小男・母屋木三朗
     kabuto: { n: '兜割り', t: 2, sp: 3, k: 'atk', x: 1, d: '上段から面を割る。攻め＋2。1巡に1回' }
   };
   const TECH = { '面': ['上段'], '袈裟': ['八相'], '逆袈裟': ['下段'], '胴': ['中段'], '小手': ['八相'], '片手面': ['上段'], '突き': ['中段', '下段'] }; // v779：上段の軽い技は片手面（ダルマさん「上段から小手は変」→ア）。v778（ダルマさん 2026-12-28）：どの構えも重い技（時2）と軽い技（時1・攻め−1）。上段＝面・片手面、八相＝袈裟・小手、中段＝胴・突き、下段＝逆袈裟・突き。小手は鎬で受けるで止まる // v215：八相（鴨居の下の上段）は袈裟と小手
@@ -1467,11 +1467,11 @@ const ENG = (() => {
     if (P.to && P.k !== 'fall' && P.k !== 'drop') { v.fl = P.to[0]; v.i = P.to[1]; v.thr = null; v.delay += 1; say(`${u.name}は${v.name}を押し出した（1マス下がって遅れ1）`, seg, 'info'); }
     else if (P.k === 'fall' || P.k === 'drop') { v.fl = P.to[0]; v.i = P.to[1]; v.thr = null; v.delay += 2; say(`${u.name}は${v.name}を押し出した。${P.k === 'fall' ? '階段を転げ落ちる' : '下へ転げ落ちる'}（遅れ2）`, seg, 'info'); }
     else if (P.k !== 'stay') { v.delay += 2; say(`${u.name}は${v.name}を${P.k === 'wall' ? '壁' : '後ろの人'}へ押しつけた（遅れ2）`, seg, 'info'); } }
-  // v777：目つぶし（母屋木三朗）。1マス先の相手に灰を投げる。判定なしで遅れ2
+  // v777・v833：砂かけ目潰し（母屋木三朗）。1マス先の相手に砂を投げる。判定なしで遅れ2（同じ相手に2回目からは1）
   function metsu(st, u, a, seg, say) {
     const v = st.units.filter(w => alive(w) && w.side !== u.side && !w.bound && !w.nt && !(w.kyaku && w.rev && !w.spy) && w.fl === u.fl && dist(u.i, w.i) === 1 && frontArc(u, w) && reachOK(st, u, w, 'sword')).sort((x, y) => ((y.id === a.aim) - (x.id === a.aim)) || (x.id - y.id))[0];
-    if (!v) { say(`${u.name}の目つぶしは、だれにも当たらなかった`, seg, 'miss'); return null; }
-    return () => { if (!alive(u) || !alive(v)) return; v.delay += 2; v.ki = 0; v.mis = null; if (st.sn) v.snB = 1; say(`${u.name}が灰を投げた。${v.name}は目が見えない（遅れ2）`, seg, 'wound', { type: 'metsu', att: u.id, tgt: v.id }); };
+    if (!v) { say(`${u.name}の砂かけ目潰しは、だれにも当たらなかった`, seg, 'miss'); return null; }
+    return () => { if (!alive(u) || !alive(v)) return; const k = v.suna && v.suna[u.id] ? 1 : 2; v.suna = Object.assign({}, v.suna, { [u.id]: 1 }); /* v833（ダルマさん 2026-12-29 09:36）：同じ相手に2回目からは遅れ1 */ v.delay += k; v.ki = 0; v.mis = null; if (st.sn) v.snB = 1; say(`${u.name}が砂を投げた。${v.name}は${k === 1 ? '目をかばったが、砂が入った' : '目が見えない'}（遅れ${k}）`, seg, 'wound', { type: 'metsu', att: u.id, tgt: v.id }); };
   }
   // 体当たりで押す先。k＝押した形、to＝行き先 [階, マス]（なければ動かない）、hard＝胆−2
   function shove(st, u, v) { let d = dirTo(u.i, v.i); // 1人幅の階段はマスがジグザグなので、まっすぐ後ろが壁なら、段に沿った斜め後ろへ
