@@ -1,6 +1,6 @@
 # 札「鬼の一喝」（ikkatsu・来島又兵衛の特別札）の絵の依頼（2026-12-29 23:25）
 添付：1枚目 art/kijima_color_src.jpg（人物）・2枚目 art/kuma_src.jpg（画風）
-届いたら：art/ikkatsu_src.jpg に置き、余白を切ってから `XO=1 YB=.03 python3 tools/new_sp_card.py ikkatsu 鬼の一喝 1 2 絵 "" .80`。射程の印は tools/reach_v834.py の終わりの行（v856）だけ流す。
+届いたら：art/ikkatsu_src.jpg に置き、余白を切ってから `XO=.38 YB=.02 python3 tools/new_sp_card.py ikkatsu 鬼の一喝 1 2 絵 "" .72`（v857 で入れた）。射程の印は tools/reach_v834.py の終わりの行（v856）だけ流す。
 
 ```
 ゲームの札に使う挿絵を1枚、初めから描いてください。
