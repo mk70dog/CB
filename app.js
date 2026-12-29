@@ -538,11 +538,11 @@ function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(
 
 // ---------- カード画像 ----------
 const TECHIMG = { '面': 3, '袈裟': 4, '逆袈裟': 5, '胴': 6, '小手': 7, '片手面': '3k' }; // v779
-const REACH_IMG = new Set(['bou', 'harite', 'taiatari', 'katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi']); // v337：届く範囲の図入りの札
+const REACH_IMG = new Set(['bou', 'harite', 'taiatari', 'katate', 'sandan', 'kabuto', 'kodachi', 'nukiuchi', 'mikiri', 'nito', 'kotengu', 'shodachi', 'rikioshi', 'metsu', 'oshidasu', 'shikomi', 'tanzutsu']); // v337：届く範囲の図入りの札
 function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=720' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, kuma: 38, aratame: 39, kane: 40, saga: 41, koishi: 42, thrust: 8, block: 9, parry: 10 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=524';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=524';
-  if (['thrust', 'block', 'parry'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
+  if (['thrust', 'block', 'parry', 'aratame', 'kane', 'saga', 'koishi'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=524'; }
 // 味方の計画どうしが、同じ手に同じマスになる所（最初の1つずつ）
 function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.me && !u.out), P = us.map(u => E.segPath(st, u, G.plans[u.id] || [])), out = [];

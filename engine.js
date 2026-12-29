@@ -1353,7 +1353,7 @@ const ENG = (() => {
     const tech = a.c === 'thrust' || a.c === 'sandan' ? '突き' : a.c === 'kabuto' ? '面' : ['katate', 'kodachi', 'nukiuchi', 'kotengu', 'shodachi', 'oshidasu'].includes(a.c) ? bestTech(u) : a.c === 'shikomi' ? (u.stance === 'なし' ? '胴' : bestTech(u)) : a.c === 'rikioshi' ? '面' : a.t, nth = ex.nth || 1;
     // 槍（いつも効く性質）：突きは2マス先にも届く。まん中のマスが空いていて、襖・壁ごしでないこと
     const yari = hasTr(u, 'yari') && (a.c === 'thrust' || a.c === 'sandan'), rkind = yari ? 'yari' : a.c === 'katate' && REACH2 ? 'katate' : 'sword';
-    const cand = st.units.filter(v => alive(v) && v.side !== u.side && !oryoSafe(st, v) && !(v.kyaku && v.rev && !v.spy) && !v.bound && !v.nt && near(u, v) && (reachOK(st, u, v, rkind, tech === '突き') || a.mutual === v.id) && frontArc(u, v) && (!ex.only || v === ex.only) && (a.mutual == null || a.mutual === v.id));
+    const cand = st.units.filter(v => alive(v) && v.side !== u.side && !oryoSafe(st, v) && !(v.kyaku && v.rev && !v.spy) && !v.bound && !v.nt && near(u, v) && (a.c !== 'shikomi' || dist(u.i, v.i) === 1) /* v834：仕込みは1マス先だけ（説明のとおりに直した） */ && (reachOK(st, u, v, rkind, tech === '突き') || a.mutual === v.id) && frontArc(u, v) && (!ex.only || v === ex.only) && (a.mutual == null || a.mutual === v.id));
     if (!cand.length) { if (nth === 1) { // v769（ダルマさん 2026-12-27「ア」）：前に人がいて届かなかったときは、だれがじゃまをしたかを言う（盤に点線と赤い×）
         const bv = st.units.find(v => alive(v) && v.side !== u.side && v.fl === u.fl && !oryoSafe(st, v) && near(u, v) && frontArc(u, v) && (!ex.only || v === ex.only) && reachOK(Object.assign({}, st, { units: [u, v] }), u, v, rkind, tech === '突き'));
         const bw = bv && st.units.filter(w => alive(w) && w !== u && w !== bv && w.fl === u.fl && dist(w.i, u.i) < dist(bv.i, u.i) && dist(w.i, bv.i) < dist(u.i, bv.i)).sort((x, y) => dist(x.i, u.i) - dist(y.i, u.i))[0];
@@ -1707,7 +1707,7 @@ const ENG = (() => {
   const foeNear = (st, u, i) => st.units.some(w => w.side !== u.side && alive(w) && w.fl === u.fl && dist(i, w.i) <= 2);
   // 決闘の AI：間合いで手を選ぶ（相手の構え・気を見て、踏み込む／返す／気攻めを散らす）
   const SPSUB = { cut: ['shikomi', 'shodachi', 'rikioshi', 'oshidasu', 'kabuto', 'kodachi', 'nukiuchi', 'kotengu', 'metsu'], thrust: ['sandan'], lunge: ['katate'], block: ['nito', 'mikiri'], parry: ['mikiri'] };
-  function spSub(st, u, plan, a, R) { if (!u.sp || !SPSUB[a.c] || (R() > .6 && canAdd(st, u, plan, a))) return null; for (const x of SPSUB[a.c]) if (u.sp.includes(x) && canAdd(st, u, plan, { c: x })) return { c: x }; return null; }
+  function spSub(st, u, plan, a, R) { if (!u.sp || !SPSUB[a.c] || (R() > .6 && canAdd(st, u, plan, a))) return null; const s = applyPlan(st, u, plan), by = () => st.units.some(v => v.side !== u.side && alive(v) && v.fl === s.fl && dist(s.i, v.i) === 1); for (const x of SPSUB[a.c]) if (u.sp.includes(x) && (!['shikomi', 'metsu'].includes(x) || by()) /* 1マス先だけに届く札は、そこに敵がいるときだけ */ && canAdd(st, u, plan, { c: x })) return { c: x }; return null; }
   // v718：素手の技の AI。1マス先の見えている敵に向き直り、体当たり（押せる・階段から落とせる）→ 張り手
   function fistAct(st, u, s, foes, add) { if (!u.fist || !['harite', 'bou'].some(k => (u.sp || []).includes(k))) return false; const me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });
     const A = foes.filter(k => !k.gone && dist(k.i, s.i) === 1 && near(me, k) && (k.fl !== s.fl || cutOK(s.fl, s.i, k.i))); if (!A.length) return false;
@@ -1911,7 +1911,7 @@ const ENG = (() => {
     const p = [{ c: 'stance', s: x }]; if (!canAdd(st, u, [], p[0])) return plan; const b = katk(st, u, p, d, R); if (!b) return plan; p.push(b); for (const g of [readFor(v.stance, R)]) if (canAdd(st, u, p, { c: g })) p.push({ c: g }); return p; }
   const readFor = (s, R) => s === '上段' ? 'block' : s === '下段' ? 'parry' : R() < .5 ? 'block' : 'parry';
   const kamae = f => (st, u, R, ...z) => kamaeAI(st, u, f(st, u, R, ...z), R);
-  function misueAI(st, u, plan) { if (!plan.length) return plan; let stc = u.stance; const out = [];
+  function misueAI(st, u, plan) { if (!plan || !plan.length) return plan || []; /* v834：打つ手がないと null が来ることがあった */ let stc = u.stance; const out = [];
     const foeSt = () => { const s = applyPlan(st, u, out), f = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; return f ? f.stance : '中段'; };
     const readG = () => { const fs = foeSt(), k = (u.id * 7 + st.turn * 3) % 6; return fs === '上段' ? 'block' : fs === '下段' ? 'parry' : fs === '八相' ? (k < 3 ? 'block' : 'parry') : (k < 2 ? 'block' : 'parry'); }; // v348：相手の構えで受けを選ぶ（中段・八相は読み）
     for (const a of plan) { if (['block', 'parry'].includes(a.c)) { out.push({ c: readG() }); continue; }
@@ -1953,7 +1953,8 @@ const ENG = (() => {
       if (u.merchant) { if (Y.length && Y.every(w => dist(w.i, u.i) > 3)) return [{ c: 'wait' }]; const p = walkPlan(st, u, (fl, i) => fl === 7 && ex.has(i), null, [], 2); return p.length ? p : [{ c: 'wait' }]; }
       if (alive(m) && !st.units.some(w => alive(w) && w.side !== u.side && dist(w.i, u.i) <= 3) && dist(u.i, m.i) > 1) { const p = walkPlan(st, u, (fl, i) => fl === 7 && dist(i, m.i) <= 1 && !occupied(st, fl, i, u), null, [], 3); if (p.length) return p; } }
     if (st.kind === 'oshigari' && alive(u) && u.side === 'tosa') { const K = st.kane, foe2 = st.units.some(w => alive(w) && w.side !== u.side && w.fl === u.fl && dist(w.i, u.i) <= 2 && !(w.delay > 0)); // v777
-      if (K.by === u.id) { if (st.units.some(w => alive(w) && w.side !== u.side && w.fl === u.fl && dist(w.i, u.i) === 1 && frontArc(u, w))) return null; const p = walkPlan(st, u, (fl, i) => fl === 0 && isExit(0, i) && Math.floor(i / COLS) <= 10, null); if (p.length) return p; }
+      if (K.by === u.id) { if (!st.units.some(w => alive(w) && w.side !== u.side && w.fl === u.fl && dist(w.i, u.i) === 1 && frontArc(u, w))) { const p = walkPlan(st, u, (fl, i) => fl === 0 && isExit(0, i) && Math.floor(i / COLS) <= 10, null); if (p.length) return p; } } // v834：目の前に敵がいれば、ふつうの AI で斬り合う（前は手が空になって止まった）
+     
       else if (K.by == null && !foe2) { const tw = st.units.filter(w => alive(w) && w.side === 'tosa').sort((a, b) => (a.fl === K.fl ? dist(a.i, K.i) : 99) - (b.fl === K.fl ? dist(b.i, K.i) : 99) || a.id - b.id)[0];
         if (tw === u) { if (dist(u.i, K.i) <= 1 && canAdd(st, u, [], { c: 'kane' })) return [{ c: 'kane' }]; const p = walkPlan(st, u, (fl, i) => fl === K.fl && dist(i, K.i) <= 1, null, [], 3); if (p.length < 4) { const s1 = applyPlan(st, u, p); if (s1 && dist(s1.i, K.i) <= 1 && canAdd(st, u, p, { c: 'kane' })) p.push({ c: 'kane' }); } if (p.length) return p; } } }
     if (st.kind === 'hikeshi' && alive(u) && u.side === 'tosa') { const sk = st.units.find(w => w.short === '新吉'), ex = new Set(st.exitC || []); // v771
