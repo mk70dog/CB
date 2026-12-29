@@ -4,6 +4,8 @@
 function snGoal(st) { const S = st.sn, g = typeof G !== 'undefined' && G && G.st === st ? G : null, F = g && g.playFrame && g.playFrame.sn, by = F ? F.by : S.by, op = F && F.op ? F.op : S.box.map(b => b.op), chip = t => `<span class="gsho">密書 ${t}</span>`;
   if (g && g.me !== 'tosa') return '密書を持ち出される';
   return by != null ? chip(st.units[by].short) + ((k => k ? S.door + 'の戸へ' : '開いた戸は？')((F && F.kd || S.kd || {}).tosa)) : S.at ? chip('落ちた') + '拾って外へ' : `密書を探す（残り${op.filter(x => !x).length}箱）`; }
+// v835：三人の用心棒。金がだれの手にあるか
+function wnGoal(st) { const g = typeof G !== 'undefined' && G && G.st === st ? G : null, F = g && g.playFrame && g.playFrame.wn, S = F || st.wn; return S.by != null ? `金は${st.units[S.by].short}の手に。木戸の外へ` : S.at != null ? '落ちた金を木戸の外へ' : '金を木戸の外へ'; }
 function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => u.side === sd), dn = (sd, f) => S(sd).filter(u => u.out && !u.esc && (!f || f(u))).length, nm = u => u.short || u.name;
   const T = (sd, m, name, n) => ({ team: sd, n: n == null ? dn(sd) : n, m, nm: name }), all = (sd, name) => S(sd).length === 1 ? { who: nm(S(sd)[0]) } : T(sd, S(sd).length, name), W = u => ({ who: nm(u) }), G = (go, n, m) => ({ go, n, m });
   if (k === 'duel') return { tosa: [all('mima', '西の組')], mima: [all('tosa', '東の組')] };
@@ -13,7 +15,7 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'sumiya') return { tosa: [G('丹波屋が脱出'), T('mima', 2, '新選組')], mima: [W(U[0]), T('tosa', 3, '志士', dn('tosa', u => !u.merchant))] };
   if (k === 'aratame') return { tosa: [G('間者が逃げる'), T('tosa', 2, '罪のない客', dn('tosa', u => u.kyaku && !u.spy))], mima: [T('tosa', 2, '間者', dn('tosa', u => u.spy))] }; // v771：だれが間者かは出さない（数だけ）
   if (k === 'hikeshi') return { tosa: [G('新吉が桟橋へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U.find(u => u.short === '辰五郎')), W(U.find(u => u.short === '新吉'))] };
-  if (k === 'sannin') return { tosa: [G('24巡もちこたえる'), W(U.find(u => u.short === '黒岩'))], mima: [T('tosa', 2, '用心棒')] }; // v790
+  if (k === 'sannin') return { tosa: [W(U.find(u => u.short === '黒岩')), T('mima', 4, '浪人'), G('24巡守る')], mima: [G(wnGoal(st)), T('tosa', 2, '用心棒')] }; // v790・v835
   if (k === 'kadowakashi') return { tosa: [G('お艶を外へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U[0]), T('tosa', 2, '戸面と母屋木', dn('tosa', u => u !== U[0]))] };
   if (k === 'dochu') return { tosa: [G('豪商が伏見へ'), W(U.find(u => u.short === '黒岩'))], mima: [W(U[0]), T('tosa', 2, '用心棒', dn('tosa', u => u.yojinbo))] }; // v788
   if (k === 'rikishi') return { tosa: [T('mima', 4, '力士', dn('mima'))], mima: [W(U[0]), T('tosa', 2, '浪士組', dn('tosa'))] };
@@ -90,3 +92,14 @@ function drawCh() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#g
   Object.assign(q.style, { left: r.left + 'px', width: R - r.left + 'px', top: r.top + 20 + 'px' }); drawCh.t = setTimeout(() => q.remove(), 6000); }
 { const _r = render; render = function () { _r(); try { drawCh(); } catch (e) {} }; }
 { const ti = $('#title'); if (ti && window.MutationObserver) new MutationObserver(() => { try { drawCh(); } catch (e) {} }).observe(ti, { attributes: true, attributeFilter: ['style', 'class'] }); }
+
+// ---- v835：罠の帯（ダルマさん 2026-12-29・見本「かかった時」）。どちらの側にも出す ----
+const WN_SND = { dobu: 'ガツン！', nawa: 'ひゅっ！', yuka: 'バキッ！', nezu: 'バチン！', maki: 'ガラガラ！', to: 'バターン！' };
+function drawWn() { const st = typeof G !== 'undefined' && G && G.st, f = st && st.wn && G.playFrame, ti = $('#title'); if (!st || !st.wn || (ti && getComputedStyle(ti).display !== 'none')) { const q = $('#wnsplash'); if (q) q.remove(); return; } if (!f || f === drawWn.f) return; drawWn.f = f;
+  const W = (f.ev || []).filter(e => e.d && ['wana', 'kin', 'kin0'].includes(e.d.type)); if (!W.length) return; G.undo = null; undoSync(); /* 罠の場所が分かったあとは、決定を取り消せない */ const w = W.find(e => e.d.type === 'wana'), foe = w && w.d.u != null ? st.units[w.d.u].side !== G.me : true, kin = !w && W[0], me = G.me === 'tosa';
+  const [t, bad] = w ? [w.d.u == null ? 'ガラガラ…' : WN_SND[w.d.k], !foe] : kin.d.type === 'kin' ? [me ? '金を奪われた！' : '金を見つけた！', me] : ['金が落ちた！', !me];
+  const r = $('#boardwrap').getBoundingClientRect(), pn = $('#panel'), pr = pn && !document.body.classList.contains('pclosed') ? pn.getBoundingClientRect() : null, R = pr && pr.width && pr.left > r.left + 100 && pr.height > r.height * .6 ? Math.min(r.right, pr.left) : r.right, q = $('#wnsplash') || document.body.appendChild(document.createElement('div')); clearTimeout(drawWn.t); q.id = 'wnsplash'; q.className = bad ? 'bad' : ''; q.onclick = () => q.remove();
+  q.innerHTML = `<b>${t}</b>` + (w ? W.filter(e => e.d.type === 'wana') : [kin]).map(e => `<p>${e.t}</p>`).join(''); Object.assign(q.style, { left: r.left + 'px', width: R - r.left + 'px', top: r.top + r.height * .1 + 'px' }); drawWn.t = setTimeout(() => q.remove(), 5000);
+  const at = (w || kin).d.i; if (at != null) setTimeout(() => { try { const bw = $('#boardwrap'), sv = $('#board'), c = new DOMPoint(E.cx(at), E.cy(at)).matrixTransform(sv.getScreenCTM()), b = bw.getBoundingClientRect(); bw.scrollBy({ left: c.x - (b.left + R) / 2, top: c.y - b.top - b.height * .6, behavior: 'smooth' }); } catch (e) {} }, 60); /* かかった所を、帯の下に見せる */ }
+{ const _r = render; render = function () { _r(); try { drawWn(); } catch (e) {} }; }
+{ const ti = $('#title'); if (ti && window.MutationObserver) new MutationObserver(() => { try { drawWn(); } catch (e) {} }).observe(ti, { attributes: true, attributeFilter: ['style', 'class'] }); }

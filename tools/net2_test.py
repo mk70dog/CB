@@ -42,7 +42,7 @@ async def main():
     for pg in (A,B):
         if pg is B and os.environ.get('RELOAD'):  # 1台目が配置を送って待つ間に読み直す
             await A.wait_for_timeout(400); await A.evaluate("saveGame()"); await A.reload(); await A.wait_for_timeout(1800); await A.evaluate(MOCK); await A.evaluate("resumeGame()"); await A.wait_for_timeout(500); print('reloaded',await A.evaluate("G.phase+' '+!!G.setupWait"))
-        await pg.evaluate("""(()=>{const st=G.st;const us=st.units.filter(u=>myU(u)&&!u.kago);const Z=st.deploy&&st.deploy[G.me];
+        await pg.evaluate("""(()=>{const st=G.st;if(typeof wnCan==='function'&&wnCan()){const p=E.wnGet(st.wn),Z=E.wnZones();p.t.dobu=Z.dobu.find(i=>i!==p.t.dobu&&!Object.values(p.t).includes(i));p.c.push(p.c.shift());window.WNOK=E.wnSet(st,p)} /* v835：罠を動かす */ const us=st.units.filter(u=>myU(u)&&!u.kago);const Z=st.deploy&&st.deploy[G.me];
           for(const u of us){G.sel=u.id; if(Z){const c=Z.find(i=>!st.units.some(v=>v.i===i));if(c!=null)setupTap(c);} u.dir=(u.dir+1)%6;}
           deployDone()})()""")
     print('A wait',await A.evaluate("G.phase+' '+!!G.setupWait"))
@@ -86,6 +86,7 @@ async def main():
                 await pg.evaluate("if(G.asking&&G.fudaPend&&fudaMyTurn()){G.fSel=(G.fudaK*7+G.st.turn)%G.fudaPend.hand.length;window.PICKN=(window.PICKN||0)+1;fudaPut()}else if(typeof skipPlay==='function')skipPlay()"); await pg.evaluate("NET.check()"); await pg.wait_for_timeout(200)
     print("見返しの記録",await A.evaluate("(G.hist||[]).map(h=>h.t).join()"),await B.evaluate("(G.hist||[]).map(h=>h.t).join()"),errs[:3])
     a=await A.evaluate("G.st.turn+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir+(u.out?'x':'')).join(',')"); bb=await B.evaluate("G.st.turn+' '+G.st.units.map(u=>E.idOf(u.i)+'/'+u.dir+(u.out?'x':'')).join(',')")
+    if kind=='sannin': w=[await x.evaluate('JSON.stringify(E.wnGet(G.st.wn))+(window.WNOK||"")') for x in (A,B)]; print('罠', w[0].replace('true','')==w[1].replace('true',''), w)
     print('same' if a==bb else 'DIFF', a[:160]); print('判定',await A.evaluate("G.st.judge+' 選んだ札'+(window.PICKN||0)"),await B.evaluate("G.st.judge+' 選んだ札'+(window.PICKN||0)")); print('warn',await A.evaluate("G.netWarn||''"),await B.evaluate("G.netWarn||''"),errs[:3])
     await b.close()
 asyncio.run(main())

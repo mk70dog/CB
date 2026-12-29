@@ -84,17 +84,18 @@ const NET = (() => {
     catch (e) { flashMsg('取り消せませんでした。もう一度押してください'); sysLog('エラー', 'cancel ' + e.message); } finally { busy = false; } }
   let mySetup = null, preT = null, preKey = '';
   // v705（ダルマさん 2026-12-25 23:39）：協力の配置中、自分の駒の場所と向きを相方へ送り（pre/<slot>）、相方の駒を自分の盤にもすぐ出す。同じマスには置けなくなる
-  function preSend() { if (!coop || !room) return; clearTimeout(preT); preT = setTimeout(() => { const p = {}; G.st.units.filter(u => u.side === side && mineU(u)).forEach(u => { p[u.id] = { i: u.i, dir: u.dir }; }); fbReq('PUT', `/g/${room}/pre/${slot}`, p).catch(e => sysLog('エラー', 'pre ' + e.message)); }, 250); }
+  function preSend() { if (!coop || !room) return; clearTimeout(preT); preT = setTimeout(() => { const p = {}; G.st.units.filter(u => u.side === side && mineU(u)).forEach(u => { p[u.id] = { i: u.i, dir: u.dir }; }); if (wnCan()) p.wn = E.wnGet(G.st.wn); /* v835：罠の場所 */ fbReq('PUT', `/g/${room}/pre/${slot}`, p).catch(e => sysLog('エラー', 'pre ' + e.message)); }, 250); }
   async function preCheck() { const o = slot === 'h' ? 'g' : 'h', p = await fbReq('GET', `/g/${room}/pre/${o}`); if (!p || !(G.phase === 'setup' || G.setupWait)) return; const k = JSON.stringify(p); if (k === preKey) return; preKey = k; let ch = false;
     for (const [id, v] of Object.entries(p)) { const u = G.st.units[id]; if (!u || !v || u.side !== side || mineU(u)) continue; const Z = E.zoneFor(G.st, u), i = !Z || !Z.includes(v.i) ? u.i : v.i; if (u.i !== i || (v.dir >= 0 && v.dir < 6 && u.dir !== v.dir)) { u.i = i; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; ch = true; } }
+    if (p.wn && G.st.wn && !wnCan() && E.wnSet(G.st, p.wn)) ch = true;
     if (ch) { E.pillows(G.st); render(); } }
-  async function setupSend() { const pos = {}; G.st.units.filter(u => u.side === side && (!coop || mineU(u))).forEach(u => { pos[u.id] = { i: u.i, dir: u.dir }; });
+  async function setupSend() { const pos = {}; G.st.units.filter(u => u.side === side && (!coop || mineU(u))).forEach(u => { pos[u.id] = { i: u.i, dir: u.dir }; }); if (wnCan()) pos.wn = E.wnGet(G.st.wn);
     mySetup = pos; G.setupWait = true; G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の${G.st.deploy ? '配置' : '向き'}を待っています`; render();
     try { await fbReq('PUT', `/g/${room}/setup/${slot}`, pos); sysLog('通信', '配置を送った'); } catch (e) { sysLog('エラー', 'setup ' + e.message); } check(); }
   async function setupCheck() { const all = await fbReq('GET', `/g/${room}/setup`) || {}, need = coop ? ['h', 'g'] : ['tosa', 'mima'];
     if (mySetup && !all[slot]) { await fbReq('PUT', `/g/${room}/setup/${slot}`, mySetup); return; }
     if (!need.every(k => all[k])) return;
-    const st = G.st, want = []; for (const k of need) for (const [id, v] of Object.entries(all[k])) if (st.units[id] && v) want.push([+id, v]); want.sort((a, b) => a[0] - b[0]);
+    const st = G.st, want = []; if (st.wn) for (const k of need) if (all[k].wn) E.wnSet(st, all[k].wn); for (const k of need) for (const [id, v] of Object.entries(all[k])) if (st.units[id] && v) want.push([+id, v]); want.sort((a, b) => a[0] - b[0]);
     const mv = new Set(want.map(w => w[0])), occ = new Set(st.units.filter(u => !mv.has(u.id)).map(u => u.fl * E.N + u.i)); let bump = '';
     for (const [id, v] of want) { const u = st.units[id], Z = E.zoneFor(st, u), s0 = G.start && G.start[id]; let c = (Z && Z.includes(v.i)) || (s0 && s0.i === v.i) ? v.i : s0 ? s0.i : u.i;
       if (occ.has(u.fl * E.N + c) && Z) { const c0 = c, f = Z.filter(x => !occ.has(u.fl * E.N + x)).sort((a, b) => E.dist(a, c0) - E.dist(b, c0) || a - b)[0]; if (f != null) { c = f; bump += (bump ? '・' : '') + u.short; } } // 協力の2人が同じマスに置いたら、あとの駒を近い空きへ（両方の端末で同じ）
