@@ -1,0 +1,1 @@
+{"gid": "20261229-145042", "turn": 14, "plans": {"3": [{"c": "wait"}], "4": [{"c": "back", "s": "l"}, {"c": "block"}, {"c": "block"}, {"c": "block"}], "5": [{"c": "block"}, {"c": "block"}, {"c": "block"}, {"c": "block"}], "6": [{"c": "fwd", "s": "l"}, {"c": "saga"}], "8": [{"c": "block"}, {"c": "block"}, {"c": "block"}, {"c": "block"}]}, "say": "にらめっこなら得意です"}
