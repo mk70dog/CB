@@ -1671,5 +1671,20 @@
   "fist": true,
   "sp": [],
   "kago": false
+ },
+ "rs94": {
+  "name": "太田市之進",
+  "short": "太田",
+  "side": "tosa",
+  "atk": 7,
+  "def": 5,
+  "mor": 6,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [
+   "rikioshi"
+  ],
+  "kago": false
  }
 }
