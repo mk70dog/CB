@@ -1,0 +1,1 @@
+{"gid": "20261229-232555", "turn": 4, "plans": {"6": [{"c": "open"}, {"c": "aratame"}, {"c": "block"}, {"c": "block"}], "7": [{"c": "fwd", "s": "l"}, {"c": "tr"}, {"c": "fwd", "s": "r"}, {"c": "tr"}], "8": [{"c": "block"}, {"c": "block"}, {"c": "block"}, {"c": "block"}]}, "say": "まだ灯りは動かない"}
