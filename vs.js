@@ -22,6 +22,7 @@ const VS = {
     s.log = []; s.last = c(Object.fromEntries(Object.entries(st.last || {}).filter(([k]) => k.startsWith(cl))));
     // 落ちている刀など：Claude の側から見えるマスの物だけ。はじめから置いてある物は、枕元の刀のほかは場所が決まっているので出す
     const eye = st.units.filter(u => u.side === cl && !u.out); s.items = c((st.items || []).filter(it => eye.some(u => E.canSee(u, it.fl, it.i)) || !/の刀$|枕元/.test(it.what || '')));
+    if (s.ar && cl === 'mima') { s.ar = c(s.ar); delete s.ar.tm; } // v862：新選組には、長州の組を知らせない
     if (st.deploy && st.deploy[cl]) { s.deploy = { [cl]: c(st.deploy[cl]) }; if (cl === 'mima' && st.deploy.kawa) s.deploy.kawa = c(st.deploy.kawa); }
     if (st.kd) { const K = c(st.kd[cl] || {}); s.kd = { [cl]: K }; s.open = Object.keys(K); } else if (st.open) s.open = c(st.open); // v684：クロードの側が知っている戸だけ
     // 勝負札：Claude の側は手札まで。相手は「出した札」だけ。どちらも、まだ出していない山の順番は出さない（left＝まだ出していない枚数）

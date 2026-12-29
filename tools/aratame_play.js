@@ -3,7 +3,7 @@
 global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'), [, , sd, me, f] = process.argv, mv = JSON.parse(require('fs').readFileSync(f)), st = E.scenario('aratame'); st.seed = +sd; st.judge = 'fuda'; st.temax = 4;
 const op = me === 'tosa' ? 'mima' : 'tosa', L2 = {}, U = st.units, by = n => U.find(u => (u.sh0 || u.short) === n); for (let i = 0; i < E.N; i++) if (E.HXI[4][i]) L2[E.idOf(i)] = i;
 E.prep(st); E.deploy(st, op, E.rng(+sd)); st.deployed = true; const A = E.rng(+sd * 7 + 1), al = u => !u.out;
-{ const s = mv.shift() || {}; if (s['くじ']) E.deploy(st, me, E.rng(+sd * 3 + 5)); /* 自分の側の置き場所も、くじで */ for (const k in s['配置'] || {}) by(k).i = L2[s['配置'][k]]; }
+{ const s = mv.shift() || {}; if (s['くじ']) E.deploy(st, me, E.rng(+sd * 3 + 5)); /* 自分の側の置き場所も、くじで */ if (s['組']) E.arTeam(st, ...s['組']); for (const k in s['配置'] || {}) by(k).i = L2[s['配置'][k]]; }
 const add = (u, p, a) => E.canAdd(st, u, p, a) && (p.push(a), true);
 // 見えている敵・最後に見た敵（小鉄は門）の2マス以内をよけて通る
 const foesAt = () => { const V = E.visibleTo(st, me); return U.filter(w => w.side === op && al(w)).map(w => V.has(w.id) ? w.i : (st.last[me + w.id] || {}).i).filter(i => i >= 0); };

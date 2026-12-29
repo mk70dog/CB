@@ -941,15 +941,14 @@ const ENG = (() => {
       if (kind === 'aratame') { // 賭場改め：土蔵の賭場の客6人のうち2人が長州の間者。新選組4人と会津小鉄の一家2人が踏み込む
         // v853（ダルマさん 2026-12-29 21:42「新撰組が多すぎて緊張感がない」→ 21:48「OK」）：踏み込むのは永倉と斎藤だけ。客6人のうち3人が間者（1人が頭）。だれが間者かは arPrep が種から決める
         const bare = { armed: false, stance: 'なし', kyaku: true };
-        // v858・v861（ダルマさん 2026-12-30 01:05「実施」）：北の座敷の中だけの勝負。逃げ口も頭もない。長州は6人とも動かし、不意打ちで永倉か斎藤を倒す。小鉄は縁側から
+        // v858・v861（ダルマさん 2026-12-30 01:05「実施」）：北の座敷の中だけの勝負。逃げ口も頭もない。長州は6人とも動かし、不意打ちで永倉か斎藤を倒す。新選組は永倉と斎藤の2人だけ（v862）
         const K = ['一', '二', '三', '四', '五', '六'], at = ['B21', 'C21', 'D21', 'B23', 'C24', 'D23']; // 座布団の6席（固定）。だれがどこに座るかは、長州の側が決める
         const U = K.map((k, n) => pp('客' + k, '客' + k, 'tosa', at[n], n < 3 ? 'C23' : 'C21', 5, 4, 8, Object.assign({ pic: 'rs60' }, bare)));
-        U.push(ros('nagakura', 'mima', 'G17', 'B17', { lead: 1, koe: 1 }), ros('saito', 'mima', 'H16', 'B17', { koe: 1 }),
-          pp('会津小鉄', '小鉄', 'mima', 'C25', 'C23', 6, 5, 10, { pic: 'rs58', kawa: 1 }));
+        U.push(ros('nagakura', 'mima', 'G17', 'B17', { lead: 1, koe: 1 }), ros('saito', 'mima', 'H16', 'B17', { koe: 1 })); // v862：小鉄は外した（ダルマさん 07:58「新選組2人だと？」）
         arRole(U, [4]);
         U.forEach((u, k) => { u.id = k; });
-        const row = i => Math.floor(i / COLS), kawa = Z(['賭場の縁側']);
-        return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('C22') }, maxTurn: 0, exitC: [], homeC: ['A16', 'A17', 'A18', 'B16', 'B17'].map(c), ar: { al: 0 }, deploy: { tosa: at.map(c), mima: Z(['先斗町通']).filter(i => row(i) >= 5 && row(i) <= 11), kawa } };
+        const row = i => Math.floor(i / COLS);
+        return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('C22') }, maxTurn: 0, exitC: [], homeC: ['A16', 'A17', 'A18', 'B16', 'B17'].map(c), ar: { al: 0 }, deploy: { tosa: at.map(c), mima: Z(['先斗町通']).filter(i => row(i) >= 5 && row(i) <= 11) } };
       }
       // 江戸の火消し：名張屋新蔵の一家に捕まった子分を、新門辰五郎の一家が連れ戻す。鳶口は槍のように届く。逃げ道は河原の桟橋
       const tobi = { tr: ['yari'] };
@@ -2047,10 +2046,13 @@ const ENG = (() => {
   // ---- v853：賭場改めの作り直し（ダルマさん 2026-12-29 21:48「OK」）----
   // spy＝間者、npc＝放免された客、rev＝正体が分かった、frz＝この巡に声を聞いて足を止めた
   // big＝大物（ROSTER の鍵）。正体が分かるまでは、ほかの客と同じ名・数値のまま（arShow で本当の名・数値・札になる）
-  const AR_BIG = ['kogoro', 'yoshida', 'ota', 'gensai'];
+  // v862（ダルマさん 2026-12-30 07:56・08:01）：長州の組は3つから選ぶ。大物1人／中物＋小物／小物3人。新選組には知らせない
+  const AR_TEAM = { big: { n: 1, nm: '大物1人', who: ['kogoro', 'ota', 'gensai'] }, mid: { n: 2, nm: '中物＋小物', who: ['yoshida', 'otaka'] }, sml: { n: 3, nm: '小物3人', who: [] } };
   function arRole(U, ids, big) { for (const [n, u] of U.entries()) if (u.kyaku) { const id = u.id ?? n; for (const k of ['spy', 'fukuro', 'npc', 'sp', 'big']) delete u[k]; if (!ids.includes(id)) continue; /* v858：ただの客も、長州の側が動かす。npc は放免されてから */ u.spy = true; u.fukuro = true; u.sp = ['kakushi']; if (big && id === ids[0]) u.big = big; } }
-  // v854（ダルマさん 2026-12-29 22:35〜22:50「ok」）：間者は1〜4人。3回に1回は大物が1人いて、そのときは大物を入れて2人まで
-  function arPrep(st) { const R = rng((st.seed * 17 + 11) >>> 0), P = [0, 1, 2, 3, 4, 5], o = [], b = R() < 1 / 3 ? AR_BIG[Math.floor(R() * 4)] : null, n = 1 + Math.floor(R() * (b ? 2 : 4)); for (let k = 0; k < n; k++) o.push(P.splice(Math.floor(R() * P.length), 1)[0]); arRole(st.units, o, b); }
+  // どの客が間者になるかの順は種から（組を選び直しても同じ人から）。組も、はじめは種からのくじ
+  function arIds(st) { const R = rng((st.seed * 17 + 11) >>> 0), P = [0, 1, 2, 3, 4, 5], o = []; while (P.length) o.push(P.splice(Math.floor(R() * P.length), 1)[0]); return o; }
+  function arTeam(st, k, who) { const T = st.kind === 'aratame' && AR_TEAM[k]; if (!T) return false; const w = T.who.length ? (T.who.includes(who) ? who : T.who[0]) : null; arRole(st.units, arIds(st).slice(0, T.n), w); st.ar.tm = { k, who: w }; return true; }
+  function arPrep(st) { const R = rng((st.seed * 29 + 5) >>> 0), k = ['big', 'mid', 'sml'][Math.floor(R() * 3)], W = AR_TEAM[k].who; arTeam(st, k, W[Math.floor(R() * W.length)]); }
   function arShow(u) { u.rev = true; if (!u.big || u.nm0) return ''; const r = ROSTER[u.big], o = r.o || {}, m = r.m - 2; u.nm0 = u.name; u.sh0 = u.short; u.pic0 = u.pic; u.st0 = [u.atk, u.def, u.mor]; u.name = r.name; u.short = r.short; u.atk = r.a; u.def = r.d; u.life = u.life > 0 ? Math.max(1, u.life + m - u.mor) : 0; u.mor = m; u.pic = o.pic; u.sp = (o.sp || []).slice(); if (o.tr) u.tr = o.tr.slice(); u.krev = true; return `正体は${r.name}だ！ `; }
   // 暗がり：新選組の側のだれからも2マス以上離れた客は（v861）、黒い影（だれだか分からない）。P＝その時の駒の場所
   const arDim = (st, v, P = st.units) => { if (st.kind !== 'aratame' || !st.units[v].kyaku || P[v].out || (P[v].rev && st.units[v].spy)) return false; /* 刀を抜いた間者は影にならない */ return !st.units.some((w, k) => w.side === 'mima' && !P[k].out && P[k].fl === P[v].fl && dist(P[k].i, P[v].i) <= 1); };
@@ -2099,6 +2101,7 @@ const ENG = (() => {
     const t = T.filter(k => k.v).sort((a, b) => go(a) - go(b))[0];
     if (t && (go(t) <= 2 || (!by.length && go(t) <= 5))) return null; // 抜いた間者との斬り合いは、ふつうの AI
     const near2 = Q.filter(k => k.v && dist(k.i, u.i) <= 2).length, mate = st.units.find(w => w.koe && w !== u && alive(w));
+    { const C = mate && floodD(4, [L2I('C22')], 60), far = w => C.has(w.i) ? C.get(w.i) : 99; if (mate && !T.length && !by.length && dist(mate.i, u.i) > 2 && far(u) < far(mate) && far(u) <= 6) return arWard(st, u, []); } // v862：1人で飛び込まず、相方が追いつくのを待つ
     if (u.koe && !(u.spUsed || {}).ugokuna && st.ar.al && (by.length >= 2 || near2 >= 3) && canAdd(st, u, me, { c: 'ugokuna' })) me.push({ c: 'ugokuna' }); // 囲まれたら、声で止める
     // 近い客から。すぐそばの客を先に正面へ。相方のほうが近い客は、相方に任せる
     const MD = mate ? floodD(mate.fl, [mate.i], 60) : null, val = k => go(k) * 2 + (dist(k.i, u.i) === 1 ? Math.abs(relA(u.i, u.dir, k.i)) / 90 : 0) + (MD && MD.has(k.i) && MD.get(k.i) < go(k) ? 4 : 0), q = Q.concat(T).filter(k => go(k) < 99).sort((a, b) => val(a) - val(b) || a.w.id - b.w.id);
@@ -2540,6 +2543,6 @@ const ENG = (() => {
         const key = JSON.stringify(m); if (seen.has(key) || !m.length || !m.every((a, j) => canAdd(st, u, m.slice(0, j), a)) || !applyPlan(st, u, m).ok) continue; seen.add(key); evalPlan(m); } }
     if (repOn(st, u) && repBad(st, u, best)) { const alt = scored.slice().sort((x, y) => y[0] - x[0]).find(x => !repBad(st, u, x[1])); if (alt) best = alt[1]; else { const p = aiPlan(st, u, R); if (!repBad(st, u, p)) best = p; } }
     useOpen(st); return best; }
-  return { lagOf, wnDoors, wnZones, wnFall, wnGet, wnSet, wnBox, wnMask, WN_NM, WN_FL, snBox, snCand, snGateIn, snExit, chZone, snStone, SN_STONE, snLoud, gateOf, SN_CRY, SN_EYE, arDim, arGuest, arFree, arIn, arNo, prep, ishukuList, SLOWM, kumaTo, BARE, shove, isDrop, near, crossD, NOISE, hearLv, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, pillows, yagiSleep, zoneFor, omiyaDeploy, setPre, bodyAt, bodies, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, ishukuWhy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart: withTruth(kamae(aiSmart)), setView: s => { VIEW = s; }, kdSync: withTruth(kdSync), stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan: withTruth(kamae(aiPlan)), aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
+  return { lagOf, wnDoors, wnZones, wnFall, wnGet, wnSet, wnBox, wnMask, WN_NM, WN_FL, snBox, snCand, snGateIn, snExit, chZone, snStone, SN_STONE, snLoud, gateOf, SN_CRY, SN_EYE, arTeam, AR_TEAM, arDim, arGuest, arFree, arIn, arNo, prep, ishukuList, SLOWM, kumaTo, BARE, shove, isDrop, near, crossD, NOISE, hearLv, isTo, setBackX: v => { BACK_X = v; }, fudaSide, pinchBy, setTemax: n => { TEMAX = n; }, get TEMAX() { return TEMAX; }, turnMax, FUDA_DECK, fudaSide, aiFuda, RNM, LEARN, learnPlan, TECH_PART, TURN_MAX, backWarn, bfsAv, honmaExit, EXITS, HXI, PENALTY, openShoji, closeShoji, yagiSplit, pillows, yagiSleep, zoneFor, omiyaDeploy, setPre, bodyAt, bodies, doorTimes, isExit, KF, inFl, COLS, ROWS, setLagPen: n => { LAGPEN = n; }, cT, spOf, setReach2, reachOK, ishukuBy, ishukuWhy, nerve, ROSTER, DUEL_MAPS, MOVES, segPath, moveTarget, lowC, outdoor, hexAt, useOpen, isOpen, SHO, cutOK, PROPS, setObs: list => { XOBS.clear(); for (const o of list || []) XOBS.set(o.i, o.k); }, aiSmart: withTruth(kamae(aiSmart)), setView: s => { VIEW = s; }, kdSync: withTruth(kdSync), stepTo, DECKS, sideScore, FA, relA, angVert, fdir, bdir, zoneOf, canStep, canSee, inArc, F, HXI, N, COLS, ROWS, HW, S, cx, cy, idOf, NB, dirTo, angDir, dist, los, sees, visibleTo, markGone, CARDS, TECH, STOPS, RESULTS, DOJI, JOKES, scenario, applyPlan, canAdd, planTime, resolveTurn, aiPlan: withTruth(kamae(aiPlan)), aiReact, rng, kiCap, isStairs, upOf, pairOf, STAIRS, stairDest, STAIR, XOBS, sideHex, checkOver, bfs, terrAt, command, deploy };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

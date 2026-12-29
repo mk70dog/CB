@@ -9,7 +9,8 @@ Y, X = np.mgrid[0:h, 0:w].astype(np.float32) / k
 x0, x1, y0, y1 = P(1, 18)[0] - 11, P(1, 25)[0] + 11, 4, P(4, 20)[1] + 17   # 座敷（土間・賭場・縁側）の内側
 m = np.zeros((h, w), np.float32); m[int(y0 * k):int(y1 * k), int(x0 * k):int(x1 * k)] = 1; m = cv2.GaussianBlur(m, (0, 0), 2 * k)[..., None]
 C = [(P(0, 22)[0] + 19, P(0, 22)[1] + 4), (P(4, 22)[0] + 19, P(4, 22)[1] - 2)]   # ろうそく2本
-g = .24 + sum(.62 * np.exp(-((X - x) ** 2 + (Y - y) ** 2) / (2 * 36 ** 2)) for x, y in C); g = np.clip(g, 0, 1)[..., None]
+side = np.clip(np.maximum((P(1, 20)[0] + 26 - X) / 14, (X - P(1, 25)[0] + 18 + 14) / 14), 0, 1)   # 土間（西）と縁側（東）。v862：床板や戸が分かるくらいに
+g = .24 + .62 * side + sum(.62 * np.exp(-((X - x) ** 2 + (Y - y) ** 2) / (2 * 36 ** 2)) for x, y in C); g = np.clip(g, 0, 1)[..., None]
 gray = i.mean(axis=2, keepdims=True) * .75 + i * .25; cold = gray * np.array([1.0, .74, .62], np.float32); a = np.clip(g * 1.3, 0, 1)
 o = (cold * (1 - a) + i * np.array([.76, .92, 1.0], np.float32) * a) * g
 o = i * (1 - m) + o * m; cv2.imwrite('b5a.jpg', np.clip(o, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 86])

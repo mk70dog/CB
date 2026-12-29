@@ -49,11 +49,15 @@ function turnUnit(k) { if (!G.pick) return flashMsg('先に駒を選んでくだ
 const preSend = () => { if (G.coop && G.net && G.phase === 'setup' && typeof NET !== 'undefined') NET.preSend(); }; // v705（ダルマさん 2026-12-25 23:39）：協力では、置き直すたびに相方へ場所を送る
 // v861：賭場改め。長州の側の、始める前の説明
 const arBigNm = u => u.big ? E.ROSTER[u.big].name : '';
-const arSetupHTML = () => { const S = G.st.units.filter(u => u.spy), b = S.find(u => u.big); return `<div class="hint">間者は<b>${S.length}人</b>（${S.map(u => u.short).join('・')}）。新選組には人数も知られません。${b ? `<br><b>${b.short}は${arBigNm(b)}</b>。正体がばれるまでは、ただの客に見えます。` : ''}</div><div class="hint"><b>永倉か斎藤を倒せば勝ち</b>。間者がみな倒れれば負けです。ただの客で囲んで気をそらし、間者の「隠し刀」で不意を打ちます。</div><div class="hint"><b>席</b>：客を押してから、別の席の客を押すと、2人の席が入れ替わります。</div>`; };
+const arCan = () => G.phase === 'setup' && G.st.kind === 'aratame' && G.me === 'tosa' && (!G.coop || !G.mine || mineU(G.st.units.find(u => u.spy))); // 協力では、1人目の間者を受け持つ人が組を選ぶ
+function arPick(k, who) { if (!arCan() || !E.arTeam(G.st, k, who)) return; render(); preSend(); }
+const arSetupHTML = () => { const S = G.st.units.filter(u => u.spy), b = S.find(u => u.big), t = G.st.ar.tm, T = E.AR_TEAM[t.k], dis = arCan() ? '' : 'disabled', B = (on, f, n) => `<button class="${on ? 'on' : ''}" style="font-size:15px;padding:10px 4px" ${dis} onclick="${f}">${n}</button>`;
+  return `<div class="hint"><b>長州の組</b>を選びます。新選組には知られません。</div><div class="wntb">${Object.entries(E.AR_TEAM).map(([k, x]) => B(k === t.k, `arPick('${k}')`, x.nm)).join('')}</div>` + (T.who.length ? `<div class="wntb">${T.who.map(w => B(w === t.who, `arPick('${t.k}','${w}')`, E.ROSTER[w].name)).join('')}</div>` : '')
+    + `<div class="hint"><b>間者は${S.map(u => u.short + (u.big ? `（${arBigNm(u)}）` : '')).join('・')}</b>。顔を見られるまでは、ただの客に見えます。</div><div class="hint"><b>永倉か斎藤を倒せば勝ち</b>。間者がみな倒れれば負けです。ただの客で囲んで気をそらし、「隠し刀」で不意を打ちます。</div><div class="hint"><b>席</b>：客を押してから、別の席の客を押すと、2人の席が入れ替わります。</div>`; };
 function resetSetup() { const st = G.st, L = st.units.filter(u => (G.coop ? myU(u) : u.side === G.me)), occ = new Set(st.units.filter(u => u.side === G.me && !L.includes(u)).map(u => u.fl * E.N + u.i));
   if (L.some(u => occ.has(G.start[u.id].fl * E.N + G.start[u.id].i))) { flashMsg('もとの場所に相方の駒がいるので、戻せません'); return; }
   L.forEach(u => Object.assign(u, G.start[u.id])); E.pillows(st); render(); preSend(); }
-function deployDone(synced) { if (G) G.wnTip = null; /* v840：罠の解説は、始めたら閉じる */ if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.pillows(st); E.command(st); noteSeen(st); G.phase = 'plan'; G.pick = false; G.terrOn = false; G.msg = null; if (st.kind === 'teradaya' && G.me === 'tosa' && !st.awake && myU(st.units[2])) { G.sel = 2; G.floor = st.units[2].fl; } /* v674：はじめに動けるのは、お龍だけ */ G.scrollTo = true; render(); }
+function deployDone(synced) { if (G) G.wnTip = null; /* v840：罠の解説は、始めたら閉じる */ if (G.net && !synced && typeof NET !== 'undefined' && NET.room) { NET.setupSend(); return; } /* v567：2台では、配置を部屋に置いて相手を待つ */ const st = G.st; st.deployed = true; E.pillows(st); E.command(st); noteSeen(st); G.phase = 'plan'; G.pick = false; G.terrOn = false; G.msg = null; if (st.kind === 'aratame') G.arView = true; if (st.kind === 'teradaya' && G.me === 'tosa' && !st.awake && myU(st.units[2])) { G.sel = 2; G.floor = st.units[2].fl; } /* v674：はじめに動けるのは、お龍だけ */ G.scrollTo = true; render(); }
 const outOfCommand = st => E.command(JSON.parse(JSON.stringify(st))).map(u => u.id);
 
 // ---------- 地形 ----------
@@ -178,7 +182,7 @@ function cellsSVG(fl, c) { c = c.filter(i => E.inFl(fl, i)); if (!c.length) retu
   return `<path d="${c.map(i => hexPath(i)).join('')}" fill="#e8c46a" fill-opacity=".07" stroke="#c9bfa6" stroke-opacity=".75" stroke-width="1" pointer-events="none"/>` + (G.showIds ? `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#e9dfc6" fill-opacity=".6" pointer-events="none">${c.map(i => `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`).join('')}</g>` : ''); }
 const pickUnit = id => { const u = G.st.units[id]; if (G.pick && G.sel === id) G.pick = false; else { G.sel = id; G.pick = true; G.floor = u.fl; G.scrollTo = true; } render(); }; // 右の顔：もう一度押すと、選ぶのをやめる
 const GRIDC = {}, GRID = fl => GRIDC[fl] || (GRIDC[fl] = (() => { let d = ''; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i)) d += hexPath(i); return d; })());
-function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = zMin(); G.scrollTo = true; } // v332：始めは盤の横幅を見える所に合わせる
+function fitZoom() { const w = $('#boardwrap').clientWidth - 4; G.zoom = zMin(); G.scrollTo = true; if (G.st.kind === 'aratame' && G.floor === 4) { G.zoom = Math.max(zMin(), Math.min(3, visW() / 588)); G.arView = true; } } // v332：始めは盤の横幅を見える所に合わせる
 // 引き出しが開いているときは、その左の見える所の真ん中へ
 const zMin = () => Math.max(0.2, (visW() - 2) / BW(G.floor)); // v329：いちばん小さくしたとき、盤の横幅が見える所にちょうど入る
 const visW = () => { const bw = $('#boardwrap'), p = $('#panel'); return G.panelOpen && p ? Math.max(200, bw.clientWidth - p.offsetWidth) : bw.clientWidth; };
@@ -535,7 +539,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   sv.setAttribute('width', BW(fl) * z); sv.setAttribute('height', BH(fl) * z);
   const mi = sv.querySelector('image.mapimg'); if (mi.getAttribute('href') !== MAPSRC) mi.setAttribute('href', MAPSRC); // v847：油小路の暗さは絵に入れた（前の style.filter は、iPad で効かないおそれがあるのでやめた）
   if (st.wn && fl === E.WN_FL) s += wnFallTop();
-  sv.querySelector('#bl').innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; scrollToUnit(); }
+  sv.querySelector('#bl').innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; if (G.arView) { G.arView = false; bw.scrollLeft = E.cx(G.st.homeC[1]) * G.zoom + 130 * G.zoom - visW() / 2; bw.scrollTop = 0; } /* v862：賭場改めは、座敷と先斗町通を大きく映して始める */ else scrollToUnit(); }
   const svg = $('#board');
   const tapHex = ev => { if (G.misPick) { G.misPick = false; G.msg = ''; } const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
@@ -1244,7 +1248,7 @@ function saveGame() {
   } catch (e) { return false; }
 }
 // v659：盤を作り直した場面（マスの番号が変わった）。それより前の版の続き・学んだ記録は使わない
-const oldBoard = (kind, ver) => ({ aratame: 861, futatsu: 825, omiya: 693, brawl: 693, yagi: 661, ikedaya: 669, hanaya: 717, sumiya: 690, shinobi: 830, sannin: 835 })[kind] > (ver || 0);
+const oldBoard = (kind, ver) => ({ aratame: 862, futatsu: 825, omiya: 693, brawl: 693, yagi: 661, ikedaya: 669, hanaya: 717, sumiya: 690, shinobi: 830, sannin: 835 })[kind] > (ver || 0);
 function savedGame() { try { const n = JSON.parse(localStorage.getItem(NETK) || 'null'), s = JSON.parse(localStorage.getItem(SAVEK) || 'null');
   const d = n && n.net && !n.st.over && Date.now() - (n.at || 0) < 6 * 3600e3 && (!s || !s.at || n.at > s.at) ? n : s; if (d && d.st && d.st.kind === 'sakurada' && (d.st.stalls || []).some(t => ['soba', 'tempura', 'keyaki'].includes(t.n))) return null; // v188 より前の桜田門（屋台のある盤）の続きは使わない
   if (d && d.st && (oldBoard(d.st.kind, d.ver) || ({ ikedaya: 669, teradaya: 671, sumiya: 690, abura: 748 })[d.st.map] > (d.ver || 0))) return null;
