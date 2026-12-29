@@ -549,7 +549,7 @@ const ENG = (() => {
       if (near2.includes(path[1][0] * N + path[1][1])) path = (avoid && bfsAv(st, sim, goal, new Set([...avoid, ...near2]))) || bfsAv(st, sim, goal, new Set(near2)) || path; // 仲間が前をふさいでいたら、よけて通る（すれちがえずに止まらない）
       if (path.length > 2 && plan.length && plan[plan.length - 1].c === 'fwd') { const run = ['l', 'r'].map(x => ({ c: 'run', s: x })).find(a => { if (!canAdd(st, u, plan, a)) return false; const t = applyPlan(st, u, plan.concat([a])); return t.ok !== false && t.i === path[2][1]; }); if (run) { plan.push(run); continue; } }
       const ni = path[1][1], d = dirTo(s.i, ni), sd = d === s.dir ? 'l' : d === (s.dir + 1) % 6 ? 'r' : null;
-      if (sd) { const a = { c: 'fwd', s: sd }; if (occupied(st, 4, ni, u) || !canAdd(st, u, plan, a)) { if (!occupied(st, 4, ni, u) && canAdd(st, u, plan, { c: 'open' })) { plan.push({ c: 'open' }); continue; } plan.push({ c: 'wait' }); continue; } plan.push(a); continue; }
+      if (sd) { const a = { c: 'fwd', s: sd }; if (occupied(st, path[1][0], ni, u) || !canAdd(st, u, plan, a)) { if (!occupied(st, path[1][0], ni, u) && canAdd(st, u, plan, { c: 'open' })) { plan.push({ c: 'open' }); continue; } plan.push({ c: 'wait' }); continue; } plan.push(a); continue; }
       const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2, tc = rel === 3 ? { c: 'about' } : { c: rel < 3 ? 'tr' : 'tl' }; if (!canAdd(st, u, plan, tc)) break; plan.push(tc); }
     return plan; }
   // AI（どちらの側も）：親分と1〜2人が陣地に残り、ほかは二手に分かれて相手の陣地へ。灯が消えたら近い2人が戻る。相手の陣地に敵がいなければ居座る。null＝ふつうの AI（斬り合い）
@@ -568,7 +568,21 @@ const ENG = (() => {
     if (dx(u) <= 8 && (st.turn < 10 || (late && st.turn < 19)) && !A.some(w => X.has(w.i)) && O2.some(w => dx(w) > 10)) return stand(n ? n.i : mid);
     return ok(chWalk(st, u, (fl, i) => X.has(i) && free(i), av)); }
   // v795：人質の見張り。敵に気づくまでは持ち場で待ち、ときどき向きを変える。頭は人質から2マス以内にいて、敵が4マス以内に来るまで離れない。null＝ふつうの AI
-  function guardPlan(st, u) { if (st.wn) return wnPlan(st, u); if (st.sn) return snPlan(st, u); if (st.ch) return chPlan(st, u); if (!['hikeshi', 'kadowakashi'].includes(st.kind) || u.side !== 'mima' || !alive(u)) return null; const h = st.units.find(w => w.bound && alive(w) && w.side !== u.side); if (!h) return null;
+  // v845（ダルマさん 2026-12-29 19:39「実施」）：胆が4以下なら、熊の胆で整えてから攻め直す。どの場面も、どちらの側の AI も
+  // floodD＝src からの歩いた遠さ（同じ階・壁はよける・戸は通れる）。kr＝下がった巡の印（解決のとき u.kr に数える。2巡まで）
+  function floodD(fl, src, max) { const D = new Map(src.map(i => [i, 0])), q = src.slice(); for (let h = 0; h < q.length; h++) { const i = q[h], n = D.get(i); if (n >= max) continue; for (let d = 0; d < 6; d++) { const t = stepTo(fl, i, d); if (t && t[0] === fl && !D.has(t[1])) { D.set(t[1], n + 1); q.push(t[1]); } } } return D; }
+  function kumaPlan(st, u) { if (!alive(u) || !(u.life <= 4) || !(u.life < kumaTo(u)) || (u.spUsed || {}).kuma || u.kc > 0 || u.bound || u.hang || u.kago || u.npc || u.stay || u.merchant || u.fl < 0) return null;
+    if ((st.wn && st.wn.by === u.id) || (st.sn && st.sn.by === u.id) || (st.kane && st.kane.by === u.id)) return null; // 金・密書を持って逃げている
+    const V = visibleTo(st, u.side), K = st.units.filter(w => w.side !== u.side && alive(w) && !w.bound && !w.npc && !w.merchant).map(w => { if (V.has(w.id)) return { w, fl: w.fl, i: w.i, v: 1 }; const l = st.last[u.side + w.id]; return l && !l.gone && !l.cold && !l.vague && l.i >= 0 ? { w, fl: l.fl, i: l.i, v: 0 } : null; }).filter(k => k && k.fl === u.fl);
+    const F = floodD(u.fl, K.map(k => k.i), 12), far = i => F.has(i) ? F.get(i) : 99, drink = p => canAdd(st, u, p, { c: 'kuma' });
+    if (far(u.i) >= 6) { if (!drink([])) return null; const p = [{ c: 'kuma' }]; if (K.length) { const n = K.slice().sort((a, b) => dist(a.i, u.i) - dist(b.i, u.i) || a.w.id - b.w.id)[0]; faceTo(st, u, p, n.i); } return p; }
+    if ((u.kr || 0) >= 2) return null;
+    const N2 = K.filter(k => k.v && dist(k.i, u.i) <= 2); if (N2.some(k => dist(k.i, u.i) === 1 && k.w.life <= 2)) return null; // あと少しで倒せる
+    if (N2.some(k => !(lagOf(k.w) >= 2 || k.w.hang || st.units.some(w => w !== u && w.side === u.side && alive(w) && w.fl === u.fl && !w.bound && dist(w.i, k.i) === 1)))) return null; // 前方の敵を、味方が引き受けているか、敵が遅れているときだけ
+    const S = floodD(u.fl, [u.i], 8); let t = -1, b = 1e9; for (const [i, n] of S) { if (!n || far(i) < 6 || n >= far(i) || occupied(st, u.fl, i, u)) continue; const v = n * 10 - Math.min(far(i), 12); if (v < b || (v === b && i < t)) { b = v; t = i; } } if (t < 0) return null;
+    const av = new Set(K.flatMap(k => [k.i, ...[0, 1, 2, 3, 4, 5].map(d => NB[k.i * 6 + d]).filter(j => j >= 0)]).filter(j => j !== u.i).map(j => u.fl * N + j)), p = chWalk(st, u, (f, i) => f === u.fl && i === t, av); while (p.length && p[p.length - 1].c === 'wait') p.pop(); if (!p.some(a => MOVEC.has(a.c))) return null;
+    const s = applyPlan(st, u, p); if (!s || s.ok === false || far(s.i) < far(u.i)) return null; if (far(s.i) >= 6 && drink(p)) p.push({ c: 'kuma' }); p[0] = Object.assign({}, p[0], { kr: 1 }); return p; }
+  function guardPlan(st, u) { { const kp = kumaPlan(st, u); if (kp) return kp; } if (st.wn) return wnPlan(st, u); if (st.sn) return snPlan(st, u); if (st.ch) return chPlan(st, u); if (!['hikeshi', 'kadowakashi'].includes(st.kind) || u.side !== 'mima' || !alive(u)) return null; const h = st.units.find(w => w.bound && alive(w) && w.side !== u.side); if (!h) return null;
     const F = st.units.filter(w => w.side !== u.side && !w.bound && alive(w)), V = visibleTo(st, u.side), K = F.map(w => { if (V.has(w.id)) return w; const l = st.last[u.side + w.id]; return l && !l.gone && !l.cold ? l : null; }).filter(Boolean);
     if (K.some(k => k.fl === u.fl && dist(k.i, u.i) <= 4)) return null;
     if (K.length && !u.lead) { const dk = w => Math.min(...K.map(k => k.fl === w.fl ? dist(k.i, w.i) : 99)), go = st.units.filter(w => w.side === u.side && !w.lead && alive(w)).sort((a, b) => dk(a) - dk(b) || a.id - b.id).slice(0, 2); if (go.includes(u)) return null; } // 近い2人だけが向かい、残りは人質の部屋を離れない
@@ -1253,7 +1267,7 @@ const ENG = (() => {
     const ev = []; const say = (t, seg, kind = 'info', d = null) => { ev.push({ seg, t, kind, d }); };
     const U = st.units; st.bod = bodies(st);
     if (st.kind === 'aratame') { plans = Object.assign({}, plans); for (const u of U) if (u.npc && alive(u)) plans[u.id] = npcPlan(st, u); } // v771：ふつうの客は、どちらの側も動かさない（2台でも同じ札になる）
-    U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; u.lagN = -lagOf(u); u.late = null; u.gait = false; });
+    U.forEach(u => { const pl = (plans[u.id] || []).filter(a => CARDS[a.c]); if (pl.some(a => a.kr)) u.kr = (u.kr || 0) + 1; /* v845 */ /* やめた札（CARDS にない札）は解決しない */ u.queue = pl.map((a, k) => Object.assign({ prog: 0, tt: cT(pl, k), fumiAtk: k > 0 && pl[k - 1].c === 'fumi' && CARDS[a.c].k === 'atk' }, a)); u.guard = null; u.rxUsed = false; u.nitoDone = false; u.lagN = -lagOf(u); u.late = null; u.gait = false; });
     const seen0 = { tosa: visibleTo(st, 'tosa'), mima: visibleTo(st, 'mima') };
     const frames = []; PF = { ev, frames, part: null };
     const snap = (seg, now) => ({ seg, open: (st.open || []).slice(), kd: st.kd ? { tosa: Object.assign({}, st.kd.tosa), mima: Object.assign({}, st.kd.mima) } : null, units: U.map(u => ({ fl: u.fl, i: u.i, dir: u.dir, out: u.out, esc: u.esc, stance: u.stance, armed: u.armed, ki: u.ki, mis: u.mis, wounds: u.wounds, life: u.life, am: u.mods.atk, dm: u.mods.def, guard: u.guard || null, now: now[u.id] || null, saw: u.saw })), sn: st.sn ? { al: st.sn.al, who: st.sn.who, saw: U.some(u => u.side === 'mima' && alive(u) && u.saw > 0), op: st.sn.box.map(b => b.op ? 1 : 0), got: st.sn.got, help: st.sn.help, kd: Object.assign({}, st.sn.kd), pk: st.sn.pk.map(a => a.slice()), bk: st.sn.bk.slice(), at: st.sn.at, lock: Object.assign({}, st.sn.lock), by: st.sn.by } : undefined, ch: st.ch ? Object.assign({}, st.ch) : undefined, wn: st.wn ? wnSnap(st.wn) : undefined, ev: ev.filter(e => e.seg === seg) });
@@ -1979,7 +1993,7 @@ const ENG = (() => {
     const c = ['上段', '中段', '下段'].filter(x => x !== cur && canShift(cur, x) && !(x === '上段' && inside)), x = c.includes(want) ? want : c[Math.floor(R() * c.length)]; if (!x) return plan;
     const p = [{ c: 'stance', s: x }]; if (!canAdd(st, u, [], p[0])) return plan; const b = katk(st, u, p, d, R); if (!b) return plan; p.push(b); for (const g of [readFor(v.stance, R)]) if (canAdd(st, u, p, { c: g })) p.push({ c: g }); return p; }
   const readFor = (s, R) => s === '上段' ? 'block' : s === '下段' ? 'parry' : R() < .5 ? 'block' : 'parry';
-  const kamae = f => (st, u, R, ...z) => kamaeAI(st, u, f(st, u, R, ...z), R);
+  const kamae = f => (st, u, R, ...z) => { const p = f(st, u, R, ...z); return p && p.length && (p[0].kr || p[0].c === 'kuma') ? p : kamaeAI(st, u, p, R); }; // v845：下がる・飲むの前に構えは入れない
   function misueAI(st, u, plan) { if (!plan || !plan.length) return plan || []; /* v834：打つ手がないと null が来ることがあった */ let stc = u.stance; const out = [];
     const foeSt = () => { const s = applyPlan(st, u, out), f = st.units.filter(v => v.side !== u.side && alive(v) && v.fl === s.fl).sort((p, q) => dist(s.i, p.i) - dist(s.i, q.i))[0]; return f ? f.stance : '中段'; };
     const readG = () => { const fs = foeSt(), k = (u.id * 7 + st.turn * 3) % 6; return fs === '上段' ? 'block' : fs === '下段' ? 'parry' : fs === '八相' ? (k < 3 ? 'block' : 'parry') : (k < 2 ? 'block' : 'parry'); }; // v348：相手の構えで受けを選ぶ（中段・八相は読み）
