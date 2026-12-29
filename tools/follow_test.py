@@ -61,16 +61,16 @@ async def main():
                 x=await pg.evaluate("""()=>{ if(G.phase==='plan'||G.st.over&&G.phase!=='play')return ['fin'];
                   const f=following(), o=document.getElementById('rsel');
                   if(!f){ if(G.asking&&G.fudaPend&&fudaMyTurn()){ if(G.fSel==null){fudaSel(1%G.fudaPend.hand.length);window.SW=Date.now();return ['手札を選んだ']} if(Date.now()-window.SW>1500){fudaPut();return ['手札を出した']} return ['手札']; }
-                    if(o&&!o.dataset.ghost){ if(!window.RW){window.RW=Date.now();return ['結果札の窓']} if(Date.now()-window.RW>1500&&!o.classList.contains('go')){o.querySelectorAll('.c')[2].click();window.RW=0;return ['結果札をめくる']} return ['窓']; }
+                    if(o&&!o.dataset.ghost){ if(!window.RW){window.RW=Date.now();return ['手傷札の窓']} if(Date.now()-window.RW>1500&&!o.classList.contains('go')){o.querySelectorAll('.c')[2].click();window.RW=0;return ['結果札をめくる']} return ['窓']; }
                     const b=document.querySelector('.jpw .rollbtn:not(.wait):not([disabled])'); if(b&&!G.asking){b.click();return ['ボタン '+b.textContent.trim()]}
                     const g=document.querySelector('.jpw .big.go:not([disabled])'); if(g){g.click();return ['次へを押した']} return ['']; }
-                  return ['ついて行く', G.asking&&G.fudaPend?'相方の手札 on='+document.querySelectorAll('#jpop .fpick.on').length+'/'+document.querySelectorAll('#jpop .fpick').length:'', o?'結果札の窓 '+(o.classList.contains('go')?[...o.querySelectorAll('.c')].findIndex(c=>c.classList.contains('pick')):''):'', (document.querySelector('.jpw .big.go')||{}).textContent||'']; }""")
+                  return ['ついて行く', G.asking&&G.fudaPend?'相方の手札 on='+document.querySelectorAll('#jpop .fpick.on').length+'/'+document.querySelectorAll('#jpop .fpick').length:'', o?'手傷札の窓 '+(o.classList.contains('go')?[...o.querySelectorAll('.c')].findIndex(c=>c.classList.contains('pick')):''):'', (document.querySelector('.jpw .big.go')||{}).textContent||'']; }""")
                 if x[0]=='fin': done+=1
                 k=' / '.join(x)
                 if k!=last.get(nm) and k not in('','手札','窓'): print(f'T{t+1} {time.time()-t0:5.1f} {nm} {k}',flush=True)
                 last[nm]=k
                 if x[0]=='ついて行く':
-                    key='hand' if 'on=1' in k else 'pick' if '結果札の窓' in k else None
+                    key='hand' if 'on=1' in k else 'pick' if '手傷札の窓' in k else None
                     if key and key not in A.shots: A.shots.add(key); await pg.screenshot(path=f'/tmp/f_{key}_follow.png'); await ot.screenshot(path=f'/tmp/f_{key}_own.png')
             if done==2: break
             await A.wait_for_timeout(120)

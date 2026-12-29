@@ -131,7 +131,7 @@ const NET = (() => {
       if (G.setupWait) { await setupCheck(); return; }
       if (G.phase === 'play' && G.fudaNet && G.fudaPend) { const f = await fbReq('GET', `/g/${room}/turns/${G.playT}/fuda`); if (f) { G.fudaRemote = Object.assign({}, G.fudaRemote, f); fudaKick(); } } // v700：相手が選んだ札
       if (G.phase === 'play' && G.playT != null) { const o = coop ? (slot === 'h' ? 'g' : 'h') : slot === 'tosa' ? 'mima' : 'tosa', r = await fbReq('GET', `/g/${room}/turns/${G.playT}/roll/${o}`); if (r) { G.rollRemote = r; if (typeof judgeKick === 'function') judgeKick(); }
-        if (coop) { const v = await fbReq('GET', `/g/${room}/turns/${G.playT}/view/${o}`); if (v) { G.mateView = v; mateViewKick(); } } } // v210：相手が振ったサイコロ・めくった結果札
+        if (coop) { const v = await fbReq('GET', `/g/${room}/turns/${G.playT}/view/${o}`); if (v) { G.mateView = v; mateViewKick(); } } } // v210：相手が振ったサイコロ・めくった手傷札
       const t = G.st.turn, cur = await fbReq('GET', `/g/${room}/turns/${t}`);
       if (coop && coop.claude && slot !== 'h' && cur && cur.murmur && typeof MUR !== 'undefined') MUR.set(cur.murmur); // v744
       if (coop && coop.claude && slot !== 'h') { const nv = cur && cur.vst ? Object.assign({ turn: t }, cur.vst) : null; if (JSON.stringify(nv) !== JSON.stringify(G.vsMate || null)) { G.vsMate = nv; if (G.phase === 'wait') render(); } } // v762
@@ -173,7 +173,7 @@ const NET = (() => {
   function rolledMine(key) { if (!room || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/roll/${slot}/${key}`, true).catch(e => sysLog('エラー', 'roll ' + e.message)); }
   // v700：自分が選んだ札を部屋に置く（何番目の札か＝k）。送れるまでくり返す
   function fudaPut(k, c) { const p = `/g/${room}/turns/${G.playT}/fuda/k${k}`, rm = room, go = n => fbReq('PUT', p, c).catch(e => { sysLog('エラー', 'fuda ' + e.message); if (n < 60 && room === rm) setTimeout(() => go(n + 1), 2000); }); go(0); }
-  // v737：協力の相方へ、いま見ている画面のこと（選んでいる札・結果札の窓・「次へ」）を知らせる
+  // v737：協力の相方へ、いま見ている画面のこと（選んでいる札・手傷札の窓・「次へ」）を知らせる
   function view(p, v) { if (!room || !coop || G.playT == null) return; fbReq('PUT', `/g/${room}/turns/${G.playT}/view/${slot}/${p}`, v).catch(e => sysLog('エラー', 'view ' + e.message)); }
   return { murmurPut, vsStatPut, view, cancel, get canCancel() { return !!(mySetup || (myPayload && !noneLeft())); }, preSend, sumCheck, fudaPut, rolledMine, claudePut, create, join, start, send, setupSend, check, snapshot, resume, get side() { return side; }, get room() { return room; }, get coop() { return coop; } };
 })();
