@@ -16,7 +16,7 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'aratame') return { tosa: [G('頭が桟橋の舟へ'), { who: '永倉か斎藤' }, { who: '座敷の中のただの客' }], mima: [{ who: '長州の頭' }] }; // v853
   if (k === 'hikeshi') return { tosa: [G('新吉が桟橋へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U.find(u => u.short === '辰五郎')), W(U.find(u => u.short === '新吉'))] };
   if (k === 'sannin') return { tosa: [W(U.find(u => u.short === '黒岩')), T('mima', 4, '浪人'), G('24巡守る')], mima: [G(wnGoal(st)), T('tosa', 2, '用心棒')] }; // v790・v835
-  if (k === 'kadowakashi') return { tosa: [G('お艶を外へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U[0]), T('tosa', 2, '戸面と母屋木', dn('tosa', u => u !== U[0]))] };
+  if (k === 'kadowakashi') return { tosa: [G('お蝶を外へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U[0]), T('tosa', 2, '戸面と母屋木', dn('tosa', u => u !== U[0]))] };
   if (k === 'dochu') return { tosa: [G('豪商が伏見へ'), W(U.find(u => u.short === '黒岩'))], mima: [W(U[0]), T('tosa', 2, '用心棒', dn('tosa', u => u.yojinbo))] }; // v788
   if (k === 'rikishi') return { tosa: [T('mima', 4, '力士', dn('mima'))], mima: [W(U[0]), T('tosa', 2, '浪士組', dn('tosa'))] };
   if (k === 'shinobi') return { tosa: [G(snGoal(st))], mima: [T('tosa', 4, '用心棒の側'), G('24巡たつ')] };
@@ -72,7 +72,7 @@ function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#g
       if (hit) band('hit', n > o.n ? '密書を見つけた！' : '密書を拾った！', `${st.units[by].short}が持った。${kd ? `${S.door}の戸から外へ` : '戸が1つだけ開いた。灯りのともった戸を探せ'}`);
       else if (k >= 0) band('', '空だった', `${S.box[k].nm}の文箱は空。残りの文箱は${op.filter(x => !x).length}つ`);
       else if (nb >= 0) band('', '文箱を見つけた', `${S.box[nb].nm}にある。すぐそばで「探す」を置く`); }
-    const h = F.help || 0, oh = G.helpS; G.helpS = h; if (nw && oh != null && h > oh) { if (h === 1) band('oen', 'お艶が助けに来た！', '仲居部屋から出てきた。次の巡から動かせる'); else band('oen', '小鉄の子分が飛び出した！', `${S.got ? S.door + 'の戸から' : '台所の土間から'}出てきた。次の巡から動かせる`); } }
+    const h = F.help || 0, oh = G.helpS; G.helpS = h; if (nw && oh != null && h > oh) { if (h === 1) band('oen', 'お蝶が助けに来た！', '仲居部屋から出てきた。次の巡から動かせる'); else band('oen', '小鉄の子分が飛び出した！', `${S.got ? S.door + 'の戸から' : '台所の土間から'}出てきた。次の巡から動かせる`); } }
   if (nw && kd && !ok) { if (me) kd === S.door ? band('hit', `${kd}の戸に灯り！`, '小鉄の子分が閂を外した。ここから出られる') : band('', `${kd}の戸は暗い`, `閉まっている。開いているのは${S.door}の戸だ`); else band('hit', `${S.door}の戸に灯り！`, '閂が外れている。ここから逃げる気だ'); }
   if (al < 2) G.alS = 1; else if (G.alS) { G.alS = 0; const q = $('#alsplash') || document.body.appendChild(document.createElement('div')), who = F.who || S.who || '見張り'; q.id = 'alsplash'; q.onclick = () => q.remove(); q.innerHTML = `<b>騒ぎになった！</b><p>${who}が大声を上げた。${me ? '灯がともり、見張りがみな追ってくる。<br>3巡見つからなければ静まる。それまでは、声を立てさせずに倒すことはできない' : '灯がともり、仲間のみなが知った'}</p><i>押すと閉じる</i>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .3 + 'px' }); setTimeout(() => q.remove(), 6000); } }
 { const _r = render; render = function () { _r(); try { drawAl(); } catch (e) {} }; }

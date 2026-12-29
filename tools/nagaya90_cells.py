@@ -13,7 +13,7 @@ def cells():
       nm=z
       if z[0] in 'lr' and z[1:2].isdigit():
         k=int(z[1]);s='左' if z[0]=='l' else '右';n=z[2:]
-        nm=n.replace('空き家',f'{s}の{"奥" if k==0 else "中" if k==2 else "手前"}の空き家').replace('お艶','お艶の家',1).replace('桶屋','桶屋の家',1).replace('婆さん','婆さんの家',1).replace('大工','大工の家',1).replace('戸面と母屋木','戸面と母屋木の家',1)
+        nm=n.replace('空き家',f'{s}の{"奥" if k==0 else "中" if k==2 else "手前"}の空き家').replace('お蝶','お蝶の家',1).replace('桶屋','桶屋の家',1).replace('婆さん','婆さんの家',1).replace('大工','大工の家',1).replace('戸面と母屋木','戸面と母屋木の家',1)
         a='doma' if n.endswith('土間') else 'tatami'
       else:a='street'
       H.append([a,nm,None,None,1])

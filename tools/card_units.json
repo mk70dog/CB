@@ -1283,7 +1283,7 @@
   "kago": false
  },
  "rs64": {
-  "name": "戸面朔太郎",
+  "name": "戸面雁之助",
   "short": "戸面",
   "side": "tosa",
   "atk": 6,
@@ -1296,7 +1296,7 @@
   "kago": false
  },
  "rs65": {
-  "name": "母屋木三朗",
+  "name": "母屋木冨三郎",
   "short": "母屋木",
   "side": "tosa",
   "atk": 5,
@@ -1517,8 +1517,8 @@
   "kago": false
  },
  "rs82": {
-  "name": "お艶",
-  "short": "お艶",
+  "name": "お蝶",
+  "short": "お蝶",
   "side": "tosa",
   "atk": 5,
   "def": 4,
