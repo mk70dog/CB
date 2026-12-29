@@ -1258,7 +1258,7 @@ const bookT = (c, x, d) => c === 'cut' && ['片手面', '小手'].includes(x) ? 
 function showBook(tab) { if (tab) BOOK.tab = tab; BOOK.pick = null; drawBook(); }
 function drawBook() {
   let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
-  const tabs = `<div class="btabs"><button class="${BOOK.tab === 'card' ? 'on' : ''}" onclick="showBook('card')">殺陣札<small>たてふだ</small></button><button class="${BOOK.tab === 'char' ? 'on' : ''}" onclick="showBook('char')">剣客札</button><button class="${BOOK.tab === 'rcard' ? 'on' : ''}" onclick="showBook('rcard')">手傷札<small>てきずふだ</small></button><button class="bx" onclick="$('#book').remove()">✕</button></div>`;
+  const tabs = `<div class="btabs"><button class="${BOOK.tab === 'card' ? 'on' : ''}" onclick="showBook('card')">殺陣札</button><button class="${BOOK.tab === 'char' ? 'on' : ''}" onclick="showBook('char')">剣客札</button><button class="${BOOK.tab === 'rcard' ? 'on' : ''}" onclick="showBook('rcard')">手傷札</button><button class="bx" onclick="$('#book').remove()">✕</button></div>`;
   let h = '';
   if (BOOK.tab === 'card') {
     if (BOOK.pick) { const [c, x] = BOOK.pick, a = bookA(c, x), d = E.CARDS[c];
