@@ -1,6 +1,7 @@
+# 先に python3 tools/abura90_art.py（/tmp/b16_raw.png を作る）
 # 油小路事件の、辻の駕籠と筵（むしろ）をかけた亡骸の絵。盤の絵（b16.jpg）の荷車の木肌から作り、同じ線・同じ夜の色にそろえる → parts/ab_kago.png・ab_mushiro.png（1単位＝5.4画素、70×80単位）
 import cv2,numpy as np,furubi as F
-S=2.7;Z=5.4;W,H=round(70*Z),round(80*Z);B=cv2.imread('b16.jpg');rg=np.random.default_rng(4);N=lambda sx,sy:F._noise(H,W,sx*Z,sy*Z,rg)
+S=2.7;Z=5.4;W,H=round(70*Z),round(80*Z);B=cv2.imread('/tmp/b16_raw.png');rg=np.random.default_rng(4);N=lambda sx,sy:F._noise(H,W,sx*Z,sy*Z,rg)
 g=lambda x0,y0,x1,y1:B[round(y0*S):round(y1*S),round(x0*S):round(x1*S)].copy()
 def new():return np.zeros((H,W,3),np.float32),np.zeros((H,W),np.float32)
 def put(C,A,im,x,y,w,h): # 左上 x,y（単位）に w×h で置く
@@ -10,6 +11,7 @@ def finish(C,A,n,sh=(2.2,3.2)):
   s=np.roll(np.roll(A,round(sh[1]*Z),0),round(sh[0]*Z),1);s=cv2.blur(s,(round(1.1*Z),)*2)*.42
   d=cv2.distanceTransform((A<.5).astype(np.uint8),cv2.DIST_L2,3)/Z;t=np.clip(1-d/(6+2.5*N(4,4)),0,1)**1.4*.34*(.75+.35*N(2.2,2.2));bg=np.clip(1-(1-s)*(1-t),0,.7)
   a=cv2.blur(A,(3,3));al=a+(1-a)*bg;o=C*a[...,None]+np.float32([14,10,9])*((1-a)*bg)[...,None];o=o/np.maximum(al,1e-3)[...,None]
+  o=(o.mean(2,keepdims=True)*.35+o*.65)*.66*np.float32([1.08,.98,.90]) # v847：夜の暗さ
   cv2.imwrite(f'parts/{n}.png',np.dstack([np.clip(o,0,255),al*255]).astype(np.uint8))
 INK=np.float32([20,15,16])
 # 駕籠：上から見た板屋根と、長い担ぎ棒

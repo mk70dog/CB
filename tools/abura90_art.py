@@ -47,6 +47,7 @@ def build():
       else:m[j-w:j+w]=1
       m&=(h[:,:,2]>h[:,:,0]*1.2)&(h.max(2)>18);u[m]=np.clip(h[m]*np.float32([1.25,1.55,1.85]),0,255).astype(np.uint8)
   return FB.fin(C,P,'f12')
-def save(d):cv2.imwrite(f'{d}/b16.jpg',cv2.resize(build(),(round(BW*2.7),round(BH*2.7)),interpolation=cv2.INTER_AREA),[1,88])
+def save(d): # v847：灯りの届かない所を夜の暗さに（tools/yoru_abura.py の「イ」）。暗くする前の絵は /tmp/b16_raw.png（駕籠・筵の絵はこれから作る）
+  import yoru_abura;cv2.imwrite('/tmp/b16_raw.png',cv2.resize(build(),(round(BW*2.7),round(BH*2.7)),interpolation=cv2.INTER_AREA));yoru_abura.run('/tmp/b16_raw.png',f'{d}/b16.jpg','イ',88)
 if __name__=='__main__':
   import sys;save(sys.argv[1] if len(sys.argv)>1 else '.')
