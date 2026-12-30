@@ -23,11 +23,15 @@ async def m():
         P0=await pl()
         await g.click('#umenu >> text=右を向く');await g.click('#umenu >> text=下段');ok('続けて2枚',await pl()=='tr,stance下段' and await g.evaluate("!!document.querySelector('#umenu.own')"))
         await g.screenshot(path=f'{O}/{nm}_{kind}.png');box=await g.evaluate("(()=>{const r=document.querySelector('#umenu .ubox').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth})()");ok('画面に収まる',box)
-        await g.click('#umenu >> text=一枚戻す');ok('一枚戻す',await pl()=='tr')
+        bx=lambda:g.evaluate("(()=>{const r=document.querySelector('#umenu .ubox').getBoundingClientRect(),q=document.querySelector(`#boardwrap .unit[data-id='${G.sel}']`).getBoundingClientRect(),c=q.x+q.width/2;return [r.x,r.y,r.width,r.height,c>r.right||c<r.left]})()")
+        a=await bx();print('大きさ',a);ok('駒をかくさない',a[4])
+        dx=-120 if a[0]>200 else 120
+        await g.mouse.move(a[0]+60,a[1]+15);await g.mouse.down();await g.mouse.move(a[0]+60+dx/2,a[1]+40);await g.mouse.move(a[0]+60+dx,a[1]+65);await g.mouse.up();c=await bx();ok('つまんで動く',abs(c[0]-a[0]-dx)<2 and abs(c[1]-a[1]-50)<2);await g.wait_for_timeout(120)
+        await g.click('#umenu [data-k="901"]');e=await bx();ok('押しても同じ所',abs(e[0]-c[0])<2 and abs(e[1]-c[1])<2);ok('一枚戻す',await pl()=='tr')
         for _ in range(4): await g.click('#umenu .ogrid >> text=待つ',force=True)
         print(await pl());ok('4手をこえない',await pl()=='tr,wait,wait,wait')
         if kind=='shinobi':
-          for _ in range(6): await g.click('#umenu >> text=一枚戻す',force=True)
+          for _ in range(6): await g.click('#umenu [data-k="901"]',force=True)
           await g.click('#umenu >> text=小石');ok('小石は盤で選ぶ',await g.evaluate("!document.querySelector('#umenu')&&!!stnOn()"))
         else: await g.click('#umenu button.ux')
         ok('閉じる',await g.evaluate("!document.querySelector('#umenu')"));print(er[:2]);ng+=len(er);await g.close()

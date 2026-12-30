@@ -1492,6 +1492,15 @@ function popMenu(html, x, y, onButton, width) {
   const box = el.firstChild; let left = x + 28; if (left + box.offsetWidth > innerWidth - 8) left = x - 28 - box.offsetWidth;
   box.style.left = Math.max(8, left) + 'px'; box.style.top = Math.max(8, Math.min(y - 40, innerHeight - box.offsetHeight - 8)) + 'px';
 }
+// v893（ダルマさん 2026-12-30 22:56〜22:59「あ」）：駒の窓は小さくし、名前の段をつまんで動かせる。始めは駒と向きの矢印をかくさない所に置く。pos＝前に置いた場所（続けて押す間は同じ所）
+function miniMenu(id, pos) { const el = document.getElementById('umenu'), box = el.firstChild, hd = box.querySelector('.uhead'); el.classList.add('mini'); hd.insertAdjacentHTML('afterbegin', '<i class="grip">⠿</i>');
+  const put = (l, t) => { l = Math.max(4, Math.min(l, innerWidth - box.offsetWidth - 4)); t = Math.max(4, Math.min(t, innerHeight - box.offsetHeight - 4)); box.style.left = l + 'px'; box.style.top = t + 'px'; };
+  const g = document.querySelector(`#boardwrap .unit[data-id="${id}"]`), q = g && g.getBoundingClientRect();
+  if (pos) put(pos.l, pos.t); else if (q) { const R = 18 * Math.abs($('#board').getScreenCTM().a), cx = q.left + q.width / 2, cy = q.top + q.height / 2, gap = R * 1.75 + 6, w = box.offsetWidth, pn = $('#panel'), edge = G.panelOpen && pn && pn.offsetWidth ? pn.getBoundingClientRect().left : innerWidth; put(cx + gap + w <= edge - 4 || cx - gap - w < 4 ? cx + gap : cx - gap - w, cy - R - 24); }
+  let d = null, moved = false; hd.addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; const b = box.getBoundingClientRect(); d = [ev.clientX - b.left, ev.clientY - b.top, ev.clientX, ev.clientY]; moved = false; try { hd.setPointerCapture(ev.pointerId); } catch (e) {} });
+  hd.addEventListener('pointermove', ev => { if (!d) return; if (!moved && Math.hypot(ev.clientX - d[2], ev.clientY - d[3]) < 4) return; moved = true; put(ev.clientX - d[0], ev.clientY - d[1]); });
+  for (const n of ['pointerup', 'pointercancel']) hd.addEventListener(n, () => { d = null; if (moved) setTimeout(() => { moved = false; }, 60); });
+  el.addEventListener('click', ev => { if (moved) { ev.stopPropagation(); moved = false; } }, true); }
 function openHexMenu(i, x, y) {
   closeUnitMenu(); const st = G.st, fl = G.floor, v = hexInfo(st, fl, i), u = st.units[G.sel], plan = G.phase === 'plan' && u && u.fl === fl;
   const svg = $('#board'), mark = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -1515,7 +1524,7 @@ function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[
   if (!foe) items.push([`🚶 ${s.short || s.name}をこのマスに移動`, () => moveTo(v.fl, v.i)]); // v887（ダルマさん 2026-12-30 17:26「実施」）：敵の窓の「近づける」はやめた
   if (!items.length) { flashMsg(`${v.short || v.name}は、いま見据えられません`); return true; }
   const r = g.getBoundingClientRect();
-  popMenu(`<div class="uhead"><span>${v.short || v.name}${foe ? "（敵）" : mine ? "" : "（相方）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button ${x[2] ? `class="${x[2]}" ` : ''}data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 260);
+  popMenu(`<div class="uhead"><span>${v.short || v.name}${foe ? "（敵）" : mine ? "" : "（相方）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button ${x[2] ? `class="${x[2]}" ` : ''}data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 210); miniMenu(id);
   return true; }
 function closeUnitMenu() { const m = $('#umenu'); if (m) m.remove(); const h = $('#hexmark'); if (h) h.remove(); }
 function losOne(id) { const mine = myU(G.st.units[id]); if (G.losMode === 'one' && (G.losWho ?? G.sel) === id) { G.losMode = null; G.losWho = null; } else { G.losMode = 'one'; if (mine) { G.sel = id; G.losWho = null; } else G.losWho = id; } render(); }
@@ -1524,19 +1533,19 @@ const OI = { tl: '<path d="M19 19a8 8 0 0 0-11-11L5 11"/><path d="M5 5v6h6"/>', 
   open: '<path d="M4 4v16M20 4v16M4 4h16M4 20h16"/><path d="M8 4v16M16 4v16"/>', close: '<path d="M4 4v16M20 4v16M4 4h16M4 20h16"/><path d="M12 4v16M8 4v16M16 4v16"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', undo: '<path d="M4 7v6h6"/><path d="M4 13a8 8 0 1 1 3 6"/>',
   koishi: '<path d="M5 15l3-6 6-2 5 4-1 6-6 2z"/>', saga: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/>', kuma: '<path d="M9 3h6v4H9zM7 9h10v11H7z"/><path d="M7 14h10"/>', hikizu: '<circle cx="17" cy="6" r="2.5"/><path d="M14 10l-5 4 2 6M4 19h6M9 14l-5-2"/>', take: '<path d="M5 21L19 3"/><path d="M6 14l5 4"/>', nuku: '<path d="M5 21L19 3"/><path d="M6 14l5 4"/>', kane: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 12h18M12 10v4"/>', kagi: '<circle cx="8" cy="8" r="4"/><path d="M11 11l8 8M16 16l2-2"/>', hiku: '<path d="M4 6c6 0 4 12 10 12h6"/><path d="M17 15l3 3-3 3"/>' }, OIX = '<path d="M5 12h14M13 6l6 6-6 6"/>';
 const oiSVG = (k, z = 24) => `<svg viewBox="0 0 24 24" width="${z}" height="${z}">${OI[k] || OIX}</svg>`, OWN_ETC = ['nuku', 'kae', 'tashi', 'tsure', 'kagi', 'kane', 'saga', 'hiku', 'koishi', 'hikizu', 'muke', 'ugokuna', 'take', 'kuma'];
-function ownMenu(id, x, y) { const st = G.st, u = st.units[id]; if (G.sel !== id || !G.pick) { G.sel = id; G.pick = true; render(); } const P = G.plans[id] || (G.plans[id] = []), s0 = E.applyPlan(st, u, P), can = a => E.canAdd(st, u, P, a), acts = [];
+function ownMenu(id, x, y, pos) { const st = G.st, u = st.units[id]; if (G.sel !== id || !G.pick) { G.sel = id; G.pick = true; render(); } const P = G.plans[id] || (G.plans[id] = []), s0 = E.applyPlan(st, u, P), can = a => E.canAdd(st, u, P, a), acts = [];
   const nm = a => a.c === 'cut' ? a.t : a.c === 'stance' ? a.s : E.CARDS[a.c].n, B = (a, label, off, sub, icon) => { const k = acts.push(off ? null : a) - 1; return `<button data-k="${k}"${off ? ' class="off" aria-disabled="true"' : ''}>${oiSVG(icon || a.c, 25)}<span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`; };
-  const row = (L, up) => L.length ? `<div class="ogrid${up ? ' up' : ''}" style="grid-template-columns:repeat(${L.length},1fr)">${L.join('')}</div>` : '';
+  const base = a => can(a) || E.canAdd(st, u, [], a); /* 札を置いて使えなくなった物は、薄くして残す（窓の高さを変えない） */ const row = (L, up) => L.length ? `<div class="ogrid${up ? ' up' : ''}" style="grid-template-columns:repeat(${L.length},1fr)">${L.join('')}</div>` : '';
   const tm = st.temax || 4, cells = []; for (let n = 0; n < Math.min(tm, E.lagOf ? u.delay : u.delay); n++) cells.push('<i class="lag" style="flex:1 1 0">遅れ</i>'); let used = cells.length; P.forEach((a, j) => { const t = Math.max(1, E.planTime(P.slice(0, j + 1)) - E.planTime(P.slice(0, j))), w = Math.min(t, tm - used); if (w > 0) { cells.push(`<i class="on" style="flex:${w} 1 0">${nm(a)}</i>`); used += w; } }); for (; used < tm; used++) cells.push(`<i style="flex:1 1 0">${used + 1}</i>`);
-  const etc = OWN_ETC.map(k => k === 'hikizu' ? hkCard(u) : { c: k }).filter(a => (st.kk || !['nuku', 'kae', 'tashi', 'tsure', 'kagi'].includes(a.c)) && (a.c !== 'kuma' || u.life < E.kumaTo(u)) && can(a)).map(a => { const c = E.CARDS[a.c], t = a.q || c.t, left = c.uses ? c.uses - ((u.spUsed || {})[a.c] || 0) - P.filter(q => q.c === a.c).length : 0; return B(a, c.n, false, a.c === 'koishi' ? `${left}回` : t > 1 ? `${t}手` : ''); });
+  const etc = OWN_ETC.map(k => k === 'hikizu' ? hkCard(u) : { c: k }).filter(a => (st.kk || !['nuku', 'kae', 'tashi', 'tsure', 'kagi'].includes(a.c)) && (a.c !== 'kuma' || u.life < E.kumaTo(u)) && base(a)).map(a => { const c = E.CARDS[a.c], t = a.q || c.t, left = c.uses ? c.uses - ((u.spUsed || {})[a.c] || 0) - P.filter(q => q.c === a.c).length : 0; return B(a, c.n, !can(a), a.c === 'koishi' ? `${left}回` : t > 1 ? `${t}手` : ''); });
   const v = hexInfo(st, u.fl, u.i), eye = G.losMode === 'one' && (G.losWho ?? G.sel) === id;
-  popMenu(`<div class="uhead"><span>${u.name}</span><span class="hid">${v.short[0]}（${E.idOf(u.i)}）</span>${XBTN}</div><div class="oslot"><div>${cells.join('')}</div><button data-k="901"${P.length ? '' : ' class="off" aria-disabled="true"'}>${oiSVG('undo', 17)}一枚戻す</button></div>`
+  popMenu(`<div class="uhead"><span>${u.name}</span><span class="hid">${v.short[0]}（${E.idOf(u.i)}）</span>${XBTN}</div><div class="oslot"><div>${cells.join('')}</div><button data-k="901" aria-label="一枚戻す"${P.length ? '' : ' class="off" aria-disabled="true"'}>${oiSVG('undo', 17)}</button></div>`
     + row([['tl', '左を向く'], ['about', '振り返る'], ['tr', '右を向く']].map(([c, n]) => B({ c }, n, !can({ c }))), 1)
-    + row(['上段', '中段', '下段'].map(s => B({ c: 'stance', s }, s, s0.stance === s || !can({ c: 'stance', s }), '', s)), 1)
+    + (['上段', '中段', '下段'].some(s => base({ c: 'stance', s })) ? row(['上段', '中段', '下段'].map(s => B({ c: 'stance', s }, s, s0.stance === s || !can({ c: 'stance', s }), '', s)), 1) : '')
     + row([['open', '開ける'], ['close', '閉じる'], ['wait', '待つ']].map(([c, n]) => B({ c }, n, !can({ c }))), 1)
     + (() => { let h = ''; for (let k = 0; k < etc.length; k += 2) h += row(etc.slice(k, k + 2)); return h; })() + `<div class="ogrid" style="grid-template-columns:1fr"><button data-k="902">${oiSVG('eye', 25)}<span>${eye ? '視界を全員に戻す' : 'この人の視界'}</span></button></div>`,
-    x, y, k => { if (k === 902) return losOne(id); if (k === 901) { if ((G.plans[id] || []).length) undoCard(); return ownMenu(id, x, y); } const a = acts[k]; if (a) addCard(a); if (a && (a.c === 'koishi' || a.c === 'hikizu')) return; /* 盤で場所を選ぶので、窓は閉じる */ ownMenu(id, x, y); }, 340);
-  document.getElementById('umenu').classList.add('own'); }
+    x, y, k => { const at = ownMenu.at; if (k === 902) return losOne(id); if (k === 901) { if ((G.plans[id] || []).length) undoCard(); return ownMenu(id, x, y, at); } const a = acts[k]; if (a) addCard(a); if (a && (a.c === 'koishi' || a.c === 'hikizu')) return; /* 盤で場所を選ぶので、窓は閉じる */ ownMenu(id, x, y, at); }, 228);
+  const el = document.getElementById('umenu'); el.classList.add('own'); miniMenu(id, pos); el.addEventListener('pointerdown', () => { const b = el.firstChild.getBoundingClientRect(); ownMenu.at = { l: b.left, t: b.top }; }, true); }
 function openUnitMenu(id, x, y) {
   if (dimOf(id)) { closeUnitMenu(); return flashMsg(DIMMSG); }
   closeUnitMenu(); const u = G.st.units[id], mine = myU(u), plan = G.phase === 'plan', card = cardOf(u), items = [];
@@ -1546,7 +1555,7 @@ function openUnitMenu(id, x, y) {
   items.push([viewing ? '👁 視界を全員に戻す' : '👁 この人の視界', () => losOne(id)]);
   const v = hexInfo(G.st, u.fl, u.i);
   popMenu(`<div class="uhead"><span>${u.name}${mine ? '' : u.side === G.me ? '（相方）' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=89" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
-    ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 260);
+    ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 210); miniMenu(id);
 }
 { const bw = $('#boardwrap'); let timer = 0, at = null, fired = false;
   const stop = () => { clearTimeout(timer); timer = 0; };
