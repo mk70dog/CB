@@ -1625,6 +1625,7 @@ const PART_SHORT = { '短筒': '胴', '面': '頭', '片手面': '頭', '袈裟'
 function tipLines(a, u, off) {
   const c = E.CARDS[a.c], L = [], stops = t => Object.keys(E.STOPS).filter(k => E.CARDS[k] && E.STOPS[k].includes(t)).map(k => E.CARDS[k].n).join('・');
   if (a.c === 'thrust' && a.y) { L.push(['槍で突く。1マス先・2マス先の3マス・3マス先の2マスに届く。攻め−1（狭い所はさらに−1）。空を突く・しのがれると遅れ1']); if (off) L.push(['今は置けません', 1]); return L; }
+  if (a.c === 'kuma') { L.push(['胆を5まで戻す（もとが5より低い人は、もとまで）'], ['3手かかる。1ゲームに1回'], ['途中で斬られると、なくなる', 1]); if (off) L.push(['今は置けません', 1]); return L; } // v877：短く3行（詳しくは「札」の一覧）
   if (c.x) { L.push([c.d]); if (c.uses) L.push([`のこり ${c.uses - ((u.spUsed || {})[a.c] || 0)} 回`, 1]); if (off) L.push(['今は置けません', 1]); return L; }
   if (a.c === 'cut' || a.c === 'thrust') {
     const t = a.c === 'thrust' ? '突き' : a.t;
