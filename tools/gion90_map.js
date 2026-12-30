@@ -1,0 +1,8 @@
+// 祇園・白川の盤を f8（前の五条）に入れる。node tools/gion90_map.js（点検だけ）／ put で本体に書く
+const fs = require('fs'), M = require('../mapdata_node.js'), { V, Hz } = require('./wallkit.js'), J = JSON.parse(fs.readFileSync('/tmp/gion90_cells.json')), X = m => 13.5 + 18 * m, G = [], fl = 7;
+for (const [k, a, b, c, d, o] of J.L) a === c ? V(G, k, X(a), b - 1, d - 1, o.map(([t, p, q]) => [t, p - 1, q - 1])) : Hz(G, k, b - 1, X(a), X(c), o.map(([t, p, q]) => [t, X(p) + (p & 1 ? -9 : 0) - 0, X(q) + (q & 1 ? 9 : 0)]));
+const f = M.f8; f.G = G.filter(g => g[0] !== 'open'); f.H = J.H.concat(Array.from({ length: 31 * 64 - J.H.length }, () => ['void', '盤の外', null, null, 0])); f.A = []; delete f.GO; Object.assign(f.hex, { cols: J.cols, rows: J.rows, W: J.W, H: J.HH, scale_cm: 90, k: 1 });
+global.MAPDATA = M; const E = require('../engine.js'), ex = E.HXI[fl], st0 = ex.findIndex(h => h && h.walk && h.name === '四条通'), S = new Set([st0]), q = [st0], W = {};
+while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const t = E.stepTo(fl, i, d); if (!t || t[0] !== fl) continue; const a = ex[i].name, b = ex[t[1]].name; if (a < b) W[a + '－' + b] = (W[a + '－' + b] || 0) + 1; if (!S.has(t[1])) { S.add(t[1]); q.push(t[1]); } } }
+console.log('歩ける', ex.filter(h => h && h.walk).length, '行ける', S.size, '行けない', ex.map((h, i) => h && h.walk && !S.has(i) ? E.idOf(i) + h.name : 0).filter(Boolean).join(' ')); console.log(Object.entries(W).map(([a, n]) => a + n).join(' / '));
+if (process.argv[2] === 'put') { const js = JSON.stringify(M); fs.writeFileSync(__dirname + '/../mapdata_node.js', 'module.exports=' + js); fs.writeFileSync(__dirname + '/../mapdata.js', 'const MAPDATA=' + js + ';'); console.log('入れた'); }
