@@ -56,6 +56,7 @@ window.addEventListener('resize', () => setTimeout(() => { try { drawGoal(); } c
 { const _t = typeof showTitle === 'function' ? showTitle : null; if (_t) showTitle = function () { _t(); document.querySelectorAll('.goalbar').forEach(x => x.remove()); }; } // v694（ログ 2026-12-25 19:43）：題へ戻ったら帯を消す
 
 // v820（ダルマさん 2026-12-28 20:24「ウ」）：忍び込みの段（静か › 怪しむ › 騒ぎ）を盤の上に出し、騒ぎになった時に1回、大きく知らせる
+const alWhy = (who, w, me) => !w ? `${who}が大声を上げた。` : `<em>${who}が${w[0]}巡目に${w[1] === '' ? '、倒れた仲間' : w[1] || '用心棒'}に気づき、${me ? '声を止められなかった' : '大声を上げた'}</em><br>`; // v879：騒ぎになった理由（ダルマさん 2026-12-30 14:33「実施」）
 function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#game'), S = st && st.sn; let d = $('#almeter');
   const ti = $('#title'), onTitle = !!ti && getComputedStyle(ti).display !== 'none'; if (onTitle) { for (const i of ['#almeter', '#alsplash', '#boxsplash']) { const q = $(i); if (q) q.remove(); } return; } // v824（ログ 2026-12-28 22:45）：題の画面に、段の札が残っていた
   if (!S || st.over || !gm || gm.style.display === 'none' || document.body.classList.contains('jon')) { if (d) d.remove(); if (!S || st.over) { for (const i of ['#alsplash', '#boxsplash']) { const q = $(i); if (q) q.remove(); } } return; }
@@ -75,7 +76,7 @@ function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#g
       else if (nb >= 0) band('', '文箱を見つけた', `${S.box[nb].nm}にある。すぐそばで「探す」を置く`); }
     const h = F.help || 0, oh = G.helpS; G.helpS = h; if (nw && oh != null && h > oh) { if (h === 1) band('oen', 'お蝶が助けに来た！', '仲居部屋から出てきた。次の巡から動かせる'); else band('oen', '小鉄の子分が飛び出した！', `${S.got ? S.door + 'の戸から' : '台所の土間から'}出てきた。次の巡から動かせる`); } }
   if (nw && kd && !ok) { if (me) kd === S.door ? band('hit', `${kd}の戸に灯り！`, '小鉄の子分が閂を外した。ここから出られる') : band('', `${kd}の戸は暗い`, `閉まっている。開いているのは${S.door}の戸だ`); else band('hit', `${S.door}の戸に灯り！`, '閂が外れている。ここから逃げる気だ'); }
-  if (al < 2) G.alS = 1; else if (G.alS) { G.alS = 0; const q = $('#alsplash') || document.body.appendChild(document.createElement('div')), who = F.who || S.who || '見張り'; q.id = 'alsplash'; q.onclick = () => q.remove(); q.innerHTML = `<b>騒ぎになった！</b><p>${who}が大声を上げた。${me ? '灯がともり、見張りがみな追ってくる。<br>3巡見つからなければ静まる。それまでは、声を立てさせずに倒すことはできない' : '灯がともり、仲間のみなが知った'}</p><i>押すと閉じる</i>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .3 + 'px' }); setTimeout(() => q.remove(), 6000); } }
+  if (al < 2) G.alS = 1; else if (G.alS) { G.alS = 0; const q = $('#alsplash') || document.body.appendChild(document.createElement('div')), who = F.who || S.who || '見張り'; q.id = 'alsplash'; q.onclick = () => q.remove(); q.innerHTML = `<b>騒ぎになった！</b><p>${alWhy(who, F.why || S.why, me)}${me ? '灯がともり、見張りがみな追ってくる。<br>3巡見つからなければ静まる。それまでは、声を立てさせずに倒すことはできない' : '灯がともり、仲間のみなが知った'}</p><i>押すと閉じる</i>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .3 + 'px' }); setTimeout(() => q.remove(), 6000); } }
 { const _r = render; render = function () { _r(); try { drawAl(); } catch (e) {} }; }
 window.addEventListener('resize', () => setTimeout(() => { try { drawAl(); } catch (e) {} }, 80));
 { const _p = typeof jSide === 'function' ? jSide : null; if (_p) jSide = function (on) { _p(on); try { drawAl(); } catch (e) {} }; }
