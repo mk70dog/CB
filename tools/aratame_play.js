@@ -1,7 +1,7 @@
 // v853：賭場改めを、クロードが片方の側で1巡ずつ指す道具（相手はゲームの AI）。node tools/aratame_play.js <種> <tosa|mima> <手の記録.json>
 // 手の記録：[{"配置":{"永倉":"G17"}}, {"永倉":["koe","look:客三"],"斎藤":["go:AV8"]}, …]　命令：koe・look:名（1マス先まで行って、鎬で受けて顔を見る）・go:マス・run（桟橋へ）・calm（敵をよけて桟橋へ）・hide:名（隠し刀）・near:名・back:名（横か背後の1マス先へ回る）・cut:名（名を選んで斬る）・ai・wait・札そのまま（fwd:l など）
 global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'), [, , sd, me, f] = process.argv, mv = JSON.parse(require('fs').readFileSync(f)), st = E.scenario('aratame'); st.seed = +sd; st.judge = 'fuda'; st.temax = 4;
-const op = me === 'tosa' ? 'mima' : 'tosa', L2 = {}, U = st.units, by = n => U.find(u => (u.sh0 || u.short) === n); for (let i = 0; i < E.N; i++) if (E.HXI[4][i]) L2[E.idOf(i)] = i;
+const op = me === 'tosa' ? 'mima' : 'tosa', L2 = {}, U = st.units, by = n => U.find(u => (u.sh0 || u.short) === n || u.short === n); for (let i = 0; i < E.N; i++) if (E.HXI[4][i]) L2[E.idOf(i)] = i;
 E.prep(st); E.deploy(st, op, E.rng(+sd)); st.deployed = true; const A = E.rng(+sd * 7 + 1), al = u => !u.out;
 { const s = mv.shift() || {}; if (s['くじ']) E.deploy(st, me, E.rng(+sd * 3 + 5)); /* 自分の側の置き場所も、くじで */ if (s['組']) E.arTeam(st, ...s['組']); for (const k in s['配置'] || {}) by(k).i = L2[s['配置'][k]]; }
 const add = (u, p, a) => E.canAdd(st, u, p, a) && (p.push(a), true);
