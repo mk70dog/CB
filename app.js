@@ -621,22 +621,32 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   document.body.classList.toggle('pclosed', !G.panelOpen);
   { const bar = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}" aria-label="${lab}" title="${lab}">${barIcon(ic)}<small>${lab}</small></button>`;
     const up = NEWV > APPV;
-    $('#floors').innerHTML = bar(G.panelOpen ? 'close' : 'open', G.panelOpen ? '閉じる' : (G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'), 'togglePanel()', 'tbplan')
+    // v892（ダルマさん 2026-12-30 22:37〜22:47「あ　襖戸を下バーに」）：よく使う物だけを下に大きく残し、ほかは「メニュー」の窓へ。札の欄の開け閉めは、欄のふちの「＞」（phandle）
+    $('#floors').innerHTML = bar('menu', 'メニュー', 'barMenu()', 'tbmenu' + (up ? ' new' : '') + (G.bm ? ' open' : ''))
       + (G.net && G.phase === 'plan' ? oppBadge() : '')
-      + bar('home', '最初へ', 'goTitle()')
       + (E.pairOf(fl) ? [E.pairOf(fl).lo, E.pairOf(fl).hi] : []).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f === E.pairOf(fl).hi ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
-      + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)') + bar('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : '')
+      + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)')
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
-      + (st.terr || edgeList(G.floor).length || hasBlock(G.floor) ? bar('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : '')
-      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '')
-      + bar('reload', up ? '更新 v' + NEWV : '更新', 'appUpdate()', 'tbup' + (up ? ' new' : ''))
-      + ($('#pk-' + st.kind) && st.kind !== 'duel' ? bar('scen', 'シナリオ', 'showScen()') : '') + bar('gear', '設定', 'showSettings()') + bar('tora', '目録', 'showTora()') + bar('book', '札', 'showBook()') + bar('log', 'ログ', 'showReport()', 'tblog'); }
+      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + '<i class="barend"></i>';
+    drawBarMenu(); drawHandle(); }
   renderPanel();
 }
+// v892：「メニュー」の窓。座標・地形は、押しても閉じない（続けて切りかえられる）。ほかは押すと閉じる
+function barMenu() { G.bm = !G.bm; render(); }
+function bmGo(f) { G.bm = false; render(); f(); }
+function drawBarMenu() { let d = $('#barmenu'); if (!G.bm) { if (d) d.remove(); return; } const st = G.st, fl = G.floor, up = NEWV > APPV, B = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}">${barIcon(ic)}<small>${lab}</small></button>`, S = (t, L) => `<h5>${t}</h5><div>${L.filter(Boolean).join('')}</div>`;
+  if (!d) { d = document.createElement('div'); d.id = 'barmenu'; $('#game').appendChild(d); d.addEventListener('click', ev => { if (ev.target === d) { G.bm = false; render(); } }); }
+  d.innerHTML = `<div class="bmbox">` + S('盤の見せ方', [B('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : ''), st.terr || edgeList(fl).length || hasBlock(fl) ? B('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : ''])
+    + S('調べる', [$('#pk-' + st.kind) && st.kind !== 'duel' ? B('scen', 'シナリオ', 'bmGo(showScen)') : '', B('tora', '目録', 'bmGo(showTora)'), B('book', '札', 'bmGo(showBook)')])
+    + S('そのほか', [B('gear', '設定', 'bmGo(showSettings)'), B('reload', up ? '更新 v' + NEWV : '更新', 'bmGo(appUpdate)', up ? 'new' : ''), B('log', 'ログ', 'bmGo(showReport)'), B('home', '最初へ', 'bmGo(goTitle)')]) + '</div>'; }
+// 札の欄のふちの取っ手。閉じているときは、何が開くかの名（計画・判定・配置）も出す
+function drawHandle() { let h = $('#phandle'); if (!h) { h = document.createElement('button'); h.id = 'phandle'; h.onclick = () => togglePanel(); $('#game').appendChild(h); }
+  const op = G.panelOpen, p = $('#panel'), lab = G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'; h.className = op ? '' : 'shut'; h.setAttribute('aria-label', op ? '札の欄を閉じる' : lab + 'を開く'); h.innerHTML = barIcon(op ? 'close' : 'open') + (op ? '' : `<b>${lab}</b>`); h.style.right = op ? p.offsetWidth + 'px' : '0'; }
+window.addEventListener('resize', () => setTimeout(() => { if (G && $('#phandle')) drawHandle(); }, 60));
 // 右のバーの絵（線の絵）
-const BAR_ICONS = { door: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M7.5 4v16M16.5 4v16M3 12h9"/>', scen: '<path d="M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7z"/><path d="M7 4a2 2 0 00-2 2v1h2M10 9h6M10 13h6M10 17h4"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
+const BAR_ICONS = { menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', door: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M7.5 4v16M16.5 4v16M3 12h9"/>', scen: '<path d="M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7z"/><path d="M7 4a2 2 0 00-2 2v1h2M10 9h6M10 13h6M10 17h4"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
   coord: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="1.5"/>', eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>', ruler: '<path d="M4 18L18 4l2 2L6 20zM8 14l2 2M11 11l2 2M14 8l2 2"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', tora: '<path d="M4 5h13v14H4z"/><path d="M17 5a2 2 0 014 0v14a2 2 0 01-4 0"/><path d="M7 9h7M7 12h7M7 15h5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',

@@ -437,11 +437,11 @@ body.t-ai #panel .tabs button{background:#222222;color:#a0a0a0}body.t-ai #panel 
 /* ボタン列の位置（行動パネルは右のまま） */
 body.bar-left #left{flex-direction:row}body.bar-left #floors{border-left:0;border-right:2px solid #000}
 body.bar-top #left{flex-direction:column}body.bar-bottom #left{flex-direction:column-reverse}
-body.bar-top #floors,body.bar-bottom #floors{flex-direction:row;width:100%;height:48px;flex:none;overflow-x:auto;overflow-y:hidden;border:0}
+body.bar-top #floors,body.bar-bottom #floors{flex-direction:row;width:100%;height:58px;flex:none;overflow-x:auto;overflow-y:hidden;border:0}
 body.bar-top #floors button,body.bar-bottom #floors button{flex:0 1 43px}
 body.bar-top #floors .tbup,body.bar-bottom #floors .tbup{margin-top:0;margin-left:auto}
 body.bar-left #panel,body.bar-top #panel,body.bar-bottom #panel{right:0}
-body.bar-top #panel{top:48px}body.bar-bottom #panel{bottom:48px}
+body.bar-top #panel{top:58px}body.bar-bottom #panel{bottom:58px}
 #panel .cg.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;justify-items:center}#panel .cg.g3 .hcard{width:100%;max-width:78px}.hcard.hgap{visibility:hidden;display:block;aspect-ratio:200/290}
 .drunkbar{margin:6px 0;padding:6px 10px;border-radius:8px;background:#3a2a1a;color:#ffd257;font-size:14px;font-weight:700;border:1px solid #ffd257}
 body #ctip.big{display:block;width:280px;height:auto;min-height:115px;box-sizing:border-box;padding:8px 8px 8px 84px;background:#fbf6ea!important;border:2px solid #a3201a!important;border-radius:12px;box-shadow:0 10px 30px #000c;color:#14100b} /* v454：小さい絵＋説明の横長（案B） */
@@ -653,7 +653,7 @@ body #panel .hint:not(.tip){background:#0d0e11;border:0;border-left:3px solid #c
 .kfbk{background-size:cover!important;border-color:#0a0908;box-shadow:none}.kfbk.rk0{background-image:url(rcard/back0.jpg)}.kfbk.rk1{background-image:url(rcard/back1.jpg)}.kfbk.rk2{background-image:url(rcard/back2.jpg)}.kfbk b{display:none}
 /* v643：判定は盤に重ねない。右の欄（たては下）に出して、盤はその分せまくする（見本ア） */
 #jpop{inset:0 48px 0 auto;width:320px;padding:0;background:none;display:block;z-index:39}
-body.bar-left #jpop,body.bar-top #jpop,body.bar-bottom #jpop{right:0}body.bar-top #jpop{top:48px}body.bar-bottom #jpop{bottom:48px}
+body.bar-left #jpop,body.bar-top #jpop,body.bar-bottom #jpop{right:0}body.bar-top #jpop{top:58px}body.bar-bottom #jpop{bottom:58px}
 body.jon #boardwrap{margin-right:320px}body.jon #boardwrap>svg#board{display:inline-block;margin:45vh 40vw!important}
 #jpop .jpw{zoom:1;width:100%;height:100%;min-width:0;max-width:none;max-height:none;box-sizing:border-box;border-radius:0;box-shadow:none;padding:8px 10px 0;overflow-x:hidden}
 #jpop .jpw .go{bottom:0;margin:8px 0 6px;width:100%}#jpop .jpt{font-size:15px}#jpop .jpt2{font-size:17px}
@@ -663,7 +663,7 @@ body.jon #boardwrap{margin-right:320px}body.jon #boardwrap>svg#board{display:inl
 #jpop .jpr{font-size:15px;line-height:1.5}#jpop .jpr span{font-size:19px}#jpop .jpr b{font-size:24px;white-space:nowrap}#jpop .jpr em{white-space:nowrap}#jpop .jpn{display:none}
 #jpop .jpw .go.off{display:none}#jpop .jpc>.rollbtn{width:100%;margin:4px 0}#jpop .jstamp{font-size:34px;padding:0 16px}#jpop .jseal{width:112px;height:112px}#jpop .jseal b{font-size:64px}#jpop .jseal small{font-size:20px}
 #jpop .jpback{flex-wrap:wrap;gap:8px 10px;padding:7px 9px;font-size:13px}#jpop .jpback>div{flex:1;min-width:0}#jpop .jpback .rollbtn{width:100%}#jpop .jpline{font-size:14px;padding:7px 9px}
-@media (orientation:portrait){#jpop,body.bar-left #jpop,body.bar-top #jpop,body.bar-bottom #jpop{inset:auto 0 0 0;width:auto;height:44vh}body.bar-bottom #jpop{bottom:48px}
+@media (orientation:portrait){#jpop,body.bar-left #jpop,body.bar-top #jpop,body.bar-bottom #jpop{inset:auto 0 0 0;width:auto;height:44vh}body.bar-bottom #jpop{bottom:58px}
 body.jon #boardwrap{margin-right:0;margin-bottom:44vh}#jpop .jpcols{flex-direction:row}#jpop .jpc{flex:1 1 0}#jpop .jpw{max-height:none}#jpop .jpback{flex-wrap:nowrap}#jpop .jpback .rollbtn{width:auto}}
 
 /* v545：剣客札の藩・組の札 */
@@ -683,6 +683,26 @@ body #umenu.own .oslot{display:flex;align-items:center;gap:8px;padding:8px 8px 8
 #umenu.own .oslot i.on{background:#3a3120;border:1px solid #f0c75e;color:#f0c75e}
 #umenu.own .oslot i.lag{background:#3a2320;border:1px solid #8a4a40;color:#e0a090}
 body #umenu.own .oslot button{width:auto;min-height:36px;padding:0 10px;border:1px solid #6a707c;border-radius:18px;font-size:13px;display:flex;gap:5px;align-items:center}
+/* v892：下のバー（よく使う物を大きく）・メニューの窓・札の欄のふちの取っ手 */
+body.bar-bottom #floors{gap:6px;padding:3px 6px;box-sizing:border-box}
+body.bar-bottom #floors button{flex:0 0 56px;width:56px;height:50px;border-radius:12px}
+body.bar-bottom #floors button svg{width:23px;height:23px}body.bar-bottom #floors button small{font-size:11.5px;letter-spacing:0}
+body.bar-bottom #floors button.floor{font-size:14px}body.bar-bottom #floors button.floor span{font-size:8px}
+body.bar-bottom #floors .tbmenu{flex:0 0 106px;width:106px;flex-direction:row;gap:7px;background:#e6c36a;color:#141414;position:relative}
+body.bar-bottom #floors .tbmenu small{font-size:15px;font-weight:900}
+body.bar-bottom #floors .tbmenu.open{box-shadow:inset 0 0 0 3px #14141488}
+#floors .tbmenu.new::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:#d0281e;border:1.5px solid #141414}
+#floors .barend{flex:0 0 0;width:0;margin-left:auto}
+#floors .goalbar.inbar{height:50px;grid-template-rows:22px 22px;border-radius:12px}
+#barmenu{position:fixed;inset:0;z-index:40}
+#barmenu .bmbox{position:absolute;left:8px;bottom:64px;width:min(348px,calc(100vw - 16px));max-height:calc(100vh - 76px);overflow:auto;box-sizing:border-box;border:1px solid #3c424e;border-radius:14px;background:#1c1f27;box-shadow:0 10px 30px #000c;color:#e8eaed;padding:8px 12px 12px}
+#barmenu h5{margin:6px 2px;font-size:12.5px;color:#b9b2a2;font-weight:700}
+#barmenu .bmbox>div{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#barmenu button{margin:0;height:58px;min-height:0;padding:0;border-radius:11px;border:1px solid #3a404b;background:#12141a;color:#e8eaed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#barmenu button small{font-size:13px;white-space:nowrap}#barmenu button.on{border-color:#e6c36a;color:#e6c36a}#barmenu button.new{background:#a3201a;border-color:#d0281e;color:#fff}
+#phandle{position:fixed;z-index:7;top:40%;width:26px;height:78px;min-height:0;margin:0;padding:0;border:1px solid #14100b;border-right:0;border-radius:13px 0 0 13px;background:#e6c36a;color:#141414;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#phandle.shut{width:36px;height:104px}#phandle b{writing-mode:vertical-rl;font-size:15px;letter-spacing:1px}
+body.jon #phandle{display:none}
 </style><style id="goalcss">
 #floors button.floor span{display:block;margin:0;font-size:6.5px;letter-spacing:-1px;line-height:1.2}
 .roster .noface{width:100%;height:100%;font:400 17px/1 'Reggae One',serif;background:#2a2622;color:#efe2c2;border-radius:inherit}
