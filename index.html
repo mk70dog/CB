@@ -669,7 +669,21 @@ body.jon #boardwrap{margin-right:0;margin-bottom:44vh}#jpop .jpcols{flex-directi
 /* v545：剣客札の藩・組の札 */
 .borgs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.borg{padding:6px 12px;border-radius:16px;border:2px solid var(--oc);background:transparent;color:#f0e6cc;font-size:15px}.borg.on{background:var(--oc);color:#fff}
 .pcface{cursor:pointer}
-.fhand{display:flex;gap:6px;justify-content:center;margin:6px 0}.fhand .fuda{width:42px;height:72px;display:block;border-radius:3px}.fpick{background:none;border:0;padding:0;border-radius:8px;cursor:pointer;transition:transform .12s}.fpick.on{transform:translateY(-6px);box-shadow:0 0 0 3px #ffd257}.fnote{font-size:.78em;color:#cdbf9f;line-height:1.5;margin-top:6px}.jpd .fuda{width:42px;height:72px}.setnote{display:block;font-size:.8em;opacity:.75;margin-top:4px}</style><style id="goalcss">
+.fhand{display:flex;gap:6px;justify-content:center;margin:6px 0}.fhand .fuda{width:42px;height:72px;display:block;border-radius:3px}.fpick{background:none;border:0;padding:0;border-radius:8px;cursor:pointer;transition:transform .12s}.fpick.on{transform:translateY(-6px);box-shadow:0 0 0 3px #ffd257}.fnote{font-size:.78em;color:#cdbf9f;line-height:1.5;margin-top:6px}.jpd .fuda{width:42px;height:72px}.setnote{display:block;font-size:.8em;opacity:.75;margin-top:4px}/* v891：自分の駒の窓（札を続けて並べる） */
+#umenu.own svg{fill:none;stroke:#f0c75e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+body #umenu.own .ogrid{display:grid;border-top:1px solid #3a404b}
+body #umenu.own .ogrid button{display:flex;align-items:center;gap:10px;border-top:0}
+body #umenu.own .ogrid button+button{border-left:1px solid #3a404b}
+body #umenu.own .ogrid.up button{flex-direction:column;gap:3px;padding:8px 2px;font-size:15px}
+body #umenu.own .ogrid small{opacity:.7;font-weight:400;font-size:12px;margin-left:12px}
+body #umenu.own button.off{opacity:.32}
+body #umenu.own .oslot{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px}
+#umenu.own .oslot>div{flex:1;display:flex;gap:5px;min-width:0}
+#umenu.own .oslot i{min-width:0;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-style:normal;font-size:11px;font-weight:700;white-space:nowrap;border:1px dashed #565c68;color:#777}
+#umenu.own .oslot i.on{background:#3a3120;border:1px solid #f0c75e;color:#f0c75e}
+#umenu.own .oslot i.lag{background:#3a2320;border:1px solid #8a4a40;color:#e0a090}
+body #umenu.own .oslot button{width:auto;min-height:36px;padding:0 10px;border:1px solid #6a707c;border-radius:18px;font-size:13px;display:flex;gap:5px;align-items:center}
+</style><style id="goalcss">
 #floors button.floor span{display:block;margin:0;font-size:6.5px;letter-spacing:-1px;line-height:1.2}
 .roster .noface{width:100%;height:100%;font:400 17px/1 'Reggae One',serif;background:#2a2622;color:#efe2c2;border-radius:inherit}
 #almeter{position:fixed;transform:translateX(-50%);z-index:5;pointer-events:none;padding:5px 8px;text-align:center;white-space:nowrap;background:#14161ce8;border:1px solid #555b66;border-radius:12px;color:#7d828b;font:400 15px/1.3 var(--f)}#almeter span{display:inline-block;padding:3px 12px;border-radius:8px}#almeter u{text-decoration:none;color:#555b66}#almeter small{display:block;margin-top:2px;font-size:12.5px;color:#c9ced6}#almeter .on{background:#2f5d74;color:#fff}#almeter.al1{border-color:#e3b341}#almeter.al1 .on{background:#b8860b}#almeter.al2{border-color:#e0402a}#almeter.al2 small{color:#ffcfc4}#almeter.al2 .on:last-of-type{background:#a3201a}

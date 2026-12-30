@@ -19,7 +19,7 @@ const st = E.scenario(kind, process.env.CFG ? JSON.parse(process.env.CFG) : unde
 if (process.env.LEARN) E.LEARN.recs = JSON.parse(fs.readFileSync(process.env.LEARN, 'utf8')); // v617
 const TR = [];
 const AIR = E.rng(+seedArg * 17 + 3), MYR = E.rng(+seedArg * 7 + 11);
-if (st.deploy && st.deploy[me === 'tosa' ? 'mima' : 'tosa'] && ['aratame', 'hikeshi', 'oshigari', 'dochu', 'futatsu', 'sannin', 'kadowakashi', 'rikishi', 'shinobi'].includes(kind) && !process.env.FIXED) { if (E.prep) E.prep(st); E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', E.rng(+seedArg * 31 + 5)); } // 2026-12-28：新しい場面は、アプリと同じく相手の置き場所をくじで決める（FIXED=1 でもとの場所）
+if (st.deploy && st.deploy[me === 'tosa' ? 'mima' : 'tosa'] && ['aratame', 'hikeshi', 'oshigari', 'serizawa', 'dochu', 'futatsu', 'sannin', 'kadowakashi', 'rikishi', 'shinobi'].includes(kind) && !process.env.FIXED) { if (E.prep) E.prep(st); E.deploy(st, me === 'tosa' ? 'mima' : 'tosa', E.rng(+seedArg * 31 + 5)); } // 2026-12-28：新しい場面は、アプリと同じく相手の置き場所をくじで決める（FIXED=1 でもとの場所）
 if (st.deploy && !st.deployed) st.deployed = true;
 const smart = u => !['omiya', 'yagi2'].includes(st.kind) || u.side === 'tosa';
 const MV = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'tl' }, { c: 'tr' }, { c: 'stepl' }, { c: 'stepr' }, { c: 'about' }];
