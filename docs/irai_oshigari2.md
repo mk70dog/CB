@@ -10,3 +10,4 @@
 - 演出のずれ（どの場面も）：1手の中を速さの順に見せる。いまは「全員がすべる→斬り合い」なので、突き飛ばしは先にすべり、斬られてから下がる人は、いない所へ刀が振られる（app の playStep・animSeg）。
 - 豪商の道中の話の「先の押し借りで金を取りそこねた浪士」は文を直す。
 - 絵（21:09 に頼み文を渡した。全文はその日のチャット）：1 場面（添付 serizawa_color・niimi_color・kitou_color・hosoya_color・sc/big/yagi）→ art/sc_oshigari2_src.jpg・`python3 tools/sc_thumb.py oshigari 絵 左 右`。2 蔵の金箱（真上から。添付 kane_src の箱・fubako_ue_src）→ art/kinbako_src.jpg・白を抜いて parts/kinbako.png。醤油樽の山は、まだ頼んでいない。
+- 21:14 に2枚とも届いた：art/sc_oshigari2_src.jpg・art/kinbako_src.jpg（切り抜きは tools/kinbako.py）。金箱は、そのままだと明るく浮くので、色を .62・明るさ .74 に落とし、蔵の床の空いた所（盤の座標 330,420 あたり）に幅42で置く。サムネの切り方は、ア＝人の端 .11〜.87／イ＝.2〜.8（返事待ち）。
