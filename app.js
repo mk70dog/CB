@@ -1490,11 +1490,11 @@ function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[
   // v742（ダルマさん 2026-12-26 16:30）：選んでいる人の4手が全部埋まっていたら、味方を押しただけで、その人に切りかえる（もう動かせないので、聞く窓は出さない）
   if (myU(v) && planFull(s)) { G.sel = id; G.pick = true; closeUnitMenu(); render(); return true; }
   const mine = myU(v), foe = v.side !== G.me, items = []; // v734（ダルマさん 2026-12-26 14:16）：協力の相方の駒を「敵」と出していた。敵かどうかは側で決める
-  if (mine) items.push([`👆 ${v.short || v.name}を選ぶ`, () => { G.sel = id; G.pick = true; render(); }]);
+  if (mine) items.push([`👆 ${v.short || v.name}を選択`, () => { G.sel = id; G.pick = true; render(); }]);
   if (dimOf(id)) { flashMsg(DIMMSG); return true; }
   if (foe && !G.misPick) { const on = aimOf(s.id) === v; items.push([on ? `🎯 ${v.short || v.name}へのねらいをやめる` : `🎯 ${v.short || v.name}をねらう`, () => setAim(s.id, on ? null : id), 'aim']); }
   if (foe && E.canAdd(st, s, G.plans[G.sel], { c: 'misue', v: id })) { if (G.misPick) { G.misPick = false; G.msg = ''; addCard({ c: 'misue', v: id }); return true; } items.push([`👁 ${v.short || v.name}を見据える`, () => addCard({ c: 'misue', v: id })]); }
-  items.push([!foe ? `🚶 ${s.short || s.name}をここへ動かす` : `🚶 ${s.short || s.name}をすぐそばまで動かす`, () => !foe ? moveTo(v.fl, v.i) : moveNextTo(v)]);
+  items.push([!foe ? `🚶 ${s.short || s.name}をこのマスに移動` : `🚶 ${s.short || s.name}をすぐそばまで動かす`, () => !foe ? moveTo(v.fl, v.i) : moveNextTo(v)]);
   const r = g.getBoundingClientRect();
   popMenu(`<div class="uhead"><span>${v.short || v.name}${foe ? "（敵）" : mine ? "" : "（相方）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button ${x[2] ? `class="${x[2]}" ` : ''}data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 260);
   return true; }
