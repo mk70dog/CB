@@ -84,21 +84,21 @@ const NET = (() => {
     catch (e) { flashMsg('取り消せませんでした。もう一度押してください'); sysLog('エラー', 'cancel ' + e.message); } finally { busy = false; } }
   let mySetup = null, preT = null, preKey = '';
   // v705（ダルマさん 2026-12-25 23:39）：協力の配置中、自分の駒の場所と向きを相方へ送り（pre/<slot>）、相方の駒を自分の盤にもすぐ出す。同じマスには置けなくなる
-  function preSend() { if (!coop || !room) return; clearTimeout(preT); preT = setTimeout(() => { const p = {}; G.st.units.filter(u => u.side === side && mineU(u)).forEach(u => { p[u.id] = { i: u.i, dir: u.dir }; }); if (arCan()) p.ar = G.st.ar.tm; if (wnCan()) p.wn = E.wnGet(G.st.wn); /* v835：罠の場所 */ fbReq('PUT', `/g/${room}/pre/${slot}`, p).catch(e => sysLog('エラー', 'pre ' + e.message)); }, 250); }
-  async function preCheck() { const o = slot === 'h' ? 'g' : 'h', p = await fbReq('GET', `/g/${room}/pre/${o}`); if (!p || !(G.phase === 'setup' || G.setupWait)) return; const k = JSON.stringify(p); if (k === preKey) return; preKey = k; let ch = false;
+  function preSend() { if (!coop || !room) return; clearTimeout(preT); preT = setTimeout(() => { const p = {}; G.st.units.filter(u => u.side === side && mineU(u)).forEach(u => { p[u.id] = { i: u.i, dir: u.dir }; }); if (arCan()) p.ar = G.st.ar.tm; if (kkOwn()) p.kk = E.kkGet(G.st, side); if (wnCan()) p.wn = E.wnGet(G.st.wn); /* v835：罠の場所 */ fbReq('PUT', `/g/${room}/pre/${slot}`, p).catch(e => sysLog('エラー', 'pre ' + e.message)); }, 250); }
+  async function preCheck() { const o = slot === 'h' ? 'g' : 'h', p = await fbReq('GET', `/g/${room}/pre/${o}`); if (!p || !(G.phase === 'setup' || G.setupWait)) return; const k = JSON.stringify(p); if (k === preKey) return; preKey = k; let ch = false; if (p.kk && G.st.kk && !kkOwn() && E.kkSet(G.st, side, p.kk)) ch = true;
     for (const [id, v] of Object.entries(p)) { const u = G.st.units[id]; if (!u || !v || u.side !== side || mineU(u)) continue; const Z = E.zoneFor(G.st, u), i = !Z || !Z.includes(v.i) ? u.i : v.i; if (u.i !== i || (v.dir >= 0 && v.dir < 6 && u.dir !== v.dir)) { u.i = i; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; ch = true; } }
     if (p.ar && !arCan() && E.arTeam(G.st, p.ar.k, p.ar.who)) ch = true;
     if (p.wn && G.st.wn && !wnCan() && E.wnSet(G.st, p.wn)) ch = true;
     if (ch) { E.pillows(G.st); render(); } }
-  async function setupSend() { const pos = {}; G.st.units.filter(u => u.side === side && (!coop || mineU(u))).forEach(u => { pos[u.id] = { i: u.i, dir: u.dir }; }); if (arCan()) pos.ar = G.st.ar.tm; if (wnCan()) pos.wn = E.wnGet(G.st.wn);
+  async function setupSend() { const pos = {}; G.st.units.filter(u => u.side === side && (!coop || mineU(u))).forEach(u => { pos[u.id] = { i: u.i, dir: u.dir }; }); if (arCan()) pos.ar = G.st.ar.tm; if (kkOwn()) pos.kk = E.kkGet(G.st, side); if (wnCan()) pos.wn = E.wnGet(G.st.wn);
     mySetup = pos; G.setupWait = true; G.phase = 'wait'; G.netMsg = `部屋 ${room}：${coop ? '相方' : '相手'}の${G.st.deploy ? '配置' : '向き'}を待っています`; render();
     try { await fbReq('PUT', `/g/${room}/setup/${slot}`, pos); sysLog('通信', '配置を送った'); } catch (e) { sysLog('エラー', 'setup ' + e.message); } check(); }
   async function setupCheck() { const all = await fbReq('GET', `/g/${room}/setup`) || {}, need = coop ? ['h', 'g'] : ['tosa', 'mima'];
     if (mySetup && !all[slot]) { await fbReq('PUT', `/g/${room}/setup/${slot}`, mySetup); return; }
     if (!need.every(k => all[k])) return;
-    const st = G.st, want = []; for (const k of need) if (all[k].ar) E.arTeam(st, all[k].ar.k, all[k].ar.who); if (st.wn) for (const k of need) if (all[k].wn) E.wnSet(st, all[k].wn); for (const k of need) for (const [id, v] of Object.entries(all[k])) if (st.units[id] && v) want.push([+id, v]); want.sort((a, b) => a[0] - b[0]);
+    const st = G.st, want = []; if (st.kk) for (const k of need) if (all[k].kk) E.kkSet(st, coop ? side : k, all[k].kk); for (const k of need) if (all[k].ar) E.arTeam(st, all[k].ar.k, all[k].ar.who); if (st.wn) for (const k of need) if (all[k].wn) E.wnSet(st, all[k].wn); for (const k of need) for (const [id, v] of Object.entries(all[k])) if (st.units[id] && v) want.push([+id, v]); want.sort((a, b) => a[0] - b[0]);
     const mv = new Set(want.map(w => w[0])), occ = new Set(st.units.filter(u => !mv.has(u.id)).map(u => u.fl * E.N + u.i)); let bump = '';
-    for (const [id, v] of want) { const u = st.units[id], Z = E.zoneFor(st, u), s0 = G.start && G.start[id]; let c = (Z && Z.includes(v.i)) || (s0 && s0.i === v.i) ? v.i : s0 ? s0.i : u.i;
+    for (const [id, v] of want) { const u = st.units[id], Z = E.zoneFor(st, u), s0 = G.start && G.start[id]; let c = st.kk ? (Z.includes(v.i) ? v.i : Z[Z.length >> 1]) /* v870：端末ごとにちがう G.start を使わない */ : (Z && Z.includes(v.i)) || (s0 && s0.i === v.i) ? v.i : s0 ? s0.i : u.i;
       if (occ.has(u.fl * E.N + c) && Z) { const c0 = c, f = Z.filter(x => !occ.has(u.fl * E.N + x)).sort((a, b) => E.dist(a, c0) - E.dist(b, c0) || a - b)[0]; if (f != null) { c = f; bump += (bump ? '・' : '') + u.short; } } // 協力の2人が同じマスに置いたら、あとの駒を近い空きへ（両方の端末で同じ）
       occ.add(u.fl * E.N + c); u.i = c; if (v.dir >= 0 && v.dir < 6) u.dir = v.dir; }
     G.setupWait = false; mySetup = null; G.netMsg = `部屋 ${room}`; sysLog('通信', '両方の配置がそろった'); deployDone(true); if (bump) { G.msg = `相方と同じマスに置いたので、${bump}を近くの空きマスへずらしました`; render(); } }
@@ -223,7 +223,7 @@ const COOP = { mode: 'vs', kind: 'omiya', side: 'tosa', h: null, opp: 'claude' }
 const COOPK = { find: f => netKinds().find(f) }; // v567：場面の一覧は netKinds() から（題の「シナリオ」に並ぶものすべて。これから足す場面も）
 function netMode(m) { $('#netinfo').textContent = ''; COOP.mode = m; document.querySelectorAll('#net-mode button').forEach((b, k) => b.classList.toggle('on', (k === 1) === (m === 'coop')));
   $('#net-vs').style.display = m === 'vs' ? '' : 'none'; $('#net-coop').style.display = m === 'coop' ? '' : 'none'; if (m === 'coop') coopDraw(); else vsSide(COOP.vsSide || 'tosa'); }
-function coopUnits() { return E.scenario(COOP.kind, COOP.kind === 'duel' ? duelCfg() : undefined).units.filter(u => u.side === COOP.side && !u.kago && !u.hid); } // v830：控えの助っ人（hid）は、倒れた人を動かしていた人が受け持つので、始めに分けない
+function coopUnits() { return E.scenario(COOP.kind, COOP.kind === 'duel' ? duelCfg() : undefined).units.filter(u => u.side === COOP.side && !u.kago && !u.hid && !(u.yt && u.npc)); } // v830：控えの助っ人（hid）は、倒れた人を動かしていた人が受け持つので、始めに分けない
 function coopDraw() {
   const us = coopUnits(); if (!COOP.h || !COOP.h.every(id => us.some(u => u.id === id))) COOP.h = us.slice(0, Math.max(1, Math.floor(us.length / 2))).map(u => u.id);
   const seg = (list, cur, fn) => list.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')">${n}</button>`).join('');
