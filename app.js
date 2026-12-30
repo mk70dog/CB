@@ -622,25 +622,24 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   { const bar = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}" aria-label="${lab}" title="${lab}">${barIcon(ic)}<small>${lab}</small></button>`;
     const up = NEWV > APPV;
     // v892（ダルマさん 2026-12-30 22:37〜22:47「あ　襖戸を下バーに」）：よく使う物だけを下に大きく残し、ほかは「メニュー」の窓へ。札の欄の開け閉めは、欄のふちの「＞」（phandle）
-    $('#floors').innerHTML = bar('menu', 'メニュー', 'barMenu()', 'tbmenu' + (up ? ' new' : '') + (G.bm ? ' open' : ''))
+    $('#floors').innerHTML = bar('menu', 'メニュー', 'barMenu()', 'tbmenu' + (G.bm ? ' open' : ''))
       + (G.net && G.phase === 'plan' ? oppBadge() : '')
       + (E.pairOf(fl) ? [E.pairOf(fl).lo, E.pairOf(fl).hi] : []).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f === E.pairOf(fl).hi ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
       + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)')
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
-      + bar('ruler', G.tapMode === 'los' ? 'タップ' : '視線', "G.tapMode=G.tapMode==='los'?null:'los';G.losTarget=null;G.losFrom=null;render()", G.tapMode === 'los' ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
-      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + '<i class="barend"></i>';
+      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + '<i class="barend"></i>' + bar('reload', up ? 'v' + NEWV + 'へ' : '更新', 'appUpdate()', 'barup' + (up ? ' new' : '')) + bar('home', '最初へ', 'goTitle()'); // v894（ダルマさん 2026-12-30 23:02〜23:05「実施」）：「視線」はやめ、更新・最初へを右端に
     drawBarMenu(); drawHandle(); }
   renderPanel();
 }
 // v892：「メニュー」の窓。座標・地形は、押しても閉じない（続けて切りかえられる）。ほかは押すと閉じる
 function barMenu() { G.bm = !G.bm; render(); }
 function bmGo(f) { G.bm = false; render(); f(); }
-function drawBarMenu() { let d = $('#barmenu'); if (!G.bm) { if (d) d.remove(); return; } const st = G.st, fl = G.floor, up = NEWV > APPV, B = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}">${barIcon(ic)}<small>${lab}</small></button>`, S = (t, L) => `<h5>${t}</h5><div>${L.filter(Boolean).join('')}</div>`;
+function drawBarMenu() { let d = $('#barmenu'); if (!G.bm) { if (d) d.remove(); return; } const st = G.st, fl = G.floor, B = (ic, lab, js, cls = '') => `<button class="${cls}" onclick="${js}">${barIcon(ic)}<small>${lab}</small></button>`, S = (t, L) => `<h5>${t}</h5><div>${L.filter(Boolean).join('')}</div>`;
   if (!d) { d = document.createElement('div'); d.id = 'barmenu'; $('#game').appendChild(d); d.addEventListener('click', ev => { if (ev.target === d) { G.bm = false; render(); } }); }
   d.innerHTML = `<div class="bmbox">` + S('盤の見せ方', [B('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : ''), st.terr || edgeList(fl).length || hasBlock(fl) ? B('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : ''])
     + S('調べる', [$('#pk-' + st.kind) && st.kind !== 'duel' ? B('scen', 'シナリオ', 'bmGo(showScen)') : '', B('tora', '目録', 'bmGo(showTora)'), B('book', '札', 'bmGo(showBook)')])
-    + S('そのほか', [B('gear', '設定', 'bmGo(showSettings)'), B('reload', up ? '更新 v' + NEWV : '更新', 'bmGo(appUpdate)', up ? 'new' : ''), B('log', 'ログ', 'bmGo(showReport)'), B('home', '最初へ', 'bmGo(goTitle)')]) + '</div>'; }
+    + S('そのほか', [B('gear', '設定', 'bmGo(showSettings)'), B('log', 'ログ', 'bmGo(showReport)')]) + '</div>'; }
 // 札の欄のふちの取っ手。閉じているときは、何が開くかの名（計画・判定・配置）も出す
 function drawHandle() { let h = $('#phandle'); if (!h) { h = document.createElement('button'); h.id = 'phandle'; h.onclick = () => togglePanel(); $('#game').appendChild(h); }
   const op = G.panelOpen, p = $('#panel'), lab = G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'; h.className = op ? '' : 'shut'; h.setAttribute('aria-label', op ? '札の欄を閉じる' : lab + 'を開く'); h.innerHTML = barIcon(op ? 'close' : 'open') + (op ? '' : `<b>${lab}</b>`); h.style.right = op ? p.offsetWidth + 'px' : '0'; }

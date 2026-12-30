@@ -3,7 +3,7 @@
 // ・ログ：操作・通信・エラー・各ターンの解決を端末に最大600件ためる（localStorage kiriaiLog）。
 // ・報告：ログ＋端末の様子＋今のゲームの状態（同じ場面を Claude が開ける）を reports/日時_v版.txt に送る。
 //   鍵は sumo などと同じ「GitHub の鍵」（同じ github.io なので gsmTok を共用）。書けない鍵のときは非公開の Gist に送る。
-const APPV = 893; // 版の番号（version.json と合わせる）
+const APPV = 894; // 版の番号（version.json と合わせる）
 const LOGK = 'kiriaiLog', LGR = { owner: 'mk70dog', repo: 'CB', br: 'reports' };
 function sysLog(kind, msg) {
   try { const L = JSON.parse(localStorage.getItem(LOGK) || '[]'); L.push([Date.now(), kind, String(msg).slice(0, 2000)]); localStorage.setItem(LOGK, JSON.stringify(L.slice(-600))); } catch (e) {}
@@ -102,7 +102,7 @@ function lsTokIn(inp) { const f = inp.files[0]; if (!f) return; const rd = new F
 let NEWV = 0;
 async function appCheck() { if (location.protocol === 'file:') return; try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); NEWV = +j.v || 0; } catch (e) { NEWV = 0; }
   document.querySelectorAll('.upv').forEach(el => el.textContent = NEWV > APPV ? `（新しい版 v${NEWV} があります）` : `（今は v${APPV}・最新）`);
-  tupPaint(); document.querySelectorAll('.tbmenu').forEach(el => el.classList.toggle('new', NEWV > APPV));
+  tupPaint(); document.querySelectorAll('.barup').forEach(el => { el.classList.toggle('new', NEWV > APPV); const q = el.querySelector('small'); if (q) q.textContent = NEWV > APPV ? 'v' + NEWV + 'へ' : '更新'; });
   document.querySelectorAll('.tbup').forEach(el => { el.classList.toggle('new', NEWV > APPV); el.textContent = NEWV > APPV ? `⟳ 更新 v${NEWV}` : '⟳ 更新'; }); }
 // v414：タイトルのアプリ更新ボタン（見本A）：ふだん「いま v○・最新」、新しい版があれば金色で「v○ に更新」、押したら赤で「更新しています…」
 let TUPBUSY = false;
