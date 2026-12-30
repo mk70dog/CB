@@ -15,12 +15,12 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'sumiya') return { tosa: [G('丹波屋が脱出'), T('mima', 2, '新選組')], mima: [W(U[0]), T('tosa', 3, '志士', dn('tosa', u => !u.merchant))] };
   if (k === 'aratame') return { tosa: [{ who: '永倉と斎藤の2人' }, G('新選組がただの客を斬り倒す')], mima: [{ who: '長州の間者みな' }] }; // v861
   if (k === 'hikeshi') return { tosa: [G('新吉が桟橋へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U.find(u => u.short === '辰五郎')), W(U.find(u => u.short === '新吉'))] };
-  if (k === 'sannin') return { tosa: [W(U.find(u => u.short === '黒岩')), T('mima', 4, '浪人'), G('24巡守る')], mima: [G(wnGoal(st)), T('tosa', 2, '用心棒')] }; // v790・v835
+  if (k === 'sannin') return { tosa: [W(U.find(u => u.short === '黒岩')), T('mima', 4, '浪人'), G('30巡守る')], mima: [G(wnGoal(st)), T('tosa', 2, '用心棒')] }; // v790・v835
   if (k === 'kadowakashi') return { tosa: [G('お蝶を外へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U[0]), T('tosa', 2, '戸面と母屋木', dn('tosa', u => u !== U[0]))] };
   if (k === 'karakuri') { const n = sd => dn(sd, u => !u.yt); return { tosa: [{ go: '大和屋と鍵を北の端へ', lo: '両方を北へ運ばれる' }, W(U[4]), T('mima', 3, '浪士', n('mima'))], mima: [{ go: '大和屋と鍵を南の端へ', lo: '両方を南へ運ばれる' }, W(U[0]), T('tosa', 3, '用心棒', n('tosa'))] }; } // v870
   if (k === 'dochu') return { tosa: [G('豪商が伏見へ'), W(U.find(u => u.short === '黒岩'))], mima: [W(U[0]), T('tosa', 2, '用心棒', dn('tosa', u => u.yojinbo))] }; // v788
   if (k === 'rikishi') return { tosa: [T('mima', 4, '力士', dn('mima'))], mima: [W(U[0]), T('tosa', 2, '浪士組', dn('tosa'))] };
-  if (k === 'shinobi') return { tosa: [G(snGoal(st))], mima: [T('tosa', 4, '用心棒の側'), G('24巡たつ')] };
+  if (k === 'shinobi') return { tosa: [G(snGoal(st))], mima: [T('tosa', 4, '用心棒の側'), G('30巡たつ')] };
   if (k === 'futatsu') { const C = { go: '提灯を掛け替える', lo: '掛け替えられる' }; return { tosa: [W(U.find(u => u.short === '小鉄')), C], mima: [W(U.find(u => u.short === '新蔵')), C] }; } // v825
   if (k === 'oshigari') return { tosa: [G('金を誓願寺へ'), T('mima', 3, '店の側')], mima: [W(U.find(u => u.short === '黒岩')), all('tosa', '浪士')] }; // v777
   if (k === 'sanjo') return { tosa: [W(U.find(u => u.short === '井上')), T('mima', 3, '新選組')], mima: [W(U[0]), T('tosa', 3, '肥後の浪士')] };

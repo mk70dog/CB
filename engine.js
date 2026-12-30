@@ -1671,8 +1671,8 @@ const ENG = (() => {
     for (const w of ws) w.life = Math.max(1, w.life - 1); }
   const RNM = { はずれ: 'はずれ', かすり: '皮一枚', 軽傷: '肉まで', 重傷: '骨まで' }; // v618（ダルマさん 2026-12-23）：当たり具合の呼び名。中の名前（かすり・軽傷・重傷）はそのまま
   const DMG = { かすり: 2, 軽傷: 4, 重傷: 6 }; // v223：胆はライフ。かすり−2・軽傷−4・重傷−6、0で倒れる
-  const TURN_MAX = 24; // v725（ダルマさん 2026-12-26）：1巡4手だけにしたので、どの場面も24巡で引き分け
-  const turnMax = () => TURN_MAX; // v725：1巡4手・24巡だけ
+  const TURN_MAX = 30; /* v881：24→30（ダルマさん 2026-12-30 15:17） */ // v725（ダルマさん 2026-12-26）：1巡4手だけにしたので、どの場面も24巡で引き分け
+  const turnMax = () => TURN_MAX; // v725：1巡4手だけ。巡は TURN_MAX
   function checkOver(st) {
     if (st.over) return st.over; const U = st.units, ryoma = U[0];
     if (st.kind === 'duel') { const side = sd => U.filter(u => u.side === sd), down = sd => side(sd).every(u => u.out), nm = sd => side(sd).length === 1 ? side(sd)[0].name : (sd === 'tosa' ? '東' : '西') + 'が全員';
