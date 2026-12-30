@@ -639,13 +639,13 @@ function drawBarMenu() { let d = $('#barmenu'); if (!G.bm) { if (d) d.remove(); 
   if (!d) { d = document.createElement('div'); d.id = 'barmenu'; $('#game').appendChild(d); d.addEventListener('click', ev => { if (ev.target === d) { G.bm = false; render(); } }); }
   d.innerHTML = `<div class="bmbox">` + S('盤の見せ方', [B('coord', '座標', 'G.showIds=!G.showIds;render()', G.showIds ? 'on' : ''), st.terr || edgeList(fl).length || hasBlock(fl) ? B('terr', '地形', 'G.terrOn=!G.terrOn;render()', G.terrOn ? 'on' : '') : ''])
     + S('調べる', [$('#pk-' + st.kind) && st.kind !== 'duel' ? B('scen', 'シナリオ', 'bmGo(showScen)') : '', B('tora', '目録', 'bmGo(showTora)'), B('book', '札', 'bmGo(showBook)')])
-    + S('そのほか', [B('gear', '設定', 'bmGo(showSettings)'), B('log', 'ログ', 'bmGo(showReport)')]) + '</div>'; }
+    + S('そのほか', [B('rec', '記録', 'bmGo(showRec)'), B('gear', '設定', 'bmGo(showSettings)'), B('log', 'ログ', 'bmGo(showReport)')]) + '</div>'; }
 // 札の欄のふちの取っ手。閉じているときは、何が開くかの名（計画・判定・配置）も出す
 function drawHandle() { let h = $('#phandle'); if (!h) { h = document.createElement('button'); h.id = 'phandle'; h.onclick = () => togglePanel(); $('#game').appendChild(h); }
-  const op = G.panelOpen, p = $('#panel'), lab = G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'; h.className = op ? '' : 'shut'; h.setAttribute('aria-label', op ? '札の欄を閉じる' : lab + 'を開く'); h.innerHTML = barIcon(op ? 'close' : 'open') + (op ? '' : `<b>${lab}</b>`); h.style.right = op ? p.offsetWidth + 'px' : '0'; }
+  const op = G.panelOpen, p = $('#panel'), lab = G.phase === 'play' ? '判定' : G.phase === 'setup' ? '配置' : '計画'; h.className = op ? '' : 'shut'; h.style.display = op && G.phase === 'setup' ? 'none' : ''; /* v895：配置の間は出さない */ h.setAttribute('aria-label', op ? '札の欄を閉じる' : lab + 'を開く'); h.innerHTML = barIcon(op ? 'close' : 'open') + (op ? '' : `<b>${lab}</b>`); h.style.right = op ? p.offsetWidth + 'px' : '0'; }
 window.addEventListener('resize', () => setTimeout(() => { if (G && $('#phandle')) drawHandle(); }, 60));
 // 右のバーの絵（線の絵）
-const BAR_ICONS = { menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', door: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M7.5 4v16M16.5 4v16M3 12h9"/>', scen: '<path d="M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7z"/><path d="M7 4a2 2 0 00-2 2v1h2M10 9h6M10 13h6M10 17h4"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
+const BAR_ICONS = { rec: '<path d="M12 7v5l3 2"/><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', door: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M7.5 4v16M16.5 4v16M3 12h9"/>', scen: '<path d="M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7z"/><path d="M7 4a2 2 0 00-2 2v1h2M10 9h6M10 13h6M10 17h4"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', terr: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', close: '<path d="M9 5l7 7-7 7"/>', open: '<path d="M15 5l-7 7 7 7"/>', plus: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>', minus: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
   coord: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="1.5"/>', eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>', ruler: '<path d="M4 18L18 4l2 2L6 20zM8 14l2 2M11 11l2 2M14 8l2 2"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   cross: '<path d="M6 6l12 12M18 6L6 18"/>', speed: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>', reload: '<path d="M19 8a8 8 0 10 1 6M20 3v5h-5"/>', tora: '<path d="M4 5h13v14H4z"/><path d="M17 5a2 2 0 014 0v14a2 2 0 01-4 0"/><path d="M7 9h7M7 12h7M7 15h5"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
@@ -701,7 +701,7 @@ function renderPanel() {
   if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="againList()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx - (G.judge && G.judge.length ? 1 : 0)).flatMap(f => f.ev).reverse(); // 判定の途中は、その手の記録を出さない（先に結果が分かってしまう）
     const top = G.judge && G.judge.length ? `<div class="jh2">⚔ ${G.playFrame.seg}手目の判定は画面の中央</div>` : '';
-    P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button><div class="log">${evs.filter(lateOK).map(e => `<div class="ev ${e.kind}">${e.seg}　${evText(e)}</div>`).join('')}</div>`; return; }
+    P.innerHTML = `<div class="seg">解決中：${G.playFrame ? G.playFrame.seg : '-'}手目 / ${G.st.temax || 5}</div>${top}${lanesHTML()}<button class="big" onclick="skipPlay()">結果まで飛ばす</button><div class="log">${evs.filter(lateOK).map(e => `<div class="ev ${e.kind}">${e.seg}　${evText(e)}</div>`).join('')}</div>`; return; }
   if (G.phase === 'setup') { P.innerHTML = setupHTML(); return; }
   if (G.phase === 'vswait') { P.innerHTML = VS.html(); VS.tick(); return; }
   if (G.phase === 'wait') { P.innerHTML = waitHTML(); return; }
@@ -710,7 +710,7 @@ function renderPanel() {
   let h = `<div class="head"><b>${st.turn}巡目${' / ' + (st.maxTurn || E.turnMax(st))}${st.ar && st.ar.kt > 0 ? `　小鉄まで あと${st.ar.kt}巡` : ''}${!st.kk ? '' : st.kk.al ? '　斬り合い' : st.kk.xch ? '　取り替えずみ' : `　約束 あと${E.KK_MAX + 1 - st.turn}巡`}</b><span class="hn">${st.kind === 'duel' ? 'チャンバラ　' + st.units.filter(x => x.side === G.me).map(x => x.short || x.name).join('・') + ' 対 ' + st.units.filter(x => x.side !== G.me).map(x => x.short || x.name).join('・') : sideName(st.kind, G.me)}</span><button class="help" onclick="$('#help').style.display=''">？</button></div>`;
   if (G.coop) h += `<div class="coopbar"><b>協力</b>相方：${mine.filter(m => !myU(m) && !m.hid).map(m => m.short).join('・')}<span class="${G.mateDone ? 'done' : ''}">${G.mateDone ? '決定ずみ' : '考え中'}</span></div>`;
   h += `<div class="roster">${mine.map(m => `<button class="seal ${G.pick && m.id === G.sel ? 'on' : ''} ${m.out ? 'out' : ''} ${myU(m) ? '' : 'mate'}" onclick="${myU(m) ? `pickUnit(${m.id})` : `G.floor=G.st.units[${m.id}].fl;G.scrollTo=true;render()`}"><span class="ring">${face(m)}</span><b>${m.short}</b><small>${myU(m) ? unitStatus(m) : '相方'}</small><i>${E.planTime(G.plans[m.id]) + (lagsOf(m, G.plans[m.id]).pop() || 0)}/${5 - m.delay}</i></button>`).join('')}</div>`;
-  if (u.out) { h += `<p>${u.name}は${u.esc ? '逃げ切った' : '倒れている'}。</p>`; P.innerHTML = h + bottomButtons() + logHTML(); return; }
+  if (u.out) { h += `<p>${u.name}は${u.esc ? '逃げ切った' : '倒れている'}。</p>`; P.innerHTML = h + bottomButtons(); return; }
   h += `<div class="who"><b class="${u.name.length > 6 ? 'long' : ''}">${u.name}</b>　攻${u.atk + u.mods.atk}・守${u.def + u.mods.def}・胆${u.life}/${u.mor}　${unitStatus(u)}${swordHint(u)}${cardOf(u) ? `<button class="pcb" onclick="showPCard('${cardOf(u)}')">剣客札</button>` : ''}</div>`;
   if (st.judge === 'fuda') { const f = E.fudaSide(st, G.me), n = f.h.length, row = `<span class="hfuda"><small>勝負札</small>${f.h.slice().sort((a, b) => a - b).map(c => fudaHTML(c)).join('')}<small>残り<b>${f.d.length}</b></small></span>`; h = h.replace(/(<button class="pcb")/, row + '$1'); if (!h.includes('hfuda')) h += `<div class="who">${row}</div>`; } // v644：いまの手札3枚と、山の残り（見本ウ）
   // v695（ダルマさん 2026-12-25 19:56「イ」）：萎縮の訳と防ぎ方。選んでいる人が萎縮しているときだけ
@@ -778,7 +778,7 @@ function renderPanel() {
   // 酔い：移動のタブで、動く殺陣札がもう出せないときだけ、札の上に帯を出す
   if (cur[0] === '移動' && u.drunk > 0 && plan.filter(x => E.MOVES.includes(x.c)).length >= 2) h += `<div class="drunkbar">🍶 酔い：動く殺陣札は1巡に2枚まで（あと${u.drunk}巡）</div>`;
   h += `<div class="cards"><div class="cg ${cur[0] === '移動' || cur[0] === '向き' ? 'g3' : ''}">${cur[1]}</div></div>`;
-  P.innerHTML = `<div class="pmain">${h}${bottomButtons(u)}</div>` + logHTML();
+  P.innerHTML = `<div class="pmain">${h}${bottomButtons(u)}</div>`;
 }
 function setupHTML() {
   const st = G.st, mine = st.units.filter(u => u.side === G.me && !u.kago && !u.npc && !u.wt), u = st.units[G.sel], far = outOfCommand(st), lead = mine.find(m => m.lead);
@@ -789,7 +789,7 @@ function setupHTML() {
     ${wnOn() ? wnSetupHTML() : `<div class="inkbtns"><button onclick="turnUnit(-1)">左を<br>向く</button><button onclick="turnUnit(1)">右を<br>向く</button><button onclick="resetSetup()">最初の<br>配置</button></div>`}
     ${G.pick && u && st.terr && st.terr[u.i] ? `<div class="hint">${u.short}の足もと：${TERR[st.terr[u.i]][3]}</div>` : ''}
     ${st.terr ? `<div class="hint">${Object.keys(TERR).filter(k => Object.values(st.terr).includes(k)).map(k => `<b style="color:${TERR[k][2]}">${TERR[k][0]}</b> ${TERR[k][3]}`).join('<br>')}</div>` : ''}
-    <div class="row gorow"><button class="big go" onclick="deployDone()">${st.deploy && st.deploy[G.me] ? 'この配置で始める' : 'この向きで始める'}</button></div></div>` + logHTML();
+    <div class="row gorow"><button class="big go" onclick="deployDone()">${st.deploy && st.deploy[G.me] ? 'この配置で始める' : 'この向きで始める'}</button></div></div>`;
 }
 function lanesHTML() {
   const f = G.playFrame, seg = f ? f.seg : 0, st = G.st; if (!G.lastPlans) return '';
@@ -835,8 +835,11 @@ const moveHid = e => e.w != null && !e.z && !G.st.over && !(e.d && e.d.type === 
 const lateOK = e => !moveHid(e) && !(doorHid(e) && !e.d.h) && (e.kind !== 'late' || !e.d || !G.st.units[e.d.who] || G.st.units[e.d.who].side === G.me);
 function logHTML(open) {
   const L = G.st.log.filter(lateOK).slice(-40).reverse();
-  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${evText(e)}</div>`).join('')}</details><button class="repbtn" onclick="goTitle()">🏠 最初のメニューへ</button><button class="repbtn" onclick="showSync()">🔥 同期の方法</button><button class="repbtn" onclick="showReport()">🤖 システムログ（Claude に送る）</button>`;
+  return `<details class="log" ${open ? 'open' : ''}><summary>記録</summary>${L.map(e => `<div class="ev ${e.kind}">T${e.turn}-${e.seg}　${evText(e)}</div>`).join('')}</details>`;
 }
+// v895（ダルマさん 2026-12-30 23:09「赤枠内は非表示にする」）：札の欄の下に続いていた「記録・最初のメニューへ・同期の方法・システムログ」はやめた。記録は「メニュー」から、同期の方法は「設定」、ログと最初へは下のバーとメニューにある
+function showRec() { let el = $('#book'); if (!el) { el = document.createElement('div'); el.id = 'book'; el.onclick = e => { if (e.target === el) el.remove(); }; document.body.appendChild(el); }
+  const L = G.st.log.filter(lateOK).slice(-200).reverse(); el.innerHTML = `<div class="bbox"><div class="btabs"><button class="on">記録</button><button class="bx" onclick="$('#book').remove()">✕</button></div><div class="bbody brec">${L.length ? L.map(e => `<div class="ev ${e.kind}">${e.turn}巡${e.seg}　${evText(e)}</div>`).join('') : '<p class="bnote">まだ何も起きていません</p>'}</div></div>`; }
 // v708（ダルマさん 2026-12-26 00:03）：上ったら二階、下りたら一階を自動で出す（計画の札を足す・戻すとき、再生のとき）
 // 階段・積んだ樽の上では：二階につながる段＝二階、一階につながる段＝一階。中ほどと、両方につながる段は、下から来たら二階・上から来たら一階
 const offStair = v => !!v && !E.isStairs(v.fl, v.i);
