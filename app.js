@@ -1494,17 +1494,11 @@ function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[
   if (dimOf(id)) { flashMsg(DIMMSG); return true; }
   if (foe && !G.misPick) { const on = aimOf(s.id) === v; items.push([on ? `🎯 ${v.short || v.name}へのねらいをやめる` : `🎯 ${v.short || v.name}をねらう`, () => setAim(s.id, on ? null : id), 'aim']); }
   if (foe && E.canAdd(st, s, G.plans[G.sel], { c: 'misue', v: id })) { if (G.misPick) { G.misPick = false; G.msg = ''; addCard({ c: 'misue', v: id }); return true; } items.push([`👁 ${v.short || v.name}を見据える`, () => addCard({ c: 'misue', v: id })]); }
-  items.push([!foe ? `🚶 ${s.short || s.name}をこのマスに移動` : `🚶 ${s.short || s.name}を${v.short || v.name}に近づける`, () => !foe ? moveTo(v.fl, v.i) : moveNextTo(v)]);
+  if (!foe) items.push([`🚶 ${s.short || s.name}をこのマスに移動`, () => moveTo(v.fl, v.i)]); // v887（ダルマさん 2026-12-30 17:26「実施」）：敵の窓の「近づける」はやめた
+  if (!items.length) { flashMsg(`${v.short || v.name}は、いま見据えられません`); return true; }
   const r = g.getBoundingClientRect();
   popMenu(`<div class="uhead"><span>${v.short || v.name}${foe ? "（敵）" : mine ? "" : "（相方）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button ${x[2] ? `class="${x[2]}" ` : ''}data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 260);
   return true; }
-// 敵のとなりのマスのうち、いちばん少ない札で行ける所へ
-function moveNextTo(v) { const u = G.st.units[G.sel], s0 = E.applyPlan(G.st, u, G.plans[G.sel]); if (!s0.ok) return;
-  let best = null; for (let d = 0; d < 6; d++) { const j = E.NB[v.i * 6 + d]; if (j < 0) continue; if (s0.fl === v.fl && s0.i === j) { best = { j, n: 0 }; break; }
-    if (G.st.units.some(w => w !== u && !w.out && w.fl === v.fl && w.i === j)) continue;
-    const c = routeCards(s0, v.fl, j); if (c && (!best || c.length < best.n)) best = { j, n: c.length }; }
-  if (!best) return flashMsg('そこへは行けません'); if (!best.n) return flashMsg('これ以上は近づけません');
-  moveTo(v.fl, best.j); }
 function closeUnitMenu() { const m = $('#umenu'); if (m) m.remove(); const h = $('#hexmark'); if (h) h.remove(); }
 function openUnitMenu(id, x, y) {
   if (dimOf(id)) { closeUnitMenu(); return flashMsg(DIMMSG); }
