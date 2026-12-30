@@ -410,13 +410,14 @@ const ENG = (() => {
   const snCand = () => SN_BOX.map(G => G.map(([fl, id, nm]) => ({ fl, i: L2I(id), nm })));
   const snXY = b => { const e = SN_BOX.flat().find(x => x[0] === b.fl && L2I(x[1]) === b.i) || [0, 0, 0, 0, 0]; return [cx(b.i) + e[3], cy(b.i) + e[4]]; }; // 絵を描く所
   function snLook(st) { const S = st.sn, C = snCand(), own = st.units.filter(u => u.side === 'tosa' && alive(u) && !u.hid);
-    C.forEach((G, k) => { if (S.bk[k]) return; G.forEach((c, j) => { if (!S.pk[k][j] && own.some(u => canSee(u, c.fl, c.i))) S.pk[k][j] = 1; }); const b = S.box[k], r = G.findIndex(c => c.fl === b.fl && c.i === b.i); if (S.pk[k][r] || S.pk[k].filter(x => x).length === G.length - 1) S.bk[k] = 1; });
+    C.forEach((G, k) => { G.forEach((c, j) => { if (!S.pk[k][j] && own.some(u => canSee(u, c.fl, c.i))) S.pk[k][j] = 1; }); const b = S.box[k], r = G.findIndex(c => c.fl === b.fl && c.i === b.i); if (S.bk[k] && r >= 0) S.pk[k][r] = 1; if (S.pk[k][r]) S.bk[k] = 1; }); // v876：目で見るまで「？」のまま。残り1部屋になっても、アプリは先に教えない（ダルマさん 2026-12-30 14:03「実施」）
+   
     if (S.got) for (const sd of ['tosa', 'mima']) if (!S.kd[sd]) for (const nm of sd === 'mima' ? [S.door] : ['裏', '表']) /* 見張りは、灯りのともった戸を見たときだけ気づく */ if (st.units.some(u => u.side === sd && alive(u) && !u.hid && snGateIn(nm).some(i => canSee(u, 9, i)))) { S.kd[sd] = nm; break; } }
   // 小石の落ちる所：正面の4マス先。さえぎる物があれば、その手前（2マス先まで）。投げられなければ -1
   const SN_STONE = 8;
   function snStone(st, u, s) { if (!st.sn || u.side !== 'tosa') return -1; let b = -1, bv = 1e9; for (let j = 0; j < N; j++) { const d = dist(s.i, j); if (d < 2 || d > 4 || !inFl(s.fl, j) || !HXI[s.fl][j].walk) continue; const r = Math.abs(relA(s.i, s.dir, j)); if (r > 8 || !los(s.fl, s.i, j)) continue; const v = (4 - d) * 100 + r; if (v < bv) { bv = v; b = j; } } return b; }
   // 探せる物：1＝落ちている密書、箱＝まだ開けていない文箱
-  function snBox(st, u, s) { const S = st.sn; if (!S || u.side !== 'tosa' || S.by != null) return null; if (S.at && S.at.fl === s.fl && dist(S.at.i, s.i) <= 1) return 1; if (S.got) return null; const nr = b => b.fl === s.fl && dist(b.i, s.i) <= 1; return S.box.find(b => !b.op && nr(b)) || (snCand().some((G, k) => !S.bk[k] && G.some((c, j) => !S.pk[k][j] && nr(c))) ? 2 : null); } // 2＝まだのぞいていない部屋（あるかどうか分からない）
+  function snBox(st, u, s) { const S = st.sn; if (!S || u.side !== 'tosa' || S.by != null) return null; if (S.at && S.at.fl === s.fl && dist(S.at.i, s.i) <= 1) return 1; if (S.got) return null; const nr = b => b.fl === s.fl && dist(b.i, s.i) <= 1; return S.box.find(b => !b.op && nr(b)) || (snCand().some((G, k) => G.some((c, j) => !S.pk[k][j] && nr(c))) ? 2 : null); } // 2＝まだのぞいていない部屋（あるかどうか分からない）
   // 声を立てさせずに倒せるか：まだ騒ぎになっておらず、一家のだれにも見られていないか、相手が目つぶしで見えない
   const snQuiet = (st, u, v) => !!st.sn && st.sn.al < 2 && u.side === 'tosa' && v.side === 'mima' && (u.hidden || (!!v.snB && v.delay > 0));
   // 音：用心棒は忍び足。戸面は体が大きいので少し響く。走る・斬り合いはそのまま
