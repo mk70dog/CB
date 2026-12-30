@@ -197,7 +197,7 @@ function netKindDraw() { const k = COOP.vsKind || 'omiya', L = netKinds(), B = [
 // v819（ダルマさん 2026-12-28 19:57「ア」）：札を押すと、1人のときと同じ説明の窓を開く。下のボタンは対局を始めず、その側を選んで戻る（scen.js の scStart）
 function netTap(k) { vsKind(k); if (k === 'duel') return; const p = $('#pk-' + k); if (!p) return; p.classList.add('npk'); p.classList.toggle('co', COOP.mode === 'coop'); const b = p.querySelector('.sbody'); p.style.display = 'flex'; if (b) b.scrollTop = 0; }
 function netPick(side, k) { const p = $('#pk-' + k); p.style.display = 'none'; p.classList.remove('npk', 'co'); if (COOP.mode === 'coop') coopSide(side); else vsSide(side); }
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sclist button')) document.querySelectorAll('.npk').forEach(p => p.classList.remove('npk', 'co')); }, true); // 題の一覧から開くときは、いつもの窓
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sclist button')) { document.querySelectorAll('.npk').forEach(p => p.classList.remove('npk', 'co')); scReset(); } }, true); // 題の一覧から開くときは、いつもの窓
 function netCards() { COOP.cards = true; netKindDraw(); }
 function vsKind(k) { const sb = document.querySelector(`.sclist button[onclick*="pk-${k}'"]`); if (sb && sb.dataset.g) $('#net-kind').dataset.tab = sb.dataset.g; if (COOP.kind !== k) COOP.h = null; COOP.vsKind = COOP.kind = k; COOP.cards = false; $('#netinfo').textContent = ''; netKindDraw(); if (k === 'duel') duelDraw(); if (COOP.mode === 'coop') coopDraw(); vsSide(COOP.vsSide || 'tosa'); }
 // v567：2台で選べる場面＝題の「シナリオ」の一覧にあるものすべて（scen.js の SCN の順）。新しい場面も、一覧に足せば2台で選べる

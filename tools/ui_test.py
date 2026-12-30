@@ -13,7 +13,7 @@ async def main():
       await pg.click('#tmenu .it')
       await pg.click('#pk-list >> text=近江屋事件')
       await pg.screenshot(path=f'/tmp/ui_scard_{name}.png')
-      await pg.click('#pk-omiya .sides button >> text=' + ('龍馬を守る' if name=='land' else '龍馬を討つ'));await pg.wait_for_timeout(500)
+      await pg.click('#pk-omiya .dai button >> nth=0');await pg.click('#pk-omiya .sides button >> text=' + ('龍馬を守る' if name=='land' else '龍馬を討つ'));await pg.click('#pk-omiya .scgo');await pg.wait_for_timeout(500)
       await pg.screenshot(path=f'/tmp/ui_setup_{name}.png')
       await pg.evaluate("G.phase==='setup'&&deployDone()");await pg.wait_for_timeout(300)
       await pg.screenshot(path=f'/tmp/ui_plan_{name}.png')

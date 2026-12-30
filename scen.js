@@ -19,7 +19,7 @@ const etc=`<h5>そのほか</h5><table class="akt"><tr><td class="k">小鉄</td>
 const S=(t,x)=>`<h5>${t}</h5><div class="akg">${x}</div>`, TB=[koma+etc,kao+S('使う札',sin),S('使う札',cho)+kumi];
 return top+`<div class="atb">${['基本','新選組','長州'].map((t,i)=>`<button class="${i?'':'on'}" onclick="arGuideTab(this,${i})">${t}</button>`).join('')}</div>`+TB.map((h,i)=>`<div class="atp"${i?' style="display:none"':''}>${h}</div>`).join(''); }
 function arGuideTab(b, n) { const w = b.closest('.atb'); [...w.children].forEach((x, i) => x.classList.toggle('on', i === n)); [...w.parentNode.querySelectorAll('.atp')].forEach((x, i) => { x.style.display = i === n ? '' : 'none'; }); }
-var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.setItem('cb_ai763', '1'); localStorage.setItem('cb_scai', 'claude'); } return localStorage.getItem('cb_scai') || 'claude'; } catch (e) { return 'claude'; } })(); // v481。v763（ダルマさん 2026-12-27）：相手のはじめは「🤖 クロード」
+var SCAI = null, SCSIDE = null; // v888（ダルマさん 2026-12-30 17:42「ア」）：相手も側も、窓を開くたびに未選択。両方選ぶと「始める」が押せる
 // シナリオカード（シナリオを選ぶ窓の中身）。能力の数字はルール（E.scenario）から読む
 (function () {
   const BLUE = '#2f5f73', RED = '#a3201a';
@@ -182,7 +182,7 @@ var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.
       const box = document.querySelector('#pk-duel>div'); box.className = 'scard';
       box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-duel').style.display='none'">✕</button><div class="sbody"><h3 style="margin:4px 0 6px;font:400 26px 'Reggae One',serif;color:#f0c75e">チャンバラ　盤と人物を選ぶ</h3>
         <p class="dlead">東と西に1〜5人。全員倒れたら負け（30巡で引き分け）。</p><div class="duelpick"></div></div>
-        <div class="sfoot"><div class="duelai">${duelAIHTML()}</div><div class="sides"><button style="background:${BLUE}" onclick="duelStartSolo('tosa')">東で遊ぶ<small>西は${DUELC.ai === 'claude' ? ' クロード' : DUELC.ai === 'strat' ? ' AI＋クロード' : 'AI'}</small></button><button style="background:${RED}" onclick="duelStartSolo('mima')">西で遊ぶ<small>東は${DUELC.ai === 'claude' ? ' クロード' : DUELC.ai === 'strat' ? ' AI＋クロード' : 'AI'}</small></button></div>
+        <div class="sfoot"><div class="duelai">${duelAIHTML()}</div><div class="sides"><button data-sd="tosa" onclick="scPick('tosa','duel')">東で遊ぶ</button><button data-sd="mima" onclick="scPick('mima','duel')">西で遊ぶ</button></div><button class="scgo" onclick="scGo('duel')"></button>
         <button class="tback" onclick="$('#pk-duel').style.display='none'">戻る</button></div>`;
       duelDraw(); continue; }
     const sc = E.scenario(x.k), box = document.querySelector('#pk-' + x.k + '>div');
@@ -194,7 +194,7 @@ var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.
     box.className = 'scard';
     box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || ENG.TURN_MAX}</b></div><div class="smap" style="background:${NOBIG.includes(x.k) ? `url(${x.map}) ${x.pos}` : `#14161c url(sc/big/${x.k}.jpg) center 40%/cover no-repeat`}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
       <p>${x.story}</p>${x.sides.map(table).join('')}${x.guide ? `<h4>この場面の遊び方</h4>${arGuide()}` : `<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}${sc.maxTurn || ['sannin', 'shinobi', 'oshigari'].includes(x.k) /* 30巡でどちらかの勝ちになる場面 */ ? '' : `<li>30巡が終わっても決着がつかなければ、引き分け</li>`}</ul>`}</div>
-      <div class="sfoot"><div class="duelai">${scAIHTML()}</div><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="scStart('${side}','${x.k}')">${name}<small class="scai-s">${SCAI === 'claude' ? '相手は Claude' : 'この側で遊ぶ'}</small></button>`).join('')}</div>
+      <div class="sfoot"><div class="duelai">${scAIHTML()}</div><div class="sides">${x.sides.map(([side, name]) => `<button data-sd="${side}" onclick="scPick('${side}','${x.k}')">${name}<small class="scai-s"></small></button>`).join('')}</div><button class="scgo" onclick="scGo('${x.k}')"></button>
       <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;
   }
   // 場面の絵を、題の画面のうちに1枚ずつ読んで持っておく（開いた時にすぐ出る）
@@ -204,7 +204,11 @@ var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.
 
 // v481：シナリオを1人で遊ぶときも、相手を Claude にできる（決闘と同じしくみ。vs.js）
 function scAIHTML() { return `<div class="dai"><span>相手</span>${[['ai', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${SCAI === k ? 'on' : ''}" onclick="scAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ ai: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。決定のたびにチャットで「手番」' })[SCAI] || ''}</small></div>`; }
-function scAI(k) { SCAI = k; try { localStorage.setItem('cb_scai', k); } catch (e) {}
-  document.querySelectorAll('.scard .sfoot .duelai').forEach(el => { if (!el.closest('#pk-duel')) el.innerHTML = scAIHTML(); });
-  document.querySelectorAll('.scard .scai-s').forEach(el => { el.textContent = k === 'claude' ? '相手はクロード' : k === 'strat' ? '相手はアプリAI＋クロード' : 'この側で遊ぶ'; }); }
+function scAI(k) { SCAI = k; document.querySelectorAll('.scard .sfoot .duelai').forEach(el => { if (!el.closest('#pk-duel')) el.innerHTML = scAIHTML(); }); scDraw(); }
+// v888：側に印を付け、「始める」の文を直す
+function scDraw() { document.querySelectorAll('.scard .sfoot').forEach(f => { const go = f.querySelector('.scgo'); if (!go) return; const ai = f.closest('#pk-duel') ? DUELC.ai : SCAI; f.querySelectorAll('.sides button').forEach(b => b.classList.toggle('on', b.dataset.sd === SCSIDE)); go.disabled = !(ai && SCSIDE); go.textContent = ai && SCSIDE ? '始める' : ai ? '動かす側を選んでください' : SCSIDE ? '相手を選んでください' : '相手と、動かす側を選んでください'; }); }
+function scReset() { SCSIDE = null; scAI(null); duelAI(null); }
+function scPick(side, kind) { const np = document.querySelector('#pk-' + kind); if (np && np.classList.contains('npk')) return netPick(side, kind); /* v819：2台の画面から開いた窓は、押すとその側を選んで戻る */ SCSIDE = side; scDraw(); }
+function scGo(kind) { if (!SCSIDE || !(kind === 'duel' ? DUELC.ai : SCAI)) return; kind === 'duel' ? duelStartSolo(SCSIDE) : scStart(SCSIDE, kind); }
 function scStart(side, kind) { const np = document.querySelector('#pk-' + kind); if (np && np.classList.contains('npk')) return netPick(side, kind); /* v819：2台の画面から開いた窓 */ if (kind === 'omiya') newGame(side); else newGame(side, undefined, kind); G.vs = null; if (SCAI === 'claude' || SCAI === 'strat') { VS.start({ kind }); G.vs.strat = SCAI === 'strat'; if (typeof render === 'function') render(); } }
+scReset();
