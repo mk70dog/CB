@@ -1014,7 +1014,7 @@ function startPlay(res) {
 let playTimer = null;
 // v858（ダルマさん 2026-12-29 23:52「やったかどうかがわからない」）：賭場改めの演出。「動くな！」と、顔が分かったときを、盤の上に大きく出してから進む
 const arKey = e => `${e.seg}|${e.t}`, arEvs = f => !f ? [] : f.ev.filter(e => e.d && (e.d.type === 'tobasu' || !['aratame', 'karakuri'].includes(G.st.kind) ? e.d.type === 'tobasu' : ['koe', 'rev', 'kote', 'muke', 'ura'].includes(e.d.type) || e.d.type === 'kk' && ['break', 'kae', 'ok', 'nige'].includes(e.d.k)) && !(G.arSeen || (G.arSeen = new Set())).has(G.st.turn + '|' + arKey(e)));
-const arPre = f => arEvs(f).filter(e => e.d.type === 'koe' || e.d.type === 'muke' || e.d.knife || e.d.type === 'kk');
+const arPre = f => arEvs(f).filter(e => ['koe', 'tobasu'].includes(e.d.type) || e.d.type === 'muke' || e.d.knife || e.d.type === 'kk');
 function arGone() { const o = document.getElementById('arfx'); if (o) o.remove(); }
 function arFx(L, then) { arGone(); if (!L.length || G.phase !== 'play') return then(); G.undo = null; undoSync(); /* 正体や声を見たあとは、決定を取り消せない */ const e = L[0], d = e.d, U = G.st.units, st = G.st, tok = G.arTok = (G.arTok || 0) + 1; G.arSeen.add(st.turn + '|' + arKey(e));
   const bw = $('#boardwrap').getBoundingClientRect(), o = document.createElement('div'); o.id = 'arfx'; o.style.cssText = `left:${bw.left}px;top:${bw.top}px;width:${visW()}px;height:${bw.height}px`; if (d.type === 'rev' && !U[d.u].rev && G.peek0 && G.peek0[d.u].rev) { const w = G.peek0[d.u]; G.peek = Object.assign({}, G.peek, { [d.u]: Object.fromEntries(PKK.filter(k => w[k] !== undefined).map(k => [k, w[k]])) }); render(); } const u = vU(U[d.u]);
@@ -1030,7 +1030,7 @@ function playStep() {
   if (!G.frames) return; let f;
   if (G.arPost && G.arPost.length) { const L = G.arPost; G.arPost = null; return arFx(L, playStep); }
   if (G.playIdx >= G.frames.length) { if (!G.fudaPend) return endPlay();
-    if (G.part && judgeOf(G.part).length > (G.fShown[G.part.seg] || 0)) f = G.part; // v643：次の札を選ぶ前に、すんだ斬り合いの結果を見せる
+    if (G.part && judgeOf(G.part).length > (G.fShown[G.part.sk] || 0)) f = G.part; // v643：次の札を選ぶ前に、すんだ斬り合いの結果を見せる
     else if (G.fudaPend.moot) { G.fudaPicks[G.fudaK] = G.fudaPend.hand[Math.min(1, G.fudaPend.hand.length - 1)]; return fudaGo(); } // 前の斬り合いで相手がもう倒れた：選ばせない
     else { const L = arPre(G.part); return L.length ? arFx(L, fudaAsk) : fudaAsk(); } }
   else f = G.frames[G.playIdx++]; G.playFrame = f; const from = G.prevU; G.jPrev = from; G.prevU = f.units; G.fxStatic = '';
@@ -1040,7 +1040,7 @@ function playStep() {
   f.units.forEach((v, k) => { const u = G.st.units[k]; if ((u.side === G.me || (f.vis && f.vis.has(k))) && f.ev.some(e => e.kind !== 'late' && e.t.startsWith(u.name) && /斬|突|止め/.test(e.t))) G.flash.push( /* v487：見えていない敵の所には赤い輪を出さない（居場所がばれていた） */{ fl: v.fl, i: v.i, c: u.side === G.me ? '#ffd257' : '#e0402a' }); });
   const mineFl = f.units.filter((v, k) => G.st.units[k].side === G.me && !v.out).map(v => v.fl);
   // 斬り合い・身構えなどがあった場面は止めて、判定を見せる（「次へ」で進む）
-  { const L = judgeOf(f), L2 = L.slice(G.fShown[f.seg] || 0), Q = []; G.fShown[f.seg] = L.length; for (const e of L2) { if (!Q.length || !G.net && e.d && ['atk', 'guard'].includes(e.d.type)) Q.push([]); Q[Q.length - 1].push(e); } G.jq = Q.slice(1); G.judge = Q[0] || []; G.jStep = (G.jStep || 0) + 1; G.jScr = null; } // v643：斬り合いは1つずつ見せる（2台の対戦は、振る順の合図があるので今までどおりまとめて）
+  { const L = judgeOf(f), L2 = L.slice(G.fShown[f.sk] || 0), Q = []; G.fShown[f.sk] = L.length; for (const e of L2) { if (!Q.length || !G.net && e.d && ['atk', 'guard'].includes(e.d.type)) Q.push([]); Q[Q.length - 1].push(e); } G.jq = Q.slice(1); G.judge = Q[0] || []; G.jStep = (G.jStep || 0) + 1; G.jScr = null; } // v643：斬り合いは1つずつ見せる（2台の対戦は、振る順の合図があるので今までどおりまとめて）
   playFloor(from, f); { const L = arPre(f), P = arEvs(f).filter(e => !L.includes(e)); G.arPost = f === G.part ? null : P; arFx(L, () => judgeShow(f, from)); } }
 const duoFl = (A, T) => !A ? G.floor : !T || A.fl === T.fl ? A.fl : (E.pairOf(A.fl) || { lo: A.fl }).lo; // v711：段の下と上の斬り合いは、2人とも映る下の階の盤で見せる
 function judgeShow(f, from) {
@@ -1225,7 +1225,7 @@ const cm = false, locLine = '';
 // v736（ダルマさん 2026-12-26 15:06）：協力で、自分の剣客がかかわらない斬り合い（相方の斬り合い）は、結果を3秒ほど見せてから「次へ」なしで進める
 const judgeHas = fn => (G.judge || []).some(e => { const d = e.d || {}, ids = [d.att, d.tgt, d.who].filter(x => x != null); return ids.length ? ids.some(i => fn(G.st.units[i])) : G.st.units.some(u => fn(u) && (e.t || '').includes(u.short || u.name)); }), judgeMine = () => judgeHas(myU);
 // v737（ダルマさん 2026-12-26 15:25「相方と同じ画面を表示させる」）：相方だけの斬り合いは、相方の画面に合わせる。手札・選んでいる札・伏せた手傷札をそのまま見せ、相方が「次へ」を押したら、こちらも進む。合図は NET.view（部屋の turns/<巡>/view/<slot>）
-const viewKey = () => { const d = ((G.judge || []).find(e => e.d) || {}).d || {}, sg = (G.playFrame || {}).seg || 0; return ['n', sg, (G.fShown || {})[sg] || 0, (G.jq || []).length, d.att, d.tgt, d.who, d.diff].map(x => x == null ? 'x' : x).join('_'); };
+const viewKey = () => { const d = ((G.judge || []).find(e => e.d) || {}).d || {}, sg = (G.playFrame || {}).sk || 0; return ['n', sg, (G.fShown || {})[sg] || 0, (G.jq || []).length, d.att, d.tgt, d.who, d.diff].map(x => x == null ? 'x' : x).join('_'); };
 const following = () => !!(G.coop && G.net && G.phase === 'play' && G.judge && G.judge.length && !judgeMine());
 function autoNext() { if (!following() || G.anStep === G.jStep) return; const g = G, k = G.anStep = G.jStep, key = viewKey(), t0 = Date.now(), mateIn = judgeHas(u => u.side === G.me && !myU(u)); /* 相方の剣客もかかわらない知らせは、3秒で進む */ let q = Date.now();
   setTimeout(function go() { if (G !== g || G.jStep !== k || G.phase !== 'play' || !G.judge || !G.judge.length) return; if (!judgeDiceDone() || G.rolling) q = Date.now();
