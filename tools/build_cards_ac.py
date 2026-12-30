@@ -23,7 +23,7 @@ def action(art, n, sub, t, sp):
   im = paper(11).copy(); a, mk = soft(art, 330, 440); base = im.crop((10, 70, 340, 510)); im.paste(Image.composite(ImageChops.multiply(base, a), base, mk), (10, 70))
   d = frame(im)
   d.rounded_rectangle((30, 30, 134, 154), 8, fill=RED); d.text((82, 40), '時', font=f(30), fill=CRM, anchor='ma'); d.text((82, 70), str(t), font=f(62), fill=CRM, anchor='ma')
-  fs = 92 if len(n) <= 2 else 78 if len(n) <= 4 else 64; y = 40
+  fs = 92 if len(n) <= 2 else 78 if len(n) <= 4 else 64 if len(n) <= 5 else 60; y = 40 if len(n) <= 5 else 32
   for ch in n: d.text((330, y), ch, font=f(fs), fill=INK, anchor='ma', stroke_width=8, stroke_fill=BG); y += fs
   if sub:
     y = 60; fz = 46 if len(sub) <= 3 else 38

@@ -1,3 +1,24 @@
+// v869（ダルマさん 2026-12-30 10:53〜10:57「実施」・見本イ）：賭場改めは決まりが多いので、要点3つと「基本・新選組・長州」の3つに分けて見せる。決まりを変えたら、ここも直す
+function arGuide() { const sv=(x)=>`<svg viewBox="-18 -18 36 36" width="46" height="46">${x}</svg>`,
+ nm=t=>`<rect x="-15" y="-4.6" width="30" height="9.2" fill="#14100b"/><text y="3.2" text-anchor="middle" font-size="8.6" font-weight="900" fill="#efe2c2">${t}</text>`,
+ bd=(x,y,t,c,f='#fff')=>`<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="#f0e6cc" stroke-width=".9"/><text x="${x}" y="${y+2.9}" text-anchor="middle" font-size="8" font-weight="900" fill="${f}">${t}</text>`,
+ disc=(c,o='')=>`<circle r="15" fill="${c}" stroke="#14100b" stroke-width="1.2"/><circle r="13.4" fill="none" stroke="#efe2c2" stroke-width=".6"/>${o}`;
+const P=[[sv(`<circle r="15.4" fill="#0b0c10" stroke="#4d4a42" stroke-width="1.6"/><circle cy="-3.4" r="4.6" fill="#2b2c33"/><path d="M-8.4 9.6Q-8.4 2.4 0 2.4T8.4 9.6Z" fill="#2b2c33"/>`),'黒い影','2マス以上離れた客。だれかも分からない'],
+ [sv(disc('#2f5f73',nm('客二'))),'客','すぐそばに来て姿が見えた客。間者かどうかは、まだ分からない'],
+ [sv(disc('#2f5f73',nm('客二'))+bd(-11,10,'間','#a3201a')),'間','正体の分かった間者。斬ってよい'],
+ [sv(`<g opacity=".6" transform="scale(.78)">${disc('#6b6459',nm('客一'))}</g>`+bd(-9,8,'帰','#d9c9a3','#15100c')),'帰','放免した客。もう関係ない'],
+ [sv(disc('#2f5f73',nm('客三'))+bd(11,10,'止','#3d4a5c')),'止','「動くな！」で、この巡は足が止まっている']];
+const cardR=(n,t,x)=>`<div class="ak"><b>${n}</b><i>${t}</i><p>${x}</p></div>`;
+const top=`<div class="a3"><div><em>一</em><p>客<b>6人</b>の中に、長州の間者が<b>1〜3人</b>まぎれている</p></div><div><em>二</em><p>新選組は<b>正面に立って</b>、巡の終わりに顔を見る</p></div><div><em>三</em><p>間者は<b>横か背後</b>へ回って、隠し刀で斬る</p></div></div>`;
+const kao=`<h5>顔が分かるとき・分からないとき</h5><table class="akt"><tr><td class="y">○</td><td>巡の終わりに、<b>1マス先の正面</b>にいる客1人</td></tr><tr><td class="n">×</td><td>客が<b>後ろ向き</b>（札「こっちを向け」で向かせる）。横顔なら分かる</td></tr><tr><td class="n">×</td><td>自分の横や背後にいる客・途中ですれ違った客</td></tr><tr><td class="n">×</td><td>間に閉まった襖や壁がある</td></tr></table><p class="as">ただの客なら放免。間者なら正体が出て、その場で刀を抜く</p>`;
+const sin=cardR('こっちを向け','1手・何度でも','1マス先の正面の客を、自分の方へ向かせる。隠し刀を構えた間者は、その場で斬りかかる。声をかけた手は受けられない')+cardR('動くな！','1手・1人1回','4マス以内の客は、この巡は動けない。放免した客も止まる。隠し刀は止まらない。小鉄は使えない')+cardR('客を斬る','ふつうの攻め札','名を選んだ客だけ斬れる。ただの客なら遅れ2。<b>斬り倒すと新選組の負け</b>')+cardR('鎬で受ける','いつもの札','正面からの隠し刀を止める。横と背後からは止まらない');
+const cho=cardR('隠し刀','1手・1人1回','1マス先の相手へ攻め＋2。横や背後からなら、もっと強い。使うと正体がばれて遅れ1')+cardR('構えて待つ','隠し刀','置いた手に相手がいなければ、顔を見られるか「こっちを向け」と言われたときに抜く。抜かなければ、次の巡にまた使える')+cardR('背を向ける','向きの札','後ろ向きなら顔を見られない。ただの客も同じようにできる')+cardR('ただの客','6人とも動かせる','刀は持てない。おとりにも、相手の道をふさぐのにも使える');
+const kumi=`<h5>長州の組（始める前に選ぶ。新選組には知らせない）</h5><table class="akt"><tr><td class="k">大物1人</td><td>桂小五郎・太田市之進・河上彦斎のだれか</td></tr><tr><td class="k">中物＋小物</td><td>吉田稔麿か大高忠兵衛と、名のない間者1人</td></tr><tr><td class="k">小物3人</td><td>名のない間者3人</td></tr></table>`;
+const koma=`<h5>駒の見え方（新選組から）</h5><div class="akm">${P.map(p=>`<div>${p[0]}<p><b>${p[1]}</b><span>${p[2]}</span></p></div>`).join('')}</div>`;
+const etc=`<h5>そのほか</h5><table class="akt"><tr><td class="k">小鉄</td><td>永倉か斎藤が倒れると、まる2巡で裏の縁側に駆けつける</td></tr><tr><td class="k">座敷</td><td>客は座敷・土間・縁側から出られない。正体のばれた間者と、放免した客は出られる</td></tr><tr><td class="k">始まり</td><td>新選組は先斗町通の好きな所。客は6つの席で、だれがどこに座るかは長州が決める</td></tr><tr><td class="k">24巡</td><td>決着がつかなければ引き分け</td></tr></table>`;
+const S=(t,x)=>`<h5>${t}</h5><div class="akg">${x}</div>`, TB=[koma+etc,kao+S('使う札',sin),S('使う札',cho)+kumi];
+return top+`<div class="atb">${['基本','新選組','長州'].map((t,i)=>`<button class="${i?'':'on'}" onclick="arGuideTab(this,${i})">${t}</button>`).join('')}</div>`+TB.map((h,i)=>`<div class="atp"${i?' style="display:none"':''}>${h}</div>`).join(''); }
+function arGuideTab(b, n) { const w = b.closest('.atb'); [...w.children].forEach((x, i) => x.classList.toggle('on', i === n)); [...w.parentNode.querySelectorAll('.atp')].forEach((x, i) => { x.style.display = i === n ? '' : 'none'; }); }
 var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.setItem('cb_ai763', '1'); localStorage.setItem('cb_scai', 'claude'); } return localStorage.getItem('cb_scai') || 'claude'; } catch (e) { return 'claude'; } })(); // v481。v763（ダルマさん 2026-12-27）：相手のはじめは「🤖 クロード」
 // シナリオカード（シナリオを選ぶ窓の中身）。能力の数字はルール（E.scenario）から読む
 (function () {
@@ -112,7 +133,7 @@ var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.
       sides: [['tosa', '長州の間者　不意を打つ', ['客五'], '永倉と斎藤を2人とも倒す／新選組が、ただの客を斬り倒す'],
         ['mima', '新選組　間者を見抜く', ['永倉', '斎藤'], '長州の間者をみな倒す（何人いるかは分からない）']],
       note: { 客五: '間者は6人のうち1〜3人。だれが間者かは、毎回変わる', 永倉: '先斗町通から', 斎藤: '先斗町通から。どちらかが倒れると、2巡後に会津小鉄が裏から駆けつける' },
-      rules: ['<b>客</b>：6人のうち1〜3人が長州の間者。長州の側は、ただの客も含めて6人とも動かせる。新選組の側からは6人とも「客」に見え、間者の人数も分からない。ただの客は刀を持てない', '<b>長州の組</b>：長州の側が、始める前に3つから選ぶ。大物1人（桂小五郎・太田市之進・河上彦斎のだれか）／中物＋小物（吉田稔麿か大高忠兵衛と、名のない間者1人）／小物3人。どの組かは、新選組には知らされない。顔が分かるまでは、だれもがただの客と同じに見える', '<b>座敷</b>：客は、座敷（土間と縁側もふくむ）から出られない。正体のばれた間者だけは、外へも出られる（逃げても勝ちにはならない）', '<b>席</b>：始まりの席は6つで、場所は決まっている。長州の側は、だれがどの席に座るかを決める。客を押してから別の席の客を押すと、入れ替わる', '<b>新選組の始まり</b>：永倉と斎藤は、先斗町通の好きな所に置ける', '<b>小鉄</b>：永倉か斎藤のどちらかが倒れると、裏の河原の会津小鉄に知らせが走る。まる2巡たつと裏の縁側に現れ、次の巡から動かせる。「動くな！」は使えない。長州は、小鉄を倒さなくても勝てる', '<b>暗がり</b>：新選組の側から2マス以上離れた客は、黒い影になり、だれだか分からない。刀を抜いた間者は影にならない', '<b>隠し刀</b>：間者の札（1手・1人1回）。正体がばれる前だけ使える。1マス先の相手へ、攻め＋2で斬る。横や背後からなら、もっと強い。相手がいなければ懐で構えて待ち、この巡に顔を見られる直前に抜く。抜かなければ、次の巡にまた使える。使うと正体がばれ、遅れ1。正面からなら、鎬で受けると止まる', '<b>顔を見る</b>：札はいらない。巡の終わりに、1マス先の正面にいる客1人の顔が、ひとりでに分かる。ただの客なら放免で、表から帰る。間者なら正体が出て、その場で刀を抜く。横や背後の客の顔は見えない', '<b>動くな！</b>：永倉と斎藤の札（1手・1人1回）。4マス以内の客は、壁ごしでも、この巡はその場から動けない。放免した客も止まる。間者の隠し刀は止まらない', '<b>客を斬る</b>：まだ顔を見ていない客は、攻め札でその客の名を選んだときだけ斬れる。ただの客だったら、斬った人は遅れ2。斬り倒すと、新選組の負け', '<b>印</b>：間＝間者　帰＝放免した客（小さく薄い駒）　止＝足を止めている'] },
+      rules: [], guide: 1 },
     { k: 'hikeshi', t: '江戸の火消し', date: '元治元年冬　夜', map: 'b5.jpg?v=659', pos: '80% 6%/170%',
       story: '一橋慶喜に従って上京した江戸の火消しの大親分・新門辰五郎。その子分の新吉が、先斗町の賭場でいかさまにあい、名張屋新蔵の一家に捕まった。辰五郎は子分を連れ、鴨川の舟で河原の桟橋に着く。鳶口を手に、賭場へ乗り込む。',
       sides: [['tosa', '辰五郎の一家　新吉を連れ戻す', ['辰五郎', '亀吉', '留吉', '新吉'], '新吉を桟橋まで連れ戻す／名張屋新蔵を倒す'],
@@ -165,7 +186,7 @@ var SCAI = (() => { try { if (!localStorage.getItem('cb_ai763')) { localStorage.
     const arg = x.k === 'omiya' ? '' : `,undefined,'${x.k}'`;
     box.className = 'scard';
     box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || ENG.TURN_MAX}</b></div><div class="smap" style="background:${NOBIG.includes(x.k) ? `url(${x.map}) ${x.pos}` : `#14161c url(sc/big/${x.k}.jpg) center 40%/cover no-repeat`}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
-      <p>${x.story}</p>${x.sides.map(table).join('')}<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}${sc.maxTurn || ['sannin', 'shinobi', 'oshigari'].includes(x.k) /* 24巡でどちらかの勝ちになる場面 */ ? '' : `<li>24巡が終わっても決着がつかなければ、引き分け</li>`}</ul></div>
+      <p>${x.story}</p>${x.sides.map(table).join('')}${x.guide ? `<h4>この場面の遊び方</h4>${arGuide()}` : `<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}${sc.maxTurn || ['sannin', 'shinobi', 'oshigari'].includes(x.k) /* 24巡でどちらかの勝ちになる場面 */ ? '' : `<li>24巡が終わっても決着がつかなければ、引き分け</li>`}</ul>`}</div>
       <div class="sfoot"><div class="duelai">${scAIHTML()}</div><div class="sides">${x.sides.map(([side, name], n) => `<button style="background:${n ? RED : BLUE}" onclick="scStart('${side}','${x.k}')">${name}<small class="scai-s">${SCAI === 'claude' ? '相手は Claude' : 'この側で遊ぶ'}</small></button>`).join('')}</div>
       <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;
   }
