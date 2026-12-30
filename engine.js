@@ -419,7 +419,9 @@ const ENG = (() => {
   // 落ちる所：選んだマス。届かなくなっていれば、そのいちばん近く。選んでいなければ、正面のいちばん遠く。投げられなければ -1
   function snStone(st, u, s, at) { const L = snStones(st, u, s); if (!L.length) return -1; if (at != null && L.includes(at)) return at; const v = j => { const r = Math.abs(relA(s.i, s.dir, j)), d = dist(s.i, j); return at != null ? dist(at, j) * 100 + r : (r > 8 ? 1e4 : 0) + (SN_THROW - d) * 100 + r; }; let b = L[0]; for (const j of L) if (v(j) < v(b)) b = j; return b; }
   // 探せる物：1＝落ちている密書、箱＝まだ開けていない文箱
-  function snBox(st, u, s) { const S = st.sn; if (!S || u.side !== 'tosa' || S.by != null) return null; if (S.at && S.at.fl === s.fl && dist(S.at.i, s.i) <= 1) return 1; if (S.got) return null; const nr = b => b.fl === s.fl && dist(b.i, s.i) <= 1; return S.box.find(b => !b.op && nr(b)) || (snCand().some((G, k) => G.some((c, j) => !S.pk[k][j] && nr(c))) ? 2 : null); } // 2＝まだのぞいていない部屋（あるかどうか分からない）
+  // v882（ダルマさんのログ 2026-12-30 15:18）：じかに手の届く所（同じマスか、壁・閉まった戸をはさまない1マス）。前は壁ごしでも、見張りが「着いた」と数えて止まり、文箱も壁の外から開けられた
+  const snTouch = (fl, i, k) => fl === k.fl && (i === k.i || (dist(i, k.i) === 1 && cutOK(fl, i, k.i)));
+  function snBox(st, u, s) { const S = st.sn; if (!S || u.side !== 'tosa' || S.by != null) return null; if (S.at && snTouch(s.fl, s.i, S.at)) return 1; if (S.got) return null; const nr = b => snTouch(s.fl, s.i, b); return S.box.find(b => !b.op && nr(b)) || (snCand().some((G, k) => G.some((c, j) => !S.pk[k][j] && nr(c))) ? 2 : null); } // 2＝まだのぞいていない部屋（あるかどうか分からない）
   // 声を立てさせずに倒せるか：まだ騒ぎになっておらず、一家のだれにも見られていないか、相手が目つぶしで見えない
   const snQuiet = (st, u, v) => !!st.sn && st.sn.al < 2 && u.side === 'tosa' && v.side === 'mima' && (u.hidden || (!!v.snB && v.delay > 0));
   // 音：用心棒は忍び足。戸面は体が大きいので少し響く。走る・斬り合いはそのまま
@@ -442,7 +444,7 @@ const ENG = (() => {
         if (w.short === '子分' && S.got) { const G = snGateIn(S.door), c = [...Array(N).keys()].filter(i => HXI[9][i] && HXI[9][i].walk && HXI[9][i].name === HXI[9][G[0]].name && !U.some(x => x !== w && alive(x) && x.fl === 9 && x.i === i)).sort((a, b) => Math.min(...G.map(g => dist(g, a))) - Math.min(...G.map(g => dist(g, b))) || a - b)[0]; w.fl = 9; w.i = c; w.dir = angVert(c, L2I('X15')); }
         say(w.short === '子分' ? `${w.name}が飛び出してきた` : `${w.name}が仲居部屋から助けに来た`, seg); } }
     if (S.al === 0 && U.some(w => w.side === 'tosa' && alive(w) && st.last['mima' + w.id] && !st.last['mima' + w.id].gone)) S.al = 1;
-    if (S.nz && (st.turn - S.nz.t > 2 || U.some(g => g.side === 'mima' && alive(g) && g.fl === S.nz.fl && dist(g.i, S.nz.i) <= 1))) S.nz = null; snLook(st); // 見に行って、何もいなければ忘れる
+    if (S.nz && (st.turn - S.nz.t > 2 || U.some(g => g.side === 'mima' && alive(g) && snTouch(g.fl, g.i, S.nz)))) S.nz = null; snLook(st); // 見に行って、何もいなければ忘れる
     if (S.al === 1 && !S.nz && !U.some(w => w.side === 'tosa' && alive(w) && st.last['mima' + w.id] && !st.last['mima' + w.id].gone && !(st.turn - (st.last['mima' + w.id].t || st.turn) > 3)) && !U.some(g => g.saw)) S.al = 0;
   }
   // 見張りの AI。静かなうちは決まった道を見回り、音がすれば近い1人が見に行く。騒ぎになったら、分からない敵には出口を固める。null＝ふつうの AI
@@ -450,9 +452,9 @@ const ENG = (() => {
     const K = st.units.filter(w => w.side === 'tosa' && alive(w)).map(w => { if (V.has(w.id)) return S.al === 2 || sees(u, w) ? { fl: w.fl, i: w.i, v: 1 } : null; /* v820：声が上がるまでは、見つけた本人しか知らない */ const l = st.last['mima' + w.id]; return l && !l.gone && !l.cold && l.i >= 0 && st.turn - (l.t || st.turn) <= (S.al === 2 ? 5 : 2) ? { fl: l.fl, i: l.i, v: 0 } : null; }).filter(Boolean);
     const at = (w, k) => (k.fl === w.fl ? 0 : 20) + dist(k.i, w.i), k0 = K.slice().sort((a, b) => at(u, a) - at(u, b))[0]; if (k0 && k0.v && sees(u, { fl: k0.fl, i: k0.i, side: 'tosa' })) return null;
     const M = st.units.filter(w => w.side === 'mima' && alive(w) && !w.stay), fin = p => { while (p.length < 4 && canAdd(st, u, p, { c: 'wait' })) p.push({ c: 'wait' }); return p.length ? p : [{ c: 'wait' }]; };
-    const go = (fl, i, r, max) => { const p = walkPlan(st, u, (f, j) => f === fl && dist(j, i) <= r && !occupied(st, f, j, u), null, [], max); return p.length ? fin(p) : null; };
-    if (k0) { const n = S.al === 2 ? 4 : k0.v ? 2 : 1, near = M.filter(w => S.al === 2 || !w.lead).sort((a, b) => at(a, k0) - at(b, k0) || a.id - b.id).slice(0, n); if (near.includes(u)) { const p = go(k0.fl, k0.i, 1, 4); if (p) return p; return fin(faceTo(st, u, [], k0.i)); } }
-    if (S.nz && S.al < 2 && !u.lead && u.fl === S.nz.fl && dist(u.i, S.nz.i) <= SN_STONE && M.filter(w => !w.lead && w.fl === S.nz.fl).sort((a, b) => dist(a.i, S.nz.i) - dist(b.i, S.nz.i) || a.id - b.id).slice(0, 2).includes(u)) { const p = go(S.nz.fl, S.nz.i, 1, 4); if (p) return p; }
+    const go = (fl, i, r, max) => { const p = walkPlan(st, u, (f, j) => f === fl && dist(j, i) <= r && !occupied(st, f, j, u), null, [], max); return p.length ? fin(p) : null; }, goT = (k, max) => { const p = walkPlan(st, u, (f, j) => snTouch(f, j, k) && !occupied(st, f, j, u), null, [], max); return p.length ? fin(p) : null; };
+    if (k0) { const n = S.al === 2 ? 4 : k0.v ? 2 : 1, near = M.filter(w => S.al === 2 || !w.lead).sort((a, b) => at(a, k0) - at(b, k0) || a.id - b.id).slice(0, n); if (near.includes(u)) { const p = goT(k0, 4) || (snTouch(u.fl, u.i, k0) ? null : go(k0.fl, k0.i, 2, 4)); if (p) return p; return fin(faceTo(st, u, [], k0.i)); } }
+    if (S.nz && S.al < 2 && !u.lead && u.fl === S.nz.fl && dist(u.i, S.nz.i) <= SN_STONE && M.filter(w => !w.lead && w.fl === S.nz.fl).sort((a, b) => dist(a.i, S.nz.i) - dist(b.i, S.nz.i) || a.id - b.id).slice(0, 2).includes(u)) { const p = goT(S.nz, 4); if (p) return p; }
     if (S.al === 2) { const n = M.indexOf(u), kg = S.kd.mima && S.door, g = kg ? (n % 3 < 2 ? SN_GS[kg] : null) : n % 3 === 0 ? SN_GS.裏 : n % 3 === 1 ? SN_GS.表 : null; if (g) { const p = go(9, L2I(g), 1, 4); if (p) return p; return fin(faceTo(st, u, [], L2I(g === SN_GS.裏 ? 'M12' : 'AT5'))); } }
     if (S.kd.mima && !u.lead && u.fl === 9 && M.filter(w => !w.lead && w.fl === 9).sort((a, b) => dist(a.i, L2I(SN_GS[S.door])) - dist(b.i, L2I(SN_GS[S.door])) || a.id - b.id).slice(0, 2).includes(u)) { const g = SN_GS[S.door], p = go(9, L2I(g), 1, 4); if (p) return p; return fin(faceTo(st, u, [], L2I(g === SN_GS.裏 ? 'M12' : 'AT5'))); } // v830：灯りに気づいたら、近い2人が戸の前を固める
     if (u.lead) { const P = S.post; if (P && !(u.fl === P.fl && dist(u.i, P.i) <= 1)) { const p = go(P.fl, P.i, 1, 3); if (p) return p; } return fin((st.turn + u.id) % 2 ? [{ c: 'tr' }] : []); }
@@ -469,9 +471,9 @@ const ENG = (() => {
     if (n && (S.al === 2 || sees(n, u))) return null; const ok = p => p.length ? p : null, cut = p => { for (const t of ['胴', '面', '袈裟', '逆袈裟']) if (canAdd(st, u, p, { c: 'cut', t })) { p.push({ c: 'cut', t }); return p; } return null; };
     if (n) { const p = walkPlan(st, u, (fl, i) => fl === n.fl && dist(i, n.i) === 1 && !occupied(st, fl, i, u), null, [], 2); faceTo(st, u, p, n.i); const c = cut(p); if (c) return c; }
     if (snBox(st, u, u) && canAdd(st, u, [], { c: 'saga' })) return [{ c: 'saga' }];
-    const M = st.units.filter(w => w.side === 'tosa' && alive(w) && !w.stay), to = (fl, i, r) => { const p = walkPlan(st, u, (f, j) => f === fl && dist(j, i) <= r && !occupied(st, f, j, u), null); return ok(p); };
-    if (S.at) { const p = to(S.at.fl, S.at.i, 1); if (p) return p; }
-    if (S.by == null && !S.got) { const B = snCand().flatMap((G, k) => S.bk[k] ? (S.box[k].op ? [] : [S.box[k]]) : G.filter((c, j) => !S.pk[k][j])), d = (w, b) => (w.fl === b.fl ? 0 : 30) + dist(w.i, b.i), b = u === M[0] || B.length < 2 ? B[0] : B[B.length - 1]; if (b) { const p = to(b.fl, b.i, 1); if (p) return p; } }
+    const M = st.units.filter(w => w.side === 'tosa' && alive(w) && !w.stay), to = (fl, i, r) => { const p = walkPlan(st, u, (f, j) => f === fl && dist(j, i) <= r && !occupied(st, f, j, u), null); return ok(p); }, toT = k => ok(walkPlan(st, u, (f, j) => snTouch(f, j, k) && !occupied(st, f, j, u), null)); /* v882 */
+    if (S.at) { const p = toT(S.at); if (p) return p; }
+    if (S.by == null && !S.got) { const B = snCand().flatMap((G, k) => S.bk[k] ? (S.box[k].op ? [] : [S.box[k]]) : G.filter((c, j) => !S.pk[k][j])), d = (w, b) => (w.fl === b.fl ? 0 : 30) + dist(w.i, b.i), b = u === M[0] || B.length < 2 ? B[0] : B[B.length - 1]; if (b) { const p = toT(b); if (p) return p; } }
     if (S.got) { if (S.kd.tosa) { const ex = new Set(snExit(S.door)), p = walkPlan(st, u, (fl, i) => fl === 9 && ex.has(i), null); if (p.length) return p; }
       else { const len = (w, g) => (bfs(st, w, (f, j) => f === 9 && dist(j, L2I(g)) <= 1) || { length: 999 }).length, c = S.by != null ? st.units[S.by] : M[0], near = c && len(c, SN_GS.裏) <= len(c, SN_GS.表) ? '裏' : '表', g = SN_GS[u === c ? near : near === '裏' ? '表' : '裏']; const p = to(9, L2I(g), 1); if (p) return p; } }
     return to(9, L2I(u === M[0] ? 'AC18' : 'S17'), 1) || [{ c: 'wait' }]; }
@@ -1456,7 +1458,7 @@ const ENG = (() => {
       case 'koishi': { const j = snStone(st, u, u, a.at); if (j < 0) { say(`${u.name}は小石を投げられなかった`, seg, 'info'); break; } st.sn.nz = { fl: u.fl, i: j, t: st.turn }; say(`${u.name}が小石を投げた`, seg);
         const w = st.units.filter(g => g.side === 'mima' && alive(g) && g.fl === u.fl && dist(g.i, j) <= SN_STONE); if (w.length) { say(`${w[0].name}が物音を聞いた`, seg, 'hear'); if (st.sn.al === 0) st.sn.al = 1; } else st.sn.nz = null; break; }
       case 'hiku': wnMakiFall(st, u, seg, say); break;
-      case 'saga': { if (st.wn) { wnOpen(st, u, seg, say); break; } const b = snBox(st, u, u), S = st.sn; if (b === 2) { snCand().forEach((G, k) => G.forEach((c, j) => { if (c.fl === u.fl && dist(c.i, u.i) <= 1) S.pk[k][j] = 1; })); say(`${u.name}は文箱を見つけられなかった`, seg, 'info'); break; } if (!b) { say(`${u.name}は何も見つけられなかった`, seg, 'info'); break; }
+      case 'saga': { if (st.wn) { wnOpen(st, u, seg, say); break; } const b = snBox(st, u, u), S = st.sn; if (b === 2) { snCand().forEach((G, k) => G.forEach((c, j) => { if (snTouch(u.fl, u.i, c)) S.pk[k][j] = 1; })); say(`${u.name}は文箱を見つけられなかった`, seg, 'info'); break; } if (!b) { say(`${u.name}は何も見つけられなかった`, seg, 'info'); break; }
         if (b === 1) { S.by = u.id; S.at = null; say(`${u.name}が密書を拾った`, seg); break; } b.op = 1; S.bk[S.box.indexOf(b)] = 1;
         if (S.box.indexOf(b) === S.real) { S.by = u.id; S.got = 1; S.lock[S.door] = 0; say(`${u.name}が${b.nm}の文箱から密書を見つけた`, seg); } else say(`${u.name}が${b.nm}の文箱を開けた。密書はない`, seg, 'info'); break; } // v817
       case 'kane': { const K = st.kane; if (!K || K.by != null || K.fl !== u.fl || dist(K.i, u.i) > 1) { say(`${u.name}は金包みを取れなかった`, seg, 'info'); break; } K.by = u.id; u.norun = true; say(`${u.name}が${K.got ? '落ちていた' : '金箱の'}金包みを奪った`, seg, 'drop'); K.got = 1; break; } // v777

@@ -10,3 +10,5 @@ st = mk(); put(st, E.snCand()[0][0], 1); run(st, []); ok('先に文箱を見つ�
 put(st, E.snCand()[0][1], 1); run(st, []); ok('そのあと十畳を見ると消える', st.sn.pk[0][1] === 1);
 st = mk(); put(st, E.snCand()[0][0], 0); run(st, [{ c: 'saga' }]); ok('見ていなくても、すぐそばで探せば開く', st.sn.bk[0] === 1 && st.sn.box[0].op === 1);
 console.log('だめ', bad);
+// v882：壁の外からは、文箱に手が届かない
+{ let b2 = 0; const st = mk(); for (const c of E.snCand().flat()) for (let d = 0; d < 6; d++) { const j = E.NB[c.i * 6 + d]; if (j < 0 || !E.HXI[c.fl][j] || !E.HXI[c.fl][j].walk || !E.inFl(c.fl, j)) continue; E.useOpen(st); const same = E.HXI[c.fl][j].name === E.HXI[c.fl][c.i].name, r = E.snBox(st, { side: 'tosa' }, { fl: c.fl, i: j }); if (!!r !== same) { b2++; console.log(c.nm, E.idOf(j), E.HXI[c.fl][j].name, !!r); } } console.log(b2 ? 'だめ' : 'よし', '文箱は部屋の中からだけ手が届く', b2); process.exitCode = b2 ? 1 : 0; }
