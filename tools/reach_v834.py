@@ -24,7 +24,7 @@ T=Image.open('cards/r_k07.jpg').convert('RGB').resize((240,348));ImageDraw.Draw(
 a=Image.open('art/katamen_src.jpg').convert('RGB').crop((60,500,1660,2060)).point(lambda v:min(255,int(v*255/246)));z=142/1230;a=a.resize((round(a.width*z),round(a.height*z)),Image.LANCZOS)
 x,y=14,297-round((2020-500)*z);m=Image.new('RGB',o.size,(255,255,255));m.paste(a,(x,y));o=ImageChops.multiply(o,m);o.save('cards/r_k03k.jpg',quality=93)
 put('cards/r_k03k.jpg','cards/r_k03k.jpg',diagram(CUT))
-for n,g in{'s_metsu':diagram(ADJ),'s_shikomi':diagram(ADJ),'s_oshidasu':diagram(PIERCE)}.items():put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',g)
+for n,g in{'s_metsu':diagram(ADJ),'s_shikomi':diagram(ADJ)}.items():put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',g)
 put('cards/s_tanzutsu.jpg','cards/r_s_tanzutsu.jpg',far('5マスまで'),16,148)
 for n in('s_nukiuchi','s_kotengu','s_rikioshi'):put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',diagram(PIERCE)) # v635 から近すぎの−1はない
 put('cards/k39.jpg','cards/r_k39.jpg',diagram(ADJ));put('cards/k40.jpg','cards/r_k40.jpg',ring(8),22,98);put('cards/k41.jpg','cards/r_k41.jpg',ring(8),22,98);put('cards/k42.jpg','cards/r_k42.jpg',far('4マス先'),16,98);put('cards/k43.jpg','cards/r_k43.jpg',far('4マスまで'),16,98) # v835：縄を引く
@@ -32,3 +32,4 @@ put('cards/k44.jpg','cards/r_k44.jpg',far('4マスまで'),16,98);put('cards/s_k
 put('cards/s_ikkatsu.jpg','cards/r_s_ikkatsu.jpg',far('2マスまで'),16,98) # v856：鬼の一喝
 put('cards/k45.jpg','cards/r_k45.jpg',diagram(ADJ)) # v869：こっちを向け
 for n,g in((47,diagram(ADJ)),(48,diagram(ADJ)),(49,ring(8)),(50,ring(8))):put(f'cards/k{n}.jpg',f'cards/r_k{n}.jpg',g,*((22,98) if n>48 else (18,96))) # v871：からくり錠の札
+for n in('s_tobasu','s_nagi'):put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',diagram(ADJ)) # v874：突き飛ばす・なぎ払い
