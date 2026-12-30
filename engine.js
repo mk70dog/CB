@@ -576,17 +576,35 @@ const ENG = (() => {
       if (sd) { const a = { c: 'fwd', s: sd }; if (occupied(st, path[1][0], ni, u) || !canAdd(st, u, plan, a)) { if (!occupied(st, path[1][0], ni, u) && canAdd(st, u, plan, { c: 'open' })) { plan.push({ c: 'open' }); continue; } plan.push({ c: 'wait' }); continue; } plan.push(a); continue; }
       const r1 = (d - s.dir + 6) % 6, r2 = (d + 5 - s.dir + 6) % 6, rot = x => Math.min(x, 6 - x), rel = rot(r1) <= rot(r2) ? r1 : r2, tc = rel === 3 ? { c: 'about' } : { c: rel < 3 ? 'tr' : 'tl' }; if (!canAdd(st, u, plan, tc)) break; plan.push(tc); }
     return plan; }
+  // v890（ダルマさん 2026-12-30 19:34「実施」。対局 20261230-174614：5人がまとまらず、1人ずつ倒れた）
+  // chBack＝陣地の外で、味方が近くにいないまま敵2人以上に寄られたら、前を向いたまま味方か陣地の方へ下がり、受ける
+  function chBack(st, u, F, M, Z) { if (u.lead || Z.has(u.i)) return null; const D = floodD(4, [u.i], 4), wk = w => D.has(w.i) ? D.get(w.i) : 99, near = F.filter(w => wk(w) <= 3); if (near.length < 2 || M.some(w => w !== u && wk(w) <= 3)) return null;
+    if (near.some(w => dist(w.i, u.i) === 1 && (w.life <= 2 || lagOf(w) >= 2))) return null; // あと少しで倒せる・相手が動けない
+    const H = floodD(4, [...Z], 60), al = M.filter(w => w !== u && !w.lead).map(w => w.i), A = al.length ? floodD(4, al, 60) : new Map(), sc = i => Math.min(H.has(i) ? H.get(i) : 99, A.has(i) ? A.get(i) + 1 : 99), gap = i => Math.min(...near.map(w => dist(w.i, i))), plan = [];
+    for (let k = 0; k < 2; k++) { const s = applyPlan(st, u, plan), c = ['l', 'r'].map(x => ({ c: 'back', s: x })).filter(a => canAdd(st, u, plan, a)).map(a => ({ a, e: applyPlan(st, u, plan.concat([a])) })).filter(o => o.e.ok !== false && !occupied(st, 4, o.e.i, u) && sc(o.e.i) < sc(s.i) && gap(o.e.i) >= gap(s.i)).sort((x, y) => sc(x.e.i) - sc(y.e.i) || gap(y.e.i) - gap(x.e.i))[0]; if (!c) break; plan.push(c.a); }
+    if (!plan.length) return null; const g = { c: u.stance === '下段' ? 'parry' : 'block' }; while (plan.length < 6 && canAdd(st, u, plan, g)) plan.push(Object.assign({}, g)); return plan; }
+  // chHelp＝歩いて6マス以内の味方が斬り合っていたら、回り道をやめて加勢する。その敵のそばへ行けなければ、敵の方を向いて控える
+  function chHelp(st, u, F, M) { const D = floodD(4, [u.i], 8), wk = i => D.has(i) ? D.get(i) : 99, hot = []; for (const w of M) { if (w === u || wk(w.i) > 6) continue; const R = floodD(4, [w.i], 2); for (const f of F) if (R.has(f.i) && !hot.includes(f)) hot.push(f); } if (!hot.length) return null;
+    hot.sort((a, b) => wk(a.i) - wk(b.i) || a.id - b.id); const T = new Set(hot.flatMap(f => [0, 1, 2, 3, 4, 5].map(d => stepTo(4, f.i, d)).filter(t => t && t[0] === 4 && cutOK(4, f.i, t[1]) && !occupied(st, 4, t[1], u) && wk(t[1]) <= 8).map(t => t[1])));
+    if (T.size && !T.has(u.i)) { const p = chWalk(st, u, (fl, i) => fl === 4 && T.has(i)); if (p.some(a => MOVEC.has(a.c))) return p; }
+    const p = faceTo(st, u, [], hot[0].i), g = { c: u.stance === '下段' ? 'parry' : 'block' }; while (p.length < 4 && canAdd(st, u, p, g)) p.push(Object.assign({}, g)); return p.length ? p : null; }
+  // chKeep＝陣地の中で、敵の姿か音が8マス以内（2巡のうち）なら、来る道の方を向いて受けて待つ
+  function chKeep(st, u, V) { const K = st.units.filter(w => w.side !== u.side && alive(w)).map(w => { if (V.has(w.id)) return w.fl === 4 ? w.i : -1; const l = st.last[u.side + w.id]; return l && !l.gone && !l.cold && l.fl === 4 && l.i >= 0 && st.turn - (l.t || 0) <= 2 ? l.i : -1; }).filter(i => i >= 0 && dist(i, u.i) <= 8).sort((a, b) => dist(a, u.i) - dist(b, u.i) || a - b); if (!K.length) return null;
+    const P = floodD(4, [K[0]], 24); let at = K[0], b = 1e9; for (const [i, n] of floodD(4, [u.i], 3)) if (n && P.has(i) && (P.get(i) < b || (P.get(i) === b && i < at))) { b = P.get(i); at = i; }
+    const p = faceTo(st, u, [], at), g = { c: u.stance === '下段' ? 'parry' : 'block' }; while (p.length < 4 && canAdd(st, u, p, g)) p.push(Object.assign({}, g)); return p.length ? p : null; }
   // AI（どちらの側も）：親分と1〜2人が陣地に残り、ほかは二手に分かれて相手の陣地へ。灯が消えたら近い2人が戻る。相手の陣地に敵がいなければ居座る。null＝ふつうの AI（斬り合い）
   function chPlan(st, u) { if (st.kind !== 'futatsu' || !st.ch || !alive(u) || u.fl !== 4) return null; const sd = u.side, op = sd === 'tosa' ? 'mima' : 'tosa', Z = chZone(sd), X = chZone(op), V = visibleTo(st, sd), M = st.units.filter(w => w.side === sd && alive(w));
     const F = st.units.filter(w => w.side === op && alive(w) && V.has(w.id)).sort((a, b) => dist(a.i, u.i) - dist(b.i, u.i) || a.id - b.id), n = F[0], nd = n ? dist(n.i, u.i) : 99, home = Z.has(u.i), free = i => !occupied(st, 4, i, u);
-    const R0 = st.units.filter(w => w.side === sd && !w.lead), h = (Math.floor((st.seed || 0) / 7) + (sd === 'tosa' ? 0 : 3)) % 60, ord = R0.map((_, k) => R0[(k + h) % R0.length]).filter(alive), late = st.turn >= 14 && M.length >= st.units.filter(w => w.side === op && alive(w)).length, g = late ? 0 /* 14巡目から、人数で負けていなければ、守りの人も攻めに出る */ : ord.length >= 4 ? 1 + (h % 3 === 0 ? 1 : 0) : ord.length === 3 ? 1 : 0, D = ord.slice(0, g), def = u.lead || D.includes(u);
+    const R0 = st.units.filter(w => w.side === sd && !w.lead), h = (Math.floor((st.seed || 0) / 7) + (sd === 'tosa' ? 0 : 3)) % 60, ord = R0.map((_, k) => R0[(k + h) % R0.length]).filter(alive), en = st.units.filter(w => w.side === op && alive(w)).length, lose = M.length < en /* v890：人数で負けたら、残りは全員で陣地を守る */, late = st.turn >= 14 && !lose, g = lose ? ord.length : late ? 0 /* 14巡目から、人数で負けていなければ、守りの人も攻めに出る */ : ord.length >= 4 ? 1 + (h % 3 === 0 ? 1 : 0) : ord.length === 3 ? 1 : 0, D = ord.slice(0, g), def = u.lead || D.includes(u);
     const stand = look => { const p = look != null ? faceTo(st, u, [], look) : []; while (p.length < 6 && canAdd(st, u, p, { c: 'wait' })) p.push({ c: 'wait' }); return p.length ? p : null; }, ok = p => p.length ? p : null;
     const inZ = F.filter(w => Z.has(w.i)), own = M.some(w => Z.has(w.i)), far = w => dist(w.i, [...Z][Z.size >> 1]);
+    { const p = chBack(st, u, F, M, Z); if (p) return p; }
     if (n && nd <= (def ? 2 : 3)) return null;
     if (home && inZ.length) return null;
     if (!home && (st.ch[sd] === 1 || (inZ.length && !own)) && M.slice().sort((a, b) => far(a) - far(b) || a.id - b.id).slice(0, 2).includes(u)) { const p = ok(chWalk(st, u, (fl, i) => Z.has(i) && free(i))); if (p) return p; }
-    if (def) { if (!home) { const p = ok(chWalk(st, u, (fl, i) => Z.has(i) && free(i))); if (p) return p; } return stand(n ? n.i : L2I(sd === 'tosa' ? 'AK18' : D.indexOf(u) === 0 ? 'AU8' : 'AM8')); }
+    if (def) { if (!home) { const p = ok(chWalk(st, u, (fl, i) => Z.has(i) && free(i))); if (p) return p; } return chKeep(st, u, V) || stand(n ? n.i : L2I(sd === 'tosa' ? 'AK18' : D.indexOf(u) === 0 ? 'AU8' : 'AM8')); }
     if (X.has(u.i)) { const e = F.filter(w => X.has(w.i)); return e.length ? null : stand(n ? n.i : null); }
+    { const p = chHelp(st, u, F, M); if (p) return p; }
     const A = ord.slice(g), side2 = A.indexOf(u) % 2 === 1, nm = sd === 'tosa' ? ['AN8', 'AN9', 'AM9', 'AM10'].map(L2I) : [...Array(N).keys()].filter(i => HXI[4][i] && ['茶屋三の台所', '茶屋三の前土間'].includes(HXI[4][i].name)), av = side2 ? new Set(nm.map(i => 4 * N + i)) : null;
     const mid = [...X][X.size >> 1], dx = w => dist(w.i, mid), O2 = A.filter(w => w !== u); // 1人ずつ踏み込まない：近くで、ほかの攻め手がそろうのを待つ
     if (dx(u) <= 8 && (st.turn < 10 || (late && st.turn < 19)) && !A.some(w => X.has(w.i)) && O2.some(w => dx(w) > 10)) return stand(n ? n.i : mid);
