@@ -1262,7 +1262,7 @@ const ENG = (() => {
   function sees(u, v) { return alive(u) && alive(v) && !u.hid && !v.hid && canSee(u, v.fl, v.i); }
   // v725（ダルマさん 2026-12-26「夜のほとんど無音の中だと、ちょっとしたことでも聞こえる」）：音は [場所まで分かるマス, 気配だけ分かるマス, 何の音]。気配は「この丸（2マス以内）のどこか」とだけ分かる
   const NOISE = { fwd: [3, 7, '足音'], back: [3, 7, '足音'], stepr: [3, 7, '足音'], stepl: [3, 7, '足音'], take: [3, 7, '物音'], close: [3, 7, '戸の音'], fumi: [5, 10, '足音'], stairs: [5, 10, '足音'], stairs2: [5, 10, '足音'], run: [7, 14, '走る音'], open: [7, 14, '戸の音'], about: [1, 3, '物音'], tr: [1, 3, '物音'], tl: [1, 3, '物音'] }, NZ_STILL = ['take', 'open', 'close', 'tr', 'tl', 'about'],
-    NZ = { stair: [5, 10, 'きしむ音'], open: [7, 14, '戸の音'], drop: [8, 16, '飛び下りる音'], bare: [8, 16, '組み打ち'], fight: [10, 20, '斬り合い'], gun: [999, 999, '銃声'] };
+    NZ = { stair: [5, 10, 'きしむ音'], open: [7, 14, '戸の音'], drop: [8, 16, '飛び下りる音'], bare: [8, 16, '組み打ち'], fight: [10, 20, '斬り合い'], swing: [1, 3, '刀を振る音'], gun: [999, 999, '銃声'] };
   const quietBy = st => st.rain || st.kind === 'sakurada' ? 2 : 1, nzCut = (st, r) => r >= 999 ? r : Math.floor(r / quietBy(st)); // 雨と雪は半分
   // 聞こえ方：2 場所まで・1 気配だけ・0 聞こえない。ちがう階は半分の距離まで、気配だけ（どちらかが階段にいれば、1短いだけで同じに聞こえる）
   function hearLv(st, w, fl, i, nz) { const e = nzCut(st, nz[0]), g = nzCut(st, nz[1]), d = dist(w.i, i); if (w.fl === fl) return d <= e ? 2 : d <= g ? 1 : 0; if (isStairs(fl, i) || isStairs(w.fl, w.i)) return d <= e - 1 ? 2 : d <= g - 1 ? 1 : 0; return d <= Math.floor(g / 2) ? 1 : 0; }
@@ -1365,6 +1365,7 @@ const ENG = (() => {
       if (st.ar && seg === TEMAX) try { arFace(st, seg, say, R); } catch (e) { if (e && e.fudaPend) { e.fudaPend.moot = false; PF.part = snap(seg, now); } throw e; } // v858：1マス先の正面の客の顔が分かる
       // 斬り合いの音：当たる・受ける・しのぐ。短筒は盤ぜんぶに響く
       for (const e of ev) if (e.seg === seg && e.d && (e.d.type === 'atk' || e.d.type === 'guard')) { if (e.d.card === '短筒') noisy.push([U[e.d.att], NZ.gun]); else if (st.sn) for (const id of [e.d.att, e.d.tgt]) noisy.push([U[id], [6, 12, '斬り合い']]); else for (const id of [e.d.att, e.d.tgt]) noisy.push([U[id], e.d.bare ? NZ.bare : NZ.fight]); }
+      for (const u of U) if (u.swg) { delete u.swg; noisy.push([u, NZ.swing]); } // v878：刀の空振り（ダルマさん 2026-12-30 14:21「実施」）
       // 音：見えていない相手の音が、近くの敵に伝わる。同じ人の音は、いちばん大きいものだけ
       const loud = new Map(), told = {}; for (const [v, n] of noisy) if (alive(v) && (!loud.has(v) || loud.get(v)[1] < n[1])) loud.set(v, n);
       for (const [v, n] of loud) if (!v.nt) for (const side of ['tosa', 'mima']) { if (side === v.side || st.units.some(u => u.side === side && sees(u, v))) continue;
@@ -1491,7 +1492,7 @@ const ENG = (() => {
     // 槍（いつも効く性質）：突きは2マス先にも届く。まん中のマスが空いていて、襖・壁ごしでないこと
     const yari = hasTr(u, 'yari') && (a.c === 'thrust' || a.c === 'sandan'), rkind = yari ? 'yari' : a.c === 'katate' && REACH2 ? 'katate' : 'sword';
     const cand = st.units.filter(v => alive(v) && v.side !== u.side && !oryoSafe(st, v) && !arFree(v) && !(arNo(v) && a.aim !== v.id) /* v853：まだ改めていない客は、名を選んだときだけ斬れる */ && !v.bound && !v.nt && !v.yt && near(u, v) && (!['shikomi', 'kakushi', 'nagi'].includes(a.c) || dist(u.i, v.i) === 1) /* v834：仕込みは1マス先だけ（説明のとおりに直した） */ && (reachOK(st, u, v, rkind, tech === '突き') || a.mutual === v.id) && frontArc(u, v) && (!ex.only || v === ex.only) && (a.mutual == null || a.mutual === v.id));
-    if (!cand.length) { if (nth === 1) { // v769（ダルマさん 2026-12-27「ア」）：前に人がいて届かなかったときは、だれがじゃまをしたかを言う（盤に点線と赤い×）
+    if (!cand.length) { u.swg = 1; /* v878：空振りの音 */ if (nth === 1) { // v769（ダルマさん 2026-12-27「ア」）：前に人がいて届かなかったときは、だれがじゃまをしたかを言う（盤に点線と赤い×）
         const bv = st.units.find(v => alive(v) && !v.yt && v.side !== u.side && v.fl === u.fl && !arFree(v) && !(arNo(v) && a.aim !== v.id) && !oryoSafe(st, v) && near(u, v) && frontArc(u, v) && (!ex.only || v === ex.only) && reachOK(Object.assign({}, st, { units: [u, v] }), u, v, rkind, tech === '突き'));
         const bw = bv && st.units.filter(w => alive(w) && w !== u && w !== bv && w.fl === u.fl && dist(w.i, u.i) < dist(bv.i, u.i) && dist(w.i, bv.i) < dist(u.i, bv.i)).sort((x, y) => dist(x.i, u.i) - dist(y.i, u.i))[0];
         if (bw) say(`${u.name}の${CARDS[a.c].x ? CARDS[a.c].n : tech}は、${bw.name}が前にいて${bv.name}に届かない`, seg, 'miss', { type: 'reachx', att: u.id, tgt: bv.id, by: bw.id, ally: bw.side === u.side });
