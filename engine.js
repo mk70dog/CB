@@ -256,7 +256,7 @@ const ENG = (() => {
     koishi: { n: '小石', t: 1, sp: 4, k: 'etc', uses: 2, d: '正面の4マス先へ小石を投げる。落ちた所の物音は8マス先まで聞こえ、近い見張り2人までが見に行く。壁や閉まった戸の向こうへは投げられない（密書を探せの用心棒だけ・1人1局に2回）' }, // v822（ダルマさん 2026-12-28 22:36「1」）
     hiku: { n: '縄を引く', t: 1, sp: 4, k: 'etc', d: '4マス以内にある薪の山の縄を引いて、まわりの3マスへ崩す。そこにいる人は胆−2・遅れ1（三人の用心棒の、用心棒だけ・1局に1回）' }, // v835
     saga: { n: '探す', t: 2, sp: 4, k: 'etc', d: '文箱（すぐそばか足もと）を開けて、密書を探す。落ちている密書もこれで拾う（密書を探せの用心棒）。三人の用心棒の浪人は、これで米びつを開け、落ちた金も拾う' }, // v817
-    ugokuna: { n: '動くな', t: 1, sp: 2, k: 'etc', uses: 1, d: '4マス以内の客は、壁ごしでも、この巡はその場から動けない。間者の隠し刀は止まらない（賭場改めの永倉と斎藤だけ・1人1局に1回）' }, // v853・v858（ダルマさん 2026-12-30「イ 簡単にする」）
+    ugokuna: { n: '動くな', t: 1, sp: 2, k: 'etc', uses: 1, d: '4マス以内の客は、壁ごしでも、この巡はその場から動けない。放免された客も止まる。間者の隠し刀は止まらない（賭場改めの永倉と斎藤だけ・1人1局に1回）' }, // v853・v858（ダルマさん 2026-12-30「イ 簡単にする」）
     kuma: { n: '熊の胆', t: 3, sp: 5, k: 'etc', uses: 1, d: '気付け薬を飲む。3手かかり、そのあいだ何もできない。3手目の終わりに、胆が5まで戻る（もとの胆が5より低い人は、もとの胆まで）。飲み終わる前に斬られると、こぼして薬はなくなる。遅れで飲み終わらなかったときは、次の巡のはじめに続きを飲む。傷は治らない。1人1局に1回' }, // v723（ダルマさん 2026-12-26 10:38）：「息を整える」をやめて、かわりに入れた
     fumi: { n: '踏み込む', t: 1, sp: 3, k: 'move', d: '左前か右前（札で選ぶ）へ1歩出る。すぐあとに攻めの札を置くと、その攻めは時1になり、攻め＋1（踏み込む＋攻め＝時2）。最後の手には置けない。ただし中段で構える相手は守り＋1' }, // v350：移動の札になった
     stepr: { n: '右横に移動', t: 1, sp: 4, k: 'move', d: '向きは変えずに、右の真横へ1マス動く。後ろへ・横に移動を続けて置くと、2枚目からは2手かかる' },
@@ -2061,15 +2061,15 @@ const ENG = (() => {
   function arPrep(st) { const R = rng((st.seed * 29 + 5) >>> 0), k = ['big', 'mid', 'sml'][Math.floor(R() * 3)], W = AR_TEAM[k].who; arTeam(st, k, W[Math.floor(R() * W.length)]); }
   function arShow(u) { u.rev = true; if (!u.big || u.nm0) return ''; const r = ROSTER[u.big], o = r.o || {}, m = r.m - 2; u.nm0 = u.name; u.sh0 = u.short; u.pic0 = u.pic; u.st0 = [u.atk, u.def, u.mor]; u.name = r.name; u.short = r.short; u.atk = r.a; u.def = r.d; u.life = u.life > 0 ? Math.max(1, u.life + m - u.mor) : 0; u.mor = m; u.pic = o.pic; u.sp = (o.sp || []).slice(); if (o.tr) u.tr = o.tr.slice(); u.krev = true; return `正体は${r.name}だ！ `; }
   // 暗がり：新選組の側のだれからも2マス以上離れた客は（v861）、黒い影（だれだか分からない）。P＝その時の駒の場所
-  const arDim = (st, v, P = st.units) => { if (st.kind !== 'aratame' || !st.units[v].kyaku || P[v].out || (P[v].rev && st.units[v].spy)) return false; /* 刀を抜いた間者は影にならない */ return !st.units.some((w, k) => w.side === 'mima' && !P[k].out && P[k].fl === P[v].fl && dist(P[k].i, P[v].i) <= 1); };
+  const arDim = (st, v, P = st.units) => { if (st.kind !== 'aratame' || !st.units[v].kyaku || P[v].out || P[v].rev) return false; /* 刀を抜いた間者は影にならない。v868：放免された客も影に戻らない */ return !st.units.some((w, k) => w.side === 'mima' && !P[k].out && P[k].fl === P[v].fl && dist(P[k].i, P[v].i) <= 1); };
   const arGuest = v => !!(v.kyaku && !v.rev), arFree = v => !!(v.kyaku && v.rev && !v.spy);
   function arBare(u) { const t = arShow(u); u.armed = true; u.fukuro = false; u.stance = '中段'; return t; }
   // v858：座敷（賭場・土間・縁側）の中か。中の客は、名を選んだときだけ斬れる。外へ出た客は斬ってよい
   const arIn = i => !!(HXI[4][i] && /^賭場/.test(HXI[4][i].name)), arNo = v => arGuest(v) && arIn(v.i);
   // 声で足が止まっているあいだ、動く札・戸の札は働かない（向きは変えられる）
-  const arStop = (st, u, a) => st.kind === 'aratame' && u.kyaku && !u.rev && u.frz === st.turn && (CARDS[a.c].k === 'move' || ['open', 'close'].includes(a.c));
+  const arStop = (st, u, a) => st.kind === 'aratame' && u.kyaku && !(u.rev && u.spy) && u.frz === st.turn && (CARDS[a.c].k === 'move' || ['open', 'close'].includes(a.c));
   const arWake = st => { if (!st.ar.al) { st.ar.al = 1; st.ar.t0 = st.turn; } };
-  function arCall(st, u, seg, say) { const L = st.units.filter(w => alive(w) && arGuest(w) && w.fl === u.fl && dist(w.i, u.i) <= 4); arWake(st); for (const w of L) { w.frz = st.turn; w.gait = false; }
+  function arCall(st, u, seg, say) { const L = st.units.filter(w => alive(w) && (arGuest(w) || arFree(w)) /* v868（ダルマさん 2026-12-30 10:31「実施」）：放免された客も止まる */ && w.fl === u.fl && dist(w.i, u.i) <= 4); arWake(st); for (const w of L) { w.frz = st.turn; w.gait = false; }
     say(L.length ? `${u.name}が「動くな！」と叫んだ。客が${L.length}人、足を止めた` : `${u.name}が「動くな！」と叫んだ`, seg, 'info', { type: 'koe', u: u.id, i: u.i, w: L.map(w => w.id) }); }
   // 巡の終わり（4手目のあと）：1マス先の正面にいる客1人の顔が分かる（札はいらない。v861）。間者が隠し刀を構えて待っていれば、その前に抜く
   function arFace(st, seg, say, R) { const U = st.units;

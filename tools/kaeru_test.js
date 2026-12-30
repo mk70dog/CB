@@ -1,0 +1,7 @@
+// v868：「動くな！」で放免された客も止まり、次の巡からまた帰る。放免された客は影にならない
+global.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js'); let ng = 0; const ok = (b, t) => { if (!b) ng++; console.log(b ? '○' : '×', t); }, L = s => (s.charCodeAt(0) - 65) * 31 + +s.slice(1) - 1;
+const mk = () => { const st = E.scenario('aratame'); st.seed = 5; st.judge = 'fuda'; st.temax = 4; E.arTeam(st, 'sml'); st.deployed = true; st.ar.al = 1; const U = st.units, c = U.find(u => u.kyaku && !u.spy), o = U.filter(u => u.kyaku && u !== c); ['A23', 'A24', 'A21', 'B21', 'E21'].forEach((s, i) => { o[i].i = L(s); }); c.i = L('C22'); Object.assign(c, { rev: true, krev: true, npc: true }); U[6].i = L('D24'); U[6].dir = 3; U[7].i = L('E24'); U[7].dir = 3; return { st, c }; };
+const W = [{ c: 'wait' }, { c: 'wait' }, { c: 'wait' }, { c: 'wait' }], pl = (st, k) => Object.fromEntries(st.units.map(u => [u.id, u.id === 6 && k ? [{ c: 'ugokuna' }, ...W.slice(1)] : W]));
+{ const { st, c } = mk(), i = c.i; E.resolveTurn(st, pl(st, 0), { react: () => null }); ok(c.i !== i, '声がなければ、放免された客は帰りはじめる ' + E.idOf(c.i)); }
+{ const { st, c } = mk(), i = c.i; ok(!E.arDim(st, c.id), '離れても影にならない'); const r = E.resolveTurn(st, pl(st, 1), { react: () => null }); ok(c.i === i, '声のあった巡は止まる ' + E.idOf(c.i)); console.log('  ', r.ev.filter(e => /動くな/.test(e.t)).map(e => e.t).join()); E.resolveTurn(st, pl(st, 0), { react: () => null }); ok(c.i !== i, '次の巡から、また帰る ' + E.idOf(c.i)); }
+console.log('だめ', ng);
