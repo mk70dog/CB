@@ -650,7 +650,7 @@ const REACH_IMG = new Set(['bou', 'harite', 'taiatari', 'katate', 'sandan', 'kab
 function cardImg(a) { if (a && a.y && a.c === 'thrust') return 'cards/s_yarit.jpg?v=524'; if (E.CARDS[a.c] && E.CARDS[a.c].x) return REACH_IMG.has(a.c) ? 'cards/r_s_' + a.c + '.jpg?v=720' : 'cards/s_' + a.c + '.jpg?v=524'; const n = { fwd: 13, run: 14, back: 15, tr: 16, tl: 26, about: 17, stepr: 31, stepl: 32, misue: 33, fumi: 34, take: 19, close: 36, open: 37, wait: 35, kuma: 38, kane: 40, saga: 41, koishi: 42, hiku: 43, ugokuna: 44, muke: 45, nuku: 46, kae: 47, tashi: 48, tsure: 49, kagi: 50, thrust: 8, block: 9, parry: 10 }[a.c];
   if (a.c === 'stance') return 'cards/k0' + ({ '上段': 0, '中段': 1, '下段': 2 }[a.s]) + '.jpg?v=524';
   if (a.c === 'cut') return 'cards/r_k0' + TECHIMG[a.t] + '.jpg?v=524';
-  if (['thrust', 'block', 'parry', 'kane', 'saga', 'koishi', 'hiku', 'ugokuna', 'muke'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
+  if (['thrust', 'block', 'parry', 'kane', 'saga', 'koishi', 'hiku', 'ugokuna', 'muke', 'kae', 'tashi', 'tsure', 'kagi'].includes(a.c)) return 'cards/r_k' + String(n).padStart(2, '0') + '.jpg?v=524';
   return 'cards/k' + String(n).padStart(2, '0') + '.jpg?v=524'; }
 // 味方の計画どうしが、同じ手に同じマスになる所（最初の1つずつ）
 function allyClash() { const st = G.st, us = st.units.filter(u => u.side === G.me && !u.out), P = us.map(u => E.segPath(st, u, G.plans[u.id] || [])), out = [];

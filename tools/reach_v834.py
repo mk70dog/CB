@@ -31,3 +31,4 @@ put('cards/k39.jpg','cards/r_k39.jpg',diagram(ADJ));put('cards/k40.jpg','cards/r
 put('cards/k44.jpg','cards/r_k44.jpg',far('4マスまで'),16,98);put('cards/s_kakushi.jpg','cards/r_s_kakushi.jpg',diagram(ADJ)) # v853：動くな・隠し刀
 put('cards/s_ikkatsu.jpg','cards/r_s_ikkatsu.jpg',far('2マスまで'),16,98) # v856：鬼の一喝
 put('cards/k45.jpg','cards/r_k45.jpg',diagram(ADJ)) # v869：こっちを向け
+for n,g in((47,diagram(ADJ)),(48,diagram(ADJ)),(49,ring(8)),(50,ring(8))):put(f'cards/k{n}.jpg',f'cards/r_k{n}.jpg',g,*((22,98) if n>48 else (18,96))) # v871：からくり錠の札

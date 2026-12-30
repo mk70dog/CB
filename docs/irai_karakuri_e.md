@@ -12,3 +12,5 @@
 6. 場面（1_boyaki・2_tozura・3_kuroiwa・4_gafu）：月夜の辻。左に、鍵をひもで見せる母屋木と、柄に手をかけた戸面。右に、手をしばられた頭巾の男と、その肩を押す黒岩。左の店の格子の奥に目が2つ。人は4人。正方形・下の4分の1は地面
 
 届いたら：札は `PLAIN=1 OUT=cards/k46.jpg python3 tools/new_sp_card.py nuku 抜く 1 1 art/nuku_src.jpg`（k47 kae 取り替える 1 4・k48 tashi 確かめる 2 4・k49 tsure 連れて行く 1 4・k50 kagi 鍵を拾う 1 4）。場面は art/sc_karakuri_src.jpg に置き、`python3 tools/sc_thumb.py karakuri 絵 人の左端 人の右端 [γ]`。
+
+**v871：2・3・4・6 が届いて入れた。残りは 1（抜く）と 5（鍵を拾う）。** 届いたら art/nuku_src.jpg・art/kagi_src.jpg に置き、tools/karakuri_cards.py の B に切る所・背の高さ・左のあきを足して流す（上の new_sp_card の行は使わない）。
