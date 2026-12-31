@@ -9,7 +9,7 @@ async def m():
     print(await g.evaluate("(()=>{const o=[];for(let i=0;i<E.N;i++)if(E.inFl(7,i)&&E.HXI[7][i].walk&&/川端/.test(E.HXI[7][i].name))o.push(E.idOf(i)+E.HXI[7][i].name);return o.join(' ')})()"))
     await g.evaluate("(()=>{const L=E.L2I,st=G.st;[['Q9',4],['S5',3],['P8',4]].forEach(([p,d],k)=>{st.units[k].i=L(p);st.units[k].dir=d});st.dc.by=1;st.dc.on=1;closeUnitMenu();G.sel=0;G.pick=false;G.zoom=1.5;window.__src=dcImg.toString();render();const w=document.querySelector('#boardwrap');w.scrollTop=E.cy(L('Q6'))*1.5-350;w.scrollLeft=0})()")
     for k,(d,n,l) in S.items():
-      await g.evaluate(f"(()=>{{let s=__src.replace('.6 * A[k]','{d} * A[k]').replace('A = blur(A, 2); B = blur(B, 2)','A = blur(A, {n}); B = blur(B, {n})').replace('ga = B[k] * (','ga = {l} * B[k] * (');window.dcImg=(0,eval)('('+s+')');DCKEY='';const w=document.querySelector('#boardwrap'),t=[w.scrollTop,w.scrollLeft];render();w.scrollTop=t[0];w.scrollLeft=t[1]}})()"); await g.wait_for_timeout(500); await g.screenshot(path=f'{O}/{k}.png',clip={'x':0,'y':0,'width':925,'height':705})
+      await g.evaluate(f"(()=>{{let s=__src.replace('.26 * A[k]','{d} * A[k]').replace('A = blur(A, 8); B = blur(B, 8)','A = blur(A, {n}); B = blur(B, {n})').replace('ga = .62 * B[k] * (','ga = {l} * B[k] * (');window.dcImg=(0,eval)('('+s+')');DCKEY='';const w=document.querySelector('#boardwrap'),t=[w.scrollTop,w.scrollLeft];render();w.scrollTop=t[0];w.scrollLeft=t[1]}})()"); await g.wait_for_timeout(500); await g.screenshot(path=f'{O}/{k}.png',clip={'x':0,'y':0,'width':925,'height':705})
     print(er); await b.close()
 asyncio.run(m())
 from PIL import Image,ImageDraw,ImageFont
