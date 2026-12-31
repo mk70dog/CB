@@ -1,4 +1,4 @@
-# 長屋の盤の作り直し案（31列×46段・1マス90cm）。ダルマさん 2026-12-31 10:55「入り組んだ構造に」。まだ案。python3 tools/nagaya2_plan.py 出力.png
+# 長屋の盤の作り直し案（31列×42段・1マス90cm）。ダルマさん 2026-12-31 10:55「入り組んだ構造に」。11:22「実施」。python3 tools/nagaya2_plan.py 出力.png ／ 下絵4枚：python3 tools/nagaya2_plan.py guide 出力フォルダ
 import sys, math, asyncio
 COLS, ROWS, W, H = 31, 42, 1138, 1314; R3 = 31.1769145; GUIDE = len(sys.argv) > 1 and sys.argv[1] == 'guide'
 X = lambda m: W if m >= 62 else 0 if m <= 0 else 13.5 + 18 * m
@@ -11,7 +11,7 @@ RM = ho('空き家', 1, 23, 0) + ho('桶屋', 9, 23, 0) + ho('空き家', 17, 23
  ('髪結床の土間', 'doma', 25, 37, 37, 40, '髪結床'), ('髪結床の板の間', 'wood', 25, 33, 37, 37, '板の間'),
  ('銭湯の土間', 'doma', 41, 38, 61, 40, '入口の土間'), ('銭湯の脱衣場', 'wood', 41, 33, 61, 38, '銭　湯'), ('銭湯の洗い場', 'arai', 41, 28, 61, 33, '洗い場'), ('銭湯の釜場', 'doma', 41, 24, 49, 28, '釜場'), ('銭湯の湯船', 'yu', 49, 24, 61, 28, '湯船'),
  ('大家の座敷', 'tatami', 41, 10, 49, 14, '大家'), ('大家の土間', 'doma', 49, 10, 53, 16, ''), ('大家の縁側', 'engawa', 41, 14, 49, 16, '縁側'), ('厠', 'wood', 57, 13, 61, 16, '厠'), ('稲荷社', 'garden', 43, 17, 61, 24, '')]
-OUT = []
+OUT = [('表の通り', 'street', 0, 40, R, 46), ('裏の通り', 'street', 53, 0, 57, 8), ('裏露地', 'street', 1, 8, 61, 10), ('抜け裏', 'street', 21, 10, 23, 16), ('抜け道', 'street', 53, 10, 61, 17), ('奥の路地', 'street', 1, 10, 41, 18), ('井戸端', 'street', 25, 18, 41, 28), ('路地', 'street', 19, 28, 25, 40), ('路地', 'street', 1, 28, 41, 31), ('行き止まり', 'street', 37, 31, 41, 40), ('路地', 'street', 0, 0, R, 46)]
 ROOF = [(0, 0, 53, 8), (57, 0, R, 8), (0, 8, 1, 40), (61, 8, R, 40)]
 HS = []
 WL = [(1, 8, 1, 40, ''), (61, 8, 61, 40, ''), (1, 8, 53, 8, ''), (57, 8, 61, 8, ''), (53, 7, 57, 7, 'd 54 56'), (53, 7, 53, 8, ''), (57, 7, 57, 8, ''),
@@ -27,12 +27,12 @@ DOBU = [(21, 29, 23, 40), (22, 29, 33, 30), (31, 20, 33, 30)] # どぶ
 hexc = lambda q, r: (22.5 + 36 * q + 18 * (r & 1), 28.5 + R3 * (r - 4)) # 表の段の番号は、上の4段を切る前のまま（盤の段＝r−4）
 kama = lambda q, r: ('かまど', q, r, 'low')
 OB = [kama(3, 27), kama(7, 27), kama(11, 27), kama(1, 18), kama(5, 18), kama(9, 18), kama(3, 14), kama(7, 14), kama(12, 14), kama(16, 14), kama(8, 32), kama(7, 33), kama(25, 11),
- ('桶', 7, 23, 'low'), ('桶', 7, 24, 'low'), ('井戸', 16, 21, 'low'), ('物干し', 17, 25, 'low'), ('物干し', 18, 25, 'low'), ('飯台', 2, 36, 'low'), ('飯台', 7, 36, 'low'), ('飯台', 3, 38, 'low'), ('水がめ', 8, 31, 'low'), ('鏡台', 15, 33, 'low'), ('鏡台', 16, 33, 'low'), ('番台', 25, 38, 'low'), ('釜', 24, 25, 'low'), ('薪', 21, 24, 'low'), ('薪', 22, 24, 'low'), ('薪', 14, 31, 'low'), ('薪', 15, 31, 'low'),
- ('松', 23, 22, 'tall'), ('石灯籠', 26, 22, 'low'), ('天水桶', 9, 40, 'low'), ('天水桶', 13, 40, 'low'), ('ごみ溜め', 19, 39, 'low'), ('ごみ溜め', 1, 14, 'low'), ('床几', 18, 43, 'low'), ('床几', 23, 43, 'low'), ('長持', 5, 10, 'low'), ('火鉢', 11, 22, 'low')]
+ ('桶', 7, 23, 'low'), ('桶', 7, 24, 'low'), ('井戸', 16, 21, 'low'), ('物干し', 17, 25, 'low'), ('物干し', 18, 25, 'low'), ('飯台', 2, 36, 'low'), ('飯台', 7, 36, 'low'), ('飯台', 3, 38, 'low'), ('水がめ', 8, 31, 'low'), ('鏡台', 15, 33, 'low'), ('鏡台', 16, 33, 'low'), ('番台', 25, 38, 'low'), ('釜', 23, 25, 'low'), ('薪', 21, 24, 'low'), ('薪', 22, 24, 'low'), ('薪', 16, 32, 'low'), ('薪', 17, 32, 'low'),
+ ('松', 23, 22, 'tall'), ('石灯籠', 26, 22, 'low'), ('天水桶', 9, 40, 'low'), ('天水桶', 13, 40, 'low'), ('ごみ溜め', 19, 39, 'low'), ('ごみ溜め', 1, 14, 'low'), ('床几', 18, 43, 'low'), ('床几', 23, 43, 'low'), ('長持', 5, 10, 'low'), ('火鉢', 11, 21, 'low')]
 OB = [o for o in OB if o[3] != 'none']
 SHA, SOBA = (28, 20), (20, 42) # 稲荷の社・蕎麦の屋台（2マスずつ）
 OB += [('社', 28, 20, 'tall'), ('社', 29, 20, 'tall'), ('社', 28, 19, 'tall'), ('屋台', 20, 42, 'tall'), ('屋台', 21, 42, 'tall')]
-LAMP = [(3.5, 40.6), (34.5, 40.6), (51, 40.6), (19.8, 34.4), (44.2, 42.5), (30, 22.6), (26, 29.4), (43, 21.6), (54, 8.6), (22, 15.6)]
+LAMP = [(3.5, 40.6), (34.5, 40.6), (51, 40.6), (19.8, 34.4), (44.2, 42.5), (25.9, 22), (24, 28.45), (42.2, 21.8), (51.6, 8.45), (24.6, 15.45)]
 ANDON = [(24.4, 10.8), (2.2, 20.8), (2, 32), (45, 33.8), (57, 33.8), (42, 10.8), (18, 20.8)]
 def ops(s): v = s.split(); return [(v[i], float(v[i + 1]), float(v[i + 2])) for i in range(0, len(v), 3)]
 def svg(K):
@@ -44,7 +44,7 @@ def svg(K):
   rr(0, 0, W, H, '#c9bfae'); rr(0, Y(40), W, H, '#d8cdb8')
   for a, b, c, d in DOBU:
     rr(X(a) + 9, Y(b) + 2, X(c) - 9, Y(d) - 2, '#6f5236'); v = d - b > 2
-    for k in range(1, int((Y(d) - Y(b) if v else X(c) - X(a)) / 11)): ll(*((X(a) + 9, Y(b) + 6 + 11 * k, X(c) - 9, Y(b) + 6 + 11 * k) if v else (X(a) + 9 + 11 * k, Y(b) + 6, X(a) + 9 + 11 * k, Y(d) - 6)), '#3a2a1a', 2)
+    for k in range(0, int(((Y(d) - Y(b) - 10) if v else (X(c) - X(a) - 20)) / 11)): ll(*((X(a) + 9, Y(b) + 6 + 11 * k, X(c) - 9, Y(b) + 6 + 11 * k) if v else (X(a) + 9 + 11 * k, Y(b) + 6, X(a) + 9 + 11 * k, Y(d) - 6)), '#3a2a1a', 2)
   for a, b, c, d in ROOF:
     x0, y0, x1, y1 = X(a), Y(b), X(c), Y(d); rr(x0, y0, x1, y1, '#8792ab', '#4a5268', 3); n = (y0 + y1) / 2 if b and d < 58 else (y0 if not b else y1); n = None if c - a < 2 or not b else n
     k = y0
@@ -90,8 +90,16 @@ def svg(K):
     for x, y, v, z in ((560, Y(44.6), '表の通り', 30), (X(22), Y(38.6), '木戸', 20), (X(9), Y(29.6), '表の路地', 22), (X(36), Y(23), '井戸端', 24), (X(12), Y(16.6), '奥の路地', 22), (X(28), Y(9.1), '裏露地', 20), (X(50), Y(7.4), '裏木戸', 20), (X(55), Y(5), '▲ 裏の通りへ', 16), (X(39), Y(36), '行き止まり', 15), (X(22), Y(12.4), '抜け裏', 14), (X(57), Y(11.2), '抜け道', 16)): t(x, y, v, z, '#1d3557')
     g = ''.join('M' + 'L'.join(f'{(hexc(q,r)[0]+20.78*math.sin(math.radians(60*k)))*K:.1f} {(hexc(q,r)[1]-20.78*math.cos(math.radians(60*k)))*K:.1f}' for k in range(6)) + 'Z' for r in range(4, ROWS + 4) for q in range(COLS)); s.append(f'<path d="{g}" fill="none" stroke="#000" stroke-opacity=".17" stroke-width="1"/>')
   return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W*K:.0f}" height="{H*K:.0f}" font-family="Noto Sans CJK JP">{"".join(s)}</svg>'
+CW, CH = 640, 960; P = 1664 / CW # 下絵の切り出し（2:3）
+CUT = {'1_北西': (0, 0), '2_北東': (W - CW, 0), '3_南西': (0, H - CH), '4_南東': (W - CW, H - CH)}
 async def main():
   from playwright.async_api import async_playwright
+  K = P if GUIDE else 1; z = 1 if GUIDE else 1.5; out = '/tmp/nagaya2_guide.png' if GUIDE else sys.argv[1]
   async with async_playwright() as p:
-    b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=1.5); await pg.set_content(f'<body style="margin:0">{svg(1)}'); await pg.screenshot(path=sys.argv[1]); await b.close()
+    b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': round(W * K), 'height': round(H * K)}, device_scale_factor=z); await pg.set_content(f'<body style="margin:0">{svg(K)}'); await pg.screenshot(path=out); await b.close()
+  if GUIDE:
+    from PIL import Image
+    im = Image.open(out).convert('RGB')
+    for n, (x, y) in CUT.items():
+      a, b = min(round(x * P), im.width - 1664), min(round(y * P), im.height - 2496); im.crop((a, b, a + 1664, b + 2496)).save(f'{sys.argv[2]}/長屋下絵{n}.png')
 if __name__ == '__main__': asyncio.run(main())
