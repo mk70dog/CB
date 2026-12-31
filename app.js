@@ -1471,6 +1471,14 @@ function zoomAt(z, bx, by, x, y) { // 盤の座標 (bx,by) を画面の (x,y) �
   bw.scrollLeft = bx * G.zoom - (x - r.left); bw.scrollTop = by * G.zoom - (y - r.top);
 }
 const boardPt = (x, y) => { const svg = $('#boardwrap>svg'); if (svg && svg.getScreenCTM()) { const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; } const bw = $('#boardwrap'), r = bw.getBoundingClientRect(); return [(bw.scrollLeft + x - r.left) / G.zoom, (bw.scrollTop + y - r.top) / G.zoom]; };
+// v911（ダルマさん 2026-12-31 17:24「ipadでパネルは拡大しないようにする」）：拡大するのは盤だけ。画面そのもの（右の欄・下のバー・窓）は、指でもトラックパッドでも拡大させない。盤の編集（#mesvg）だけは別
+{ const free = t => !!(t && t.closest && t.closest('#mesvg')), O = { passive: false, capture: true };
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, ev => { if (!free(ev.target)) ev.preventDefault(); }, O);
+  document.addEventListener('touchmove', ev => { if (ev.touches.length > 1 && ev.cancelable && !free(ev.target)) ev.preventDefault(); }, O);
+  document.addEventListener('wheel', ev => { if (ev.ctrlKey && !free(ev.target)) ev.preventDefault(); }, O);
+  // もう拡大されていたら、もとの大きさへ戻す
+  const vv = window.visualViewport, mt = document.querySelector('meta[name=viewport]'), c0 = mt && mt.content; let tm = 0; const back = () => { const e = document.getElementById('mesvg'); if (!vv || !mt || vv.scale < 1.02 || (e && e.getClientRects().length) || tm) return; mt.content = c0 + ',minimum-scale=1,maximum-scale=1'; tm = setTimeout(() => { mt.content = c0; tm = 0; }, 400); };
+  if (vv) { vv.addEventListener('resize', () => setTimeout(back, 60)); window.addEventListener('pageshow', () => setTimeout(back, 300)); } }
 { const bw = $('#boardwrap'); let pinch = null;
   const two = t => ({ d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
   bw.addEventListener('touchstart', ev => { if (ev.touches.length !== 2 || !G) return; ev.preventDefault(); const m = two(ev.touches); pinch = { d: m.d || 1, z: G.zoom, p: boardPt(m.x, m.y) }; }, { passive: false });
