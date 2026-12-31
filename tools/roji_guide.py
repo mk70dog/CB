@@ -2,6 +2,8 @@
 import sys, inspect, asyncio; O = sys.argv[1]; sys.argv = sys.argv[:1]
 import nagaya2_plan as N2, roji_plan as q
 SRC = '\n'.join(l for l in inspect.getsource(N2.svg).split('\n') if not any(l.strip().startswith(z) for z in ('x0, y0 = hexc(28, 20)', 'for m in (45', "t(X(49)", 'x0, y0 = hexc(20, 42)')))
+SRC = SRC.replace("for n, q, r, h in OB:\n    x, y = hexc(q, r)", "for n, q, r, h in OB:\n    x, y = AT[q, r]").replace("('飯台', '床几',", "('飯台', '帳場机', '箪笥', '棚', '俵', '木箱', '腰掛け', '下足棚', '床几',").replace("rr(x - 17, y - 9, x + 17, y + 9, {", "rr(x - 17, y - 11, x + 17, y + 11, {'棚': '#6e4a2c', '箪笥': '#6e4a2c', '帳場机': '#c08a50', '俵': '#e0c071', '木箱': '#a98458', '下足棚': '#6e4a2c', '腰掛け': '#c08a50', ").replace("'#7e8a99' if n == '水がめ'", "'#7e8a99' if n in ('水がめ', '井戸')").replace("'#2b3440' if n == '水がめ'", "'#2b3440' if n in ('水がめ', '井戸', '天水桶')")
+assert 'AT[q, r]' in SRC and "'俵': " in SRC
 G = dict(vars(q)); G.update(GUIDE=True, DOBU=[]); exec(SRC, G)
 P = 2.5; CW, CH = q.W, 928; CUT = {'1_上': 0, '2_下': q.H - CH}
 def svg():
