@@ -34,7 +34,7 @@ async def main():
         for pg in (A,B): await pg.evaluate("DUELC.tosa=Object.keys(E.ROSTER).slice(0,2);DUELC.mima=Object.keys(E.ROSTER).slice(2,4);0")
     if os.environ.get('STRAT'): await A.evaluate("localStorage.setItem('cb_repo_token','x');window.lgPut=async()=>{window.PUTN=(window.PUTN||0)+1};0")
     if mode=='vs': await A.evaluate(f"COOP.mode='vs';COOP.vsKind='{kind}';netCreate('{side}')")
-    else: await A.evaluate(f"COOP.mode='coop';COOP.kind='{kind}';COOP.side='{side}';COOP.opp='{'strat' if os.environ.get('STRAT') else 'ai'}';COOP.h=coopUnits().slice(0,1).map(u=>u.id);netCreateCoop()")
+    else: await A.evaluate(f"COOP.mode='coop';COOP.kind='{kind}';COOP.side='{side}';COOP.opp='{'strat' if os.environ.get('STRAT') else 'ai'}';COOP.lv={1 if os.environ.get('LV') else 0};COOP.h=coopUnits().slice(0,1).map(u=>u.id);netCreateCoop()")
     await A.wait_for_timeout(800); room=await A.evaluate("NET.room")
     await B.evaluate(f"$('#roomcode').value='{room}';netJoin()"); await B.wait_for_timeout(3500)
     for n,pg in (('A',A),('B',B)): print(n,await pg.evaluate("G.st.kind+' '+G.me+' '+G.phase+' deploy='+!!(G.st.deploy&&G.st.deploy[G.me])+' mine='+(G.mine||'')"))

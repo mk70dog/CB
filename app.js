@@ -628,6 +628,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   // 駒をタップ：ほかの味方なら、その人に切り替える。選んでいる人自身なら、そのマスへの移動として扱う
   $('#boardwrap').querySelectorAll('.unit').forEach(g => g.addEventListener('click', ev => { const id = +g.dataset.id;
     if (wnOn()) { tapHex(ev); return; }
+    if (id === G.sel && G.pick && G.phase === 'plan' && G.tapMode !== 'los' && !stnOn()) { if (G.misPick) { G.misPick = false; G.msg = ''; } const q = g.getBoundingClientRect(); openUnitMenu(id, q.left + q.width / 2, q.top + q.height / 2); return; } // v909（ダルマさん 2026-12-31 16:43）：選んでいる駒をもう一度押すと、長押しと同じ窓（前は右を向いた）
     if (G.tapMode !== 'los') miniCard(id);
     if (G.phase !== 'plan' && G.phase !== 'setup') return;
     if (G.tapMode === 'los') { tapHex(ev); return; }
@@ -933,7 +934,7 @@ function afterStairs(u, plan, r) {
 function moveTo(fl, goal) {
   const u = G.st.units[G.sel], plan = G.plans[G.sel]; if (!u || u.out) return;
   const s0 = E.applyPlan(G.st, u, plan); if (!s0.ok) return;
-  if (fl === s0.fl && goal === s0.i) return turnAtEnd(u, plan, s0); // v251：行き先（いまの場所）をもう一度タップすると、着いたあと右へ回る
+  if (fl === s0.fl && goal === s0.i) { const c = new DOMPoint(E.cx(goal), E.cy(goal)).matrixTransform($('#board').getScreenCTM()); return s0.i === u.i && s0.fl === u.fl ? openUnitMenu(u.id, c.x, c.y) : ownMenu(u.id, c.x, c.y, null, 1); } // v909：予定の行き先をもう一度押したときも、長押しと同じ窓（v251 の「右へ回る」はやめた）
   let cards;
   cards = routeCards(s0, fl, goal);
   { const fits = c => { const p = plan.slice(); for (const a of c) { if (!E.canAdd(G.st, u, p, a)) return false; p.push(a); } const e = E.applyPlan(G.st, u, p); return e.ok && e.fl === fl && e.i === goal; }; if (!cards || !fits(cards)) { const c = reachRoute(u, fl, goal); if (c && c.length && fits(c)) cards = c; } }
@@ -944,12 +945,6 @@ function moveTo(fl, goal) {
   G.justAdded = true; render(); G.justAdded = false;
   if (!r.added) flashMsg('時間が足りません'); else afterStairs(u, plan, r);
 }
-function turnAtEnd(u, plan, s0) {
-  let k = plan.length; while (k > 0 && ['tr', 'tl', 'about'].includes(plan[k - 1].c)) k--;
-  const base = E.applyPlan(G.st, u, plan.slice(0, k)).dir, diff = ((s0.dir + 1) - base + 12) % 6;
-  const cards = diff === 0 ? [] : diff <= 2 ? Array(diff).fill(0).map(() => ({ c: 'tr' })) : diff === 3 ? [{ c: 'about' }] : Array(6 - diff).fill(0).map(() => ({ c: 'tl' }));
-  const keep = plan.splice(k); for (const a of cards) { if (!E.canAdd(G.st, u, plan, a)) { plan.splice(k); plan.push(...keep); flashMsg('時間が足りません'); return; } plan.push(a); }
-  render(); }
 function flashMsg(t) { G.msg = t; render(); setTimeout(() => { G.msg = null; render(); }, 1500); }
 function removeAt(j) { G.plans[G.sel].splice(j); followFloor(); render(); }
 function undoCard() { G.plans[G.sel].pop(); followFloor(); render(); }
@@ -1894,7 +1889,7 @@ function duelHTML() {
     <div class="pool ${DUELV ? 'vw' : ''}">${duelList().map(k => `<div class="f ${DUELC.tosa.includes(k) || DUELC.mima.includes(k) ? 'on' : ''}" data-k="${k}" onclick="duelPick('${k}')"><img src="${RFACE(k)}" alt="">${R[k].short}<small>${R[k].a}・${R[k].d}・${R[k].m - 2 /* v502：胆は札と同じ（実際の胆＝m−2） */}</small></div>`).join('')}</div>
 `;
 }
-function duelAIHTML() { if (DUELC.ai === 'mix') DUELC.ai = 'normal'; /* v549：「読ませない」はやめた */ return `<div class="dai"><span>相手</span>${[['normal', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${DUELC.ai === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。チャットで「対局」と入れておく' })[DUELC.ai] || ''}</small></div>`; } // v549：アプリAI・アプリAI＋クロード・クロード
+function duelAIHTML() { if (DUELC.ai === 'mix') DUELC.ai = 'normal'; /* v549：「読ませない」はやめた */ return `<div class="dai"><span>相手</span>${[['normal', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${DUELC.ai === k ? 'on' : ''}" onclick="duelAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ normal: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。チャットで「対局」と入れておく' })[DUELC.ai] || ''}</small></div>${DUELC.ai === 'normal' && typeof SCLV !== 'undefined' ? scLvHTML() : ''}`; } // v549：アプリAI・アプリAI＋クロード・クロード
 // v452：顔の一覧の高さを、枠の中に残っている高さに合わせる（iPad では上が大きく出て、一覧が枠の外へ押し出されていた）。最低 110px
 function duelFit() { document.querySelectorAll('.duelpick .pool').forEach(p => { const b = p.closest('.sbody'); if (!b || !b.clientHeight) return;
   p.style.height = ''; const top = p.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop, cs = getComputedStyle(b), pad = parseFloat(cs.paddingBottom) || 0;
@@ -1916,7 +1911,7 @@ function flashTip(t) { const d = document.createElement('div'); d.className = 'f
   document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.duelpick .f')) ev.preventDefault(); }); }
 function duelPick(k) { if (DUELV) return duelCard(k); for (const sd of ['tosa', 'mima']) { const n = DUELC[sd].indexOf(k); if (n >= 0) { DUELC[sd].splice(n, 1); return duelDraw(); } }
   const L = DUELC[DUELC.cur]; if (L.length >= 5) return; L.push(k); duelDraw(); }
-function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人以上ずつ入れてください'); newGame(sd, undefined, 'duel', duelCfg()); G.vs = null; if (DUELC.ai === 'claude' || DUELC.ai === 'strat') { VS.start(duelCfg()); G.vs.strat = DUELC.ai === 'strat'; } }
+function duelStartSolo(sd) { if (!duelReady()) return alert('東と西に、1人以上ずつ入れてください'); newGame(sd, undefined, 'duel', duelCfg()); G.vs = null; if (DUELC.ai === 'normal' && SCLV) G.st.aiLv = 1; if (DUELC.ai === 'claude' || DUELC.ai === 'strat') { VS.start(duelCfg()); G.vs.strat = DUELC.ai === 'strat'; } }
 
 // v332：見据える。計画のその時点で見えている敵（いま見据えている相手を先に、近い順）
 function misueFoes(u, plan) { const st = G.st, s = E.applyPlan(st, u, plan), me = Object.assign({}, u, { fl: s.fl, i: s.i, dir: s.dir });

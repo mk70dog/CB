@@ -215,8 +215,9 @@ var SCAI = null, SCSIDE = null; // v888（ダルマさん 2026-12-30 17:42「ア
 
 // v481：シナリオを1人で遊ぶときも、相手を Claude にできる（決闘と同じしくみ。vs.js）
 let SCLV = 0; // v908：アプリAI の強さ（0＝ふつう・1＝手ごわい）
-function scLv(v) { SCLV = v; scAI(SCAI); }
-function scAIHTML(kind) { return `<div class="dai"><span>相手</span>${[['ai', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${SCAI === k ? 'on' : ''}" onclick="scAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ ai: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。決定のたびにチャットで「手番」' })[SCAI] || ''}</small></div>${SCAI === 'ai' && ENG.TEAMK.includes(kind) ? `<div class="dai"><span>強さ</span>${[['ふつう', 0], ['手ごわい', 1]].map(([t, v]) => `<button class="${SCLV === v ? 'on' : ''}" onclick="scLv(${v})">${t}</button>`).join('')}</div>` : ''}`; }
+function scLv(v) { SCLV = v; scAI(SCAI); duelDraw(); }
+function scLvHTML() { return `<div class="dai"><span>強さ</span>${[['ふつう', 0], ['手ごわい', 1]].map(([t, v]) => `<button class="${SCLV === v ? 'on' : ''}" onclick="scLv(${v})">${t}</button>`).join('')}</div>`; } // v909：どの場面でも・チャンバラでも
+function scAIHTML(kind) { return `<div class="dai"><span>相手</span>${[['ai', 'アプリAI'], ['strat', 'アプリAI＋クロード'], ['claude', '🤖 クロード']].map(([k, t]) => `<button style="white-space:nowrap" class="${SCAI === k ? 'on' : ''}" onclick="scAI('${k}')">${t}</button>`).join('')}<small class="daih">${({ ai: 'アプリの AI が相手', strat: '作戦はクロード（止まる所だけ。チャットで「作戦」）、札はアプリの AI', claude: '毎巡クロードが札を考える。決定のたびにチャットで「手番」' })[SCAI] || ''}</small></div>${SCAI === 'ai' && ENG.TEAMK.includes(kind) ? scLvHTML() : ''}`; }
 function scAI(k) { SCAI = k; document.querySelectorAll('.scard .sfoot .duelai').forEach(el => { if (!el.closest('#pk-duel')) el.innerHTML = scAIHTML(el.closest('[id^=pk-]').id.slice(3)); }); scDraw(); }
 // v888：側に印を付け、「始める」の文を直す
 function scDraw() { document.querySelectorAll('.scard .sfoot').forEach(f => { const go = f.querySelector('.scgo'); if (!go) return; const ai = f.closest('#pk-duel') ? DUELC.ai : SCAI; f.querySelectorAll('.sides button').forEach(b => b.classList.toggle('on', b.dataset.sd === SCSIDE)); go.disabled = !(ai && SCSIDE); go.textContent = ai && SCSIDE ? '始める' : ai ? '動かす側を選んでください' : SCSIDE ? '相手を選んでください' : '相手と、動かす側を選んでください'; }); }
