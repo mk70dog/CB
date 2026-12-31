@@ -20,11 +20,10 @@ def light(q=4):
   for n, ar, a, b, c, d, l in RI: ins[(xx > X(a)) & (xx < X(c)) & (yy > Y(b)) & (yy < Y(d))] = 1
   g = lambda x, y, s: np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (s * s))
   for m, r in LAMP: lit = np.maximum(lit, g(13.5 + 18 * m, Y(r), 74) * (1 - ins))
-  # 行灯：同じ家の畳と土間まで。壁の向こうへは出さない
-  HSE = [(z[2], min(w[3] for w in RI if w[2] == z[2] and w[4] == z[4] and (w[3] == z[5] or w[5] == z[3] or w is z)), z[4], max(w[5] for w in RI if w[2] == z[2] and w[4] == z[4] and (w[3] == z[5] or w[5] == z[3] or w is z)), z) for z in RI]
+  # 行灯：同じ家の畳と土間まで。壁の向こう（背中合わせの家）へは出さない
   for m, r in ANDON:
-    x, y = 13.5 + 18 * m, Y(r); h = next(h for h in HSE if X(h[4][2]) < x < X(h[4][4]) and Y(h[4][3]) < y < Y(h[4][5])); z = h[:4] if 'の土間' in ''.join(w[0] for w in RI if w[2] == h[0] and w[4] == h[2] and (w[3] == h[4][5] or w[5] == h[4][3])) and h[4][1] == 'tatami' and h[4][0] != '飯屋の小上がり' else h[4][2:6]
-    lit = np.maximum(lit, g(x, y, 96) * ((xx > X(z[0]) - 2) & (xx < X(z[2]) + 2) & (yy > Y(z[1]) - 2) & (yy < Y(z[3]) + 2)))
+    x, y = 13.5 + 18 * m, Y(r); z = next(z for z in RI if X(z[2]) < x < X(z[4]) and Y(z[3]) < y < Y(z[5])); d = next((w for w in RI if w[0] == z[0] + 'の土間' and w[2] == z[2] and w[4] == z[4] and (w[3] == z[5] or w[5] == z[3])), z)
+    lit = np.maximum(lit, g(x, y, 96) * ((xx > X(z[2]) - 2) & (xx < X(z[4]) + 2) & (yy > Y(min(z[3], d[3])) - 2) & (yy < Y(max(z[5], d[5])) + 2)))
   x, y = hexc(26, 22); lit = np.maximum(lit, .85 * g(x, y, 52) * ((xx > X(43)) & (yy < Y(24)))) # 石灯籠
   up = lambda a: cv2.resize(cv2.blur(a, (3, 3)), (BW, BH), interpolation=cv2.INTER_LINEAR); return up(lit), up(ins)
 def dark(rgb, k, lt):
