@@ -247,12 +247,7 @@ function topFig(c, armed) { // 腕は脇を締めて胸の前で手をそろえ�
     + `<circle cx="7.1" cy="2.6" r="1.6" fill="${body}" stroke="${ink}" stroke-width=".45"/>`
     + `<circle cx="-1.4" cy="0" r="4.2" fill="${ink}" stroke="${ink}" stroke-width=".5"/><ellipse cx="-.4" cy="0" rx="1.6" ry="2.4" fill="${body}"/><path d="M-3.6 0 L1.8 0" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`;
 }
-// 襖・障子の部品：襖の線にそって、閉めた戸（1枚＝1マスの幅）を並べ、開いた所は戸のない敷居の部品を重ねる
-// 部屋と部屋の間は襖、縁側や外に面した所は障子
-const DOORK = {};
-function doorKind(fl, g) { const mx = (g[1] + g[3]) / 2, my = (g[2] + g[4]) / 2, L = Math.hypot(g[3] - g[1], g[4] - g[2]), nx = -(g[4] - g[2]) / L * 12, ny = (g[3] - g[1]) / L * 12;
-  for (const k of [1, -1]) { const i = E.hexAt(mx + nx * k, my + ny * k); if (i >= 0 && E.outdoor(fl, i)) return 'sho'; } return 'fus'; }
-function doorTile(x, y, ang, len, href, th = 14) { return `<image href="${href}" x="${(-th / 2).toFixed(1)}" y="${(-len / 2).toFixed(1)}" width="${th}" height="${len.toFixed(1)}" preserveAspectRatio="none" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang - 90).toFixed(1)})"/>`; }
+// 開いた所の「開」の印と、絵にない壁。閉まった襖・障子は盤の絵のまま（v917：むかしの戸の部品は、画像ごと消した）
 function openSVG(st, fl) {
   const GO = E.F[fl].GO || [], off = (gi, g) => { const L = Math.hypot(g[3] - g[1], g[4] - g[2]), d = GO[gi] || 0; return [-(g[4] - g[2]) / L * d, (g[3] - g[1]) / L * d]; };
   // 開いた所：どの線の何枚目の戸か
@@ -264,10 +259,10 @@ function openSVG(st, fl) {
       const n = Math.max(1, Math.round(Math.hypot(ex, ey) / 36)); (opened[gi] = opened[gi] || new Set()).add(Math.min(n - 1, Math.floor(u * n))); break; } }
   let s = '<g pointer-events="none">', top = '';
   E.F[fl].G.forEach(g => { if (g[0] === 'wall' && g[5]) s += `<line x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke="#1a130c" stroke-width="6" stroke-linecap="square"/><line x1="${g[1]}" y1="${g[2]}" x2="${g[3]}" y2="${g[4]}" stroke="#4a3622" stroke-width="1.6" opacity=".7"/>`; }); // v207：絵にない壁（あとから壁にした所）を描く
-  E.F[fl].G.forEach((g, gi) => { if (!E.isTo(g)) return; const L = Math.hypot(g[3] - g[1], g[4] - g[2]), n = Math.max(1, Math.round(L / 36)), ang = Math.atan2(g[4] - g[2], g[3] - g[1]) * 180 / Math.PI, k = doorKind(fl, g), [ox, oy] = off(gi, g), op = opened[gi] || new Set(), len = L / n;
+  E.F[fl].G.forEach((g, gi) => { if (!E.isTo(g)) return; const L = Math.hypot(g[3] - g[1], g[4] - g[2]), n = Math.max(1, Math.round(L / 36)), ang = Math.atan2(g[4] - g[2], g[3] - g[1]) * 180 / Math.PI, [ox, oy] = off(gi, g), op = opened[gi] || new Set(), len = L / n;
     const at = t => [g[1] + (g[3] - g[1]) * t + ox, g[2] + (g[4] - g[2]) * t + oy];
     for (let j = 0; j < n; j++) { const [x, y] = at((j + .5) / n);
-      if (!op.has(j)) { if (g[0] !== 'door' && !((st.kind === 'omiya' && fl <= 1) || fl >= 3)) s += doorTile(x, y, ang, len + .6, `parts/${k}_p.png`); continue; } // v296：近江屋は閉まった襖・障子は盤の絵のまま（重ねて描かない）
+      if (!op.has(j)) continue; // v296・v917：閉まった襖・障子は、どの盤もどの場面も盤の絵のまま（むかしの部品 fus_p・sho_p は重ねない。前は近江屋の盤でも「近江屋」以外の場面＝押し借り・チャンバラで重なっていた）
       // 戸を外して、敷居の溝を見せる
       /* v443：開いた戸・襖・障子は「開」の印だけ（戸の絵は出さない） */ 
 
