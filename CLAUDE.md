@@ -141,6 +141,7 @@
 - 罠は長屋と同じしくみ（st.wn、k:'sz'）。盤ごとの設定は engine の WC（NAGA／SZ）で、useOpen・wnSet などが wc(st) で切り替える。罠の関数を使う前に、useOpen か visibleTo を通すこと。名と絵は app の WN_SZU・wnU・wnPic。4つとも使う。
 - 金箱は st.kane（蔵の N10・parts/kinbako.png）。再生中は app の kaneNow。出口は st.exitC（河原町通の両端）。
 - 以蔵は units の最後（wt:1）。szIzo が、戸面か母屋木の倒れた巡の終わりに裏庭へ出す。芹沢側には知らせない（vs.js の mask）。番頭の始めの演出（app の bantoFx）は店の側だけ。受け持ちは st.sz.heir。
+- **v907（ダルマさん 2026-12-31 14:24「実施してテストプレイ」。クロードが指して、店の側は蔵の戸口に罠を重ねて9巡で勝ててしまった）。上とちがう所は、こちらが新しい**：①罠どうしは4マス以上離す（engine の szFar・SZ_GAP。置けるマスの光も、離れた所だけ） ②以蔵は、戸面か母屋木が倒れたときに加えて、**金箱を取られた巡の終わり**にも来る（だれも倒れていなければ、受け持ちは母屋木の人） ③芹沢の AI は先頭に立たない（蔵の外で待ち、用心棒が見えたら前に出る） ④店の AI は、1人か2人が蔵の中で戸を向いて待つ（szPost・szBoth。蔵の戸に罠があるときは必ず2人とも中）。外の1人は、敵が2人以上来たら中へ戻る。金箱を持った人へは、先回りできるマスへ向かう。1巡ずつ指す道具は tools/serizawa_play.js・serizawa_climb.js。
 - AI は szPlan。確かめは `node tools/serizawa_test.js`・`python3 tools/serizawa_ui.py 出す先`。
 
 ## 1手の中の見せ方（v891・どの場面も）
