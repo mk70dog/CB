@@ -9,7 +9,7 @@ def ring(r=9): # すぐそば（まわりの6マス）
   for q,s in((0,0),(1,0),(-1,0),(.5,1),(-.5,1),(.5,-1),(-.5,-1)):d.polygon(hexpts(cx+q*hw,cy+s*R*1.5,R*.93),fill=(70,60,50,255) if (q,s)==(0,0) else (200,40,30,235),outline=(60,45,35,255),width=5)
   d.polygon([(cx,cy-R*.55),(cx-R*.35,cy+R*.25),(cx+R*.35,cy+R*.25)],fill=(255,230,170,255));return im.resize((W,H),Image.LANCZOS)
 def far(t): # 遠くまで：字の札
-  im=Image.new('RGBA',(66*4,20*4),(0,0,0,0));d=ImageDraw.Draw(im);d.rounded_rectangle((2,2,66*4-3,20*4-3),16,fill=(200,40,30,255),outline=(60,45,35,255),width=4);d.text((33*4,10*4),t,font=RG(50),fill=(255,246,228),anchor='mm');return im.resize((66,20),Image.LANCZOS)
+  im=Image.new('RGBA',(66*4,20*4),(0,0,0,0));d=ImageDraw.Draw(im);d.rounded_rectangle((2,2,66*4-3,20*4-3),16,fill=(200,40,30,255),outline=(60,45,35,255),width=4);d.text((33*4,10*4),t,font=RG(50 if len(t)<6 else 42),fill=(255,246,228),anchor='mm');return im.resize((66,20),Image.LANCZOS)
 def put(src,dst,g,x=18,y=96,bg=True):
   c=Image.open(src).convert('RGBA').resize((240,348))
   if bg:c.alpha_composite(Image.new('RGBA',(g.width+6,g.height+6),(255,255,255,235)),(x-3,y-3))
@@ -33,4 +33,4 @@ put('cards/s_ikkatsu.jpg','cards/r_s_ikkatsu.jpg',far('2マスまで'),16,98) # 
 put('cards/k45.jpg','cards/r_k45.jpg',diagram(ADJ)) # v869：こっちを向け
 for n,g in((47,diagram(ADJ)),(48,diagram(ADJ)),(49,ring(8)),(50,ring(8))):put(f'cards/k{n}.jpg',f'cards/r_k{n}.jpg',g,*((22,98) if n>48 else (18,96))) # v871：からくり錠の札
 for n in('s_tobasu','s_nagi'):put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',diagram(ADJ)) # v874：突き飛ばす・なぎ払い
-put('cards/k53.jpg','cards/r_k53.jpg',far('12マスまで'),16,98) # v913：呼びこむ（人物は仮＝動くな の絵）
+put('cards/k53.jpg','cards/r_k53.jpg',far('12マスまで'),16,98) # 呼びこむ（v914 で絵を入れた）

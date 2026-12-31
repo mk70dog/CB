@@ -1,4 +1,4 @@
-# 頼む絵：札「呼びこむ」（v913・k53。いまは「動くな」の人物を仮に使っている）
+# 頼む絵：札「呼びこむ」（v913・k53。v914 で絵を入れた）
 
 添付する画像（2枚）：1枚目＝戸面の札の絵、2枚目＝art/taiatari_src.jpg（画風の見本・動きのある絵）
 頭巾で顔が半分かくれるので、だれが使っても合う絵にする。
@@ -14,4 +14,4 @@
 使わないもの：写真のような絵、アニメの顔、整った美男、劇画の怒り顔、漫画のような誇張。
 ---- ここまで ----
 
-届いたら：art/yobu_src.jpg に置き、`PLAIN=1 OUT=cards/k53.jpg python3 tools/new_sp_card.py yobu 呼びこむ 1 4 art/yobu_src.jpg` のあと、tools/reach_v834.py の k53 の1行だけを流す。
+入れ方（v914）：`PLAIN=1 XO=0.05 OUT=cards/k53.jpg python3 tools/new_sp_card.py yobu 呼びこむ 1 4 art/yobu_src.jpg "" .81`（足が「速」の印にかくれないよう左へ寄せる）のあと、tools/reach_v834.py の k53 の1行だけを流す。
