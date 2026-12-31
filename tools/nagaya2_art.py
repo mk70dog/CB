@@ -30,6 +30,6 @@ def dark(rgb, k, lt):
   o, n = LV[k]; lit, ins = lt[0][..., None], lt[1][..., None]; return np.clip(rgb.astype(np.float32) * (lit * np.float32((1.12, 1.04, .93)) + (1 - lit) * (ins * np.float32(n) + (1 - ins) * np.float32(o))), 0, 255).astype(np.uint8)
 def base():
   import furubi as FB; C = join(); C = FB.fin(FB.age(C, P, 'f20', .8), P, 'f20'); return cv2.cvtColor(C, cv2.COLOR_BGR2RGB)
-LEVEL = 'イ'
+LEVEL = 'イ' # ダルマさん 2026-12-31 11:52
 if __name__ == '__main__':
-  from PIL import Image; im = Image.fromarray(dark(base(), LEVEL, light())); im.resize((2496, round(BH * 2496 / BW)), Image.LANCZOS).save(f'{OUTD}/b22.jpg', quality=86)
+  from PIL import Image; Image.fromarray(dark(base(), LEVEL, light())).save(f'{OUTD}/b22.jpg', quality=86)

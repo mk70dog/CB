@@ -175,6 +175,13 @@
 - tools/strat.js は、新しい場面の相手の置き場所を、アプリと同じく乱数で決める。
 
 ## 三人の用心棒・長屋（v835・ダルマさん 2026-12-29 12:12「実施」。決まったことの全部は docs/irai_nagaya.md）
+- **盤は v903 で作り直した（ダルマさん 2026-12-31 10:55〜11:52。31×42・冬の夜・暗さは見本イ。頼み文と決まったことは docs/irai_nagaya2.md）。下の項と違う所は、こちらが新しい**：
+  - 作り直し：図面と置き物は tools/nagaya2_plan.py の表。`python3 tools/nagaya2_cells.py && node tools/nagaya2_map.js put && python3 tools/nagaya2_art.py`（Gemini の絵のずれは tools/nagaya2_fix.py で下絵に合わせる）。前の nagaya90_*・yoru_nagaya・zaimoku・dogubako は使わない。
+  - 罠は6つのうち5つ（engine の WN_N）。落とす罠の置ける所は NG_ST（路地の名の一覧）、どぶ板の罠の向きは app の wnDobu、灯りは WN_LAMP・WN_BLD（図面の灯りを動かしたら直す）。
+  - 出口は表の木戸と右上の裏木戸（NG_OUT＝表の通り・裏の通りへ出れば外）。浪人の始まりは表の通りだけ。
+  - 湯船は浅瀬と同じ（engine の wetAt。走れない・水音）。蕎麦の屋台は入れない物陰。
+  - AI：桶屋へ向かう組の半分は飯屋を抜ける（wnDetour）。金を持った人の行く先を仲間がふさがない（wnPlan の ngExits）。道が詰まらないかは `node tools/nagaya2_michi.js 種 30 AI29,AF29,AC29`。
+  - チャンバラの盤にもある（DUEL_MAPS の nagaya。井戸端の北と南）。ほかのシナリオにも使える（ダルマさん 11:33）。
 - 盤は長屋（MAPDATA.f20＝engine の fl 19・b22.jpg・tools/nagaya90_*.py/js）。用心棒3人が罠（v864 から4つ）と米びつの中身を決めて待ち、黒岩の一味6人が金を取り返しに来る。
 - **v864（ダルマさん 2026-12-30 08:32〜08:46「実施」・見本イ・入れ替え式）：罠は6つのうち4つだけ（engine の WN_N・wnUse）。使わない罠を押すと、選んでいる罠と入れ替わる（app の wnSwap。いつも4つ）。st.wn.tr には選んだ罠だけが入る（ない罠もあるので、使う前に必ず有無を見る）。大鼠取りを選ばなければ米びつは 金・空・空、薪の山を選ばなければ「縄を引く」は出ない。始めの4つはくじ（wnPrep）。浪人の側には「6つのうち4つ」とだけ知らせ、どれを選んだかは渡さない（wnMask。S.df も消す）。効き目の数字はそのまま。きつければ、5つにするか効き目を強くする。確かめは `node tools/wana4_test.js`・`python3 tools/wana4_ui.py 出す先`。**
 - 状態は st.wn（box・tr・by・at・got）。罠：dobu・nawa・yuka・maki・to、大鼠取りは米びつの中身 nezu。置ける所は E.wnZones・wnDoors、入れ替えは E.wnGet／wnSet、始めの置き方は種から（wnPrep。罠どうしは4マス以上離す）。働くのは wnStep（踏む）・wnMove（戸）・wnOpen（探す）・wnMakiFall（縄を引く hiku）。

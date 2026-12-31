@@ -802,6 +802,7 @@ const ENG = (() => {
     kawara: Object.assign({ off: 1, t: '河原町（高瀬川）', fl: 5 }, duo(5, 10, 9, 25, 9)), // v323：高瀬川の盤に（前は近江屋の前の通り）
     jinja: Object.assign({ off: 1, t: '竹やぶの荒れ神社', fl: 8 }, duo(8, 13, 10, 37, 10)),
     gion: { t: '祇園・白川（夜桜）', fl: 7, a: 24 * COLS + 2, b: 34 * COLS + 2 }, // 90cmの盤（31×58）。大和橋の北と南。前の五条の盤は使わない
+    nagaya: { t: '京の長屋（冬の夜）', fl: 19, a: L2I('N17'), b: L2I('X18') }, // v903：90cmの盤（31×42）。井戸端の北と南
     kiyamachi: { off: 1, t: '木屋町（雪の夜）', fl: 6, a: 15 * COLS + 10, b: 38 * COLS + 12 }, // v412：1マス80cm の盤（31×64）。前と同じ通りの場所
     ponto: { t: '先斗町（月夜）', fl: 4, a: L2I('U17'), b: L2I('AD16') }, // v652：新しい盤（31×58）
     pontoyuki: { t: '先斗町（雪の夜）', fl: 4, a: L2I('U17'), b: L2I('AD16') },
@@ -958,7 +959,7 @@ const ENG = (() => {
       const mk = fl => (nm, sh, sd, at, look, a, d, m, o = {}) => P(nm, sd, fl, c(...at), angDir(c(...at), c(...look)), a, d, m, sd === 'tosa' ? 2 : 1, Object.assign({ short: sh, pic: null }, o));
       const ro = (pp, k, sd, at, look, o = {}) => { const r = ROSTER[k]; return pp(r.name, r.short, sd, at, look, r.a, r.d, r.m, Object.assign({ yojinbo: 1 }, r.o, o)); };
       if (kind === 'sannin') { // 三人の用心棒（v835・ダルマさん 2026-12-29 09:23〜12:12）：戸面と母屋木の住む長屋（盤 f20＝階19）。黒岩が、三人に横取りされた金を取り返しに来る。三人は罠を仕掛けて待つ
-        const pp = mk(WC.fl), at = id => { const i = L2I(id); return [Math.floor(i / COLS), i % COLS]; }, U = [ro(pp, 'daizen', 'tosa', at('V5'), at('X5'), { lead: 1 }), ro(pp, 'gennai', 'tosa', at('Q11'), at('O11')), ro(pp, 'oen', 'tosa', at('R3'), at('P3')),
+        const pp = mk(WC.fl), at = id => { const i = L2I(id); return [Math.floor(i / COLS), i % COLS]; }, U = [ro(pp, 'daizen', 'tosa', at('V7'), at('X7'), { lead: 1 }), ro(pp, 'gennai', 'tosa', at('Q11'), at('O11')), ro(pp, 'oen', 'tosa', at('R3'), at('P3')),
           pp('黒岩源八郎', '黒岩', 'mima', at('AN12'), at('AK12'), 6, 5, 9, { lead: 1 }), pp('島村伝蔵', '島村', 'mima', at('AL11'), at('AJ11'), 5, 4, 8), pp('堀辰之助', '堀', 'mima', at('AL12'), at('AJ12'), 5, 4, 8),
           pp('森喜三次', '森', 'mima', at('AM9'), at('AK9'), 5, 5, 8), pp('赤松兵庫', '赤松', 'mima', at('AM14'), at('AK13'), 6, 4, 8), pp('宇野十蔵', '宇野', 'mima', at('AN9'), at('AK9'), 5, 4, 8, { tr: ['yari'] })];
         U.forEach((u, k) => { u.id = k; }); const ZT = [], ZM = [], bx = WN_BOX.map(b => L2I(b[1])), gt = L2I('AK11');
