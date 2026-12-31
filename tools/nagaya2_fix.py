@@ -38,9 +38,10 @@ def tatami(im, ox, oy, keep): # keep＝残す物 [(x0,y0,x1,y1) か (cx,cy,r)]�
     if hl(b): out *= (1 - .33 * np.exp(-(by - Y0) / 4.5))[..., None] # 壁ぎわの影
     out *= (1 - .3 * np.exp(-(bx - X0) / 3.5))[..., None]; al = cv2.GaussianBlur((mk == 0).astype(np.float32), (0, 0), 1.5)[..., None]; o[r[1]:r[3], r[0]:r[2]] = out * al + o[r[1]:r[3], r[0]:r[2]] * (1 - al)
   return np.clip(o, 0, 255).astype(np.uint8)
-def openings(im, ox, oy): # 壁のない通り口は、平らな敷居板にする
+def openings(im, ox, oy, only=None): # 壁のない通り口は、平らな敷居板にする
   o = im.copy()
   for a, b, c, d, s in WL:
+    if only and (a, b) not in only: continue
     for k, p, q in ops(s):
       if k != 'o': continue
       v = a == c; x0, y0, x1, y1 = (X(a) - 4.6, Y(p) + 1, X(a) + 4.6, Y(q) - 1) if v else (X(p) + 1, Y(b) - 4.6, X(q) - 1, Y(b) + 4.6); r = [int(round((t - f) * P)) for t, f in ((x0, ox), (y0, oy), (x1, ox), (y1, oy))]
@@ -57,5 +58,6 @@ def nw():
   return im
 KEEP = {'nw': [(1080, 517, 1120, 558), (107, 1286, 149, 1328), (812, 1286, 854, 1328), (103, 2126, 147, 2172), (1074, 1369, 37), (728, 1532, 38), (683, 1606, 38), (452, 503, 543, 551)]} # 畳の上に残す物（幅1568で見た座標）
 def done(n):
+  if n == 'ne': return openings(cv2.imread(str(RT / 'art/nagaya2_ne_raw.jpg')), W - 640, 0, [(43, 17)]) # ずれなし。稲荷社の2つの入り口の、下絵にない戸だけを敷居板に
   return openings(tatami({'nw': nw}[n](), 0, 0, [[v * Z for v in k] for k in KEEP[n]]), 0, 0)
 if __name__ == '__main__': cv2.imwrite(sys.argv[2], done(sys.argv[1]), [1, 95])
