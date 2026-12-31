@@ -975,7 +975,7 @@ function aimTag(u, a, j) { if (!isAtk(a)) return ''; const v = cardAim(u, a); if
 function aimRow(u) { const A = G.aimAt, p = G.plans[u.id] || []; if (!A || A.id !== u.id || A.t !== G.st.turn || !isAtk(p[A.j])) return ''; const L = aimFoes(u, A.j); if (!L.length) return ''; const c = cardAim(u, p[A.j]); return `<div class="aimr"><span>${p[A.j].t || E.CARDS[p[A.j].c].n}<br>第一優先</span>${L.map(v => `<button class="${c === v ? 'on' : ''}" onclick="aimPick(${A.j},${v.id})">${v.short || v.name}</button>`).join('')}</div>${p[A.j].c !== 'muke' && L.some(E.arNo) ? '<div class="aimn">座敷の中の客は、名を選んだときだけ斬ります。ただの客を斬り倒すと負けです</div>' : ''}`; }
 function stampAim() { for (const u of G.st.units) if (myU(u)) { const v = aimOf(u.id); G.plans[u.id] = (G.plans[u.id] || []).map(a => { if (E.CARDS[a.c].k !== 'atk') return a; const b = Object.assign({}, a), w = b.aim != null ? G.st.units[b.aim] : null; delete b.aim; if (w && !w.out) b.aim = w.id; else if (v) b.aim = v.id; return b; }); } }
 function commit() { G.arSeen = null; G.losSeg = 0; stampAim(); E.setView(null);
-  if (G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
+  if (G.thinking || G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
   closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
   if (G.net) return NET.send();
   const st = G.st;
@@ -983,12 +983,16 @@ function commit() { G.arSeen = null; G.losSeg = 0; stampAim(); E.setView(null);
   G.undo = JSON.stringify({ st, plans: Object.fromEntries(st.units.filter(u => u.side === G.me).map(u => [u.id, G.plans[u.id]])), react: G.react, sel: G.sel, floor: G.floor, hist: (G.hist || []).length }); // v712：1人のときの「決定を取り消す」
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
   const smart = u => !['omiya', 'yagi2'].includes(st.kind) || u.side === 'tosa';
+  const after = () => { const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
+    const react = () => null; // v223：身構えはなくした
+    revealThen(plans, () => { if (st.judge === 'fuda') return fudaStart(plans, react); const res = E.resolveTurn(st, plans, { react }); startPlay(res); }); };
+  if (st.aiLv && E.TEAMK.includes(st.kind)) { G.thinking = true; thinkSync(); // v908：手ごわい AI。仲間全員の札をいっしょに探す（2〜3秒）。出した札は見ない
+    return setTimeout(() => { if (G.st !== st) return; try { const p = E.aiTeam(st, G.me === 'tosa' ? 'mima' : 'tosa', AIR, { ms: 2500 }); for (const u of st.units) if (u.side !== G.me) G.plans[u.id] = p[u.id] || []; const I = E.teamInfo(); if (I) sysLog('AI', `T${st.turn} 手ごわい：${I.n}通り・${I.ms}ミリ秒`); } finally { G.thinking = false; thinkSync(); } after(); }, 60); }
   { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）
     for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, Object.assign({ fixed }, st.kind === 'duel' && DUELC.ai === 'mix' ? { nash: 1, ns: 8, depth: 1, n: 20, mx: 25 } : {})) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } } // v280：決闘の「読ませない」AI は、手の混ぜ方を求める fixed[u.id] = G.plans[u.id]; } }
-  const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
-  const react = () => null; // v223：身構えはなくした
-  revealThen(plans, () => { if (st.judge === 'fuda') return fudaStart(plans, react); const res = E.resolveTurn(st, plans, { react }); startPlay(res); });
+  after();
 }
+function thinkSync() { let o = document.getElementById('aithink'); if (!G.thinking) { if (o) o.remove(); return; } if (o) return; o = document.createElement('div'); o.id = 'aithink'; o.innerHTML = '<b>相手が考えています</b>'; document.body.appendChild(o); }
 // v712（ダルマさん 2026-12-26 07:51）：1人で遊ぶときも「決定を取り消す」。押してから、はじめの判定（札・さいころ）が出るまで。巡のはじめへ戻し、出した札は並べたまま残す
 const canUndo = () => !!(G && G.undo && !G.net && !G.vs && !G.st.over && (G.revealing || G.phase === 'play') && $('#game').style.display !== 'none');
 function undoCommit() { if (!canUndo()) return undoSync(); const U = JSON.parse(G.undo), st = G.st; G.undo = null; G.revTok = (G.revTok || 0) + 1; clearTimeout(playTimer);
