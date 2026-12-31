@@ -11,6 +11,7 @@ def svg():
   for m, r, a in q.BUSH: e += f'<circle cx="{f(13.5 + 18 * m)}" cy="{f(q.Y(r))}" r="{f(a)}" fill="#5f8f58" stroke="#2f4a2a" stroke-width="5"/>'
   a, b, c, d = q.YASHIRO; e += f'<rect x="{f(q.X(a))}" y="{f(q.Y(b))}" width="{f(q.X(c) - q.X(a))}" height="{f(q.Y(d) - q.Y(b))}" fill="#b3322a" stroke="#1c1712" stroke-width="6"/><path d="M{f(q.X(a))} {f(q.Y(12))}L{f(q.X(c))} {f(q.Y(12))}" stroke="#6b1712" stroke-width="12"/>'
   m, b, d = q.TORII; e += f'<path d="M{f(q.X(m))} {f(q.Y(b))}L{f(q.X(m))} {f(q.Y(d))}" stroke="#c8402f" stroke-width="18"/>' + ''.join(f'<circle cx="{f(q.X(m))}" cy="{f(q.Y(v))}" r="13" fill="#c8402f"/>' for v in (b, d))
+  for a, b, r in q.NOREN: e += ''.join(f'<rect x="{f(q.X(a) + 5 + k * (q.X(b) - q.X(a) - 10) / 4)}" y="{f(q.Y(r) - 4)}" width="{f((q.X(b) - q.X(a) - 10) / 4 - 1.5)}" height="{f(9)}" fill="#2c4a86" stroke="#1c1712" stroke-width="2"/>' for k in range(4))
   return s.replace('</svg>', e + '</svg>')
 async def main():
   from playwright.async_api import async_playwright
