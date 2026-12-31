@@ -13,10 +13,10 @@ def cut():
     l, n = nd.label(m); z = nd.sum(m, l, range(1, n + 1)); al = np.where(nd.binary_dilation(l == 1 + int(np.argmax(z)), iterations=3), al, 0)
     t = Image.fromarray(np.dstack([a, al * 255]).clip(0, 255).astype('uint8'), 'RGBA'); o.append(t.crop(t.getbbox()))
   return o
-def plant(im, trees, ox=0, oy=0, P=2.6, dim=(.93, .90, .97), seed=5):
+def plant(im, trees, ox=0, oy=0, P=2.6, dim=(.93, .90, .97), seed=5, D=D):
   T = cut(); res = im.convert('RGBA'); rng = np.random.default_rng(seed)
-  for n, (q, r) in enumerate(trees):
-    x, y = (22.5 + 36 * q + 18 * (r & 1) - ox) * P, (28.5 + R3 * r - oy) * P; t = T[(n * 3 + 1) % 4]; c = t.width // 2, t.height // 2
+  for n, z in enumerate(trees): # (列, 段) か ('xy', x, y)
+    x, y = ((z[1] - ox) * P, (z[2] - oy) * P) if z[0] == 'xy' else ((22.5 + 36 * z[0] + 18 * (z[1] & 1) - ox) * P, (28.5 + R3 * z[1] - oy) * P); t = T[(n * 3 + 1) % 4]; c = t.width // 2, t.height // 2
     s = D * P * (.94 + .12 * rng.random()) / max(t.size); t = t.resize((round(t.width * s), round(t.height * s)), Image.LANCZOS); t = t.rotate(int(rng.integers(0, 360)), expand=True, resample=Image.BICUBIC)
     b = np.asarray(t).astype(float).copy(); b[..., :3] *= dim; t = Image.fromarray(b.astype('uint8'), 'RGBA'); px, py = round(x - t.width / 2), round(y - t.height / 2)
     pad = round(12 * P); sa = Image.new('L', (t.width + 2 * pad, t.height + 2 * pad)); sa.paste(t.getchannel('A'), (pad, pad)); sa = sa.filter(ImageFilter.GaussianBlur(3.2 * P)).point(lambda v: int(v * .5)); sh = Image.new('RGBA', sa.size, (12, 16, 28, 0)); sh.putalpha(sa)

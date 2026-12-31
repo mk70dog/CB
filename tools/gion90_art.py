@@ -29,7 +29,8 @@ def join():
   hard, soft = mix(.7), mix(9); m = np.zeros((BH, BW), np.float32) # 道・川はなめらかに、家と橋はくっきり
   for x0, y0, x1, y1 in ((0, Y(5) + 6, W, Y(9) - 8), (X(A) + 6, 835, X(C2) - 6, 972), (X(E1) + 6, 835, W, 972), (0, Y(49) + 16, W, Y(54) - 10), (X(E1), Y(49) + 10, W, Y(54) - 10), (X(29), Y(45) + 10, X(38) - 8, Y(49) - 10)): m[u(y0):u(y1), u(x0):u(x1)] = 1
   m = cv2.GaussianBlur(m, (0, 0), 5)[..., None]; return np.clip(hard * (1 - m) + soft * m, 0, 255).astype(np.uint8)
-def build():
-  C = join(); cv2.imwrite('/tmp/gi/join0.jpg', C); C = FB.fin(FB.age(C, P, 'f8', .8), P, 'f8')
-  im = Image.fromarray(cv2.cvtColor(C, cv2.COLOR_BGR2RGB)); return sakura.plant(im, SAKURA2, 0, 0, P)
-if __name__ == '__main__': build().save(f'{OUTD}/b13.jpg', quality=86)
+def base():
+  C = join(); C = FB.fin(FB.age(C, P, 'f8', .8), P, 'f8'); return cv2.cvtColor(C, cv2.COLOR_BGR2RGB)
+def night(B, k): # k＝夜の濃さ（yoru_gion.LV）。桜は暗くしたあとに植えて、花の明るさを残す
+  import yoru_gion as YG; im = Image.fromarray(YG.dark(B, P, k, YG.light(BW, BH, P))); im = sakura.plant(im, YG.OLD, 0, 0, P, YG.tree(k), 8, 138); return sakura.plant(im, SAKURA2, 0, 0, P, YG.tree(k))
+if __name__ == '__main__': night(base(), 'ウ').save(f'{OUTD}/b13.jpg', quality=86)
