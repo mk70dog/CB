@@ -30,6 +30,9 @@ def dark(rgb, k, lt):
   o, n = LV[k]; lit, ins = lt[0][..., None], lt[1][..., None]; return np.clip(rgb.astype(np.float32) * (lit * np.float32((1.12, 1.04, .93)) + (1 - lit) * (ins * np.float32(n) + (1 - ins) * np.float32(o))), 0, 255).astype(np.uint8)
 def base():
   import furubi as FB; C = join(); C = FB.fin(FB.age(C, P, 'f20', .8), P, 'f20'); return cv2.cvtColor(C, cv2.COLOR_BGR2RGB)
+HS3 = [(1, 18, 25, 28), (5, 10, 21, 15), (23, 10, 39, 15), (41, 10, 53, 16), (57, 13, 61, 16), (1, 31, 19, 40), (25, 33, 37, 40), (41, 24, 61, 40), (43, 17, 61, 24), (1, 7, 61, 40)] # 壁の面の向き＝家のまん中の側。最後は塀
+def solid(im): # 立体の壁（wall3d・ダルマさん 2026-12-31 12:29）
+  import kabe90, nagaya2_plan as N2; from PIL import Image; return kabe90.walls(Image.fromarray(im), N2, P, HS3, .46, at={(7, 23): (297, 625, 16), (7, 24): (278.5, 655.5, 16), (11, 21): (438, 559, 15.5), (8, 31): (327, 876, 16.5), (16, 21): (616, 560, 20), (9, 40): (345.5, 1155.5, 15.5), (13, 40): (488, 1155.5, 15.5)})
 LEVEL = 'イ' # ダルマさん 2026-12-31 11:52
 if __name__ == '__main__':
-  from PIL import Image; Image.fromarray(dark(base(), LEVEL, light())).save(f'{OUTD}/b22.jpg', quality=86)
+  from PIL import Image; solid(dark(base(), LEVEL, light())).save(f'{OUTD}/b22.jpg', quality=86)

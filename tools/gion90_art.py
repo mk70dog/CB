@@ -32,5 +32,5 @@ def join():
 def base():
   C = join(); C = FB.fin(FB.age(C, P, 'f8', .8), P, 'f8'); return cv2.cvtColor(C, cv2.COLOR_BGR2RGB)
 def night(B, k): # k＝夜の濃さ（yoru_gion.LV）。桜は暗くしたあとに植えて、花の明るさを残す
-  import yoru_gion as YG; im = Image.fromarray(YG.dark(B, P, k, YG.light(BW, BH, P))); im = sakura.plant(im, YG.OLD, 0, 0, P, YG.tree(k), 8, 138); return sakura.plant(im, SAKURA2, 0, 0, P, YG.tree(k))
+  import yoru_gion as YG; import kabe90, gion90_plan as G9; im = Image.fromarray(YG.dark(B, P, k, YG.light(BW, BH, P))); im = kabe90.walls(im, G9, P, G9.HS + [(Q, 9, Q + 1, 26), (Q, 31, Q + 1, 42)], .34); im = sakura.plant(im, YG.OLD, 0, 0, P, YG.tree(k), 8, 138); return sakura.plant(im, SAKURA2, 0, 0, P, YG.tree(k))
 if __name__ == '__main__': night(base(), 'ウ').save(f'{OUTD}/b13.jpg', quality=86)
