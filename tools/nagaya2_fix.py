@@ -38,9 +38,10 @@ def tatami(im, ox, oy, keep): # keep＝残す物 [(x0,y0,x1,y1) か (cx,cy,r)]�
     if hl(b): out *= (1 - .33 * np.exp(-(by - Y0) / 4.5))[..., None] # 壁ぎわの影
     out *= (1 - .3 * np.exp(-(bx - X0) / 3.5))[..., None]; al = cv2.GaussianBlur((mk == 0).astype(np.float32), (0, 0), 1.5)[..., None]; o[r[1]:r[3], r[0]:r[2]] = out * al + o[r[1]:r[3], r[0]:r[2]] * (1 - al)
   return np.clip(o, 0, 255).astype(np.uint8)
-def openings(im, ox, oy): # 壁のない通り口は、平らな敷居板にする
+def openings(im, ox, oy, only=None): # 壁のない通り口は、平らな敷居板にする
   o = im.copy()
   for a, b, c, d, s in WL:
+    if only and (a, b) not in only: continue
     for k, p, q in ops(s):
       if k != 'o': continue
       v = a == c; x0, y0, x1, y1 = (X(a) - 4.6, Y(p) + 1, X(a) + 4.6, Y(q) - 1) if v else (X(p) + 1, Y(b) - 4.6, X(q) - 1, Y(b) + 4.6); r = [int(round((t - f) * P)) for t, f in ((x0, ox), (y0, oy), (x1, ox), (y1, oy))]
@@ -56,6 +57,20 @@ def nw():
   im[y0 + 14:y1, x + 17:x + 26] = im[y0 + 14:y1, x + 26:x + 35][:, ::-1]
   return im
 KEEP = {'nw': [(1080, 517, 1120, 558), (107, 1286, 149, 1328), (812, 1286, 854, 1328), (103, 2126, 147, 2172), (1074, 1369, 37), (728, 1532, 38), (683, 1606, 38), (452, 503, 543, 551)]} # 畳の上に残す物（幅1568で見た座標）
+def sw(): # 南西：飯屋の東の壁を8ほど右へ・板場への通り口を下絵の幅に・髪結床の裏の戸（描かれていない）を北西の絵から写す・表の通りを夜の明るさに
+  im = cv2.imread(str(RT / 'art/nagaya2_sw_raw.jpg')); im = warp(im, [(0, 0), (783, 783), (870, 862), (900, 895), (959, 959), (1568, 1568)], [(0, 0), (2352, 2352)]); z = lambda v: int(round(v * Z))
+  im = openings(im, 0, H - 960, [(1, 35)]); nw_ = cv2.imread(str(RT / 'art/nagaya2_nw_src.jpg')); w, h = z(142), z(36); im[z(1361):z(1361) + h, z(1220):z(1220) + w] = nw_[z(2227):z(2227) + h, z(1231):z(1231) + w]
+  return street(im, z(1934), [(z(186), z(1960)), (z(1554), z(1960))], im[z(1040):z(1200), z(150):z(700)])
+def street(im, y0, lamps, ref): # 表の通りの明るさを、路地にそろえる（提灯のまわりは残す）
+  o = im.astype(np.float32); hh, ww = im.shape[:2]; yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32); k = np.median(ref.reshape(-1, 3), 0) / np.median(o[y0 + 200:].reshape(-1, 3), 0); gl = np.zeros((hh, ww), np.float32)
+  for x, y in lamps: gl = np.maximum(gl, np.clip(1 - np.hypot(xx - x, yy - y) / 330, 0, 1) ** 1.3)
+  m = np.clip((yy - y0) / 40, 0, 1) * (1 - gl); f = 1 + (k - 1) * m[..., None]; return np.clip(o * f, 0, 255).astype(np.uint8)
+def se(): # 南東：脱衣場の2つの入り口の戸を敷居板に・行き止まりの奥の木戸を壁に・絵の端の白い線をなくす
+  im = openings(cv2.imread(str(RT / 'art/nagaya2_se_raw.jpg')), W - 640, H - 960, [(41, 38)]); z = lambda v: int(round(v * Z))
+  x0, x1, y0, y1 = z(454), z(610), z(1904), z(1926); t = im[z(1370):z(1370) + y1 - y0, z(160):z(160) + x1 - x0]; im[y0:y1, x0:x1] = t; im[-5:] = im[-6:-5]; im[:, -4:] = im[:, -5:-4]; return im
 def done(n):
+  if n == 'se': return se()
+  if n == 'sw': return sw()
+  if n == 'ne': return openings(cv2.imread(str(RT / 'art/nagaya2_ne_raw.jpg')), W - 640, 0, [(43, 17)]) # ずれなし。稲荷社の2つの入り口の、下絵にない戸だけを敷居板に
   return openings(tatami({'nw': nw}[n](), 0, 0, [[v * Z for v in k] for k in KEEP[n]]), 0, 0)
 if __name__ == '__main__': cv2.imwrite(sys.argv[2], done(sys.argv[1]), [1, 95])
