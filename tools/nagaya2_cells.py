@@ -7,6 +7,7 @@ def cell(r, q):
   if any(I(*z) for z in ROOF): return ['neighbor', '長屋の屋根', '長屋の屋根', 'tall', 0]
   n, ar = next(((n, a) for n, a, *z, _ in RM if I(*z)), None) or next(((n, a) for n, a, *z in OUT if I(*z)), ('路地', 'street'))
   ar = {'yu': 'garden', 'arai': 'wood'}.get(ar, ar) # 湯船（走れない・水音）・洗い場
+  if n in ('路地', '井戸端') and any(X(a) + 8 < x < X(c) - 8 and Y(b) < y < Y(d) for a, b, c, d in DOBU): n = 'どぶ板'
   o = OBJ.get((r, q)); return [ar, o[0], o[0], o[1], 0] if o else [ar, n, None, None, 1]
 if __name__ == '__main__':
   T = {'d': 'door', 's': 'shoji', 'g': 'window', 'o': 'open'} # 段は図面の番号（盤の段＝r−4）
