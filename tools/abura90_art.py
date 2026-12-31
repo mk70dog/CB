@@ -49,5 +49,6 @@ def build():
   return FB.fin(C,P,'f12')
 def save(d): # v847：灯りの届かない所を夜の暗さに（tools/yoru_abura.py の「イ」）。暗くする前の絵は /tmp/b16_raw.png（駕籠・筵の絵はこれから作る）
   import yoru_abura;cv2.imwrite('/tmp/b16_raw.png',cv2.resize(build(),(round(BW*2.7),round(BH*2.7)),interpolation=cv2.INTER_AREA));yoru_abura.run('/tmp/b16_raw.png',f'{d}/b16.jpg','イ',88)
+  import abura_ki;from PIL import Image as I;abura_ki.run(I.open(f'{d}/b16.jpg').convert('RGB'),'クキ').save(f'{d}/b16.jpg',quality=88) # v902：銀杏3本・黄葉の楓2本
 if __name__=='__main__':
   import sys;save(sys.argv[1] if len(sys.argv)>1 else '.')
