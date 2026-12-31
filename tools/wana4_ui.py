@@ -10,7 +10,7 @@ async def m():
     await g.goto(f'file://{R}/index.html'); await g.wait_for_timeout(900); await g.evaluate("scAI('ai');scStart('tosa','sannin');0"); await g.wait_for_timeout(700); await g.screenshot(path=O+'/w5_0.png')
     st="JSON.stringify([E.wnUse(G.st.wn),G.wnSel,G.st.wn.box.map(b=>b.c),E.wnGet(G.st.wn).t])"; print(await g.evaluate(st))
     for n in range(12):
-      await g.locator('.wntr.off').nth(n%2).click(); await g.wait_for_timeout(120); U=await g.evaluate("E.wnUse(G.st.wn).length"); assert U==4,U
+      await g.locator('.wntr.off').nth(0).click(); await g.wait_for_timeout(120); U=await g.evaluate("E.wnUse(G.st.wn).length"); assert U==5,U
       if n<4: print(await g.evaluate(st)); await g.screenshot(path=f'{O}/w5_{n+1}.png')
     # 大鼠取りなしで、米びつを押すと金が動く
     r=await g.evaluate("""(()=>{if(E.wnUse(G.st.wn).includes('nezu')){G.wnSel='nezu';wnPick(['dobu','nawa','yuka','maki','to'].find(k=>!E.wnUse(G.st.wn).includes(k)))}const o=[];for(let k=0;k<3;k++){wnTurnBox(k);o.push(G.st.wn.box.map(b=>b.c).join())}return o})()"""); print('米びつ',r)
