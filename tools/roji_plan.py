@@ -34,3 +34,6 @@ g = lambda a: a - SH
 RM = [(n, t, g(a), b, g(c), d, l) for n, t, a, b, c, d, l in RM]; ROOF = [(g(a), b, g(c), d) for a, b, c, d in ROOF]; HS = [(g(a), b, g(c), d) for a, b, c, d in HS]
 WL = [(g(a), b, g(c), d, s if a == c else ' '.join(f'{k} {p - SH:g} {e - SH:g}' for k, p, e in ops(s))) for a, b, c, d, s in WL]
 OB = [(n, c - SH // 2, r, h) for n, c, r, h in OB]; LAMP, ANDON, ROUTE = ([(g(a), b) for a, b in z] for z in (LAMP, ANDON, ROUTE))
+BUSH = [(25.2, 14.2, 17), (10.6, 26.4, 18), (10.8, 28.6, 15), (13, 30, 16), (36.4, 33.2, 17), (36.2, 35, 14), (42, 35.1, 14)] # 庭の植え込み（m・段・半径）
+BUSH = [(g(a), b, c) for a, b, c in BUSH]
+YASHIRO, TORII = (g(44.3), 11.25, g(46.6), 12.75), (g(41.5), 11.2, 12.8)
