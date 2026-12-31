@@ -3,6 +3,9 @@
 import sys, os, numpy as np
 from PIL import Image, ImageFilter, ImageOps
 R3 = 31.1769145; HERE = os.path.dirname(os.path.abspath(__file__)); D = 92 # 花のさしわたし（図面の単位。36＝90cm。1枚目の絵の桜と同じくらい）
+def tint(t, h, sa, va): # 葉の色だけを変える（h＝色あいを黄色の方へ何度、sa＝あざやかさ、va＝明るさ）。幹や線の暗い所はそのまま
+  a = np.asarray(t).astype(np.float32); al = a[..., 3:]; import cv2; v = cv2.cvtColor(a[..., :3] / 255, cv2.COLOR_RGB2HSV); hue = (v[..., 0] + 180) % 360 - 180; k = np.clip((v[..., 1] - .35) / .15, 0, 1) * np.clip((v[..., 2] - .25) / .15, 0, 1)
+  hue = hue * (1 - k) + (hue * .6 + h) * k; w = np.dstack([hue % 360, v[..., 1] * (1 + (sa - 1) * k), np.clip(v[..., 2] * (1 + (va - 1) * k), 0, 1)]).astype(np.float32); return Image.fromarray(np.dstack([cv2.cvtColor(w, cv2.COLOR_HSV2RGB) * 255, al]).clip(0, 255).astype('uint8'), 'RGBA')
 def cut(src='sakura4'):
   im = ImageOps.exif_transpose(Image.open(HERE + f'/../art/{src}_src.jpg')).convert('RGB'); w, h = im.width // 2, im.height // 2; o = []
   for k in range(4):
@@ -13,8 +16,8 @@ def cut(src='sakura4'):
     l, n = nd.label(m); z = nd.sum(m, l, range(1, n + 1)); al = np.where(nd.binary_dilation(l == 1 + int(np.argmax(z)), iterations=3), al, 0)
     t = Image.fromarray(np.dstack([a, al * 255]).clip(0, 255).astype('uint8'), 'RGBA'); o.append(t.crop(t.getbbox()))
   return o
-def plant(im, trees, ox=0, oy=0, P=2.6, dim=(.93, .90, .97), seed=5, D=D, src='sakura4', leaf=((226, 198, 210),), n_leaf=46, lamps=()): # lamps＝灯り(x, y, 届く長さ)。近い葉だけ明るくする
-  T = cut(src); res = im.convert('RGBA'); rng = np.random.default_rng(seed)
+def plant(im, trees, ox=0, oy=0, P=2.6, dim=(.93, .90, .97), seed=5, D=D, src='sakura4', leaf=((226, 198, 210),), n_leaf=46, lamps=(), iro=None): # lamps＝灯り(x, y, 届く長さ)。近い葉だけ明るくする
+  T = [tint(t, *iro) for t in cut(src)] if iro else cut(src); res = im.convert('RGBA'); rng = np.random.default_rng(seed)
   for n, z in enumerate(trees): # (列, 段) か ('xy', x, y)
     x, y = ((z[1] - ox) * P, (z[2] - oy) * P) if z[0] == 'xy' else ((22.5 + 36 * z[0] + 18 * (z[1] & 1) - ox) * P, (28.5 + R3 * z[1] - oy) * P); t = T[(n * 3 + 1) % 4]; c = t.width // 2, t.height // 2
     s = D * P * (.94 + .12 * rng.random()) / max(t.size); t = t.resize((round(t.width * s), round(t.height * s)), Image.LANCZOS); t = t.rotate(int(rng.integers(0, 360)), expand=True, resample=Image.BICUBIC)
