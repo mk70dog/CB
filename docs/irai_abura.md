@@ -166,6 +166,8 @@
 ```
 
 
+紅葉は 11:02 に届いた（art/momiji4_src.jpg）。見本は `python3 tools/abura_ki.py b16.jpg 出力.jpg momiji4`（銀杏は icho4）。まだゲームには入れていない。入れるときは、幹のマスを「入れない・tall」にする。
+
 ### 銀杏も（ダルマさん 2026-12-31 11:01「落ち着いたイチョウも依頼」）
 添付は同じ art/sakura4_src.jpg の1枚だけ。届いたら art/icho4_src.jpg に置く。紅葉と銀杏の見本を並べて選んでもらう。
 ```
