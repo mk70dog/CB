@@ -29,9 +29,11 @@ for n, ar, a, b, c, d, l in q.RM:
   if ar != 'garden': continue
   y0, y1, x0, x1 = u(q.Y(b)), u(q.Y(d)), u(q.X(a)), u(q.X(c)); z = C[y0:y1, x0:x1].astype(np.float32); gr = fill('street', y1 - y0, x1 - x0).astype(np.float32); no = cv2.resize(rng.random(((y1 - y0) // 60 + 2, (x1 - x0) // 60 + 2)).astype(np.float32), (x1 - x0, y1 - y0), interpolation=cv2.INTER_CUBIC)[..., None]; no = np.clip(no * 1.6 - .3, 0, 1)
   o = gr * (1 - no) + gr * np.float32((.62, .92, .74)) * no; h, w = o.shape[:2]
-  for k in range(max(3, h * w // 130000)):
+  for k in range(max(8, h * w // 60000)):
     r = int(rng.uniform(13, 21) * P); e = int(rng.integers(4)); cx, cy = ((r, rng.integers(r, h - r)), (w - r, rng.integers(r, h - r)), (rng.integers(r, w - r), r), (rng.integers(r, w - r), h - r))[e]; cx, cy = int(cx), int(cy)
-    if n == '寺の境内' and e == 0 and q.Y(b) + cy / P > q.Y(17): cx = w - r
+    if n == 'おいなりさん': continue
+    ax, ay = q.X(a) + cx / P, q.Y(b) + cy / P
+    if any((abs(q.X(A) - ax) < r / P + 8 and q.Y(p0) - r / P < ay < q.Y(p1) + r / P) if A == B2 else (abs(q.Y(T0) - ay) < r / P + 8 and q.X(p0) - r / P < ax < q.X(p1) + r / P) for A, T0, B2, T1, op in q.WL for _k, p0, p1 in q.ops(op)): continue
     th = np.linspace(0, 2 * np.pi, 49)[:-1]; rr = r * (1 + .07 * np.sin(th * 11) + rng.uniform(-.04, .04, 48)); pg = np.stack([cx + rr * np.cos(th), cy + rr * np.sin(th)], 1).astype(np.int32); m = np.zeros((h, w), np.uint8)
     cv2.fillPoly(m, [pg + (5, 6)], 255); o *= 1 - .45 * (cv2.GaussianBlur(m, (0, 0), 5)[..., None] / 255.); m[:] = 0; cv2.fillPoly(m, [pg], 255, cv2.LINE_AA); lf = np.full((h, w, 3), (58, 92, 70), np.float32)
     for j in range(r * 2): x, y = int(cx + rng.normal() * r * .45), int(cy + rng.normal() * r * .45); cv2.ellipse(lf, (x, y), (9, 6), float(rng.uniform(0, 180)), 0, 360, [float(v) for v in np.array((62, 104, 80)) * rng.uniform(.65, 1.45)], -1, cv2.LINE_AA)
@@ -45,13 +47,16 @@ for n, c, r, h in q.OB:
   if n in ('井戸', '桶', '天水桶', '火鉢'): cv2.circle(m, (m.shape[1] // 2, m.shape[0] // 2), u(a) - 3, 255, -1)
   else: m[2:-2, 2:-2] = 255
   m = cv2.GaussianBlur(m, (0, 0), 1.2)[..., None] / 255.; z[:] = (z * (1 - m) + g[:z.shape[0], :z.shape[1]] * m).astype(np.uint8)
+# おいなりさん：社と鳥居（長屋の絵から）
+def put(g, cx, cy, k):
+  g = cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); y0, x0 = u(cy) - g.shape[0] // 2, u(cx) - g.shape[1] // 2; C[y0:y0 + g.shape[0], x0:x0 + g.shape[1]] = g
+sx, sy = N2.hexc(28, 20); put(cut(sx - 14, sy - 42, sx + 50, sy + 16), q.X(36.3), q.Y(12) + 2, .8)
 # 夜
 yy, xx = np.mgrid[0:BH:4, 0:BW:4].astype(np.float32); xx /= P; yy /= P; ins = np.zeros(xx.shape, np.float32); g = lambda x, y, s: np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (s * s)); lit = ins.copy(); IN = lambda z, e=0: (xx > q.X(z[2]) - e) & (xx < q.X(z[4]) + e) & (yy > q.Y(z[3]) - e) & (yy < q.Y(z[5]) + e)
 for z in q.RM:
   if z[1] != 'garden': ins[IN(z)] = 1
 for m, r in q.LAMP: lit = np.maximum(lit, g(13.5 + 18 * m, q.Y(r), 70) * (1 - ins))
 for m, r in q.ANDON: x, y = 13.5 + 18 * m, q.Y(r); z = next(z for z in q.RM if q.X(z[2]) < x < q.X(z[4]) and q.Y(z[3]) < y < q.Y(z[5])); lit = np.maximum(lit, g(x, y, 100) * IN(z, 2))
-x, y = q.hexc(27, 17); lit = np.maximum(lit, .8 * g(x, y, 50) * (xx > q.X(51)))
 up = lambda a: cv2.resize(cv2.blur(a, (3, 3)), (BW, BH)); C = NA.dark(C, 'イ', (up(lit), up(ins)))
 im = kabe90.walls(Image.fromarray(C), q, P, q.HS, .46)
 def glow(im):
@@ -74,5 +79,5 @@ x, y = pt[-1]; d.polygon([(x, y - 24), (x - 14, y + 4), (x + 14, y + 4)], fill=(
 def tag(x, y, t, n=20):
   f = F(n); w = d.textlength(t, font=f); d.rounded_rectangle((x - w / 2 - 8, y - n * .75, x + w / 2 + 8, y + n * .75), 6, fill=(21, 16, 12, 215), outline=(217, 201, 163, 255)); d.text((x, y), t, font=f, fill=(217, 201, 163), anchor='mm')
 for n, ar, a, b, c, e, l in q.RM: l and tag((q.X(a) + q.X(c)) / 2 * k, (q.Y(b) + q.Y(e)) / 2 * k, l, 18)
-tag(43 * 18 * k, q.Y(19.3) * k, '辻'); tag((13.5 + 18 * 25) * k, q.Y(43) * k, '始まり', 24); tag((13.5 + 18 * 52) * k, q.Y(4.6) * k, '行き先：宿', 24)
+tag(q.X(34) * k, q.Y(18.4) * k, '辻'); tag(q.X(17) * k, q.Y(43) * k, '始まり', 24); tag(q.X(23) * k, q.Y(1.6) * k, '← 行き先', 22)
 Image.alpha_composite(o, L).convert('RGB').save(f'{O}/roji_zu.png')
