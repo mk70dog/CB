@@ -1554,6 +1554,12 @@ const ENG = (() => {
     st.log.push(...ev.map(e => Object.assign({ turn: st.turn - 1 }, e)));
     return { ev, frames };
   }
+  // v916（ダルマさん 2026-12-31 20:46「敵にふさがれたら予定していた行動をずらして実施する」→ 20:49「ok」）：動く先に敵がいて進めないとき、その札を捨てない（捨てて残りを進めると横へずれた）。1手だけ待って、次の手でもう一度。それでもふさがれていたら、残りの動く札をやめて、その先の攻め・受け・構え・向きをその場で出す
+  const foeIn = (st, u, d) => { const t = stepTo(u.fl, u.i, d); return t && st.units.find(w => w !== u && alive(w) && w.side !== u.side && w.fl === t[0] && w.i === t[1]) || null; };
+  const foeSay = (st, u, w, seg, say, t) => { const z = visibleTo(st, u.side).has(w.id); say(`${u.name}は${z ? w.name : '見えないだれか'}に道をふさがれて、${t}`, seg, 'info', { type: 'fs', who: u.id, by: z ? w.id : null }); }; // 見えていない敵の名は出さない
+  function foeStop(st, u, a, d, seg, say) { const w = foeIn(st, u, d); if (!w) return false;
+    if (!a.fs) { a.fs = 1; a.go = 0; /* 足が止まったので、「走る」は「前へ」になる */ a.prog = (a.tt || CARDS[a.c].t) - 1; u.lagN = (u.lagN || 0) + 1; u.queue.unshift(a); foeSay(st, u, w, seg, say, 'ひと息待った'); }
+    else { u.queue = u.queue.filter(b => CARDS[b.c].k !== 'move'); foeSay(st, u, w, seg, say, '動くのをやめた'); } return true; }
   function doAction(st, u, a, seg, say, R) { if (a.c === 'run' && !a.go) { if (u.gait && !(u.delay > 0) && !wnHold(st, u)) a.go = 1; else { a.s = runFirst(st, u, u.fl, u.i, u.dir); a.c = 'fwd'; say(`${u.name}は足が止まって走れない（1マスだけ進む）`, seg, 'info'); } } /* v756：前の手の「前へ」から続いていないと走れず、「前へ」になる */ u.gait = false;
     if (u.hd && st.dc && !u.merchant && (CARDS[a.c].k === 'atk' || CARDS[a.c].x || ['stance', 'block', 'parry'].includes(a.c))) u.nk = 1; // v906：替え玉が刀を使った
     const bv = BACK_M.includes(a.c) && !u.kago ? backFoe(st, u) : null, b0 = posOf(u);
@@ -1573,11 +1579,12 @@ const ENG = (() => {
     const stride = (d, o) => { const t = stepTo(u.fl, u.i, d); if (o.over || !t || !bodyAt(st, t[0], t[1]) || occupied(st, t[0], t[1], u)) return false; const w = st.units.find(x => x.out && !x.esc && x.fl === t[0] && x.i === t[1]); say(`${u.name}は倒れた${w ? w.name : '人'}をまたぐ（1手多くかかる）`, seg, 'info'); u.lagN = (u.lagN || 0) + 1; u.queue.unshift(Object.assign(o, { over: 1, prog: (o.tt || CARDS[o.c].t) - 1 })); return true; };
     { const d1 = a.c === 'fwd' ? fdir(u.dir, a.s) : a.c === 'fumi' ? fdir(u.dir, a.s || lungeSide(st, u, u.fl, u.i, u.dir)) : a.c === 'back' || (a.c === 'hikizu' && hkBody(st, u, u)) ? bdir(u.dir, a.s) : a.c === 'stepr' ? (u.dir + 2) % 6 : a.c === 'stepl' ? (u.dir + 5) % 6 : a.c === 'run' && !noRun(st, u.fl, u.i) && !(st.dark && !outdoor(u.fl, u.i)) ? fdir(u.dir, runFirst(st, u, u.fl, u.i, u.dir)) : -1;
       if (d1 >= 0 && openFirst(d1, Object.assign(a, { prog: (a.tt || c.t) - 1 }))) return;
-      if (d1 >= 0 && stride(d1, a)) return; }
+      if (d1 >= 0 && stride(d1, a)) return;
+      if (d1 >= 0 && a.c !== 'hikizu' && foeStop(st, u, a, d1, seg, say)) return; }
     switch (a.c) {
       case 'fwd': if (!mv(fdir(u.dir, a.s))) say(`${u.name}は進めない`, seg); break;
       case 'fumi': if (!mv(fdir(u.dir, a.s || lungeSide(st, u, u.fl, u.i, u.dir)))) say(`${u.name}は踏み込めない`, seg); else say(`${u.name}は踏み込んだ`, seg); break;
-      case 'run': { if (noRun(st, u.fl, u.i)) { say(wetAt(u.fl, u.i) ? `${u.name}は水の中で走れない` : `${u.name}は足元が悪くて走れない`, seg); break; } if (st.dark && !outdoor(u.fl, u.i)) { say(`${u.name}は暗くて走れない`, seg); break; } u.ki = 0; u.mis = null; const f = runFirst(st, u, u.fl, u.i, u.dir); if (!mv(fdir(u.dir, f)) || noRun(st, u.fl, u.i) || (!openFirst(fdir(u.dir, other(f)), { c: 'fwd', s: other(f), prog: 0, tt: 1 }) && !stride(fdir(u.dir, other(f)), { c: 'fwd', s: other(f), tt: 1 }) && !mv(fdir(u.dir, other(f))))) say(`${u.name}は途中で止まった`, seg); break; }
+      case 'run': { if (noRun(st, u.fl, u.i)) { say(wetAt(u.fl, u.i) ? `${u.name}は水の中で走れない` : `${u.name}は足元が悪くて走れない`, seg); break; } if (st.dark && !outdoor(u.fl, u.i)) { say(`${u.name}は暗くて走れない`, seg); break; } u.ki = 0; u.mis = null; const f = runFirst(st, u, u.fl, u.i, u.dir); if (!mv(fdir(u.dir, f)) || noRun(st, u.fl, u.i) || (!openFirst(fdir(u.dir, other(f)), { c: 'fwd', s: other(f), prog: 0, tt: 1 }) && !stride(fdir(u.dir, other(f)), { c: 'fwd', s: other(f), tt: 1 }) && !mv(fdir(u.dir, other(f))))) { const w = u.i !== i0 && foeIn(st, u, fdir(u.dir, other(f))); if (w) foeSay(st, u, w, seg, say, '途中で止まった'); else say(`${u.name}は途中で止まった`, seg); } break; }
       case 'back': mv(bdir(u.dir, a.s)); break;
       case 'hikizu': { const w = hkBody(st, u, u), f0 = u.fl, t = w && stepTo(u.fl, u.i, bdir(u.dir, a.s)); if (!w || !t || t[0] !== f0 || isStairs(t[0], t[1]) || !mv(bdir(u.dir, a.s)) || u.i === i0) { say(`${u.name}は引きずれなかった`, seg, 'info'); break; } const k0 = w.fl * N + w.i; w.fl = f0; w.i = i0; if (st.bod) st.bod = st.bod.filter(k => k !== k0 || st.units.some(v => v !== w && v.out && !v.esc && v.fl * N + v.i === k)).concat(f0 * N + i0); say(`${u.name}が倒れた${w.name}を引きずった`, seg, 'info'); break; } // v883
       case 'tr': u.dir = (u.dir + 1) % 6; break;
