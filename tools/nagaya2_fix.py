@@ -65,7 +65,11 @@ def street(im, y0, lamps, ref): # 表の通りの明るさを、路地にそろ�
   o = im.astype(np.float32); hh, ww = im.shape[:2]; yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32); k = np.median(ref.reshape(-1, 3), 0) / np.median(o[y0 + 200:].reshape(-1, 3), 0); gl = np.zeros((hh, ww), np.float32)
   for x, y in lamps: gl = np.maximum(gl, np.clip(1 - np.hypot(xx - x, yy - y) / 330, 0, 1) ** 1.3)
   m = np.clip((yy - y0) / 40, 0, 1) * (1 - gl); f = 1 + (k - 1) * m[..., None]; return np.clip(o * f, 0, 255).astype(np.uint8)
+def se(): # 南東：脱衣場の2つの入り口の戸を敷居板に・行き止まりの奥の木戸を壁に・絵の端の白い線をなくす
+  im = openings(cv2.imread(str(RT / 'art/nagaya2_se_raw.jpg')), W - 640, H - 960, [(41, 38)]); z = lambda v: int(round(v * Z))
+  x0, x1, y0, y1 = z(454), z(610), z(1904), z(1926); t = im[z(1370):z(1370) + y1 - y0, z(160):z(160) + x1 - x0]; im[y0:y1, x0:x1] = t; im[-5:] = im[-6:-5]; im[:, -4:] = im[:, -5:-4]; return im
 def done(n):
+  if n == 'se': return se()
   if n == 'sw': return sw()
   if n == 'ne': return openings(cv2.imread(str(RT / 'art/nagaya2_ne_raw.jpg')), W - 640, 0, [(43, 17)]) # ずれなし。稲荷社の2つの入り口の、下絵にない戸だけを敷居板に
   return openings(tatami({'nw': nw}[n](), 0, 0, [[v * Z for v in k] for k in KEEP[n]]), 0, 0)
