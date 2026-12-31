@@ -141,5 +141,6 @@ def last(): # 近江屋・先斗町（できあがった絵に使う）。もと
   import ponto90_doors as D
   sv=lambda n,C:cv2.imwrite(n,C,[1,88])
   for i in(1,2):sv(f'b{i}.jpg',fin(age(cv2.imread(f'art/omiya90_board{i}.jpg'),3,f'f{i}',wall=True),3,f'f{i}'))
+  import kura_to;kura_to.run('b1.jpg') # v919：土蔵の戸の口
   for n,o in(('moon','b5.jpg'),('snow','b5y.jpg')):D.run(n,'/tmp/_p.png');C=age(cv2.imread('/tmp/_p.png'),3189/1147,'f5',wall=True);sv(o,props(C,3189/1147,'f5') if n=='snow' else fin(C,3189/1147,'f5'))
 if __name__=='__main__':last()
