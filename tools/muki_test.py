@@ -1,4 +1,4 @@
-# v933：向きのふち（.muki）がどの駒にも1つあり、角の印が向きのふちの角・ほかの印と重ならないか（6つの向き×印の組）。python3 tools/muki_test.py
+# v934：向きの三角（.muki）がどの駒にも1つあり、印の四角が向き・戸・ほかの印と重ならないか（6つの向き×戸の向き×印の組）。python3 tools/muki_test.py
 import asyncio,os
 from playwright.async_api import async_playwright
 async def m():
@@ -10,5 +10,5 @@ async def m():
       r=await g.evaluate("[...document.querySelectorAll('#board .unit:not(.fallen)')].filter(x=>x.querySelectorAll('.muki').length!==1&&!/>帰</.test(x.innerHTML)).length");n=await g.evaluate("document.querySelectorAll('#board .muki').length")
       if r or not n or er: ng+=1
       print(side,kind,'駒',n,'ふちなし',r,er[:2]);last=g
-    bad=await last.evaluate("""(()=>{const C=[[-12.2,10.2],[12.2,10.2],[12.2,-10.2],[-12.2,-10.2],[-15.5,12.5]],no={30:[1,1],150:[-1,1],210:[-1,-1],330:[1,-1]};let b=0;for(let d=0;d<6;d++)for(let m=1;m<32;m++){const L=C.filter((_,k)=>m>>k&1);if(L.length>(no[d*60+30]?3:4))continue;const t=markSlots(L.map(c=>`translate(${c[0]} ${c[1]})`).join('|'),d*60+30).split('|').map(x=>x.match(/-?[\\d.]+/g).map(Math.sign)+'');if(new Set(t).size<t.length||no[d*60+30]&&t.includes(no[d*60+30]+''))b++}return b})()""");print('重なり',bad);print('だめ',ng+(1 if bad else 0));await b.close()
+    bad=await last.evaluate("""(()=>{const C=[[-12.2,10.2],[12.2,10.2],[12.2,-10.2],[-12.2,-10.2]];let b=0;for(let d=0;d<6;d++)for(let dr=0;dr<6;dr++)for(let m=1;m<16;m++){const L=C.filter((_,k)=>m>>k&1),R=d*60+30,t=markSlots(L.map(c=>`<g transform="translate(${c[0]} ${c[1]})"><circle r="5.8" fill="x"/><text>止</text></g>`).join(''),R,new Set([dr*60])),P=[...t.matchAll(/translate\\((-?[\\d.]+) (-?[\\d.]+)\\)/g)].map(x=>(Math.round(Math.atan2(+x[2],+x[1])*3/Math.PI)*60+360)%360);if(P.length<L.length||new Set(P).size<P.length||P.includes(dr*60)||/<circle/.test(t))b++;const near=P.filter(a=>{const q=Math.abs(a-R);return Math.min(q,360-q)<40}).length;if(near&&L.length<3)b++}return b})()""");print('重なり',bad);print('だめ',ng+(1 if bad else 0));await b.close()
 asyncio.run(m())
