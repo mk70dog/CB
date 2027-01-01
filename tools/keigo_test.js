@@ -10,7 +10,7 @@ const mk = (pos = {}, seed = 5) => { const st = E.scenario('keigo'); st.seed = s
 // 勝ち負け
 { const st = mk({ _only: 1, 勝: ['D5', 4], 黒岩: ['V6', 0] }); E.resolveTurn(st, { 0: [{ c: 'fwd', s: 'l' }] }, {}); ok(st.over && st.over.win === 'tosa', '宿に入る ' + E.idOf(st.units[0].i) + JSON.stringify(st.over)); }
 { const st = mk({ _only: 1, 黒岩: ['V6', 0] }); st.units[4].out = true; E.resolveTurn(st, {}, {}); ok(st.over && st.over.win === 'tosa', '浪人みな'); }
-{ const st = mk({ _only: 1, 黒岩: ['V6', 0] }); st.turn = 30; E.resolveTurn(st, {}, {}); ok(st.over && st.over.win === 'mima', '30巡'); }
+{ const st = mk({ _only: 1, 黒岩: ['V6', 0] }); st.turn = 30; E.resolveTurn(st, {}, {}); ok(!st.over, "30巡で終わった"); st.turn = 36; E.resolveTurn(st, {}, {}); ok(st.over && st.over.win === "mima", "36巡"); }
 // 暗さ
 { const st = mk({ _only: 1, 勝: ['AP7', 0], 黒岩: ['V6', 0], 以蔵: ['M15', 3] }), u = st.units[1]; ok(!E.canSee(u, 20, L('M11')), '暗い4マス先'); ok(E.canSee(u, 20, L('M13')), '2マス先'); }
 console.log('だめ', bad);

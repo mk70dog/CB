@@ -97,10 +97,10 @@ var SCAI = null, SCSIDE = null; // v888（ダルマさん 2026-12-30 17:42「ア
       rules: ['お蝶は縛られていて、待つことしかできない。戸面か母屋木がすぐそばに立つと、手のはじめに縄が解ける', '縛られている間は、一家もお蝶を斬らない。縄が解けたら、お蝶は仕込みで戦える', '一家の4人は、始める前に屋敷の中のどこにでも置ける', '雨の夜で、足音は聞こえにくい'] },
     { k: 'keigo', t: '勝海舟の警護', date: '文久三年三月　夜', map: 'b23.jpg', pos: '50% 45%/170%',
       story: '将軍の上洛で、京の宿はどこも満室。軍艦奉行並の勝海舟は、夜ふけの町で宿を断られた。空いている宿は、寺町の路地を抜けた先に1軒だけ。供は、岡田以蔵と、用心棒の戸面雁之助、母屋木冨三郎。その路地のどこかで、黒岩源八郎の一味が息をひそめている。',
-      sides: [['tosa', '警護　勝海舟を宿へ送る', ['勝', '以蔵', '戸面', '母屋木'], '30巡のうちに、勝が路地の先の宿（盤の左上）に入る／浪人をみな倒す'],
-        ['mima', '浪人　勝海舟をねらう', ['黒岩', '島村', '堀', '森', '赤松', '宇野'], '勝海舟を倒す／30巡たつ']],
+      sides: [['tosa', '警護　勝海舟を宿へ送る', ['勝', '以蔵', '戸面', '母屋木'], '36巡のうちに、勝が路地の先の宿（盤の左上）に入る／浪人をみな倒す'],
+        ['mima', '浪人　勝海舟をねらう', ['黒岩', '島村', '堀', '森', '赤松', '宇野'], '勝海舟を倒す／36巡たつ']],
       note: { 勝: '攻めの札なし。走れない。萎縮しない。身をかわす（1回）', 以蔵: '人斬り。萎縮しない', 戸面: '用心棒。突き飛ばす（3回）', 母屋木: '用心棒。砂かけ目潰し（3回）', 黒岩: '浪人の頭。いつもいる', 島村: 'いるかどうかは、くじ', 堀: 'いるかどうかは、くじ', 森: 'いるかどうかは、くじ', 赤松: 'いるかどうかは、くじ', 宇野: 'いるかどうかは、くじ' },
-      rules: ['<b>行き先</b>：勝が、路地の先の宿の玄関に入れば勝ち。30巡たつと夜が明けて負け', '<b>勝海舟</b>：斬らない。歩く・向く・受けるだけ。剣気に萎縮しない。「身をかわす」は、来た攻めを1つだけ外して1マス下がる札（1ゲームに1回）', '<b>待ち伏せ</b>：浪人は4〜6人。人数は毎回くじで決まり、警護の側には知らされない。始める前に、家の中・裏庭・おいなりさんの好きな所に潜む。同じ家に何人いてもよい', '<b>音</b>：浪人は途中で動いてもよい。足音や戸の音で、気配が知れる', '<b>暗さ</b>：暗い所は2マス先までしか見えない。軒の提灯のまわりと、行灯のある部屋の人は、遠くからも見える', '<b>家の中</b>：どちらの側も、戸を開けて通り抜けられる'] },
+      rules: ['<b>行き先</b>：勝が、路地の先の宿の玄関に入れば勝ち。36巡たつと夜が明けて負け', '<b>勝海舟</b>：斬らない。歩く・向く・受けるだけ。剣気に萎縮しない。「身をかわす」は、来た攻めを1つだけ外して1マス下がる札（1ゲームに1回）', '<b>待ち伏せ</b>：浪人は4〜6人。人数は毎回くじで決まり、警護の側には知らされない。始める前に、家の中・裏庭・おいなりさんの好きな所に潜む。同じ家に何人いてもよい', '<b>音</b>：浪人は途中で動いてもよい。足音や戸の音で、気配が知れる', '<b>暗さ</b>：暗い所は2マス先までしか見えない。軒の提灯のまわりと、行灯のある部屋の人は、遠くからも見える', '<b>家の中</b>：どちらの側も、戸を開けて通り抜けられる'] },
     { k: 'dochu', t: '豪商の道中', date: '元治元年春　夜桜', map: 'b13.jpg', pos: '30% 45%/150%',
       story: '祇園の茶屋で宴を終えた豪商・大和屋庄兵衛を、伏見の船宿まで送り届ける。口入屋から回ってきた用心棒の仕事を、戸面雁之助と母屋木冨三郎が請け負った。夜桜の白川の向こうで、黒岩源八郎の一味が待ち伏せている。豪商の懐の大金をかぎつけた浪士たちだ。夜道のどこにいるかは、だれも知らない。戸面が言った。「旦那、羽織をもう1枚ないか」。',
       sides: [['tosa', '用心棒　豪商を送る', ['大和屋', '戸面', '母屋木'], '30巡のうちに、豪商を縄手通の南の端（伏見への道）へ／頭の黒岩を倒す'],
@@ -209,8 +209,8 @@ var SCAI = null, SCSIDE = null; // v888（ダルマさん 2026-12-30 17:42「ア
       const pc = typeof cardOf === 'function' && cardOf(u); return `<tr><td${pc ? ` class="pcface" onclick="event.stopPropagation();showPCard('${pc}')"` : ''}>${face(u)}</td><td class="n">${m}</td><td>${u.atk}</td><td>${u.def}</td><td>${u.mor}</td><td class="nt">${x.note[m] || ''}</td></tr>`; }).join('')}</table><div class="win">勝ち：${win}</div>`;
     const arg = x.k === 'omiya' ? '' : `,undefined,'${x.k}'`;
     box.className = 'scard';
-    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || ENG.TURN_MAX}</b></div><div class="smap" style="background:${NOBIG.includes(x.k) ? `url(${x.map}) ${x.pos}` : `#14161c url(sc/big/${x.k}.jpg) center 40%/cover no-repeat`}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
-      <p>${x.story}</p>${x.sides.map(table).join('')}${x.guide ? `<h4>この場面の遊び方</h4>${arGuide()}` : `<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}${sc.maxTurn || ['sannin', 'shinobi', 'serizawa'].includes(x.k) /* 30巡でどちらかの勝ちになる場面 */ ? '' : `<li>30巡が終わっても決着がつかなければ、引き分け</li>`}</ul>`}</div>
+    box.innerHTML = `<button class="xx" aria-label="閉じる" onclick="$('#pk-${x.k}').style.display='none'">✕</button><div class="sbody"><div class="stop"><div class="sleft"><div class="sturn">巡<b>${sc.maxTurn || ENG.turnMax(sc)}</b></div><div class="smap" style="background:${NOBIG.includes(x.k) ? `url(${x.map}) ${x.pos}` : `#14161c url(sc/big/${x.k}.jpg) center 40%/cover no-repeat`}"></div></div><div class="sdate">${x.date}</div><div class="sname" style="font-size:${Math.min(62, Math.floor(340 / x.t.length))}px">${x.t}</div></div>
+      <p>${x.story}</p>${x.sides.map(table).join('')}${x.guide ? `<h4>この場面の遊び方</h4>${arGuide()}` : `<h4>この盤のルール</h4><ul>${x.rules.map(r => `<li>${r}</li>`).join('')}${sc.maxTurn || ['sannin', 'shinobi', 'serizawa', 'keigo', 'dochu'].includes(x.k) /* 30巡でどちらかの勝ちになる場面 */ ? '' : `<li>30巡が終わっても決着がつかなければ、引き分け</li>`}</ul>`}</div>
       <div class="sfoot"><div class="duelai">${scAIHTML(x.k)}</div><div class="sides">${x.sides.map(([side, name]) => `<button data-sd="${side}" onclick="scPick('${side}','${x.k}')">${name}<small class="scai-s"></small></button>`).join('')}</div><button class="scgo" onclick="scGo('${x.k}')"></button>
       <button class="tback" onclick="$('#pk-${x.k}').style.display='none'">戻る</button></div>`;
   }
