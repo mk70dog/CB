@@ -608,9 +608,9 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
     if (u.side !== G.me || u.out || !plan || !plan.length) continue;
     const p = E.applyPlan(st, u, plan), sel = G.phase === 'plan' && !!G.pick && u.id === G.sel;
     const pts = p.path.filter(q => onFl(q[0], q[1], fl)).map(q => `${E.cx(q[1])},${E.cy(q[1])}`);
-    if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#a3201a" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round" pointer-events="none"/>`;
+    if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${sel ? '#ffd257' : '#efe2c2'}" stroke-width="1.1" stroke-dasharray="2 5" stroke-linecap="round" pointer-events="none"/>`; // v950：赤をやめ、選んでいる人＝金・ほかの味方＝生成りの細い線（21:27「い」・見本イ）
     const moved = p.i !== u.i || p.fl !== u.fl;
-    if (onFl(p.fl, p.i, fl) && moved) s += `<path d="${hexPath(p.i, .92)}" fill="${sel ? '#ffd257' : '#efe2c2'}" fill-opacity=".4" stroke="#a3201a" stroke-width="1.6" pointer-events="none"/>`;
+    if (onFl(p.fl, p.i, fl) && moved) s += `<path d="${hexPath(p.i, .92)}" fill="${sel ? '#ffd257' : '#efe2c2'}" fill-opacity=".4" stroke="${sel ? '#ffd257' : '#efe2c2'}" stroke-width=".7" pointer-events="none"/>`;
     if (onFl(p.fl, p.i, fl) && (moved || p.dir !== u.dir)) planTop += `<g transform="translate(${E.cx(p.i)} ${E.cy(p.i)}) rotate(${E.FA(p.dir)})" pointer-events="none"><path d="M29 0 L20 -7 L20 7Z" fill="${sel ? '#ffd257' : '#efe2c2'}" stroke="#14100b" stroke-width="1.2"/><line x1="20.6" y1="0" x2="27.4" y2="0" stroke="#14100b" stroke-width="1"/></g>`; // v642：予定の矢印にも、まん中に線
   }
   // 味方どうしが同じときに同じマスになる所に「！」
