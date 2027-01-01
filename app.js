@@ -1029,7 +1029,7 @@ function aimTag(u, a, j) { if (!isAtk(a)) return ''; const v = cardAim(u, a); if
 function aimRow(u) { const A = G.aimAt, p = G.plans[u.id] || []; if (!A || A.id !== u.id || A.t !== G.st.turn || !isAtk(p[A.j])) return ''; const L = aimFoes(u, A.j); if (!L.length) return ''; const c = cardAim(u, p[A.j]); return `<div class="aimr"><span>${p[A.j].t || E.CARDS[p[A.j].c].n}<br>第一優先</span>${L.map(v => `<button class="${c === v ? 'on' : ''}" onclick="aimPick(${A.j},${v.id})">${v.short || v.name}</button>`).join('')}</div>${p[A.j].c !== 'muke' && L.some(E.arNo) ? '<div class="aimn">座敷の中の客は、名を選んだときだけ斬ります。ただの客を斬り倒すと負けです</div>' : ''}`; }
 function stampAim() { for (const u of G.st.units) if (myU(u)) { const v = aimOf(u.id); G.plans[u.id] = (G.plans[u.id] || []).map(a => { if (E.CARDS[a.c].k !== 'atk') return a; const b = Object.assign({}, a), w = b.aim != null ? G.st.units[b.aim] : null; delete b.aim; if (w && !w.out) b.aim = w.id; else if (v) b.aim = v.id; return b; }); } }
 function commit() { G.arSeen = null; G.losSeg = 0; stampAim(); E.setView(null);
-  if (G.thinking || G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
+  if (G.thinking || G.revealing || G.phase === 'play' || G.st.over) { sysLog('操作', `T${G.st.turn} 決定を押したが、まだ進めない（${G.thinking ? '相手が考え中' : G.revealing ? '札を伏せている' : G.phase}）`); return; } /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
   pinOff(); closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
   if (G.net) return NET.send();
   const st = G.st;
@@ -2063,10 +2063,13 @@ function bookPeople() { if (BOOK_PPL) return BOOK_PPL; const m = new Map(), xo =
     const L = []; for (let e = ev.target; e; e = e.parentElement) { if (scr(e)) L.push(e); if (e === root) break; }
     const r = root.getBoundingClientRect(), full = r.width >= innerWidth * .9 && r.height >= innerHeight * .9; if (!L.length && !full) return;
     let main = L[0]; if (!main) { let a = 0; for (const e of root.querySelectorAll('*')) { const s = e.clientWidth * e.clientHeight; if (s > a && scr(e)) { a = s; main = e; } } }
-    const p = ev.touches[0]; T = { L, main, x: p.clientX, y: p.clientY, ly: p.clientY, lt: ev.timeStamp, v: 0, m: 0 }; }, { passive: true });
-  document.addEventListener('touchmove', ev => { if (!T || T.m === 1) return; if (ev.touches.length !== 1) { T = null; return; } const p = ev.touches[0], dy = p.clientY - T.y, dx = p.clientX - T.x;
+    const p = ev.touches[0]; T = { L, main, x: p.clientX, y: p.clientY, ly: p.clientY, lt: ev.timeStamp, v: 0, m: 0, t0: ev.timeStamp, far: 0, b: ev.target.closest('button') }; }, { passive: true });
+  document.addEventListener('touchmove', ev => { if (!T || T.m === 1) return; if (ev.touches.length !== 1) { T = null; return; } const p = ev.touches[0], dy = p.clientY - T.y, dx = p.clientX - T.x; T.far = Math.max(T.far, Math.hypot(dx, dy));
     if (!T.m) { if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return; if (Math.abs(dx) > Math.abs(dy) || T.L.some(e => can(e, dy))) { T.m = 1; return; } if (!ev.cancelable) { T.m = 1; return; } T.m = 2; }
     if (ev.cancelable) ev.preventDefault(); if (T.main) T.main.scrollTop -= p.clientY - T.ly; const dt = Math.max(1, ev.timeStamp - T.lt); T.v = .6 * (p.clientY - T.ly) / dt + .4 * T.v; T.ly = p.clientY; T.lt = ev.timeStamp; }, { passive: false });
-  const end = ev => { const t = T; T = null; if (!t || t.m !== 2 || !t.main || ev.timeStamp - t.lt > 80) return; let v = t.v * 16, y = t.main.scrollTop; const go = () => { v *= .95; y -= v; t.main.scrollTop = y; if (Math.abs(v) > .4) raf = requestAnimationFrame(go); }; go(); };
+  const end = ev => { const t = T; T = null;
+    // v947（ダルマさん 2027-01-01 20:31「行動決定が反応しない」）：押した指が下へ4〜12ほどずれただけで「引いた」ことになり、ボタンのタップが消えていた（右の欄が画面より長いとき）。小さなずれは、押したことにする
+    if (t && t.m === 2 && t.b && t.far < 14 && t.b.isConnected && !t.b.disabled && (ev.timeStamp - t.t0 < 450 || t.b.classList.contains('go'))) { t.b.click(); return; }
+    if (!t || t.m !== 2 || !t.main || ev.timeStamp - t.lt > 80) return; let v = t.v * 16, y = t.main.scrollTop; const go = () => { v *= .95; y -= v; t.main.scrollTop = y; if (Math.abs(v) > .4) raf = requestAnimationFrame(go); }; go(); };
   document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', () => { T = null; }, { passive: true });
 })();
