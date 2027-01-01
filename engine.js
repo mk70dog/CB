@@ -1640,8 +1640,9 @@ const ENG = (() => {
   }
   const hasTr = (u, t) => !!(u && u.tr && u.tr.includes(t)); // いつも効く性質（槍・初太刀・怪力・人斬り）
   function frontArc(u, v) { return Math.abs(relA(u.i, u.dir, v.i)) <= 60.5; }
-  function fromBehind(att, tgt) { return Math.abs(relA(tgt.i, tgt.dir, att.i)) > 90.5; }
-  const zoneOf = (v, i) => { const r = Math.abs(relA(v.i, v.dir, i)); return r <= 30.5 ? '正面' : r <= 90.5 ? '横' : '背後'; };
+  function fromBehind(att, tgt) { return Math.abs(relA(tgt.i, tgt.dir, att.i)) >= 119.5; }
+  // v952（ダルマさん 2027-01-01 22:38「120度ギリギリオンラインまで受けられる」・22:48「ア　後ろは逆の120度」→ 22:58「実施」）：正面＝前の120度（線の上も）・背後＝後ろの120度（線の上も）・横＝残りの左右60度ずつ。前は 正面60度・背後180度
+  const zoneOf = (v, i) => { const r = Math.abs(relA(v.i, v.dir, i)); return r <= 60.5 ? '正面' : r < 119.5 ? '横' : '背後'; };
   const canShift = (a, b) => { a = a === '八相' ? '上段' : a; b = b === '八相' ? '上段' : b; return !((a === '上段' && b === '下段') || (a === '下段' && b === '上段')); }; // 上段と下段は中段を通る
   const bestTech = u => ({ 上段: '面', 八相: '袈裟', 中段: '小手', 下段: '逆袈裟' })[u.stance] || '面';
   let LAGPEN = -1; // v406：遅れて札のない手に斬られると守り−1（ダルマさん：−1で様子見）
@@ -1678,7 +1679,7 @@ const ENG = (() => {
     // 受けで止まるか
     const pierce = a.c === 'sandan' && v.guard !== 'mikiri'; // v348：小太刀・兜割りも、読みが合えば止まる。v767：三段突きは受けを破る（見切りだけは止まる）
     if (pierce && nth === 1 && v.guard && !u.hidden && zone === '正面' && STOPS[v.guard] && STOPS[v.guard].includes(tech)) say(`${u.name}の三段突きが、${v.name}の${CARDS[v.guard].n}を破る`, seg, 'info');
-    if (v.guard && !u.hidden && !pierce && zone === '正面' && STOPS[v.guard].includes(tech)) { // v258：受けが効くのは正面（左右30°）から来た斬りだけ
+    if (v.guard && !u.hidden && !pierce && zone === '正面' && STOPS[v.guard].includes(tech)) { // v258：受けが効くのは正面（v952：前の120度・線の上も）から来た斬りだけ
       return () => { if (!alive(u) || !alive(v)) return; if (a.c === 'sandan') { say(`${v.name}が${CARDS[v.guard].n}で${u.name}の${nth}本目の突きを止めた`, seg, 'guard', { type: 'guard', att: u.id, tgt: v.id, tech, guard: CARDS[v.guard].n, pen: 0 }); u.ki = 0; const f = attack(st, u, a, seg, say, R, { only: v, nth: nth + 1 }); if (f) f(); return; }
         const pen = ex.nagi && ex.nagi.pen ? 0 : PENALTY[v.guard]; if (ex.nagi) ex.nagi.pen = 1; /* なぎ払い：2人に受けられても、遅れは1人分 */ u.delay += pen; u.ki = 0;
         const gtr = []; if (a.c === 'shodachi') gtr.push(['a', '初太刀', '止められた 二の太刀がない（守り−1）']); if (a.c === 'rikioshi' && v.guard === 'block') gtr.push(['a', '力押し', '受けた側も遅れ2']);
