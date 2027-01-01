@@ -1,6 +1,6 @@
 // 勝海舟の警護（寺町の路地）を1巡ずつ指す。相手はアプリの AI。書き方は nagaya_play.js と同じ：node tools/keigo_play.js 側 種 手の記録.json
 // 札：{"go":マス,"r":距離}・{"face":マス}・{"hunt":名}・{"kill":名}・"ai"・"saga"・"hiku"・"block"（残りをうめる）・{"st":"上段"}・{"c":"札"}。書かない駒は ai ・{"fast":マス}（走って行く）
-global.MAPDATA=require('../mapdata_node.js');const E=require('../engine.js');const me=process.argv[2],op=me==='tosa'?'mima':'tosa',seed=+process.argv[3],mv=JSON.parse(require('fs').readFileSync(process.argv[4]));
+global.MAPDATA=require('../mapdata_node.js');const E=require(process.env.ENG||'../engine.js');const me=process.argv[2],op=me==='tosa'?'mima':'tosa',seed=+process.argv[3],mv=JSON.parse(require('fs').readFileSync(process.argv[4]));
 const st=E.scenario('keigo');st.seed=seed;st.judge='fuda';st.temax=4;E.prep(st);E.deploy(st,op,E.rng(seed));const L=E.L2I,by=n=>st.units.find(u=>u.short===n||u.tru&&u.tru.short===n&&me===u.side);E.useOpen(st);
 for(const[n,p]of Object.entries(mv.place||{})){if(!st.deploy[me].includes(L(p)))console.log('置けない',n,p);by(n).i=L(p)}st.deployed=true;E.kgStart(st);
 const walk=(u,fl,i,r,max=4,p=[],avoid)=>{for(let k=0;k<8&&p.length<max;k++){const s=E.applyPlan(st,u,p);if(s.fl===fl&&E.dist(s.i,i)<=r)break;const path=E.bfs(st,Object.assign({},u,{fl:s.fl,i:s.i}),(f,j)=>f===fl&&E.dist(j,i)<=r);if(!path||path.length<2)break;const[nf,ni]=path[1];const d=E.dirTo(s.i,ni);if(nf!==s.fl){let ok=0;for(const sd of['l','r'])if(E.fdir(s.dir,sd)===d&&E.canAdd(st,u,p,{c:'fwd',s:sd})){p.push({c:'fwd',s:sd});ok=1;break}if(ok)continue}
