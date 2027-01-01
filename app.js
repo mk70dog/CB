@@ -272,11 +272,9 @@ function openSVG(st, fl) {
     } });
   /* v486：「開」の印。開いた所でとなり合う2マスのうち北側のマスの、開いた所にいちばん近い角の内側に小さく */
   const TU = new Set(toUnits(fl).map(u => u.i)); // v929：駒の札と重なる所では出さない
-  for (const key in KD) { const [f, a, b] = key.split(':').map(Number); if (f !== fl || TU.has(a) || TU.has(b)) continue; const px = (E.cx(a) + E.cx(b)) / 2, py = (E.cy(a) + E.cy(b)) / 2, S0 = E.S || 20.78;
-    const c = E.cy(a) < E.cy(b) || (E.cy(a) === E.cy(b) && E.cx(a) < E.cx(b)) ? a : b, cx = E.cx(c), cy = E.cy(c); let best = null, bd = 1e9;
-    for (let k = 0; k < 6; k++) { const an = (60 * k - 90) * Math.PI / 180, vx = cx + S0 * Math.cos(an), vy = cy + S0 * Math.sin(an), dd = Math.hypot(vx - px, vy - py); if (dd < bd) { bd = dd; best = [vx, vy]; } }
-    const x = cx + (best[0] - cx) * .6, y = cy + (best[1] - cy) * .6;
-    top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${KD[key] === 2 ? `<circle r="5" fill="#14110d" stroke="#f0c75e" stroke-width="1" stroke-dasharray="1.8 1.2"/>` : `<circle r="4.6" fill="#f0c75e" stroke="#2a1d12" stroke-width=".8"/>`}<text y="1.96" text-anchor="middle" font-size="5.6" font-family="'Reggae One',serif" fill="${KD[key] === 2 ? '#f0c75e' : '#2a1d12'}">${KD[key] === 2 ? '音' : '開'}</text></g>`; } // v684：聞こえただけの戸は「音」
+  for (const key in KD) { const [f, a, b] = key.split(':').map(Number); if (f !== fl || TU.has(a) || TU.has(b)) continue; const px = (E.cx(a) + E.cx(b)) / 2, py = (E.cy(a) + E.cy(b)) / 2;
+    const c = E.cy(a) < E.cy(b) || (E.cy(a) === E.cy(b) && E.cx(a) < E.cx(b)) ? a : b, cx = E.cx(c), cy = E.cy(c), x = cx + (px - cx) * .72, y = cy + (py - cy) * .72; // v935（ダルマさん 2027-01-01 16:40「開のマークがズレ？」）：開いた所のすぐ内側、戸のまん中にそろえる（前は角に寄せていた）
+    top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g transform="scale(${(MK * CS / PS).toFixed(3)})"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" ${KD[key] === 2 ? 'fill="#15100c" stroke="#d9c9a3"' : 'fill="#d9c9a3" stroke="#15100c"'} stroke-width="1.4"/><text y="2.8" text-anchor="middle" font-size="8" font-family="'Reggae One',serif" fill="${KD[key] === 2 ? '#d9c9a3' : '#15100c'}">${KD[key] === 2 ? '音' : '開'}</text></g></g>`; } // v684：聞こえただけの戸は「音」
   return s + top + '</g>'; }
 // v929（ダルマさん 2027-01-01 12:54「駒があるマスの戸が相手いるかがわからない」・13:07「う　太さを半分にする」・13:09「ok」・見本ウ）：戸に接したマスに立つ駒の、戸の側のふちに線と札。閉＝つながった線（戸はだいだい・襖は青）、開＝生成りの切れ目のある線。
 // 自分の側が知っている開け閉めだけ（knownDoors。聞こえただけの戸は「音」）。再生の間は出さない（駒が動いている先に出てしまうため）。線は駒の下、札は駒の上
@@ -290,7 +288,7 @@ function toMarks(fl) { const U = toUnits(fl), R = { arc: '', tag: '' }; if (!U.l
       if (g.on !== 2) R.arc += `<g class="toarc" stroke="#15100c" stroke-width="3.8">${body}</g><g stroke="${g.on ? '#d9c9a3' : c}" stroke-width="2">${body}</g>`;
       if (g.ks.some(k => done.has(k))) continue; g.ks.forEach(k => done.add(k)); // 戸をはさんで2人いるときは、札は1つ
       // 札は、向きの矢印・ほかの駒・ほかの札をよける
-      let best = null; for (const o of [0, .5, -.5, .8, -.8]) { const t = an + o, [x, y] = P2(u, t, 25.5); let m = Math.abs(o) * 2; for (const w of U) { if (w !== u) m += Math.max(0, 24.5 - Math.hypot(E.cx(w.i) - x, E.cy(w.i) - y)); const [ax, ay] = P2(w, E.FA(w.dir) * Math.PI / 180, 24); m += Math.max(0, 11 - Math.hypot(ax - x, ay - y)); } for (const q of put) m += 2 * Math.max(0, 13 - Math.hypot(q[0] - x, q[1] - y)); if (!best || m < best[0] - .01) best = [m, x, y]; }
+      let best = null; for (const o of [0, .5, -.5, .8, -.8]) { const t = an + o, [x, y] = P2(u, t, 25.5); let m = Math.abs(o) * 2; for (const w of U) { if (w !== u) m += Math.max(0, 24.5 - Math.hypot(E.cx(w.i) - x, E.cy(w.i) - y)); const [ax, ay] = P2(w, E.FA(w.dir) * Math.PI / 180, 18); m += Math.max(0, 7 - Math.hypot(ax - x, ay - y)); /* v935：三角はマスの中なので、札は戸の線のまん中に置ける */ } for (const q of put) m += 2 * Math.max(0, 13 - Math.hypot(q[0] - x, q[1] - y)); if (!best || m < best[0] - .01) best = [m, x, y]; }
       const [, x, y] = best; put.push([x, y]); R.tag += `<g class="totag" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(MK * CS / PS).toFixed(3)})"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" fill="${g.on === 1 ? '#d9c9a3' : '#15100c'}" stroke="${g.on === 1 ? '#15100c' : g.on ? '#d9c9a3' : c}" stroke-width="1.4"/><text y="2.8" text-anchor="middle" font-size="8" font-family="'Reggae One',serif" fill="${g.on === 1 ? '#15100c' : g.on ? '#d9c9a3' : c}">${g.on === 1 ? '開' : g.on ? '音' : '閉'}</text></g>`; } }
   R.arc = `<g pointer-events="none" fill="none" stroke-linecap="round">${R.arc}</g>`; R.tag = `<g pointer-events="none">${R.tag}</g>`; return R; }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる

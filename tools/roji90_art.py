@@ -6,6 +6,23 @@ RT = Path(__file__).resolve().parent.parent; P = 2.5; BW, BH = 1855, round(q.H *
 A = cv2.imread(str(RT / 'art/roji90_n_src.jpg')); f = RT / 'art/roji90_s_src.jpg'; B = cv2.resize(cv2.imread(str(f)), (BW, 2320), interpolation=cv2.INTER_CUBIC)
 B[1644:1680, 299:491] = B[1644:1680, 491:683] # 満室の宿の障子を壁に（ダルマさん 2027-01-01 09:52）
 C = np.zeros((BH, BW, 3), np.float32); T = BH - 2320; C[T:] = B; y1 = 2290; w = np.ones(2320, np.float32); w[y1 - 60:y1] = np.linspace(1, 0, 60); w[y1:] = 0; w = w[:, None, None]; C[:2320] = A * w + C[:2320] * (1 - w); C = cv2.cvtColor(np.clip(C, 0, 255).astype(np.uint8), cv2.COLOR_BGR2RGB)
+# 入れないマスと絵がずれていた物を、マスのまん中へ動かす（ダルマさん 2027-01-01 16:40「樽のマスがズレている」）。(絵の左上・右下, 動かす量, あとを埋める床の場所までのずれ, 丸いか)
+def move(x0, y0, x1, y1, dx, dy, fx, fy, rd, keep=0):
+  S = C.copy(); h, w = y1 - y0, x1 - x0; m = np.zeros((h, w), np.float32)
+  if rd: cv2.ellipse(m, (w // 2, h // 2), (w // 2 - 5, h // 2 - 5), 0, 0, 360, 1, -1)
+  else: m[4:-4, 4:-4] = 1
+  m = cv2.GaussianBlur(m, (0, 0), 2)[..., None]
+  if not keep: # あとは、影のぶんまで広めに床で埋める
+    e = 20; X0, Y0, X1, Y1 = x0 - e * (x0 > 200 and rd), y0 - e, x1 + e, y1 + e; M = np.zeros((Y1 - Y0, X1 - X0), np.float32)
+    if rd: cv2.ellipse(M, (M.shape[1] // 2, M.shape[0] // 2), (M.shape[1] // 2 - 6, M.shape[0] // 2 - 6), 0, 0, 360, 1, -1)
+    else: M[e - 2:-e + 8, 0:-6] = 1
+    M = cv2.GaussianBlur(M, (0, 0), 3)[..., None]; C[Y0:Y1, X0:X1] = (S[Y0 + fy:Y1 + fy, X0 + fx:X1 + fx] * M + C[Y0:Y1, X0:X1] * (1 - M)).astype(np.uint8)
+  C[y0 + dy:y1 + dy, x0 + dx:x1 + dx] = (S[y0:y1, x0:x1] * m + C[y0 + dy:y1 + dy, x0 + dx:x1 + dx] * (1 - m)).astype(np.uint8)
+q.AT[8, 35] = q.hexc(8, 35); q.AT[3, 15] = q.hexc(3, 15)
+move(717, 2756, 803, 2844, 61, 0, 0, -140, 1) # 天水桶 AJ9
+move(268, 1208, 362, 1274, 57, 0, 102, 0, 0) # 長持 P4
+move(1479, 1911, 1543, 1968, 60, 0, 0, 0, 0, 1) # 薪 Y18（束を壁ぎわまで足す）
+move(213, 2325, 305, 2420, 20, -39, -104, -6, 1) # 植え込み AD3
 # 使い込んだ床・瓦・木の道具（furubi）。盤のマスを本体に入れるまでは、図面の表からここで作る
 import furubi as FB
 def cell(c, r):
