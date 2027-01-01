@@ -32,7 +32,7 @@ async def m():
         print(await pl());ok('4手をこえない',await pl()=='tr,wait,wait,wait')
         if kind=='shinobi':
           for _ in range(6): await g.click('#umenu [data-k="901"]',force=True)
-          await g.click('#umenu >> text=小石');ok('小石は盤で選ぶ',await g.evaluate("!document.querySelector('#umenu')&&!!stnOn()"))
+          await g.click('#umenu >> text=小石');ok('小石は盤で選ぶ（窓は開いたまま）',await g.evaluate("!!document.querySelector('#umenu.pin')&&!!stnOn()"));await g.click('#umenu button.ux')
         else: await g.click('#umenu button.ux')
         ok('閉じる',await g.evaluate("!document.querySelector('#umenu')"))
         z=await g.evaluate("(()=>{const u=G.st.units[G.sel];for(let d=0;d<6;d++){u.dir=d;for(const s of ['l','r']){const p=[{c:'fwd',s}],e=E.applyPlan(G.st,u,p);if(e.ok!==false&&e.i!==u.i&&!G.st.units.some(w=>w.i===e.i&&w.fl===e.fl)&&E.canAdd(G.st,u,[],p[0])){G.stn=null;G.plans[u.id]=p;render();const c=new DOMPoint(E.cx(e.i),E.cy(e.i)).matrixTransform(document.querySelector('#board').getScreenCTM());return [c.x,c.y,E.idOf(e.i)]}}}return null})()")

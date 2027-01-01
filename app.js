@@ -650,7 +650,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
       + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + '<i class="barend"></i>' + bar('reload', up ? 'v' + NEWV + 'へ' : '更新', 'appUpdate()', 'barup' + (up ? ' new' : '')) + bar('home', '最初へ', 'goTitle()'); // v894（ダルマさん 2026-12-30 23:02〜23:05「実施」）：「視線」はやめ、更新・最初へを右端に
     drawBarMenu(); drawHandle(); }
-  renderPanel(); if (G.slideFix) G.slideFix(); /* v923：すべっている途中の駒は、途中の所に描き直す */
+  renderPanel(); pinSync(); if (G.slideFix) G.slideFix(); /* v923：すべっている途中の駒は、途中の所に描き直す */
 }
 // v892：「メニュー」の窓。座標・地形は、押しても閉じない（続けて切りかえられる）。ほかは押すと閉じる
 function barMenu() { G.bm = !G.bm; render(); }
@@ -934,7 +934,7 @@ function afterStairs(u, plan, r) {
 function moveTo(fl, goal) {
   const u = G.st.units[G.sel], plan = G.plans[G.sel]; if (!u || u.out) return;
   const s0 = E.applyPlan(G.st, u, plan); if (!s0.ok) return;
-  if (fl === s0.fl && goal === s0.i) { const c = new DOMPoint(E.cx(goal), E.cy(goal)).matrixTransform($('#board').getScreenCTM()); return s0.i === u.i && s0.fl === u.fl ? openUnitMenu(u.id, c.x, c.y) : ownMenu(u.id, c.x, c.y, null, 1); } // v909：予定の行き先をもう一度押したときも、長押しと同じ窓（v251 の「右へ回る」はやめた）
+  if (fl === s0.fl && goal === s0.i) { const c = new DOMPoint(E.cx(goal), E.cy(goal)).matrixTransform($('#board').getScreenCTM()); return s0.i === u.i && s0.fl === u.fl ? openUnitMenu(u.id, c.x, c.y) : ownMenu(u.id, c.x, c.y, 1); } // v909：予定の行き先をもう一度押したときも、長押しと同じ窓（v251 の「右へ回る」はやめた）
   let cards;
   cards = routeCards(s0, fl, goal);
   { const fits = c => { const p = plan.slice(); for (const a of c) { if (!E.canAdd(G.st, u, p, a)) return false; p.push(a); } const e = E.applyPlan(G.st, u, p); return e.ok && e.fl === fl && e.i === goal; }; if (!cards || !fits(cards)) { const c = reachRoute(u, fl, goal); if (c && c.length && fits(c)) cards = c; } }
@@ -971,7 +971,7 @@ function aimRow(u) { const A = G.aimAt, p = G.plans[u.id] || []; if (!A || A.id 
 function stampAim() { for (const u of G.st.units) if (myU(u)) { const v = aimOf(u.id); G.plans[u.id] = (G.plans[u.id] || []).map(a => { if (E.CARDS[a.c].k !== 'atk') return a; const b = Object.assign({}, a), w = b.aim != null ? G.st.units[b.aim] : null; delete b.aim; if (w && !w.out) b.aim = w.id; else if (v) b.aim = v.id; return b; }); } }
 function commit() { G.arSeen = null; G.losSeg = 0; stampAim(); E.setView(null);
   if (G.thinking || G.revealing || G.phase === 'play' || G.st.over) return; /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
-  closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
+  pinOff(); closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
   if (G.net) return NET.send();
   const st = G.st;
   if (G.vs) return VS.send(); // v449：Claude との対戦（v463：決闘のほかのシナリオも）
@@ -1344,7 +1344,7 @@ function goTitle() {
   if (G.phase === 'play') { // v709（ダルマさん 2026-12-26 00:26）：2台で札を選んでいる途中は飛ばせず、判定の欄が題の上に残っていた。ここで畳む（「続きから」で、同じ巡を出した札のまま最初からやり直す）
     clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.apTok = (G.apTok || 0) + 1; Object.assign(G, { asking: false, fudaPend: null, peek: null, peek0: null, fudaNet: false, waitRoll: null, autoPend: false, rolled: null, rolling: false, jq: [], judge: null, judgeLine: null, playFrame: null, frames: null, part: null, fSel: null, phase: 'plan' }); render(); }
   for (const id of ['jpop', 'rsel', 'rcflip']) { const e = document.getElementById(id); if (e) e.remove(); } duelGone();
-  closeUnitMenu(); closeMini(); closeCardTip(); saveGame(); showTitle();
+  pinOff(); closeUnitMenu(); closeMini(); closeCardTip(); saveGame(); showTitle();
 }
 function againList() { showTitle(); $('#pk-list').style.display = 'flex'; } // v658：「もう一度」はシナリオの選択画面へ（ダルマさん 2026-12-24）
 function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
@@ -1531,11 +1531,20 @@ function hexInfo(st, fl, i) {
 }
 const XBTN = '<button class="ux" data-k="x" aria-label="閉じる">✕</button>';
 const TONE = { bad: '#ff8a7a', good: '#7fd6a0', '': '#e8eaed' }; // v610：黒い背景に合わせて明るく
-function popMenu(html, x, y, onButton, width) {
+// v926（ダルマさん 2027-01-01 12:30「別の駒選択　バツ選択以外は閉じなくする」）：駒を長押しした窓（自分・敵・相方）は、×を押すか、別の駒を選ぶまで開いたまま。下の盤・右の欄・下のバーはそのまま押せる（幕は押しを通す）。
+// 描き直すたびに pinSync が中身をいまの並びに合わせる（同じなら作り直さない）。巡の決定・題へ戻る、で閉じる
+let PIN = null;
+const pinDead = () => !PIN || !G || PIN.st !== G.st || PIN.ph !== G.phase || PIN.t !== G.st.turn || PIN.sel !== G.sel || !G.st.units[PIN.id] || G.st.units[PIN.id].out || $('#game').style.display === 'none' || !!dimOf(PIN.id);
+function pinOff() { PIN = null; const m = document.querySelector('#umenu.pin'); if (m) m.remove(); }
+function pinSync() { if (!PIN) return; if (pinDead()) return pinOff(); const m = $('#umenu'); if (m && !m.classList.contains('pin')) return; /* 選ぶ窓が開いている間は、閉じてから戻す */ PIN.draw(); }
+function pinMenu(id, html, x, y, on, width, hex, own, draw) { const old = document.querySelector('#umenu.pin'), same = PIN && PIN.id === id && PIN.st === G.st; if (same && old && PIN.html === html) { PIN.on = on; PIN.draw = draw; return; }
+  let pos = null; if (same && old) { const b = old.firstChild.getBoundingClientRect(); pos = { l: b.left, t: b.top }; } else if (same) pos = PIN.pos; closeUnitMenu();
+  PIN = { id, html, on, draw, pos, st: G.st, ph: G.phase, t: G.st.turn, sel: G.sel }; popMenu(html, x, y, k => PIN && PIN.on(k), width, 1); const el = $('#umenu'); el.classList.add('pin'); if (own) el.classList.add('own'); miniMenu(id, pos, hex); dodgeAll(); }
+function popMenu(html, x, y, onButton, width, pin) { if ($('#umenu')) closeUnitMenu();
   const el = document.createElement('div'); el.id = 'umenu'; el.innerHTML = `<div class="ubox"${width ? ` style="width:${width}px"` : ''}>${html}</div>`;
   // 長押しの指を離したときの押し下げなしのクリックは無視する
   let down = false; el.addEventListener('pointerdown', () => down = true);
-  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (b) { closeUnitMenu(); if (b.dataset.k !== 'x') onButton(+b.dataset.k); } else if (!ev.target.closest('.ubox')) { closeUnitMenu(); const t = document.elementFromPoint(ev.clientX, ev.clientY), q = t && !t.closest('#boardwrap') && t.closest('button'); if (q) q.click(); } }); // v923（ダルマさん 2027-01-01 11:30「決定を押しても反応しない時がある」）：駒の窓が開いていると、画面をおおう幕が1回目の押しを取り、窓が閉じるだけだった。盤の外のボタンは、そのまま押したことにする
+  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (pin) { if (b && b.dataset.k === 'x') pinOff(); else if (b) { onButton(+b.dataset.k); pinSync(); } return; } if (b) { closeUnitMenu(); if (b.dataset.k !== 'x') onButton(+b.dataset.k); pinSync(); } else if (!ev.target.closest('.ubox')) { closeUnitMenu(); pinSync(); const t = document.elementFromPoint(ev.clientX, ev.clientY), q = t && !t.closest('#boardwrap') && t.closest('button'); if (q) q.click(); } }); // v923（ダルマさん 2027-01-01 11:30「決定を押しても反応しない時がある」）：駒の窓が開いていると、画面をおおう幕が1回目の押しを取り、窓が閉じるだけだった。盤の外のボタンは、そのまま押したことにする
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   document.body.appendChild(el);
   const box = el.firstChild; let left = x + 28; if (left + box.offsetWidth > innerWidth - 8) left = x - 28 - box.offsetWidth;
@@ -1548,7 +1557,7 @@ function miniMenu(id, pos, hex) { const el = document.getElementById('umenu'), b
   if (pos) put(pos.l, pos.t); else if (q) { const R = 18 * Math.abs($('#board').getScreenCTM().a), cx = q.left + q.width / 2, cy = q.top + q.height / 2, gap = R * 1.75 + 6, w = box.offsetWidth, pn = $('#panel'), edge = G.panelOpen && pn && pn.offsetWidth ? pn.getBoundingClientRect().left : innerWidth; put(cx + gap + w <= edge - 4 || cx - gap - w < 4 ? cx + gap : cx - gap - w, cy - R - 24); }
   let d = null, moved = false; hd.addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; const b = box.getBoundingClientRect(); d = [ev.clientX - b.left, ev.clientY - b.top, ev.clientX, ev.clientY]; moved = false; try { hd.setPointerCapture(ev.pointerId); } catch (e) {} });
   hd.addEventListener('pointermove', ev => { if (!d) return; if (!moved && Math.hypot(ev.clientX - d[2], ev.clientY - d[3]) < 4) return; moved = true; put(ev.clientX - d[0], ev.clientY - d[1]); });
-  for (const n of ['pointerup', 'pointercancel']) hd.addEventListener(n, () => { d = null; if (moved) setTimeout(() => { moved = false; }, 60); });
+  for (const n of ['pointerup', 'pointercancel']) hd.addEventListener(n, () => { d = null; if (moved) { setTimeout(() => { moved = false; }, 60); dodgeAll(); } });
   el.addEventListener('click', ev => { if (moved) { ev.stopPropagation(); moved = false; } }, true); }
 function openHexMenu(i, x, y) {
   closeUnitMenu(); const st = G.st, fl = G.floor, v = hexInfo(st, fl, i), u = st.units[G.sel], plan = G.phase === 'plan' && u && u.fl === fl;
@@ -1575,7 +1584,7 @@ function pickOrMove(id, g) { const st = G.st, s = st.units[G.sel], v = st.units[
   const r = g.getBoundingClientRect();
   popMenu(`<div class="uhead"><span>${v.short || v.name}${foe ? "（敵）" : mine ? "" : "（相方）"}のマス</span>${XBTN}</div>${items.map((x, k) => `<button ${x[2] ? `class="${x[2]}" ` : ''}data-k="${k}">${x[0]}</button>`).join('')}`, r.left + r.width / 2, r.top + r.height / 2, k => items[k][1](), 210); miniMenu(id);
   return true; }
-function closeUnitMenu() { const m = $('#umenu'); if (m) m.remove(); const h = $('#hexmark'); if (h) h.remove(); }
+function closeUnitMenu() { const m = $('#umenu'); if (m) { if (PIN && m.classList.contains('pin')) { const b = m.firstChild.getBoundingClientRect(); PIN.pos = { l: b.left, t: b.top }; } m.remove(); } const h = $('#hexmark'); if (h) h.remove(); }
 // 札で動いた先がこのマスになる、自分の駒（選んでいる人が先）
 function planHexUnit(fl, i) { if (G.phase !== 'plan') return null; const st = G.st, L = st.units.filter(u => myU(u) && !u.out && !u.kago && (G.plans[u.id] || []).length).sort((a, b) => (b.id === G.sel) - (a.id === G.sel) || a.id - b.id); const u = L.find(u => { const e = E.applyPlan(st, u, G.plans[u.id]); return e.ok !== false && e.fl === fl && e.i === i && !(u.fl === fl && u.i === i); }); return u ? u.id : null; }
 function losOne(id) { const mine = myU(G.st.units[id]); if (G.losMode === 'one' && (G.losWho ?? G.sel) === id) { G.losMode = null; G.losWho = null; } else { G.losMode = 'one'; if (mine) { G.sel = id; G.losWho = null; } else G.losWho = id; } render(); }
@@ -1584,29 +1593,28 @@ const OI = { tl: '<path d="M19 19a8 8 0 0 0-11-11L5 11"/><path d="M5 5v6h6"/>', 
   open: '<path d="M4 4v16M20 4v16M4 4h16M4 20h16"/><path d="M8 4v16M16 4v16"/>', close: '<path d="M4 4v16M20 4v16M4 4h16M4 20h16"/><path d="M12 4v16M8 4v16M16 4v16"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', undo: '<path d="M4 7v6h6"/><path d="M4 13a8 8 0 1 1 3 6"/>',
   yobu: '<path d="M4 10v4h4l6 4V6l-6 4z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/>', akari: '<path d="M12 2v3M8 5h8M8 19h8M12 19v3"/><path d="M8 5c-3 3-3 11 0 14M16 5c3 3 3 11 0 14"/><path d="M6 10h12M6 14h12"/>', koishi: '<path d="M5 15l3-6 6-2 5 4-1 6-6 2z"/>', saga: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/>', kuma: '<path d="M9 3h6v4H9zM7 9h10v11H7z"/><path d="M7 14h10"/>', hikizu: '<circle cx="17" cy="6" r="2.5"/><path d="M14 10l-5 4 2 6M4 19h6M9 14l-5-2"/>', take: '<path d="M5 21L19 3"/><path d="M6 14l5 4"/>', nuku: '<path d="M5 21L19 3"/><path d="M6 14l5 4"/>', kane: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 12h18M12 10v4"/>', kagi: '<circle cx="8" cy="8" r="4"/><path d="M11 11l8 8M16 16l2-2"/>', hiku: '<path d="M4 6c6 0 4 12 10 12h6"/><path d="M17 15l3 3-3 3"/>' }, OIX = '<path d="M5 12h14M13 6l6 6-6 6"/>';
 const oiSVG = (k, z = 24) => `<svg viewBox="0 0 24 24" width="${z}" height="${z}">${OI[k] || OIX}</svg>`, OWN_ETC = ['akari', 'yobu', 'nuku', 'kae', 'tashi', 'tsure', 'kagi', 'kane', 'saga', 'hiku', 'koishi', 'hikizu', 'muke', 'ugokuna', 'take', 'kuma'];
-function ownMenu(id, x, y, pos, at0) { const st = G.st, u = st.units[id]; if (G.sel !== id || !G.pick) { G.sel = id; G.pick = true; render(); } const P = G.plans[id] || (G.plans[id] = []), s0 = E.applyPlan(st, u, P), can = a => E.canAdd(st, u, P, a), acts = [];
+function ownMenu(id, x, y, at0) { const st = G.st, u = st.units[id]; if (G.sel !== id || !G.pick) { G.sel = id; G.pick = true; render(); } const P = G.plans[id] || (G.plans[id] = []), s0 = E.applyPlan(st, u, P), can = a => E.canAdd(st, u, P, a), acts = [];
   const nm = a => a.c === 'cut' ? a.t : a.c === 'stance' ? a.s : E.CARDS[a.c].n, B = (a, label, off, sub, icon) => { const k = acts.push(off ? null : a) - 1; return `<button data-k="${k}"${off ? ' class="off" aria-disabled="true"' : ''}>${oiSVG(icon || a.c, 25)}<span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`; };
   const base = a => can(a) || E.canAdd(st, u, [], a); /* 札を置いて使えなくなった物は、薄くして残す（窓の高さを変えない） */ const row = (L, up) => L.length ? `<div class="ogrid${up ? ' up' : ''}" style="grid-template-columns:repeat(${L.length},1fr)">${L.join('')}</div>` : '';
   const tm = st.temax || 4, cells = []; for (let n = 0; n < Math.min(tm, E.lagOf ? u.delay : u.delay); n++) cells.push('<i class="lag" style="flex:1 1 0">遅れ</i>'); let used = cells.length; P.forEach((a, j) => { const t = Math.max(1, E.planTime(P.slice(0, j + 1)) - E.planTime(P.slice(0, j))), w = Math.min(t, tm - used); if (w > 0) { cells.push(`<i class="on" style="flex:${w} 1 0">${nm(a)}</i>`); used += w; } }); for (; used < tm; used++) cells.push(`<i style="flex:1 1 0">${used + 1}</i>`);
   const etc = OWN_ETC.map(k => k === 'hikizu' ? hkCard(u) : { c: k }).filter(a => (st.kk || !['nuku', 'kae', 'tashi', 'tsure', 'kagi'].includes(a.c)) && (a.c !== 'kuma' || u.life < E.kumaTo(u)) && base(a)).map(a => { const c = E.CARDS[a.c], t = a.q || c.t, left = c.uses ? c.uses - ((u.spUsed || {})[a.c] || 0) - P.filter(q => q.c === a.c).length : 0; return B(a, c.n, !can(a), a.c === 'koishi' ? `${left}回` : t > 1 ? `${t}手` : ''); });
   const hp = at0 ? s0 : u, v = hexInfo(st, hp.fl, hp.i), eye = G.losMode === 'one' && (G.losWho ?? G.sel) === id;
-  popMenu(`<div class="uhead"><span>${at0 ? u.short || u.name : u.name}</span><span class="hid">${at0 && s0.i !== u.i ? '予定 ' : ''}${v.short[0]}（${E.idOf(hp.i)}）</span>${XBTN}</div><div class="oslot"><div>${cells.join('')}</div><button data-k="901" aria-label="一枚戻す"${P.length ? '' : ' class="off" aria-disabled="true"'}>${oiSVG('undo', 17)}</button></div>`
+  const html = `<div class="uhead"><span>${at0 ? u.short || u.name : u.name}</span><span class="hid">${at0 && s0.i !== u.i ? '予定 ' : ''}${v.short[0]}（${E.idOf(hp.i)}）</span>${XBTN}</div><div class="oslot"><div>${cells.join('')}</div><button data-k="901" aria-label="一枚戻す"${P.length ? '' : ' class="off" aria-disabled="true"'}>${oiSVG('undo', 17)}</button></div>`
     + row([['tl', '左を向く'], ['about', '振り返る'], ['tr', '右を向く']].map(([c, n]) => B({ c }, n, !can({ c }))), 1)
     + (['上段', '中段', '下段'].some(s => base({ c: 'stance', s })) ? row(['上段', '中段', '下段'].map(s => B({ c: 'stance', s }, s, s0.stance === s || !can({ c: 'stance', s }), '', s)), 1) : '')
     + row([['open', '開ける'], ['close', '閉じる'], ['wait', '待つ']].map(([c, n]) => B({ c }, n, !can({ c }))), 1)
-    + (() => { let h = ''; for (let k = 0; k < etc.length; k += 2) h += row(etc.slice(k, k + 2)); return h; })() + `<div class="ogrid" style="grid-template-columns:1fr"><button data-k="902">${oiSVG('eye', 25)}<span>${eye ? '視界を全員に戻す' : 'この人の視界'}</span></button></div>`,
-    x, y, k => { const at = ownMenu.at; if (k === 902) return losOne(id); if (k === 901) { if ((G.plans[id] || []).length) undoCard(); return ownMenu(id, x, y, at, at0); } const a = acts[k]; if (a) addCard(a); if (a && (a.c === 'koishi' || a.c === 'hikizu')) return; /* 盤で場所を選ぶので、窓は閉じる */ ownMenu(id, x, y, at, at0); }, 228);
-  const el = document.getElementById('umenu'); el.classList.add('own'); miniMenu(id, pos, at0 ? s0.i : null); el.addEventListener('pointerdown', () => { const b = el.firstChild.getBoundingClientRect(); ownMenu.at = { l: b.left, t: b.top }; }, true); }
+    + (() => { let h = ''; for (let k = 0; k < etc.length; k += 2) h += row(etc.slice(k, k + 2)); return h; })() + `<div class="ogrid" style="grid-template-columns:1fr"><button data-k="902">${oiSVG('eye', 25)}<span>${eye ? '視界を全員に戻す' : 'この人の視界'}</span></button></div>`;
+  pinMenu(id, html, x, y, k => { if (k === 902) return losOne(id); if (k === 901) { if ((G.plans[id] || []).length) undoCard(); return; } const a = acts[k]; if (a) addCard(a); }, 228, at0 ? s0.i : null, 1, () => ownMenu(id, x, y, at0)); }
 function openUnitMenu(id, x, y) {
   if (dimOf(id)) { closeUnitMenu(); return flashMsg(DIMMSG); }
-  closeUnitMenu(); const u = G.st.units[id], mine = myU(u), plan = G.phase === 'plan', card = cardOf(u), items = [];
+  const u = G.st.units[id], mine = myU(u), plan = G.phase === 'plan', card = cardOf(u), items = [];
   if (plan && mine && !u.out && !u.kago) return ownMenu(id, x, y); // v891：自分の駒は、札を並べられる窓
   if (card) items.push(['📖 剣客札', () => showPCard(card)]);
   const viewing = G.losMode === 'one' && (G.losWho ?? G.sel) === id;
   items.push([viewing ? '👁 視界を全員に戻す' : '👁 この人の視界', () => losOne(id)]);
   const v = hexInfo(G.st, u.fl, u.i);
-  popMenu(`<div class="uhead"><span>${u.name}${mine ? '' : u.side === G.me ? '（相方）' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=89" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
-    ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 210); miniMenu(id);
+  pinMenu(id, `<div class="uhead"><span>${u.name}${mine ? '' : u.side === G.me ? '（相方）' : '（敵）'}</span>${XBTN}</div><div class="hfoot">${v.img ? `<img src="parts/${v.img}.png?v=89" alt="">` : ''}<div><small>足元（${E.idOf(u.i)}）</small><br><b>${v.short[0]}</b>　<b style="color:${TONE[v.short[2]]}">${v.short[1]}</b></div></div>
+    ${items.map((t, k) => `<button data-k="${k}">${t[0]}</button>`).join('')}`, x, y, k => items[k][1](), 210, null, 0, () => openUnitMenu(id, x, y));
 }
 { const bw = $('#boardwrap'); let timer = 0, at = null, fired = false;
   const stop = () => { clearTimeout(timer); timer = 0; };
@@ -1616,7 +1624,7 @@ function openUnitMenu(id, x, y) {
     const svg = $('#board'); if (!svg || !ev.target.closest('#board')) return null;
     const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse()); let best = -1, bd = E.S;
     for (let i = 0; i < E.N; i++) { const d = Math.hypot(E.cx(i) - p.x, E.cy(i) - p.y); if (d < bd) { bd = d; best = i; } }
-    const x = ev.clientX, y = ev.clientY; const pu = best < 0 ? null : planHexUnit(G.floor, best); if (pu != null) return () => ownMenu(pu, x, y, null, 1); // v897（ダルマさん 2026-12-30 23:22）：予定のマス（札で動いた先）でも、駒と同じ窓を開く
+    const x = ev.clientX, y = ev.clientY; const pu = best < 0 ? null : planHexUnit(G.floor, best); if (pu != null) return () => ownMenu(pu, x, y, 1); // v897（ダルマさん 2026-12-30 23:22）：予定のマス（札で動いた先）でも、駒と同じ窓を開く
     return best < 0 ? null : () => openHexMenu(best, x, y); };
   bw.addEventListener('pointerdown', ev => { stop(); fired = false; if (!ev.isPrimary || ev.button !== 0) return; const open = target(ev); if (!open) return;
     at = [ev.clientX, ev.clientY]; timer = setTimeout(() => { fired = true; open(); }, 500); }, true);
@@ -1624,7 +1632,7 @@ function openUnitMenu(id, x, y) {
   for (const n of ['pointerup', 'pointercancel', 'scroll']) bw.addEventListener(n, stop);
   bw.addEventListener('touchstart', ev => { if (ev.touches.length > 1) stop(); }, { passive: true });
   bw.addEventListener('click', ev => { if (fired) { fired = false; ev.stopPropagation(); } }, true);
-  bw.addEventListener('contextmenu', ev => { ev.preventDefault(); stop(); if ($('#umenu')) return; const open = target(ev); if (open) open(); });
+  bw.addEventListener('contextmenu', ev => { ev.preventDefault(); stop(); if (fired) return; const open = target(ev); if (open) open(); });
 }
 // 駒をタップすると出る小さな剣客札。指で引いて動かせる（場所は端末に覚える）。短くタップすると大きく表示
 let MINI = null;
@@ -1636,8 +1644,9 @@ function dodge(el, who) { if (!el || el._drag || !G || !G.st) return; const sv =
   for (const id of new Set([G.sel, who])) { const u = G.st.units[id]; if (!u) continue; box(u.fl, u.i, 26, 1000); const pl = G.plans[id]; if (G.phase === 'plan' && pl && pl.length) { const p = E.applyPlan(G.st, u, pl); box(p.fl, p.i, 27, 900); const x = S.left + (E.cx(u.i) - 26) * k, y = S.top + (E.cy(u.i) + 18) * k; if (id === G.sel && onFl(u.fl, u.i, G.floor)) L.push([x, y, x + 52 * k, y + 13 * k, 900]); } }
   const vis = E.visibleTo(G.st, G.me); for (const u of G.st.units) if (!u.out && (u.side === G.me || vis.has(u.id))) box(u.fl, u.i, 18, 8);
   if (TIPC && el !== TIPC) { const t = TIPC.getBoundingClientRect(); L.push([t.left, t.top, t.right, t.bottom, 300]); } // 札の説明とも重ねない
+  { const q = document.querySelector('#umenu.pin .ubox'); if (q) { const t = q.getBoundingClientRect(); L.push([t.left, t.top, t.right, t.bottom, 300]); } } // v926：開いたままの駒の窓とも重ねない
   const W = el.offsetWidth, H = el.offsetHeight, x0 = Math.max(4, B.left + 6), y0 = Math.max(12, B.top + 14), x1 = Math.min(innerWidth, pr && pr.left > B.left + W ? pr.left : B.right) - W - 14, y1 = Math.min(innerHeight, B.bottom) - H - 10;
-  const cost = (x, y, hard) => L.reduce((a, r) => a + (x < r[2] && x + W > r[0] && y < r[3] && y + H > r[1] && (!hard || r[4] > 100) ? r[4] : 0), 0), [bx, by] = el._base || [el.offsetLeft, el.offsetTop];
+  const cost = (x, y, hard) => L.reduce((a, r) => a + (x < r[2] && x + W > r[0] && y < r[3] && y + H > r[1] && (!hard || r[4] > 100) ? r[4] : 0), 0), [bx, by0] = el._base || [el.offsetLeft, el.offsetTop], by = Math.min(by0, Math.max(y0, y1)); /* v926：中身が長いとき、下のバーにかからない */
   if (!cost(bx, by, true)) { el.style.left = bx + 'px'; el.style.top = by + 'px'; return; }
   let best = [bx, by], bc = 1e9; for (let i = 0; i <= 16; i++) for (let j = 0; j <= 16; j++) { const x = x0 + Math.max(0, x1 - x0) * i / 16, y = y0 + Math.max(0, y1 - y0) * j / 16, c = cost(x, y) + Math.hypot(x - bx, y - by) / 200; if (c < bc) { bc = c; best = [x, y]; } }
   el.style.left = best[0] + 'px'; el.style.top = best[1] + 'px'; }

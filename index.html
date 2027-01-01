@@ -696,7 +696,7 @@ body.bar-bottom #floors .tbmenu.open{border-color:#e6c36a;color:#e6c36a}
 body #floors .barup.new{background:#a3201a!important;border-color:#d0281e!important;color:#fff!important}
 #floors .barend{flex:0 0 0;width:0;margin-left:auto}
 #floors .goalbar.inbar{height:50px;grid-template-rows:22px 22px;border-radius:12px}
-#barmenu{position:fixed;inset:0;z-index:40}
+#barmenu{position:fixed;inset:0;z-index:57}
 #barmenu .bmbox{position:absolute;left:8px;bottom:64px;width:min(268px,calc(100vw - 16px));max-height:calc(100vh - 76px);overflow:auto;box-sizing:border-box;border:1px solid #3c424e;border-radius:14px;background:radial-gradient(circle at 50% 40%,#0b0c0f 0 1.3px,transparent 1.7px) 0 0/5px 5px,radial-gradient(circle at 50% 56%,#333743 0 1.4px,transparent 1.85px) 0 0/5px 5px,#1c1f27;box-shadow:0 10px 30px #000c;color:#e8eaed;padding:8px 12px 12px}
 #barmenu h5{margin:6px 2px;font-size:12.5px;color:#b9b2a2;font-weight:700}
 #barmenu .bmbox>div{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -706,7 +706,7 @@ body #floors .barup.new{background:#a3201a!important;border-color:#d0281e!import
 #phandle.shut{width:36px;height:104px}#phandle b{writing-mode:vertical-rl;font-size:15px;letter-spacing:1px}
 body.jon #phandle{display:none}
 /* v893：駒の窓は小さく。名前の段をつまんで動かせる */
-#umenu.mini .ubox{border-radius:12px}
+#umenu.mini .ubox{border-radius:12px}#umenu.pin{pointer-events:none;z-index:39}#umenu.pin .ubox{pointer-events:auto} /* v926：開いたままの窓。メニュー・目録・説明の窓より下 */
 #umenu.mini .uhead{padding:3px 4px 3px 8px;gap:6px;cursor:move;touch-action:none}#umenu.mini .grip{flex:none;font-style:normal;color:#8b8f98;font-size:14px}
 #umenu.mini .uhead span:not(.hid){flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#umenu.mini .uhead .hid{font-size:10.5px;white-space:nowrap}
 #umenu.mini button.ux{flex:0 0 28px;width:28px;height:28px;min-height:28px;font-size:13px;line-height:24px}
