@@ -26,7 +26,7 @@ async def m():
       z=await g.evaluate("(()=>{const c=new DOMPoint(E.cx(E.L2I('AE10')),E.cy(E.L2I('AE10'))).matrixTransform(document.querySelector('#board').getScreenCTM());return [c.x,c.y]})()")
       await g.mouse.click(*z);await g.wait_for_timeout(200);ok('盤のマスを押しても残り、並びが変わる','黒岩' in await on() and await g.evaluate("G.plans[G.sel].length>0&&document.querySelectorAll('#umenu .oslot i.on').length>0"))
       n0=await g.evaluate("G.plans[G.sel].length");await g.evaluate("undoCard()");ok('右の欄で戻すと窓も変わる',await g.evaluate("document.querySelectorAll('#umenu .oslot i.on').length")<=n0-1);await g.evaluate("G.plans[G.sel]=[];render()")
-      await g.click('#floors [aria-label="縮小"]');ok('下のバーが1回で押せて、窓は残る','黒岩' in await on() and await g.evaluate("G.zoom<1.3"))
+      await g.click('#floors [aria-label="襖・戸"]');ok('下のバーが1回で押せて、窓は残る','黒岩' in await on() and await g.evaluate("!!G.doorOn"));await g.evaluate("G.doorOn=false;render()")
       await g.evaluate("flashMsg('試し')");await g.wait_for_timeout(1700);ok('知らせのあとも残る','黒岩' in await on());ok('場所は同じ',await bx()==a)
       await press('黒岩');ok('同じ駒の長押しでも同じ所',await bx()==a)
       await g.click('#floors [aria-label="メニュー"]');await g.wait_for_timeout(150);await g.screenshot(path=f'{O}/{nm}_menu.png');ok('メニューは窓より上',await g.evaluate("(()=>{const r=document.querySelector('#barmenu button').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('#barmenu')})()"));await g.evaluate("G.bm=false;render()")

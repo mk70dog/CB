@@ -36,7 +36,7 @@ async def m():
             if t not in S: S.add(t);await g.screenshot(path=f'{O}/{w}_bk{len(S)}.png')
           if not os.path.exists(f'{O}/{w}_lane.png') and await g.evaluate("G.phase==='play'&&!!G.playFrame&&G.playFrame.ev.some(e=>e.kind==='late')"): await g.evaluate("G.panelOpen=true;render()");await g.wait_for_timeout(300);ok('間に合わずの札',await g.evaluate("document.querySelectorAll('[data-lt]').length")==2);await g.screenshot(path=f'{O}/{w}_lane.png')
           if await g.evaluate("G.phase==='plan'&&!G.revealing"):break
-        print(S);ok('背を見せた',any('背を見せた' in x for x in S));await g.wait_for_timeout(200);t=await T();ok('次の巡も残る',any('間に合わず' in x for x in t));await g.screenshot(path=f'{O}/{w}_plan.png')
+        print(S);ok('背を見せた',any('背を見せた' in x for x in S));await g.wait_for_timeout(200);t=await T();ok('次の巡は盤に出さない（v930：下のバー）',not any('間に合わず' in x for x in t));await g.screenshot(path=f'{O}/{w}_plan.png')
         await g.evaluate("G.sel=2;G.plans[2]=[{c:'wait'}];render()");ok('札を置くと消える',not any('間に合わず' in x for x in await T()))
       ok('エラーなし '+str(er),not er);await g.close()
     print('だめ',ng);await b.close()

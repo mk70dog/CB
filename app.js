@@ -665,11 +665,10 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
     $('#floors').innerHTML = bar('menu', 'メニュー', 'barMenu()', 'tbmenu' + (G.bm ? ' open' : ''))
       + (G.net && G.phase === 'plan' ? oppBadge() : '')
       + (E.pairOf(fl) ? [E.pairOf(fl).lo, E.pairOf(fl).hi] : []).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f === E.pairOf(fl).hi ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
-      + bar('plus', '拡大', 'zoomBy(1.25)') + bar('minus', '縮小', 'zoomBy(0.8)')
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
-      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + '<i class="barend"></i>' + bar('reload', up ? 'v' + NEWV + 'へ' : '更新', 'appUpdate()', 'barup' + (up ? ' new' : '')) + bar('home', '最初へ', 'goTitle()'); // v894（ダルマさん 2026-12-30 23:02〜23:05「実施」）：「視線」はやめ、更新・最初へを右端に
-    drawBarMenu(); drawHandle(); }
+      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + lateBar() + '<i class="barend"></i>' + bar('reload', up ? 'v' + NEWV + 'へ' : '更新', 'appUpdate()', 'barup' + (up ? ' new' : '')) + bar('home', '最初へ', 'goTitle()'); // v894（ダルマさん 2026-12-30 23:02〜23:05「実施」）：「視線」はやめ、更新・最初へを右端に
+    fitLate(); drawBarMenu(); drawHandle(); }
   renderPanel(); pinSync(); if (G.slideFix) G.slideFix(); /* v923：すべっている途中の駒は、途中の所に描き直す */
 }
 // v892：「メニュー」の窓。座標・地形は、押しても閉じない（続けて切りかえられる）。ほかは押すと閉じる
@@ -708,6 +707,14 @@ function cycleTheme() { THEME = (THEME + 1) % THEMES.length; try { localStorage.
 let TIPOPEN = false; try { TIPOPEN = localStorage.getItem('cb_tip') === '1'; } catch (e) {}
 function toggleTip() { TIPOPEN = !TIPOPEN; try { localStorage.setItem('cb_tip', TIPOPEN ? '1' : '0'); } catch (e) {} render(); }
 const tipHTML = (title, body) => `<div class="hint tip" onclick="toggleTip()"><b>${TIPOPEN ? '▼' : '▶'} ${title}</b>${TIPOPEN ? `<div>${body}</div>` : ''}</div>`;
+// v930（ダルマさん 2027-01-01 13:39・13:40「あ　実施」・見本ア）：前の巡に、遅れて間に合わなかった札を、下のバーに全員分。入らなければ字を小さくし、それでもだめなら「ほか◯人」。押すと全員分の窓。「拡大」「縮小」のボタンはやめた（盤は2本指・トラックパッドで拡大）
+const lateW = w => { const o = []; for (const x of w.split('・')) { const l = o[o.length - 1]; if (l && l[0] === x) l[1]++; else o.push([x, 1]); } return o.map(([x, n]) => n > 1 ? `${x}×${n}` : x).join('・'); };
+const lateL = () => G.phase === 'plan' && !G.st.over ? G.st.units.filter(u => myU(u) && !u.out && u.late) : [];
+const lateIt = u => `<b>${vU(u).short}</b> ${lateW(u.late.w)}`, lateJ = L => L.map(lateIt).join('<i>／</i>');
+function lateBar() { const L = lateL(); return L.length ? `<div class="latebar" onclick="lateAll(event)"><small>前の巡　間に合わず</small><p>${lateJ(L)}</p></div>` : ''; }
+function fitLate() { const d = document.querySelector('#floors .latebar'); if (!d) return; const p = d.querySelector('p'), L = lateL(), fb = $('#floors'), up = fb.querySelector('.barend'); d.style.display = 'none'; const q = d.previousElementSibling, fr = up.getBoundingClientRect().left - (q ? q.getBoundingClientRect().right : 0) - 14; d.style.display = ''; /* 勝ち負けの帯に255を残す。残せないときは、帯は盤の下の端へ移る */ const W = fr - 255 >= 150 ? Math.min(330, fr - 255) : Math.max(90, Math.min(330, fr)); d.style.maxWidth = W + 'px'; const over = () => p.scrollWidth > p.clientWidth + 1;
+  for (let f = 14; f >= 11 && (p.style.fontSize = f + 'px', over()); f--); for (let n = L.length - 1; n > 0 && over(); n--) p.innerHTML = lateJ(L.slice(0, n)) + `<i>／</i>ほか${L.length - n}人`; }
+function lateAll(ev) { const b = ev.currentTarget.getBoundingClientRect(); popMenu(`<div class="uhead"><span>前の巡　間に合わなかった札</span>${XBTN}</div>${lateL().map(u => `<div class="hrow"><b>${vU(u).short}</b><span>${lateW(u.late.w)}<span style="white-space:nowrap">（遅れ${u.late.n}）</span></span></div>`).join('')}`, b.left - 28, innerHeight, () => {}, 280); const x = document.querySelector('#umenu .ubox'); x.style.top = Math.max(8, b.top - x.offsetHeight - 10) + 'px'; }
 function zoomBy(k) { G.zoom = Math.max(zMin(), Math.min(3, G.zoom * k)); render(); }
 
 // ---------- カード画像 ----------
@@ -774,7 +781,6 @@ function renderPanel() {
   if (E.isStairs(s0.fl, s0.i)) hint = '階段の上にいます。守り−2、振り返る・後ろへは時間＋1。ふつうの「前へ」で上り下りします。';
   else if (OPEN(st.kind)) tip = ['読み合いのコツ', '2マス先の相手には「踏み込む」＋攻め（合わせて時2・攻め＋1）。受けは相手の構えを見て選ぶ：上段（面・片手面）・八相（袈裟・小手）は「鎬で受ける」、下段（逆袈裟・突き）は「払う」、中段（胴・突き）は読み。駒は角（マスの頂点）を向き、正面は角の両わきの2マス。横に動いて相手の横から打つと攻め＋1で受けも効かない。樽や大八車の陰や、相手の真後ろ（見えない60°）から打つと不意打ち（受けが効かない）。'];
   else if (s0.fl === 0 && u.side === 'mima') hint = '二階へは、「二階へ」の札のある上り口（矢印のマス）から階段を「前へ」で上ります。二階のマスをタップすると、道すじの殺陣札が並びます。';
-  if (u.late && !plan.length) hint = `<b>前の巡：${u.late.w}は間に合いませんでした（遅れ${u.late.n}）。</b>` + (hint ? '<br>' + hint : '');
   { const bw = E.backWarn(st, u, plan); if (bw) hint = `${bw.name}に背を見せて動きます。3マス以内で見られていると、動く札1枚ごとに1手遅れ、つぎの「走る」は1マスになります（前の3マス以内に見えている敵がいれば遅れません）。`; } // v585
   { // 計画の道すじ：敵のいるマスへは進めない。味方とは同じマスで同じときに重なると、ひと息待つ
     const sim = E.applyPlan(st, u, plan), foe = sim.path.slice(1).map(([f, i]) => st.units.find(v => v.side !== u.side && !v.out && v.fl === f && v.i === i)).find(Boolean);
@@ -1456,7 +1462,7 @@ const noteSVG = (x, y, t) => { const w = [...t].reduce((a, c) => a + (/[ -~]/.te
 const lateT = w => { const L = w.split('・'); return `「${L[0]}」${L.length > 1 ? 'など' : ''}間に合わず`; };
 function notesSVG(fl) { const st = G.st, f = G.phase === 'play' ? G.playFrame : null, out = [], on = (id, t, dy = -28) => { const v = f ? f.units[id] : st.units[id]; if (v.out || !onFl(v.fl, v.i, fl)) return; const w = BW(fl), h = [...t].length * 4.5 + 6; out.push(noteSVG(Math.max(h, Math.min(w - h, E.cx(v.i))), Math.max(9, E.cy(v.i) + dy), t)); };
   if (f) { const k = G.frames ? G.frames.indexOf(f) : -1, ev = (k > 0 ? G.frames[k - 1].ev.filter(e => e.d && e.d.type === 'bk') : []).concat(f.ev || []), S = new Map(); for (const e of ev) if (e.d && ['bk', 'late', 'fs'].includes(e.d.type) && lateOK(e)) { const u = st.units[e.d.who]; if (u.side !== G.me && (!f.vis || !f.vis.has(u.id) || dimOf(u.id))) continue; if (e.d.type === 'late' && f.ev.some(x => x.d && x.d.type === 'fs' && x.d.who === u.id)) continue; /* v916：同じコマなら、ふさがれた方を先に見せる */ S.set(u.id, e.d.type === 'fs' ? (e.d.by != null ? vU(st.units[e.d.by]).short + 'に' : '') + 'ふさがれた' : e.d.type === 'bk' ? '背を見せた　1手遅れ' : lateT((u.late || {}).w || '札')); } for (const [id, t] of S) on(id, t); return out.join(''); }
-  if (G.phase !== 'plan' || st.over) return ''; for (const u of st.units) if (myU(u) && !u.out && u.late && !(G.plans[u.id] || []).length) on(u.id, lateT(u.late.w)); // 次の巡も、札を置くまで残す
+  if (G.phase !== 'plan' || st.over) return ''; // v930：計画中の「間に合わず」は、盤でなく下のバーに出す（lateBar）
   if (st.dc && G.me === 'tosa' && st.dc.go && st.dc.dec != null) for (const u of st.units) if (u.hd && !u.out) { const s = (st.dc.see || {})[u.id], n = s ? st.turn - s[1] : 99; if (u.id === st.dc.dec) { if (n <= 2) on(u.id, 'おとり中', 29); } else if (n > 90) on(u.id, 'まだ見られていない', 29); else if (n <= 4) on(u.id, '見られた', 29); }
   return out.join(''); }
 function tagSVG(x, y, t, col = '#14100b', bg = '#fff6d6') { const w = [...t].length * 7.6 + 8; return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-7" width="${w}" height="13" rx="3" fill="${bg}" stroke="${col}" stroke-width=".9"/><text y="3.2" text-anchor="middle" font-size="8" font-weight="900" fill="${col}">${t}</text></g>`; }
