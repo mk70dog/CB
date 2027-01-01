@@ -1,7 +1,7 @@
 // 斬合 v0.1 ゲームエンジン（画面とは独立。同じ種と同じ計画なら、どの端末でも同じ結果になる）
 'use strict';
 const ENG = (() => {
-  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9, MAPDATA.f10, MAPDATA.f11, MAPDATA.f12, MAPDATA.f13, MAPDATA.f14, MAPDATA.f15, MAPDATA.f16, MAPDATA.f17, MAPDATA.f18, MAPDATA.f19, MAPDATA.f20]; // v717：f18・f19＝天満屋 // v689：f17＝角屋の二階 // v613：f16＝八木邸（新） // v479：f14・f15＝池田屋 // v470：f10＝角屋、v477：f11＝寺田屋一階、f12＝油小路 // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
+  const F = [MAPDATA.f1, MAPDATA.f2, MAPDATA.f3, MAPDATA.f4, MAPDATA.f5, MAPDATA.f6, MAPDATA.f7, MAPDATA.f8, MAPDATA.f9, MAPDATA.f10, MAPDATA.f11, MAPDATA.f12, MAPDATA.f13, MAPDATA.f14, MAPDATA.f15, MAPDATA.f16, MAPDATA.f17, MAPDATA.f18, MAPDATA.f19, MAPDATA.f20, MAPDATA.f21].filter(Boolean); // v920：f21＝路地（勝海舟の警護のための盤） // v717：f18・f19＝天満屋 // v689：f17＝角屋の二階 // v613：f16＝八木邸（新） // v479：f14・f15＝池田屋 // v470：f10＝角屋、v477：f11＝寺田屋一階、f12＝油小路 // v328：f7＝木屋町、v331：f8＝五条大橋、v334：f9＝荒れ神社 // v323：f5＝先斗町、f6＝河原町（高瀬川）
   const HX = F[0].hex, HW = HX.HW, S = HX.S, OX = HX.origin[0], OY = HX.origin[1], COLS = MAPDATA.grid ? MAPDATA.grid.cols : HX.cols, ROWS = MAPDATA.grid ? MAPDATA.grid.rows : HX.rows; // v412：マス目は盤ぜんぶで同じ 31×64。盤ごとの広さは F[fl].hex.cols・rows（外は「盤の外」）
   const o20 = i => Math.floor(i / 20) * COLS + i % 20; // v412：むかしの 20列の番号を新しい番号に
   // v430：盤ごとの広さ k（1マス80cm にするため絵を k 倍にした）。むかしの 20列の盤の行・列 → いまの盤のマス（k 倍した所のマス）
@@ -848,6 +848,7 @@ const ENG = (() => {
     jinja: Object.assign({ off: 1, t: '竹やぶの荒れ神社', fl: 8 }, duo(8, 13, 10, 37, 10)),
     gion: { t: '祇園・白川（夜桜）', fl: 7, a: 24 * COLS + 2, b: 34 * COLS + 2 }, // 90cmの盤（31×58）。大和橋の北と南。前の五条の盤は使わない
     nagaya: { t: '京の長屋（冬の夜）', fl: 19, a: L2I('N17'), b: L2I('X18') }, // v903：90cmの盤（31×42）。井戸端の北と南
+    roji: { t: '寺町の路地（春の夜）', fl: 20, a: L2I('T18'), b: L2I('T4') }, // v920：90cmの盤（20×44）。井戸の辻と、路地の西の端
     kiyamachi: { off: 1, t: '木屋町（雪の夜）', fl: 6, a: 15 * COLS + 10, b: 38 * COLS + 12 }, // v412：1マス80cm の盤（31×64）。前と同じ通りの場所
     ponto: { t: '先斗町（月夜）', fl: 4, a: L2I('U17'), b: L2I('AD16') }, // v652：新しい盤（31×58）
     pontoyuki: { t: '先斗町（雪の夜）', fl: 4, a: L2I('U17'), b: L2I('AD16') },

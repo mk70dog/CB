@@ -1,0 +1,9 @@
+// 路地の盤を f21（階20）に入れる。node tools/roji90_map.js（点検だけ）／ put で本体に書く
+const fs = require('fs'), M = require('../mapdata_node.js'), { V, Hz } = require('./wallkit.js'), J = JSON.parse(fs.readFileSync('/tmp/roji_cells.json')), X = m => 13.5 + 18 * m, G = [], fl = 20;
+for (const [k, a, b, c, d, o] of J.L) a === c ? V(G, k, X(a), b - 1, d - 1, o.map(([t, p, q]) => [t, Math.round(p) - 1, Math.round(q) - 1])) : Hz(G, k, b - 1, X(a), X(c), o.map(([t, p, q]) => [t, X(Math.round(p)) + (Math.round(p) & 1 ? -9 : 0), X(Math.round(q)) + (Math.round(q) & 1 ? 9 : 0)]));
+const f = M.f21 = { hex: Object.assign({}, M.f20.hex, { cols: J.cols, rows: J.rows, W: J.W, H: J.HH, scale_cm: 90, k: 1 }), G: G.filter(g => g[0] !== 'open'), H: J.H.concat(Array.from({ length: 31 * 64 - J.H.length }, () => ['void', '盤の外', null, null, 0])), A: [] };
+for (const k in M.f20) if (!(k in f)) console.log('f20 だけにある欄', k);
+global.MAPDATA = M; const E = require('../engine.js'), ex = E.HXI[fl], st0 = ex.findIndex(h => h && h.walk && h.name === '表の通り'), S = new Set([st0]), q = [st0], W = {};
+while (q.length) { const i = q.shift(); for (let d = 0; d < 6; d++) { const t = E.stepTo(fl, i, d); if (!t || t[0] !== fl) continue; const a = ex[i].name, b = ex[t[1]].name; if (a < b) W[a + '－' + b] = (W[a + '－' + b] || 0) + 1; if (!S.has(t[1])) { S.add(t[1]); q.push(t[1]); } } }
+console.log('歩ける', ex.filter(h => h && h.walk).length, '行ける', S.size, '行けない', ex.map((h, i) => h && h.walk && !S.has(i) ? E.idOf(i) + h.name : 0).filter(Boolean).join(' ')); console.log(Object.entries(W).map(([a, n]) => a + n).join(' / '));
+if (process.argv[2] === 'put') { const js = JSON.stringify(M); fs.writeFileSync(__dirname + '/../mapdata_node.js', 'module.exports=' + js); fs.writeFileSync(__dirname + '/../mapdata.js', 'const MAPDATA=' + js + ';'); console.log('入れた'); }
