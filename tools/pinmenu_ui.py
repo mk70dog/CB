@@ -22,7 +22,7 @@ async def m():
         r=await g.evaluate("(()=>{const r=document.querySelector('#umenu .uhead').getBoundingClientRect();return [r.x+50,r.y+12]})()");await g.mouse.move(*r);await g.mouse.down();await g.mouse.move(x+50,y+12,steps=4);await g.mouse.up();await g.wait_for_timeout(120)
       await press('黒岩');ok(nm+' 長押しで開く','黒岩' in await on());await drag(6,6)
       bx=lambda:g.evaluate("(()=>{const r=document.querySelector('#umenu.pin .ubox').getBoundingClientRect();return [r.x,r.y]})()");a=await bx()
-      await g.click('#umenu >> text=この人の視界');ok('視界を押しても残る','黒岩' in await on() and await g.evaluate("G.losMode==='one'&&document.querySelector('#umenu').textContent.includes('視界を全員に戻す')"));await g.click('#umenu >> text=視界を全員に戻す')
+      await g.click('#umenu [aria-label=この人の視界]');ok('視界を押しても残る','黒岩' in await on() and await g.evaluate("G.losMode==='one'&&!!document.querySelector('#umenu [aria-label=視界を全員に戻す]')"));await g.click('#umenu [aria-label=視界を全員に戻す]')
       z=await g.evaluate("(()=>{const c=new DOMPoint(E.cx(E.L2I('AE10')),E.cy(E.L2I('AE10'))).matrixTransform(document.querySelector('#board').getScreenCTM());return [c.x,c.y]})()")
       await g.mouse.click(*z);await g.wait_for_timeout(200);ok('盤のマスを押しても残り、並びが変わる','黒岩' in await on() and await g.evaluate("G.plans[G.sel].length>0&&document.querySelectorAll('#umenu .oslot i.on').length>0"))
       n0=await g.evaluate("G.plans[G.sel].length");await g.evaluate("undoCard()");ok('右の欄で戻すと窓も変わる',await g.evaluate("document.querySelectorAll('#umenu .oslot i.on').length")<=n0-1);await g.evaluate("G.plans[G.sel]=[];render()")
