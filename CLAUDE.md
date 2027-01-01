@@ -85,7 +85,7 @@
 - **勝海舟の警護（v921・kind は keigo・ダルマさん 2027-01-01 10:22「おk」。決まったことの全部は docs/irai_katsu.md）**：警護＝勝・以蔵・戸面・母屋木（tosa）、浪人＝黒岩の一味（mima）。豪商の道中は一覧から外した（engine・scen には残す）。
   - 状態は st.kg（n 人数・post・see・heir）。人数は4〜6人のくじ（kgPrep。黒岩はいつもいる）。いない浪人は wt・out・esc。**人数を警護の側の画面・文・クロードに送る盤に出さない**（vs.js の mask は、見えない浪人といない浪人を同じ形にする）。
   - 勝は u.kt：攻め札・走る・踏み込む・見据えるは canAdd で不可、萎縮しない・させない・挟み撃ちに数えない。札「身をかわす」（mikawa・1ゲーム1回・勝負札の前に外す・下がる先は kgBack）。
-  - 暗さは kgFixed（KG_LAMP・KG_ROOM。盤の絵の灯りを動かしたら直す）。AI は kgPlan：浪人＝kgM（戸の内側で潜み、足音が近づいたら出る）、警護＝kgT（列で歩く kgMarch。敵がみな後ろなら勝は止まらない・道をふさがれたら家の中を抜ける）。
+  - 暗さは kgFixed（KG_LAMP・KG_ROOM。盤の絵の灯りを動かしたら直す）。AI は kgPlan：浪人＝kgM（戸の内側で潜み、足音が近づいたら出る）、警護＝kgT（列で歩く kgMarch。敵がみな後ろなら勝は止まらない・道をふさがれたら家の中を抜ける）。v925：先の用心棒が戸を開けて確かめ、音がしたら勝は身をかわし、襲われたら勝は離れて残りが加勢（kgJobs・kgNoise・kgSpare。時間がなくなると確かめずに歩く）。
   - 確かめは `node tools/keigo_test.js`・`python3 tools/keigo_ui.py 出す先`。1巡ずつ指す道具は tools/keigo_play.js。
 - **寺町の路地の盤（v920・f21＝fl 20・b23.jpg・20×44・90cm・春の夜）**：勝海舟の警護のための盤（ダルマさん 2027-01-01「実施」）。いまはチャンバラの 'roji' だけ。図面・戸・置き物は tools/roji_plan.py の表（戸をなくす・足すのは WL だけでよい）。作り直しは `python3 tools/roji90_cells.py && node tools/roji90_map.js put && python3 tools/roji90_art.py b23.jpg`。確かめは `python3 tools/roji_ui.py 出す先`。決まったことは docs/irai_katsu.md、頼み文は docs/irai_roji.md。
 - **盤の部屋の中（ダルマさん 2027-01-01 01:52「部屋の中が変」）**：戸を入った所は土間、奥が一段高い畳か板の間。道具は壁ぎわに寄せ、何の店か分かる物を置く。戸がいきなり畳に開く・道具が部屋のまん中にぽつんとある、は出さない。

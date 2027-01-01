@@ -13,4 +13,9 @@ const mk = (pos = {}, seed = 5) => { const st = E.scenario('keigo'); st.seed = s
 { const st = mk({ _only: 1, 黒岩: ['V6', 0] }); st.turn = 30; E.resolveTurn(st, {}, {}); ok(!st.over, "30巡で終わった"); st.turn = 36; E.resolveTurn(st, {}, {}); ok(st.over && st.over.win === "mima", "36巡"); }
 // 暗さ
 { const st = mk({ _only: 1, 勝: ['AP7', 0], 黒岩: ['V6', 0], 以蔵: ['M15', 3] }), u = st.units[1]; ok(!E.canSee(u, 20, L('M11')), '暗い4マス先'); ok(E.canSee(u, 20, L('M13')), '2マス先'); }
+// v925 警護の AI：浪人が動かなければ、戸を確かめながらでも36巡に間に合う
+for (const sd of [5, 8, 11, 20, 33]) { const st = E.scenario('keigo'); st.seed = sd; st.judge = 'fuda'; st.temax = 4; E.prep(st); ['A15', 'A16', 'A17', 'A19', 'B18', 'C20'].forEach((h, k) => st.units[4 + k].i = L(h)); st.deployed = true; E.kgStart(st); while (!st.over) { const pl = {}, fx = {}; for (const u of st.units) pl[u.id] = u.out ? [] : u.side === 'mima' ? [{ c: 'wait' }] : E.aiSmart(st, u, E.rng(st.turn * 31 + u.id), { fixed: fx }); E.resolveTurn(st, pl); } ok(st.over.win === 'tosa' && st.turn <= 36 && st.open.length > 8, '道の歩き ' + sd + ' ' + st.turn + ' 戸' + (st.open || []).length); }
+// 近くで音がしたら、勝は身をかわす。前から襲われたら、勝は近づかない
+{ const pos = { _only: 1, 勝: ['T10', 0], 以蔵: ['T7', 0], 戸面: ['T9', 0], 母屋木: ['T12', 0], 黒岩: ['V6', 0] }, st = mk(pos); st.turn = 12; st.last['tosa4'] = { i: L('U11'), fl: 20, t: 11 }; const p = E.aiSmart(st, st.units[0], E.rng(1), { fixed: {} }); ok(p.some(a => a.c === 'mikawa'), '音で身をかわす ' + JSON.stringify(p)); }
+{ const st = mk({ _only: 1, 勝: ['T12', 0], 以蔵: ['T8', 0], 戸面: ['T11', 0], 母屋木: ['T13', 0], 黒岩: ['T7', 3] }); st.turn = 11; const k = st.units[0], p = E.aiSmart(st, k, E.rng(1), { fixed: {} }), q = E.applyPlan(st, k, p); ok(E.dist(q.i, L('T7')) >= E.dist(k.i, L('T7')), '襲われたら離れる ' + JSON.stringify(p)); const m = st.units[3], pm = E.aiSmart(st, m, E.rng(1), { fixed: {} }); ok(pm.some(a => a.c === 'fwd'), '戻って加勢 ' + JSON.stringify(pm)); }
 console.log('だめ', bad);
