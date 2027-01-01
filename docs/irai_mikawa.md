@@ -1,6 +1,7 @@
 # 札「身をかわす」（mikawa・勝海舟の特別札）の絵の依頼（2027-01-01）
 添付：1枚目 art/katsu_color_src.jpg（人物）・2枚目 art/taiatari_src.jpg（画風・動きのある絵）
-届いたら：art/mikawa_src.jpg に置き、`XO=.3 YB=.02 python3 tools/new_sp_card.py mikawa 身をかわす 1 1 art/mikawa_src.jpg "" .8` のあと、tools/reach_v834.py の終わりの行（v921）だけ流す。
+入れ方（v922・2027-01-01 11:00 に届いた）：art/mikawa_src.jpg を 横0〜76%・縦20〜94% に切り、`XO=.28 YB=.075 … 絵 "" .61`。
+前の覚え書き：art/mikawa_src.jpg に置き、`XO=.3 YB=.02 python3 tools/new_sp_card.py mikawa 身をかわす 1 1 art/mikawa_src.jpg "" .8` のあと、tools/reach_v834.py の終わりの行（v921）だけ流す。
 
 ```
 ゲームの札に使う挿絵を1枚、初めから描いてください。
