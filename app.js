@@ -640,7 +640,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !dimOf(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
   const segU = G.losSeg && !frame && G.phase === 'plan' && st.units[G.sel] ? segState(st.units[G.sel], G.plans[G.sel] || [], G.losSeg) : null; // v460：手の番号の視界では、その手の場所から見えない敵の駒も消す
   const UO = [...st.units].sort((a, b) => (view(b.id).out ? 1 : 0) - (view(a.id).out ? 1 : 0)), under = [], stand = new Set(); // v696：倒れた人を先に描き、立っている駒を上に重ねる
-  const TM = toMarks(fl); s += TM.arc; /* v929 */
+  s += `<g id="hani">${haniSVG(fl)}</g>`; const TM = toMarks(fl); s += TM.arc; /* v929 */
   const FD = fallFd(); for (const u of UO) { let v = view(u.id); if (FD && v.out && u.side === 'mima') { const k = FD[u.id]; if (!k) continue; v = Object.assign({}, v, { fl: k[0], i: k[1] }); } /* v883 */ if (v.esc || !onFl(v.fl, v.i, fl)) continue; /* v568：逃げ切った駒は盤に出さない */ if (segU && u.side !== G.me && !v.out && !E.canSee(segU, v.fl, v.i)) continue;
     if (snWait(u)) continue; // v830：控えの助っ人は、来るまで盤に出さない
     if (u.side !== G.me && ((G.phase === 'setup' && st.deploy) || (!(frame ? frame.vis.has(u.id) || inJudge.has(u.id) : vis.has(u.id)) && !v.out && !st.over))) continue; // v293：倒れた敵の駒は、見えていなくても出す
@@ -1764,7 +1764,15 @@ function fillMini() {
 }
 // ---------- 殺陣札の詳細：カーソルを合わせる（指は長押し）と出る。指で引いて動かせる（場所は端末に覚える） ----------
 let TIPC = null;
-function closeCardTip() { if (TIPC) TIPC.remove(); TIPC = null; }
+// 攻めの届くマス（v948・ダルマさん 2027-01-01 21:01「攻めの範囲をマスで表示する」→ 21:04「あ」・見本ア）：うすい金で塗って外側だけ囲む。届く敵には金の輪（駒の下）。並べた攻め札（いちばん後ろの1枚）か、カーソルを重ねた・長押しした攻め札（HANI）の分。場所は、前に並べた札で動いたあと
+let HANI = null;
+function haniOf() { const u = G && G.st && G.st.units[G.sel]; if (!u || G.phase !== 'plan' || G.st.over || u.out || !myU(u) || G.losSeg || G.losMode || G.tapMode === 'los' || stnOn()) return null; const p = G.plans[u.id] || [];
+  if (HANI && E.canAdd(G.st, u, p, HANI)) return [u, HANI, E.applyPlan(G.st, u, p)]; for (let j = p.length - 1; j >= 0; j--) if (E.CARDS[p[j].c].k === 'atk') return [u, p[j], E.applyPlan(G.st, u, p, j)]; return null; }
+function haniSVG(fl) { const H = haniOf(); if (!H) return ''; const [u, a, s] = H, V = E.visibleTo(G.st, G.me), L = E.atkCells(G.st, u, a, s, w => w.side !== G.me && !w.out && !V.has(w.id)).filter(c => onFl(c[0], c[1], fl)); if (!L.length) return '';
+  const C = [...new Set(L.map(c => c[1]))], d = outline(C), hx = C.map(i => hexPath(i)).join('');
+  return `<g pointer-events="none"><path d="${hx}" fill="#ffd257" opacity=".2"/><path d="${d}" fill="none" stroke="#15100c" stroke-width="3.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ffd257" stroke-width="1.7" stroke-linecap="round"/>` + G.st.units.filter(v => v.side !== G.me && !v.out && !v.bound && !v.yt && !E.arFree(v) && !dimOf(v.id) && !snWait(v) && V.has(v.id) && L.some(c => c[0] === v.fl && c[1] === v.i)).map(v => `<circle class="hanifoe" data-id="${v.id}" cx="${E.cx(v.i)}" cy="${E.cy(v.i)}" r="18.6" fill="none" stroke="#15100c" stroke-width="4"/><circle cx="${E.cx(v.i)}" cy="${E.cy(v.i)}" r="18.6" fill="none" stroke="#ffd257" stroke-width="2.2"/>`).join('') + '</g>'; }
+function haniDraw() { const g = document.getElementById('hani'); if (g && G && G.st) g.innerHTML = haniSVG(G.floor); }
+function closeCardTip() { if (TIPC) TIPC.remove(); TIPC = null; if (HANI) { HANI = null; haniDraw(); } }
 const PART_TIP = { '短筒': '胴・頭・腕・脚・肩（刀や鴨居には当たらない）', '面': '頭が多い（「肉まで」で攻撃−1）', '片手面': '頭が多い（「肉まで」で攻撃−1）', '袈裟': '肩が多い（「骨まで」で攻撃−2）', '逆袈裟': '脚が多い（「肉まで」で走れない）', '胴': '胴が多い（「骨まで」は遅れ4）', '小手': '利き腕が多い（「肉まで」で攻撃−1、「骨まで」で刀を落とす）', '突き': '胴が多い（「骨まで」は遅れ4）' };
 const STANCE_TIP = { '上段': '中段に攻め＋2／下段には−1。面はさらに＋1', '八相': '中段に攻め＋2／下段には−1（鴨居の下の上段）', '中段': '下段とは五分／上段・八相には−1。踏み込んできた相手に守り＋1', '下段': '上段・八相に攻め＋2／中段には−1' };
 function cardRows(a, u) {
@@ -1814,6 +1822,7 @@ function placeFloat(el, x, y) { el.style.left = Math.max(10, Math.min(innerWidth
 function showCardTip(btn) {
   if (!G || G.phase !== 'plan' || !btn.dataset.a) return;
   const a = JSON.parse(btn.dataset.a), c = E.CARDS[a.c], u = G.st.units[G.sel];
+  HANI = c.k === 'atk' ? a : null; haniDraw();
   if (!TIPC) { const el = TIPC = document.createElement('div'); el.id = 'ctip'; document.body.appendChild(el); let at = null;
     el.addEventListener('pointerdown', ev => { if (ev.target.closest('.mx')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); const r = el.getBoundingClientRect(); at = [ev.clientX, ev.clientY, r.left, r.top]; el._drag = 1; });
     el.addEventListener('pointermove', ev => { if (at) placeFloat(el, at[2] + ev.clientX - at[0], at[3] + ev.clientY - at[1]); });
