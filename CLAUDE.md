@@ -456,7 +456,7 @@
 
 ## ダルマさんが「ログを見て」と言ったとき
 ゲームの「🤖 システムログ（Claude に送る）」で、`logs` 枝の `logs/日時_v版/` に log.txt（ログ）・save.json（ゲームの状態）・shot1.jpg…（スクリーンショット）が入る（aslsk アプリと同じ作り）。
-リポジトリ直下で `python3 tools/readlog.py`（新しい 1 件。`3` で 3 件）。画像とゲームの状態は /tmp/cb_logs/日時_v版/ に出るので、画像は Read で見る。
+リポジトリ直下で `python3 tools/readlog.py`（新しい 1 件。`3` で 3 件）。v953 から、1人で AI と遊ぶ巡ごとに「[盤] T◯ 名(自／敵) 階マス 向き 構え 胆 遅れ」と「[AI] T◯ 札 {名: 札,…}」が残る（札の >名＝ねらい、@マス＝小石の落ちる所。app の aiLog）。AI の乱数は時計から作るので、同じ対局はやり直せない。AI の動きはこの2行で読む。画像とゲームの状態は /tmp/cb_logs/日時_v版/ に出るので、画像は Read で見る。
 トークンは Fine-grained（Contents 読み書きに CB）。この端末の cb_repo_token、なければ aslsk の aslsk_repo_token を使う（同じ github.io）。aslsk のトークンに CB を足せば共用できる。
 
 ## 同期（Firebase）

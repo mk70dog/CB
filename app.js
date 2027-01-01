@@ -1037,7 +1037,7 @@ function commit() { G.arSeen = null; G.losSeg = 0; stampAim(); E.setView(null);
   G.undo = JSON.stringify({ st, plans: Object.fromEntries(st.units.filter(u => u.side === G.me).map(u => [u.id, G.plans[u.id]])), react: G.react, sel: G.sel, floor: G.floor, hist: (G.hist || []).length }); // v712：1人のときの「決定を取り消す」
   // 相手の AI：決闘・乱戦と、近江屋の土佐は「先を読む」強い AI（近江屋の見廻組は、ふつうの AI の方が龍馬を探すのがうまい）
   const smart = u => !['omiya', 'yagi2'].includes(st.kind) || u.side === 'tosa';
-  const after = () => { const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
+  const after = () => { const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice()); aiLog(st);
     const react = () => null; // v223：身構えはなくした
     revealThen(plans, () => { if (st.judge === 'fuda') return fudaStart(plans, react); const res = E.resolveTurn(st, plans, { react }); startPlay(res); }); };
   if (st.aiLv && E.TEAMK.includes(st.kind)) { goDone(); G.thinking = true; thinkSync(); // v908：手ごわい AI。仲間全員の札をいっしょに探す（2〜3秒）。出した札は見ない
@@ -1047,6 +1047,10 @@ function commit() { G.arSeen = null; G.losSeg = 0; stampAim(); E.setView(null);
     for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, Object.assign({ fixed }, st.kind === 'duel' && DUELC.ai === 'mix' ? { nash: 1, ns: 8, depth: 1, n: 20, mx: 25 } : {})) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } } // v280：決闘の「読ませない」AI は、手の混ぜ方を求める fixed[u.id] = G.plans[u.id]; } }
   after(); }, 30);
 }
+// v953（ダルマさん 2027-01-01 23:22「ok」）：AI の出した札と、巡の始めの盤を、毎巡システムログに残す（AI の乱数は時計からなので、あとでやり直せないため）
+function aiLog(st) { try { const cd = a => a.c + (a.t || a.s ? ':' + (a.t || a.s) : '') + (a.aim != null && st.units[a.aim] ? '>' + (st.units[a.aim].short || st.units[a.aim].name) : '') + (a.at != null ? '@' + E.idOf(a.at) : ''), nm = u => u.short || u.name;
+  sysLog('盤', `T${st.turn} ` + st.units.filter(u => !u.out && u.i >= 0).map(u => `${nm(u)}(${u.side === G.me ? '自' : '敵'}) ${u.fl}階${E.idOf(u.i)} 向${u.dir} ${u.stance} 胆${u.life}${E.lagOf(u) ? ' 遅' + E.lagOf(u) : ''}`).join(' / '));
+  sysLog('AI', `T${st.turn} 札 ` + JSON.stringify(Object.fromEntries(st.units.filter(u => u.side !== G.me && !u.out && u.i >= 0).map(u => [nm(u), (G.plans[u.id] || []).map(cd).join(',')])))); } catch (e) {} }
 function goDone() { const b = [...document.querySelectorAll('#panel button.go')].find(e => e.getAttribute('onclick') === 'commit()'); if (b) { b.textContent = '決定しました'; b.style.cssText += ';background:#2b303a;color:#d9c9a3'; } }
 function thinkSync() { let o = document.getElementById('aithink'); if (!G.thinking) { if (o) o.remove(); return; } if (o) return; o = document.createElement('div'); o.id = 'aithink'; o.innerHTML = '<b>相手が考えています</b>'; document.body.appendChild(o); }
 // v712（ダルマさん 2026-12-26 07:51）：1人で遊ぶときも「決定を取り消す」。押してから、はじめの判定（札・さいころ）が出るまで。巡のはじめへ戻し、出した札は並べたまま残す
