@@ -20,5 +20,10 @@ async def m():
     await ev("showSettings();0"); await g.wait_for_timeout(300); await g.screenshot(path=f'{O}/set.png'); await g.click('[data-ugoki="0"]'); await g.wait_for_timeout(300)
     ck('止める', not await ev('KIRI.live') and await ev(GAP) == 'なし' and await ev("document.querySelector('image.mapimg').style.display") == ''); await ev("document.querySelector('#pk-set').style.display='none';0"); await g.screenshot(path=f'{O}/off.png')
     await ev("KIRI.set(1);0"); await ev(raf); ck('また動かす', await ev('KIRI.live')); await ev("G.floor=7;render();0"); await g.wait_for_timeout(200); ck('ほかの盤では出ない', not await ev('KIRI.live') and await ev(GAP) == 'なし'); await ev("G.floor=20;render();0")
+    for k, sd in (('honma', 'tosa'), ('honma', 'mima'), ('aratame', 'tosa'), ('aratame', 'mima'), ('futatsu', 'tosa')): # v946
+      await ev(f"scAI('ai');scStart('{sd}','{k}');0"); await g.wait_for_timeout(2500); live = k != 'futatsu'; ck(f'{k} {sd}', await ev('KIRI.live') == live and (not live or await ev(GAP) < .6), await ev("document.querySelector('image.mapimg').getAttribute('href')")); await g.screenshot(path=f'{O}/{k}_{sd}.png')
+      await ev("zoomAt(1.2,800,500,400,300);0"); await ev(raf); await g.screenshot(path=f'{O}/{k}_{sd}2.png'); await ev("typeof arPick;G.phase==='setup'&&deployDone();0"); await g.wait_for_timeout(400)
+      await ev("autoAll();commit();0"); await g.wait_for_timeout(1500); await ev("skipPlay();0"); await g.wait_for_timeout(400)
+      if live: await ev("KIRI.set(0);0"); await ev(raf); ck('  動きなしでも、もやは残る', await ev(GAP) != 'なし' and not await ev('KIRI.on')); await g.screenshot(path=f'{O}/{k}_{sd}_off.png'); await ev("KIRI.set(1);0")
     print('はみ出し', W0); print('だめ', bad, 'エラー', er); await b.close()
 asyncio.run(m())

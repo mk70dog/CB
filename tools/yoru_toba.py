@@ -1,4 +1,4 @@
-# 賭場改めの盤 b5a.jpg：python3 tools/yoru_toba.py　北の座敷を暗くする（v858・見本イ＝ろうそく2本だけ。ダルマさん 2026-12-30 00:05）。b5.jpg を直したら流す
+# 賭場改めの盤 art/b5a_src.jpg：python3 tools/yoru_toba.py　北の座敷を暗くする（v858・見本イ＝ろうそく2本だけ。ダルマさん 2026-12-30 00:05）。b5.jpg を直したら流す　そのあと tools/ponto_yoru.py も流す（ゲームで使うのは b5t.jpg・v946）
 # 江戸の火消し・二つの一家は、もとの b5.jpg のまま
 import cv2, numpy as np
 i = cv2.imread('b5.jpg').astype(np.float32); h, w = i.shape[:2]
@@ -13,4 +13,4 @@ side = np.clip(np.maximum((P(1, 20)[0] + 26 - X) / 14, (X - P(1, 25)[0] + 18 + 1
 g = .24 + .62 * side + sum(.62 * np.exp(-((X - x) ** 2 + (Y - y) ** 2) / (2 * 36 ** 2)) for x, y in C); g = np.clip(g, 0, 1)[..., None]
 gray = i.mean(axis=2, keepdims=True) * .75 + i * .25; cold = gray * np.array([1.0, .74, .62], np.float32); a = np.clip(g * 1.3, 0, 1)
 o = (cold * (1 - a) + i * np.array([.76, .92, 1.0], np.float32) * a) * g
-o = i * (1 - m) + o * m; cv2.imwrite('b5a.jpg', np.clip(o, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 86])
+o = i * (1 - m) + o * m; cv2.imwrite('art/b5a_src.jpg', np.clip(o, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 86])
