@@ -4,6 +4,7 @@ import cv2, numpy as np; from pathlib import Path; from types import SimpleNames
 import nagaya2_art as NA, roji_plan as q, kabe90
 RT = Path(__file__).resolve().parent.parent; P = 2.5; BW, BH = 1855, round(q.H * P); u = lambda v: int(round(v * P))
 A = cv2.imread(str(RT / 'art/roji90_n_src.jpg')); f = RT / 'art/roji90_s_src.jpg'; B = cv2.resize(cv2.imread(str(f)), (BW, 2320), interpolation=cv2.INTER_CUBIC)
+B[1644:1680, 299:491] = B[1644:1680, 491:683] # 満室の宿の障子を壁に（ダルマさん 2027-01-01 09:52）
 C = np.zeros((BH, BW, 3), np.float32); T = BH - 2320; C[T:] = B; y1 = 2290; w = np.ones(2320, np.float32); w[y1 - 60:y1] = np.linspace(1, 0, 60); w[y1:] = 0; w = w[:, None, None]; C[:2320] = A * w + C[:2320] * (1 - w); C = cv2.cvtColor(np.clip(C, 0, 255).astype(np.uint8), cv2.COLOR_BGR2RGB)
 # 使い込んだ床・瓦・木の道具（furubi）。盤のマスを本体に入れるまでは、図面の表からここで作る
 import furubi as FB
