@@ -1,11 +1,24 @@
-# 路地の盤の絵：上（art/roji90_n_src.jpg）と下（art/roji90_s_src.jpg。まだなら小さい版の _small）をつなぎ、夜の暗さと立体の壁をかける。python3 tools/roji90_art.py 出力.jpg [ア・イ・ウ]
-# まだ：使い込んだ床と瓦（furubi。盤のマスを本体に入れてから）
+# 路地の盤の絵：上（art/roji90_n_src.jpg）と下（art/roji90_s_src.jpg）をつなぎ、夜の暗さと立体の壁をかける。python3 tools/roji90_art.py 出力.jpg [ア・イ・ウ]
 import sys; OUT = sys.argv[1]; LV = sys.argv[2] if len(sys.argv) > 2 else 'イ'; sys.argv = sys.argv[:1]
 import cv2, numpy as np; from pathlib import Path; from types import SimpleNamespace; from PIL import Image
 import nagaya2_art as NA, roji_plan as q, kabe90
 RT = Path(__file__).resolve().parent.parent; P = 2.5; BW, BH = 1855, round(q.H * P); u = lambda v: int(round(v * P))
-A = cv2.imread(str(RT / 'art/roji90_n_src.jpg')); f = RT / 'art/roji90_s_src.jpg'; f = f if f.exists() else RT / 'art/roji90_s_small.jpg'; B = cv2.resize(cv2.imread(str(f)), (BW, 2320), interpolation=cv2.INTER_CUBIC)
+A = cv2.imread(str(RT / 'art/roji90_n_src.jpg')); f = RT / 'art/roji90_s_src.jpg'; B = cv2.resize(cv2.imread(str(f)), (BW, 2320), interpolation=cv2.INTER_CUBIC)
 C = np.zeros((BH, BW, 3), np.float32); T = BH - 2320; C[T:] = B; y1 = 2290; w = np.ones(2320, np.float32); w[y1 - 60:y1] = np.linspace(1, 0, 60); w[y1:] = 0; w = w[:, None, None]; C[:2320] = A * w + C[:2320] * (1 - w); C = cv2.cvtColor(np.clip(C, 0, 255).astype(np.uint8), cv2.COLOR_BGR2RGB)
+# 使い込んだ床・瓦・木の道具（furubi）。盤のマスを本体に入れるまでは、図面の表からここで作る
+import furubi as FB
+def cell(c, r):
+  if c >= q.COLS: return None
+  x, y = q.hexc(c, r); n = next((n for n, C_, R_, h in q.OB if (C_, R_) == (c, r)), '')
+  if any(q.X(a) < x < q.X(e) and q.Y(b) < y < q.Y(d) for a, b, e, d in q.ROOF): return ['roof', '屋根', '']
+  z = next((z for z in q.RM if q.X(z[2]) < x < q.X(z[4]) and q.Y(z[3]) < y < q.Y(z[5])), None); return [z[1], z[0], n] if z else ['street', '路地', n]
+FB.md('f1'); FB._MD['roji'] = {'H': [cell(c, r) for r in range(q.ROWS) for c in range(31)], 'G': []}
+_m = FB.masks
+def masks(C, P, f, wall): # 床の見分けは、図面の四角どおりに（マスで見ると、段差のふちに塗り残しが出る）
+  T, B, D, no = _m(C, P, f, wall); R = lambda ks: sum((cv2.rectangle(np.zeros(T.shape, np.uint8), (u(q.X(z[2])), u(q.Y(z[3]))), (u(q.X(z[4])) - 1, u(q.Y(z[5])) - 1), 1, -1) for z in q.RM if z[1] in ks), np.zeros(T.shape, np.uint8)).clip(0, 1)
+  t = R(('tatami',)); T = T & t; return T, (R(('wood', 'engawa')) | (t & (1 - T))).astype(np.uint8), R(('doma',)), no
+FB.masks = masks
+C = cv2.cvtColor(C, cv2.COLOR_RGB2BGR); C = FB.age(C, P, 'roji', .8); C = FB.props(FB.roofs(C, P, 'roji'), P, 'roji'); C = cv2.cvtColor(C, cv2.COLOR_BGR2RGB)
 yy, xx = np.mgrid[0:BH:4, 0:BW:4].astype(np.float32); xx /= P; yy /= P; ins = np.zeros(xx.shape, np.float32); g = lambda x, y, s: np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (s * s)); lit = ins.copy(); IN = lambda z, e=0: (xx > q.X(z[2]) - e) & (xx < q.X(z[4]) + e) & (yy > q.Y(z[3]) - e) & (yy < q.Y(z[5]) + e)
 for z in q.RM:
   if z[1] != 'garden': ins[IN(z)] = 1
