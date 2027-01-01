@@ -759,7 +759,7 @@ function unitStatus(u) {
   return parts.join('・');
 }
 function renderPanel() {
-  const st = G.st, P = $('#panel');
+  const st = G.st, P = $('#panel'); G.barHint = '';
   if (st.over && G.phase !== 'play') { const dr = st.over.win === 'draw'; P.innerHTML = `<div class="over ${dr ? '' : st.over.win === G.me ? 'win' : 'lose'}"><h2>${dr ? '引き分け' : st.over.win === G.me ? '勝ち' : '負け'}</h2><p>${st.over.why}${dr ? '' : `（${st.kind === 'duel' ? st.units.find(u => u.side === st.over.win).name : sideName(st.kind, st.over.win)}の勝ち）`}</p><button class="big" onclick="againList()">もう一度</button></div>` + logHTML(); return; }
   if (G.phase === 'play') { const evs = G.frames.slice(0, G.playIdx - (G.judge && G.judge.length ? 1 : 0)).flatMap(f => f.ev).reverse(); // 判定の途中は、その手の記録を出さない（先に結果が分かってしまう）
     const top = G.judge && G.judge.length ? `<div class="jh2">⚔ ${G.playFrame.seg}手目の判定は画面の中央</div>` : '';
@@ -804,8 +804,9 @@ function renderPanel() {
     else if (cf) hint = `<b>！ ${cf.seg}手目に${cf.ids.filter(x => x !== u.id).map(x => vU(st.units[x]).short).join('・')}と同じマスになります。後の人はひと息待ちます（1回まで）。</b>` + (hint ? '<br>' + hint : ''); }
   { const L = planLate(); if (L) { const c = E.CARDS[L.a.c], n = L.a.c === 'cut' ? L.a.t : L.a.c === 'stance' ? L.a.s + 'の構え' : c.n; hint = `<b>${vU(L.u).short || L.u.name}の「${n}」は、このままでは間に合いません。</b>先に戸を開ける人の予定が変わったときは、札を置き直してください。` + (hint ? '<br>' + hint : ''); } }
   if (G.msg) hint = G.msg; else if (!hint && !tip) tip = ['操作のコツ', '盤のマスをタップすると、そこまでの移動の殺陣札が自動で並びます。階段のマスをタップすると上り下りまで並びます。'];
-  const tn = E.terrAt(st, s0.fl, s0.i); if (tn) h += `<div class="hint">${plan.length ? '行き先' : '足もと'}：${TERR[tn][3]}</div>`;
-  if (hint) h += `<div class="hint">${hint}</div>`; else if (tip) h += tipHTML(tip[0], tip[1]);
+  const tn = E.terrAt(st, s0.fl, s0.i); /* v939（ダルマさん 2027-01-01 17:25〜17:30「あ」・見本ア）：計画中の知らせは、右の欄でなく下のバーに（goal.js の drawHint）。押すボタンの入った物だけ、右の欄に残す */
+  const btn = hint.includes('<button'); G.barHint = [btn ? '' : hint, tn ? `${plan.length ? '行き先' : '足もと'}：${TERR[tn][3]}` : ''].filter(Boolean).join('<br>');
+  if (btn) h += `<div class="hint">${hint}</div>`; else if (!hint && tip) h += tipHTML(tip[0], tip[1]);
   // 札は種類ごとのタブで、選んでいる種類だけを大きく出す
   const shown = [];
   for (const [gname, list] of groups) { if (u.kt && gname === '攻め') continue; /* v921：勝海舟は斬らない */ let body = '', fbox = false;
