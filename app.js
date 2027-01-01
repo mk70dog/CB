@@ -521,7 +521,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
     const foe = eyes[0] && eyes[0].side !== G.me; // 敵の視界：その人に見えない所だけを暗くする
     // v927（ダルマさん 2027-01-01 12:42「い」・12:43「ok」・見本イ）：1人の視界（長押しの窓・下のバー・視界1〜4・敵）は、その人に見えるマスだけを生成りで塗って線で囲む。ほかは盤のまま（前は暗くして、味方の見ている所を半分の暗さで混ぜたので、分かりにくかった）
     const one = (segE || G.losMode === 'one') && !frame && !(G.phase === 'setup' && st.deploy); if (one) { const sv = []; for (let i = 0; i < E.N; i++) if (E.inFl(fl, i) && eyes.some(u => u && E.canSee(u, fl, i))) sv.push(i);
-      if (sv.length) { const ol = outline(sv); s += `<g class="sight" pointer-events="none"><path d="${sv.map(i => hexPath(i)).join('')}" fill="#d9c9a3" fill-opacity=".3"/><path d="${ol}" fill="none" stroke="#15100c" stroke-width="6" stroke-linecap="round" stroke-opacity=".8"/><path d="${ol}" fill="none" stroke="#d9c9a3" stroke-width="2.8" stroke-linecap="round"/></g>`; } }
+      if (sv.length) { const ol = outline(sv); s += `<g class="sight" pointer-events="none"><path d="${sv.map(i => hexPath(i)).join('')}" fill="#d9c9a3" fill-opacity=".3"/><path d="${ol}" fill="none" stroke="#15100c" stroke-width="3" stroke-linecap="round" stroke-opacity=".8"/><path d="${ol}" fill="none" stroke="#d9c9a3" stroke-width="1.4" stroke-linecap="round"/></g>`; } }
     let d = '', d2 = ''; const vis = [], fm = one ? 'none' : G.fogMode || 'none'; // 視界を出したまま巡を再生しても、盤は暗くしない
     for (let i = 0; i < (G.phase === 'setup' && st.deploy ? 0 : E.N); i++) { if (!(foe || segE ? eyes : eyesAll).some(u => E.canSee(u, fl, i))) d += hexPath(i); /* v459：手の番号の視界は、その手のときに見えない所をみな同じ濃さに（いまの位置から見える所が薄く明るく見えていた） */ else { vis.push(i); if (!eyes.some(u => E.canSee(u, fl, i))) d2 += hexPath(i); } }
     const op = fm === 'light' ? .25 : .62;
