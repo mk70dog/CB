@@ -650,7 +650,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
       + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + '<i class="barend"></i>' + bar('reload', up ? 'v' + NEWV + 'へ' : '更新', 'appUpdate()', 'barup' + (up ? ' new' : '')) + bar('home', '最初へ', 'goTitle()'); // v894（ダルマさん 2026-12-30 23:02〜23:05「実施」）：「視線」はやめ、更新・最初へを右端に
     drawBarMenu(); drawHandle(); }
-  renderPanel();
+  renderPanel(); if (G.slideFix) G.slideFix(); /* v923：すべっている途中の駒は、途中の所に描き直す */
 }
 // v892：「メニュー」の窓。座標・地形は、押しても閉じない（続けて切りかえられる）。ほかは押すと閉じる
 function barMenu() { G.bm = !G.bm; render(); }
@@ -981,12 +981,14 @@ function commit() { G.arSeen = null; G.losSeg = 0; stampAim(); E.setView(null);
   const after = () => { const plans = {}; st.units.forEach(u => plans[u.id] = G.plans[u.id].slice());
     const react = () => null; // v223：身構えはなくした
     revealThen(plans, () => { if (st.judge === 'fuda') return fudaStart(plans, react); const res = E.resolveTurn(st, plans, { react }); startPlay(res); }); };
-  if (st.aiLv && E.TEAMK.includes(st.kind)) { G.thinking = true; thinkSync(); // v908：手ごわい AI。仲間全員の札をいっしょに探す（2〜3秒）。出した札は見ない
+  if (st.aiLv && E.TEAMK.includes(st.kind)) { goDone(); G.thinking = true; thinkSync(); // v908：手ごわい AI。仲間全員の札をいっしょに探す（2〜3秒）。出した札は見ない
     return setTimeout(() => { if (G.st !== st) return; try { const p = E.aiTeam(st, G.me === 'tosa' ? 'mima' : 'tosa', AIR, { ms: 2500 }); for (const u of st.units) if (u.side !== G.me) G.plans[u.id] = p[u.id] || []; const I = E.teamInfo(); if (I) sysLog('AI', `T${st.turn} 手ごわい：${I.n}通り・${I.ms}ミリ秒`); } finally { G.thinking = false; thinkSync(); } after(); }, 60); }
+  goDone(); G.thinking = true; setTimeout(() => { if (G.st !== st) return; G.thinking = false; /* v923：押したことがすぐ見えるよう、ボタンを先に変えてから考える */
   { const fixed = {}; // 味方どうしで先に決まった手を、次の人の読みに使う（道のふさぎ合いを減らす）
     for (const u of st.units) if (u.side !== G.me) { G.plans[u.id] = smart(u) ? E.aiSmart(st, u, AIR, Object.assign({ fixed }, st.kind === 'duel' && DUELC.ai === 'mix' ? { nash: 1, ns: 8, depth: 1, n: 20, mx: 25 } : {})) : E.aiPlan(st, u, AIR); fixed[u.id] = G.plans[u.id]; } } // v280：決闘の「読ませない」AI は、手の混ぜ方を求める fixed[u.id] = G.plans[u.id]; } }
-  after();
+  after(); }, 30);
 }
+function goDone() { const b = [...document.querySelectorAll('#panel button.go')].find(e => e.getAttribute('onclick') === 'commit()'); if (b) { b.textContent = '決定しました'; b.style.cssText += ';background:#2b303a;color:#d9c9a3'; } }
 function thinkSync() { let o = document.getElementById('aithink'); if (!G.thinking) { if (o) o.remove(); return; } if (o) return; o = document.createElement('div'); o.id = 'aithink'; o.innerHTML = '<b>相手が考えています</b>'; document.body.appendChild(o); }
 // v712（ダルマさん 2026-12-26 07:51）：1人で遊ぶときも「決定を取り消す」。押してから、はじめの判定（札・さいころ）が出るまで。巡のはじめへ戻し、出した札は並べたまま残す
 const canUndo = () => !!(G && G.undo && !G.net && !G.vs && !G.st.over && (G.revealing || G.phase === 'play') && $('#game').style.display !== 'none');
@@ -1451,12 +1453,13 @@ function animSeg(from, f) {
   const units = [...svg.querySelectorAll('#bl > g.unit')], slideMs = 700 * k;
   const moves = units.map(g => { const id = +g.dataset.id, o = from[id], v = f.units[id]; if (!o || o.fl !== v.fl || v.fl !== fl || (o.i === v.i && o.dir === v.dir)) return null;
     let a0 = E.FA(o.dir), a1 = E.FA(v.dir); while (a1 - a0 > 180) a1 -= 360; while (a1 - a0 < -180) a1 += 360;
-    return { g, inner: g.firstElementChild && g.querySelector(':scope > g[transform^="rotate"]'), x0: E.cx(o.i), y0: E.cy(o.i), x1: E.cx(v.i), y1: E.cy(v.i), a0, a1 }; }).filter(Boolean);
+    return { id, g, inner: g.firstElementChild && g.querySelector(':scope > g[transform^="rotate"]'), x0: E.cx(o.i), y0: E.cy(o.i), x1: E.cx(v.i), y1: E.cy(v.i), a0, a1 }; }).filter(Boolean);
   const put = (m, e) => { const at = `translate(${m.x0 + (m.x1 - m.x0) * e} ${m.y0 + (m.y1 - m.y0) * e})`; m.g.setAttribute('transform', at); if (m.inner) m.inner.setAttribute('transform', `rotate(${m.a0 + (m.a1 - m.a0) * e})`); };
   moves.forEach(m => put(m, 0));
   const t0 = performance.now();
-  const tick = () => { if (tok !== G.animTok) return; const p = Math.min(1, (performance.now() - t0) / slideMs), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2; moves.forEach(m => put(m, e)); if (p < 1) requestAnimationFrame(tick); };
-  if (moves.length) requestAnimationFrame(tick);
+  const again = m => { if (m.g.isConnected) return; const g = document.querySelector(`#bl > g.unit[data-id="${m.id}"]`); if (!g) return; m.g = g; m.inner = g.firstElementChild && g.querySelector(':scope > g[transform^="rotate"]'); }; // v923（ダルマさん 2027-01-01 11:07「駒の演出表示にタイミングのずれなどないか」）：すべっている途中で画面を描き直すと、駒が行き先へ一瞬で飛んでいた。新しい駒に付け替えて続ける
+  const tick = loop => { if (tok !== G.animTok) return; const p = Math.min(1, (performance.now() - t0) / slideMs), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2; moves.forEach(m => { again(m); put(m, e); }); if (p < 1) { if (loop !== 1) return; requestAnimationFrame(() => tick(1)); } else if (G.slideFix === fix) G.slideFix = null; }, fix = () => tick(0); G.slideFix = moves.length ? fix : null;
+  if (moves.length) requestAnimationFrame(() => tick(1));
   // 斬り合い
   const seenId = id => G.st.units[id].side === G.me || f.vis.has(id);
   const evs = f.ev.filter(e => e.d && ['atk', 'guard', 'reachx'].includes(e.d.type) && f.units[e.d.att] && f.units[e.d.att].fl === fl && (seenId(e.d.att) || seenId(e.d.tgt)));
@@ -1532,7 +1535,7 @@ function popMenu(html, x, y, onButton, width) {
   const el = document.createElement('div'); el.id = 'umenu'; el.innerHTML = `<div class="ubox"${width ? ` style="width:${width}px"` : ''}>${html}</div>`;
   // 長押しの指を離したときの押し下げなしのクリックは無視する
   let down = false; el.addEventListener('pointerdown', () => down = true);
-  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (b) { closeUnitMenu(); if (b.dataset.k !== 'x') onButton(+b.dataset.k); } else if (!ev.target.closest('.ubox')) closeUnitMenu(); });
+  el.addEventListener('click', ev => { if (!down) return; const b = ev.target.closest('button'); if (b) { closeUnitMenu(); if (b.dataset.k !== 'x') onButton(+b.dataset.k); } else if (!ev.target.closest('.ubox')) { closeUnitMenu(); const t = document.elementFromPoint(ev.clientX, ev.clientY), q = t && !t.closest('#boardwrap') && t.closest('button'); if (q) q.click(); } }); // v923（ダルマさん 2027-01-01 11:30「決定を押しても反応しない時がある」）：駒の窓が開いていると、画面をおおう幕が1回目の押しを取り、窓が閉じるだけだった。盤の外のボタンは、そのまま押したことにする
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   document.body.appendChild(el);
   const box = el.firstChild; let left = x + 28; if (left + box.offsetWidth > innerWidth - 8) left = x - 28 - box.offsetWidth;

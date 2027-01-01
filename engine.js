@@ -113,7 +113,7 @@ const ENG = (() => {
     const X = F[18].G.filter(g => segX([cx(i), cy(i)], [cx(j), cy(j)], [g[1], g[2]], [g[3], g[4]])); if (X.length && X.every(g => g[0] === 'window')) DROP.set(i * 6 + d, j); }
   const DROPF = new Set([...DROP.keys()].map(k => Math.floor(k / 6))), isDrop = (fl, i, d) => fl === 18 && DROP.has(i * 6 + d);
   const stepTo = (fl, i, d) => { const j = NB[i * 6 + d]; if (j < 0) return null; const p = portal(fl, i, j); return p >= 0 ? [p, j] : mvOK(fl, i, d) ? [fl, j] : isDrop(fl, i, d) ? [17, j] : null; };
-  function xobsBlocks(fl, a, b) { if (fl === 1 || !XOBS.size) return false; const k = a * N + b, c = xobsC.get(k); if (c !== undefined) return c; const v = xobsRay(a, b); xobsC.set(k, v); return v; }
+  function xobsBlocks(fl, a, b) { if (fl === 1 || !XOBS.size) return false; const k = a * N + b, c = xobsC.get(k); if (c !== undefined) return c; let v = xobsRay(a, b); if (v && dist(a, b) === 2 && [0, 1, 2, 3, 4, 5].some(d => { const m = NB[a * 6 + d]; return m >= 0 && dist(m, b) === 1 && !XOBS.has(m) && cutOK(fl, a, m) && cutOK(fl, m, b); })) v = false; /* v923 */ xobsC.set(k, v); return v; }
   const xobsC = new Map(); for (const m of ['clear', 'set', 'delete']) { const f = XOBS[m]; XOBS[m] = function (...z) { xobsC.clear(); return f.apply(this, z); }; } // v909：置き物が変わるまで覚えておく（速くするため。答えは同じ）
   function xobsRay(a, b) { const A = [cx(a), cy(a)], B = [cx(b), cy(b)], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
     for (let t = 1; t < n; t++) { const h = hexAt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n); if (h !== a && h !== b && XOBS.has(h)) return true; } return false; }
@@ -189,15 +189,23 @@ const ENG = (() => {
   // v660：戸・襖・障子を、1手で閉じる（v886 から、接する戸を全部・いつでも）。向こうに敵が立っていても閉じられる
   function closeShoji(st, fl, i, j) { const k = okey(fl, i, j); if (!st.open || !st.open.includes(k)) return false; const P = new Set(panelKeys(fl, i, j)); st.open = st.open.filter(x => !P.has(x)); useOpen(st); return true; }
   const losKeep = new Map(); let losCache = F.map(() => new Map()), airCache = new Map(); losKeep.set('', [losCache, airCache]); /* v909：戸の開き方ごとに、見通しの覚え書きを24通りまで取っておく（手ごわい AI は、戸の開き方のちがう先を何度も行き来する） */ // airCache＝上の階と下の庭の見通し。戸の開け閉めで変わるので、いっしょに捨てる（v717。前は残っていて、2台で結果がずれることがあった）
+  // v923（ダルマさん 2027-01-01 11:07「各盤でlosが問題なく判定できるか確認」。点検は tools/los_check.js）：
+  //   すぐそば＝壁ごしには見えない（戸のはしと壁の境目を線が通るときも）。2マス先＝間のマスを通って刀の届く道があれば必ず見える。
+  //   遠く＝線が開いた戸のはしの柱の角をちょうど通って止まったときは、線を2か8.5（約20cm）ずらして見て、通れば見える
   function los(fl, a, b) {
-    if (a === b) return true; const k = a < b ? a * N + b : b * N + a; const c = losCache[fl].get(k); if (c !== undefined) return c;
-    { const d = dirTo(a, b); if (d >= 0 && SHO[fl][a * 6 + d] && OPEN.has(okey(fl, a, b))) { losCache[fl].set(k, true); return true; } } // v670：開いた戸の両側の二人は、必ず見える（通れて、斬れるので）
-    const A = [cx(a), cy(a)], B = [cx(b), cy(b)]; let ok = true;
-    for (const g of F[fl].G) if (g[0] !== 'window' && segX(A, B, [g[1], g[2]], [g[3], g[4]])) { if (OPEN.size && (isTo(g) ? openCross(fl, g, A, B) : g[0] === 'wall' && openEdge(fl, g, A, B))) continue; ok = false; break; }
-    if (ok) { const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
-      for (let t = 1; t < n; t++) { const h = hexAt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n); if (h !== a && h !== b && h >= 0 && HXI[fl][h].tall) { ok = false; break; } } }
-    losCache[fl].set(k, ok); return ok;
-  }
+    if (a === b) return true; if (a > b) { const t = a; a = b; b = t; } const k = a * N + b, c = losCache[fl].get(k); if (c !== undefined) return c; const D = dist(a, b); let ok = false;
+    if (D === 1) { const d = dirTo(a, b), X = F[fl].G.filter(g => g[0] !== 'window' && segX([cx(a), cy(a)], [cx(b), cy(b)], [g[1], g[2]], [g[3], g[4]])); ok = !X.length || (!!SHO[fl][a * 6 + d] && OPEN.has(okey(fl, a, b))); } // v670：開いた戸の両側の二人は、必ず見える（通れて、斬れるので）
+    else { LOSJ = false; ok = losRay(fl, a, b, 0, 0); const jb = LOSJ; if (!ok && D === 2) for (let d = 0; d < 6 && !ok; d++) { const m = NB[a * 6 + d]; if (m >= 0 && dist(m, b) === 1 && !HXI[fl][m].tall && cutOK(fl, a, m) && cutOK(fl, m, b)) ok = true; }
+      if (!ok && jb) { const dx = cx(b) - cx(a), dy = cy(b) - cy(a), L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L; ok = [2, -2, 8.5, -8.5].some(z => losRay(fl, a, b, nx * z, ny * z)); } }
+    losCache[fl].set(k, ok); return ok; }
+  let LOSJ = false; // 止まったのが、開いた戸のはしの柱の角か
+  function losJamb(fl, g, A, B) { const ex = g[3] - g[1], ey = g[4] - g[2], dx = B[0] - A[0], dy = B[1] - A[1], den = dx * ey - dy * ex; if (!den) return false; const t = ((g[1] - A[0]) * ey - (g[2] - A[1]) * ex) / den, px = A[0] + dx * t, py = A[1] + dy * t;
+    return F[fl].G.some(D => { if (!isTo(D)) return false; const L = Math.hypot(D[3] - D[1], D[4] - D[2]); if (!L) return false; const s = Math.hypot(px - D[1], py - D[2]) <= 1.6 ? 1 : Math.hypot(px - D[3], py - D[4]) <= 1.6 ? -1 : 0; if (!s) return false; const ux = (D[3] - D[1]) / L * s, uy = (D[4] - D[2]) / L * s, qx = (s > 0 ? D[1] : D[3]) + ux * 9, qy = (s > 0 ? D[2] : D[4]) + uy * 9;
+      for (const o of [6, 12]) { const i = hexAt(qx - uy * o, qy + ux * o), j = hexAt(qx + uy * o, qy - ux * o); if (i >= 0 && j >= 0 && i !== j && dist(i, j) === 1 && SHO[fl][i * 6 + dirTo(i, j)]) return OPEN.has(okey(fl, i, j)); } return false; }); }
+  function losRay(fl, a, b, ox, oy) { const A = [cx(a) + ox, cy(a) + oy], B = [cx(b) + ox, cy(b) + oy];
+    for (const g of F[fl].G) if (g[0] !== 'window' && segX(A, B, [g[1], g[2]], [g[3], g[4]])) { if (OPEN.size && (isTo(g) ? openCross(fl, g, A, B) : g[0] === 'wall' && openEdge(fl, g, A, B))) continue; if (!ox && !oy) LOSJ = OPEN.size > 0 && losJamb(fl, g, A, B); return false; }
+    const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6); for (let t = 1; t < n; t++) { const h = hexAt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n); if (h !== a && h !== b && h >= 0 && HXI[fl][h].tall) return false; }
+    return true; }
   // 見通しの線が襖の線と交わる所の両側のマスの境が開いているか
   function openCross(fl, g, A, B) { const x1 = g[1], y1 = g[2], x2 = g[3], y2 = g[4], dx = B[0] - A[0], dy = B[1] - A[1], ex = x2 - x1, ey = y2 - y1;
     const den = dx * ey - dy * ex; if (!den) return false; const t = ((x1 - A[0]) * ey - (y1 - A[1]) * ex) / den; const px = A[0] + dx * t, py = A[1] + dy * t;
