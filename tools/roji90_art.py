@@ -50,4 +50,5 @@ ob = []
 for n, c, r, h in q.OB:
   x, y = q.AT[c, r]; a, b = (15.5, 15.5) if n == 'かまど' else (17.5, 11.5) if n in q.BOX - {'酒樽'} else (16, 16); ob.append((n if n in q.BOX - {'酒樽'} else '桶', x - a, y - b, x + a, y + b) if n != '箪笥' else (n, 476, 514, 496, 557))
 qq = SimpleNamespace(**{k: getattr(q, k) for k in ('X', 'Y', 'WL', 'ops', 'hexc', 'ANDON', 'LAMP')}, OB=[])
-kabe90.walls(Image.fromarray(C), qq, P, q.HS, .46, obj=ob).save(OUT, quality=90)
+from yomichi import yomichi # v944：怪しい夜道（闇と夜霧）
+Image.fromarray(yomichi(np.asarray(kabe90.walls(Image.fromarray(C), qq, P, q.HS, .46, obj=ob).convert('RGB')), P)).save(OUT, quality=90)
