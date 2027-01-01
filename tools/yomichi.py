@@ -4,7 +4,7 @@ import numpy as np, cv2, roji_plan as q
 YAMI = ((.60, .65, .78), (.56, .56, .66)) # 外・灯のない部屋の残し方（R,G,B）
 KIRI, SEED = .44, (33, 21)
 HL = [(10, 0, 22, 3), (22, 0, 31, 3), (27, 13, 35, 18), (23, 23, 35, 26)] # 行灯の光が届く四角（roji90_art.py と同じ）
-def yomichi(rgb, P):
+def yomichi(rgb, P, parts=False): # parts＝True なら、霧のない絵と、霧の出る所の濃さ（0〜1）を返す（動く霧＝kiri.js 用・v945）
   A = rgb.astype(np.float32); BH, BW = A.shape[:2]; yy, xx = np.mgrid[0:BH, 0:BW].astype(np.float32); xx /= P; yy /= P; Z = np.zeros((BH, BW), np.float32); blur = lambda a, s: cv2.GaussianBlur(a, (0, 0), s)
   R = lambda z, e=0: (xx > q.X(z[0]) - e) & (xx < q.X(z[2]) + e) & (yy > q.Y(z[1]) - e) & (yy < q.Y(z[3]) + e); g = lambda x, y, s: np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (s * s))
   ins, gar, GI, roof, HH = (Z.copy() for _ in range(5))
@@ -27,5 +27,6 @@ def yomichi(rgb, P):
     return (s - s.min()) / (s.max() - s.min())
   n = np.clip((fbm(SEED[0], 430, 210) - .34) / .36, 0, 1) ** 1.2 * (.45 + .75 * fbm(SEED[1], 520, 90)) + .10
   where = blur((1 - HH) * (1 - roof), 3) + .45 * blur(GI, 14) * (GI > 0) # 路地・通りと、庭に少し
+  if parts: return np.clip(C, 0, 255).astype(np.uint8), np.clip(where * (1 - ball) * (1 - .55 * obj), 0, 1)
   a = np.clip(KIRI * n * where * (1 - ball) * (1 - .55 * obj), 0, .8)[..., None]; l = out[..., None]
   return np.clip(C * (1 - a) + ((1 - l) * np.float32((96, 112, 136)) + l * np.float32((226, 160, 92))) * a, 0, 255).astype(np.uint8)

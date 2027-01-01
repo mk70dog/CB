@@ -668,6 +668,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   const mi = sv.querySelector('image.mapimg'); if (mi.getAttribute('href') !== MAPSRC) mi.setAttribute('href', MAPSRC); { let di = sv.querySelector('image.dcimg'); const src = dcImg(fl); if (src && !di) { di = document.createElementNS('http://www.w3.org/2000/svg', 'image'); di.setAttribute('class', 'dcimg'); di.setAttribute('pointer-events', 'none'); di.setAttribute('preserveAspectRatio', 'none'); mi.after(di); } if (di) { di.style.display = src ? '' : 'none'; if (src && di.getAttribute('href') !== src) { di.setAttribute('width', Math.ceil(BW(7) / 6) * 6); di.setAttribute('height', Math.ceil(BH(7) / 6) * 6); di.setAttribute('href', src); } } } // v906：夜の暗さと提灯の灯り // v847：油小路の暗さは絵に入れた（前の style.filter は、iPad で効かないおそれがあるのでやめた）
   if (st.wn && fl === E.WN_FL) s += wnFallTop(); s += notesSVG(fl);
   sv.querySelector('#bl').innerHTML = s; bw.scrollLeft = sl; bw.scrollTop = stp; if (G.scrollTo) { G.scrollTo = false; if (G.arView) { G.arView = false; bw.scrollLeft = E.cx(G.st.homeC[1]) * G.zoom + 130 * G.zoom - visW() / 2; bw.scrollTop = 0; } /* v862：賭場改めは、座敷と先斗町通を大きく映して始める */ else scrollToUnit(); }
+  KIRI.sync(); // v945：路地の盤の、流れる霧とゆらぐ灯り
   const svg = $('#board');
   const tapHex = ev => { if (G.misPick) { G.misPick = false; G.msg = ''; } const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     let best = -1, bd = 1e9; for (let i = 0; i < E.N; i++) { const dd = (E.cx(i) - p.x) ** 2 + (E.cy(i) - p.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
@@ -1385,7 +1386,7 @@ function endPlay() { ghostGone(); arGone(); G.arTok = (G.arTok || 0) + 1; G.arPo
 function showSettings() {
   const ps = $('#pk-set'); if (ps.parentNode !== document.body) document.body.appendChild(ps); // ゲーム中のバーからも開けるように、タイトルの外に出す
   // v194：ゲーム中も「同期の方法」を出す
-  ps.style.display = 'flex';
+  KIRI.mark(); ps.style.display = 'flex';
 }
 function setTheme(k) { THEME = k; try { localStorage.setItem('cb_theme', k); } catch (e) {} applyTheme(); showSettings(); }
 function setBar(k) { BARI = k; try { localStorage.setItem('cb_bar', k); } catch (e) {} applyBar(); showSettings(); }
