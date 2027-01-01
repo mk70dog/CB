@@ -1764,13 +1764,13 @@ function fillMini() {
 }
 // ---------- 殺陣札の詳細：カーソルを合わせる（指は長押し）と出る。指で引いて動かせる（場所は端末に覚える） ----------
 let TIPC = null;
-// 攻めの届くマス（v948・ダルマさん 2027-01-01 21:01「攻めの範囲をマスで表示する」→ 21:04「あ」・見本ア）：うすい金で塗って外側だけ囲む。届く敵には金の輪（駒の下）。並べた攻め札（いちばん後ろの1枚）か、カーソルを重ねた・長押しした攻め札（HANI）の分。場所は、前に並べた札で動いたあと
+// 攻めの届くマス（v948・ダルマさん 2027-01-01 21:01「攻めの範囲をマスで表示する」→ 21:04「あ」・見本ア）：うすい金で塗って外側だけ囲む。届く敵には金の輪（駒の下）。並べた攻め札（いちばん後ろの1枚）か、カーソルを重ねた・長押しした攻め札（HANI）の分。場所は、前に並べた札で動いたあと。線は v949 でごく細く（.6・輪 .8・黒いふちなし・21:13「う」）
 let HANI = null;
 function haniOf() { const u = G && G.st && G.st.units[G.sel]; if (!u || G.phase !== 'plan' || G.st.over || u.out || !myU(u) || G.losSeg || G.losMode || G.tapMode === 'los' || stnOn()) return null; const p = G.plans[u.id] || [];
   if (HANI && E.canAdd(G.st, u, p, HANI)) return [u, HANI, E.applyPlan(G.st, u, p)]; for (let j = p.length - 1; j >= 0; j--) if (E.CARDS[p[j].c].k === 'atk') return [u, p[j], E.applyPlan(G.st, u, p, j)]; return null; }
 function haniSVG(fl) { const H = haniOf(); if (!H) return ''; const [u, a, s] = H, V = E.visibleTo(G.st, G.me), L = E.atkCells(G.st, u, a, s, w => w.side !== G.me && !w.out && !V.has(w.id)).filter(c => onFl(c[0], c[1], fl)); if (!L.length) return '';
   const C = [...new Set(L.map(c => c[1]))], d = outline(C), hx = C.map(i => hexPath(i)).join('');
-  return `<g pointer-events="none"><path d="${hx}" fill="#ffd257" opacity=".2"/><path d="${d}" fill="none" stroke="#15100c" stroke-width="3.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ffd257" stroke-width="1.7" stroke-linecap="round"/>` + G.st.units.filter(v => v.side !== G.me && !v.out && !v.bound && !v.yt && !E.arFree(v) && !dimOf(v.id) && !snWait(v) && V.has(v.id) && L.some(c => c[0] === v.fl && c[1] === v.i)).map(v => `<circle class="hanifoe" data-id="${v.id}" cx="${E.cx(v.i)}" cy="${E.cy(v.i)}" r="18.6" fill="none" stroke="#15100c" stroke-width="4"/><circle cx="${E.cx(v.i)}" cy="${E.cy(v.i)}" r="18.6" fill="none" stroke="#ffd257" stroke-width="2.2"/>`).join('') + '</g>'; }
+  return `<g pointer-events="none"><path d="${hx}" fill="#ffd257" opacity=".2"/><path d="${d}" fill="none" stroke="#ffd257" stroke-width=".6" stroke-linecap="round"/>` + G.st.units.filter(v => v.side !== G.me && !v.out && !v.bound && !v.yt && !E.arFree(v) && !dimOf(v.id) && !snWait(v) && V.has(v.id) && L.some(c => c[0] === v.fl && c[1] === v.i)).map(v => `<circle class="hanifoe" data-id="${v.id}" cx="${E.cx(v.i)}" cy="${E.cy(v.i)}" r="18.6" fill="none" stroke="#ffd257" stroke-width=".8"/>`).join('') + '</g>'; }
 function haniDraw() { const g = document.getElementById('hani'); if (g && G && G.st) g.innerHTML = haniSVG(G.floor); }
 function closeCardTip() { if (TIPC) TIPC.remove(); TIPC = null; if (HANI) { HANI = null; haniDraw(); } }
 const PART_TIP = { '短筒': '胴・頭・腕・脚・肩（刀や鴨居には当たらない）', '面': '頭が多い（「肉まで」で攻撃−1）', '片手面': '頭が多い（「肉まで」で攻撃−1）', '袈裟': '肩が多い（「骨まで」で攻撃−2）', '逆袈裟': '脚が多い（「肉まで」で走れない）', '胴': '胴が多い（「骨まで」は遅れ4）', '小手': '利き腕が多い（「肉まで」で攻撃−1、「骨まで」で刀を落とす）', '突き': '胴が多い（「骨まで」は遅れ4）' };
