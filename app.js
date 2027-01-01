@@ -272,12 +272,28 @@ function openSVG(st, fl) {
       /* v486：「開」の印は下で、開いた所の北側のマスの角の内側に置く */
     } });
   /* v486：「開」の印。開いた所でとなり合う2マスのうち北側のマスの、開いた所にいちばん近い角の内側に小さく */
-  for (const key in KD) { const [f, a, b] = key.split(':').map(Number); if (f !== fl) continue; const px = (E.cx(a) + E.cx(b)) / 2, py = (E.cy(a) + E.cy(b)) / 2, S0 = E.S || 20.78;
+  const TU = new Set(toUnits(fl).map(u => u.i)); // v929：駒の札と重なる所では出さない
+  for (const key in KD) { const [f, a, b] = key.split(':').map(Number); if (f !== fl || TU.has(a) || TU.has(b)) continue; const px = (E.cx(a) + E.cx(b)) / 2, py = (E.cy(a) + E.cy(b)) / 2, S0 = E.S || 20.78;
     const c = E.cy(a) < E.cy(b) || (E.cy(a) === E.cy(b) && E.cx(a) < E.cx(b)) ? a : b, cx = E.cx(c), cy = E.cy(c); let best = null, bd = 1e9;
     for (let k = 0; k < 6; k++) { const an = (60 * k - 90) * Math.PI / 180, vx = cx + S0 * Math.cos(an), vy = cy + S0 * Math.sin(an), dd = Math.hypot(vx - px, vy - py); if (dd < bd) { bd = dd; best = [vx, vy]; } }
     const x = cx + (best[0] - cx) * .6, y = cy + (best[1] - cy) * .6;
     top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${KD[key] === 2 ? `<circle r="5" fill="#14110d" stroke="#f0c75e" stroke-width="1" stroke-dasharray="1.8 1.2"/>` : `<circle r="4.6" fill="#f0c75e" stroke="#2a1d12" stroke-width=".8"/>`}<text y="1.96" text-anchor="middle" font-size="5.6" font-family="'Reggae One',serif" fill="${KD[key] === 2 ? '#f0c75e' : '#2a1d12'}">${KD[key] === 2 ? '音' : '開'}</text></g>`; } // v684：聞こえただけの戸は「音」
   return s + top + '</g>'; }
+// v929（ダルマさん 2027-01-01 12:54「駒があるマスの戸が相手いるかがわからない」・13:07「う　太さを半分にする」・13:09「ok」・見本ウ）：戸に接したマスに立つ駒の、戸の側のふちに線と札。閉＝つながった線（戸はだいだい・襖は青）、開＝生成りの切れ目のある線。
+// 自分の側が知っている開け閉めだけ（knownDoors。聞こえただけの戸は「音」）。再生の間は出さない（駒が動いている先に出てしまうため）。線は駒の下、札は駒の上
+function toUnits(fl) { const st = G.st; if (G.phase === 'play' || G.playFrame || !st) return []; const V = E.visibleTo(st, G.me); return st.units.filter(u => !u.out && !u.esc && onFl(u.fl, u.i, fl) && !snWait(u) && (u.side === G.me || (V.has(u.id) && !(G.phase === 'setup' && st.deploy)))); }
+const toState = (KD, fl, e) => KD[dkey(fl, e.i, e.j)] || 0;
+function toMarks(fl) { const U = toUnits(fl), R = { arc: '', tag: '' }; if (!U.length) return R; const KD = knownDoors(), L = edgeList(fl).filter(e => DOOR_COL[e.t]), put = [], done = new Set(), P2 = (u, t, q) => [E.cx(u.i) + q * Math.cos(t), E.cy(u.i) + q * Math.sin(t)];
+  for (const u of U) { const ux = E.cx(u.i), uy = E.cy(u.i), es = L.filter(e => e.i === u.i || e.j === u.i).map(e => { const o = e.i === u.i ? e.j : e.i; return { k: dkey(fl, e.i, e.j), t: e.t, on: toState(KD, fl, e), d: (Math.round(Math.atan2(E.cy(o) - uy, E.cx(o) - ux) / (Math.PI / 3)) + 6) % 6 }; }).sort((a, b) => a.d - b.d), gs = [];
+    for (const e of es) { const g = gs.find(g => g.t === e.t && g.on === e.on && g.ds.some(d => (d + 1) % 6 === e.d || (e.d + 1) % 6 === d)); if (g) { g.ds.push(e.d); g.ks.push(e.k); } else gs.push({ t: e.t, on: e.on, ds: [e.d], ks: [e.k] }); }
+    for (const g of gs) { const c = DOOR_COL[g.t], rd = Math.PI / 3, sx = g.ds.reduce((a, d) => a + Math.cos(d * rd), 0), sy = g.ds.reduce((a, d) => a + Math.sin(d * rd), 0), an = Math.hypot(sx, sy) < .1 ? g.ds[0] * rd : Math.atan2(sy, sx), hw = (26 + 20 * (g.ds.length - 1)) * Math.PI / 180;
+      const pt = t => P2(u, t, 19.9).map(v => v.toFixed(1)).join(' '), arc = (a, b) => `<path d="M${pt(a)}A19.9 19.9 0 ${b - a > Math.PI ? 1 : 0} 1 ${pt(b)}"/>`, body = g.on ? arc(an - hw, an - hw * .62) + arc(an + hw * .62, an + hw) : arc(an - hw, an + hw);
+      if (g.on !== 2) R.arc += `<g class="toarc" stroke="#15100c" stroke-width="3.8">${body}</g><g stroke="${g.on ? '#d9c9a3' : c}" stroke-width="2">${body}</g>`;
+      if (g.ks.some(k => done.has(k))) continue; g.ks.forEach(k => done.add(k)); // 戸をはさんで2人いるときは、札は1つ
+      // 札は、向きの矢印・ほかの駒・ほかの札をよける
+      let best = null; for (const o of [0, .5, -.5, .8, -.8]) { const t = an + o, [x, y] = P2(u, t, 25.5); let m = Math.abs(o) * 2; for (const w of U) { if (w !== u) m += Math.max(0, 24.5 - Math.hypot(E.cx(w.i) - x, E.cy(w.i) - y)); const [ax, ay] = P2(w, E.FA(w.dir) * Math.PI / 180, 24); m += Math.max(0, 11 - Math.hypot(ax - x, ay - y)); } for (const q of put) m += 2 * Math.max(0, 13 - Math.hypot(q[0] - x, q[1] - y)); if (!best || m < best[0] - .01) best = [m, x, y]; }
+      const [, x, y] = best; put.push([x, y]); R.tag += `<g class="totag" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="6.4" fill="${g.on === 1 ? '#d9c9a3' : '#15100c'}" stroke="${g.on === 1 ? '#15100c' : g.on ? '#d9c9a3' : c}" stroke-width="1.4"/><text y="2.8" text-anchor="middle" font-size="8" font-family="'Reggae One',serif" fill="${g.on === 1 ? '#15100c' : g.on ? '#d9c9a3' : c}">${g.on === 1 ? '開' : g.on ? '音' : '閉'}</text></g>`; } }
+  R.arc = `<g pointer-events="none" fill="none" stroke-linecap="round">${R.arc}</g>`; R.tag = `<g pointer-events="none">${R.tag}</g>`; return R; }
 // 名前は後ろの角に。字は立てたまま、肩の線にそって並べる
 // 名前は駒といっしょに回る（下を向いた駒で、左から右へ読める向き）
 function cntName(n, dy = 0) { // dy：胆の丸を横に置くぶん、名前を寄せる
@@ -593,6 +609,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
     G.pre.forEach((p, k) => { const v = frame.units[k]; if (p.fl === fl && seen(k) && !dimOf(k) && !v.out && (p.i !== v.i || p.fl !== v.fl)) s += `<g class="ghost" opacity=".3">${counterSVG(st.units[k], { i: p.i, dir: p.dir, armed: true })}</g>`; }); }
   const segU = G.losSeg && !frame && G.phase === 'plan' && st.units[G.sel] ? segState(st.units[G.sel], G.plans[G.sel] || [], G.losSeg) : null; // v460：手の番号の視界では、その手の場所から見えない敵の駒も消す
   const UO = [...st.units].sort((a, b) => (view(b.id).out ? 1 : 0) - (view(a.id).out ? 1 : 0)), under = [], stand = new Set(); // v696：倒れた人を先に描き、立っている駒を上に重ねる
+  const TM = toMarks(fl); s += TM.arc; /* v929 */
   const FD = fallFd(); for (const u of UO) { let v = view(u.id); if (FD && v.out && u.side === 'mima') { const k = FD[u.id]; if (!k) continue; v = Object.assign({}, v, { fl: k[0], i: k[1] }); } /* v883 */ if (v.esc || !onFl(v.fl, v.i, fl)) continue; /* v568：逃げ切った駒は盤に出さない */ if (segU && u.side !== G.me && !v.out && !E.canSee(segU, v.fl, v.i)) continue;
     if (snWait(u)) continue; // v830：控えの助っ人は、来るまで盤に出さない
     if (u.side !== G.me && ((G.phase === 'setup' && st.deploy) || (!(frame ? frame.vis.has(u.id) || inJudge.has(u.id) : vis.has(u.id)) && !v.out && !st.over))) continue; // v293：倒れた敵の駒は、見えていなくても出す
@@ -601,7 +618,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   for (const i of new Set(under)) if (stand.has(i)) s += `<g class="undr" transform="translate(${E.cx(i) + 13} ${E.cy(i) + 13})" pointer-events="none"><circle r="6" fill="#26262c" stroke="#d9c9a3" stroke-width=".9"/><text y="2.8" text-anchor="middle" font-size="7.6" font-weight="900" fill="#d9c9a3">倒</text></g>`; // 足もとに倒れた人がいる印（見えている駒だけ）
   { const me = st.units[G.sel]; if (G.phase === 'plan' && me && myU(me) && !me.out) { const pl = G.plans[G.sel] || [], last = pl.filter(x => x.c === 'misue').pop(), tid = last ? last.v : me.mis, t = tid != null ? st.units[tid] : null;
     if (t && !t.out && t.fl === fl && vis.has(t.id)) s += `<g transform="translate(${E.cx(t.i) + 15} ${E.cy(t.i) - 15})" pointer-events="none" class="miseye"><ellipse rx="8.5" ry="5" fill="#141414" fill-opacity=".9" stroke="#f0c75e" stroke-width="1.8"/><circle r="2.8" fill="#f0c75e"/></g>`; } } // v332：見据えている相手
-  s += planTop; if (st.sn) s += snRing(fl); if (st.ch) s += chSVG(fl);
+  s += planTop + TM.tag; if (st.sn) s += snRing(fl); if (st.ch) s += chSVG(fl);
   { const me = st.units[G.sel], t = G.phase === 'plan' && me && myU(me) && !me.out ? aimOf(me.id) : null, mp = t && (G.plans[me.id] || []).filter(x => x.c === 'misue').pop(), ey = t && (mp ? mp.v : me.mis) === t.id ? 15 : -15; /* 見据えの目の印と重ねない */ // v667：ねらう相手に赤い輪と「狙」
     if (t && t.fl === fl && vis.has(t.id)) s += `<g transform="translate(${E.cx(t.i)} ${E.cy(t.i)})" pointer-events="none" class="aimring"><circle r="19.5" fill="none" stroke="#e0402a" stroke-width="3.2"/><circle cx="15" cy="${ey}" r="7" fill="#e0402a" stroke="#14100b" stroke-width="1.2"/><text x="15" y="${ey + 3}" text-anchor="middle" font-size="8.6" font-weight="900" fill="#fff">狙</text></g>`; }
   if (frame) { // 受けの輪と札、いまのカード名
