@@ -158,11 +158,13 @@ function doorList(fl) { if (DOOR_C[fl]) return DOOR_C[fl]; const md = MAPDATA['f
   const L = edgeList(fl).filter(e => DOOR_COL[e.t]); // どのマスの境が、どの戸の線にのっているか（開いた所を点線にするため）
   for (const g of G2) { g.es = []; for (const e of L) { if (e.t !== g.t) continue; const x = (E.cx(e.i) + E.cx(e.j)) / 2, y = (E.cy(e.i) + E.cy(e.j)) / 2, off = Math.abs((g.h ? y : x) - g.at), c = g.h ? x : y; if (off > S * .8 || c < g.a - S * .5 || c > g.b + S * .5) continue; const w = g.h ? [.45, .25][+(e.d % 3 === 0)] : .75; g.es.push({ i: e.i, j: e.j, c, w: S * w }); } }
   return DOOR_C[fl] = G2.filter(g => g.es.length && g.b - g.a > 4); }
+// ひとつの戸の、知っている「開いた所」を続きごとにまとめる。[始まり, 終わり]＋ks（辺の名）
+function openRuns(g, fl, KD) { const cut = []; for (const o of g.es.filter(e => KD[dkey(fl, e.i, e.j)]).map(e => Object.assign([Math.max(g.a, e.c - e.w), Math.min(g.b, e.c + e.w)], { ks: [dkey(fl, e.i, e.j)] })).sort((x, y) => x[0] - y[0])) { const l = cut[cut.length - 1]; if (l && o[0] <= l[1] + 4) { l[1] = Math.max(l[1], o[1]); l.ks.push(...o.ks); } else cut.push(o); } return cut; }
 function doorSVG(fl) { const KD = knownDoors(); let sh = '', s = '', tg = ''; const ln = (g, a, b) => g.h ? `x1="${a.toFixed(1)}" y1="${g.at}" x2="${b.toFixed(1)}" y2="${g.at}"` : `x1="${g.at}" y1="${a.toFixed(1)}" x2="${g.at}" y2="${b.toFixed(1)}"`;
-  for (const g of doorList(fl)) { const c = DOOR_COL[g.t], op = g.es.filter(e => KD[dkey(fl, e.i, e.j)]).map(e => [Math.max(g.a, e.c - e.w), Math.min(g.b, e.c + e.w)]).sort((x, y) => x[0] - y[0]), cut = []; for (const o of op) { const l = cut[cut.length - 1]; if (l && o[0] <= l[1] + 4) l[1] = Math.max(l[1], o[1]); else cut.push(o.slice()); }
+  for (const g of doorList(fl)) { const c = DOOR_COL[g.t], cut = openRuns(g, fl, KD);
     let a = g.a + 2, all = true; for (const o of cut.concat([[g.b - 2, g.b - 2]])) { if (o[0] - a > 5) { all = false; const xy = ln(g, a, o[0]); sh += `<line ${xy}/>`; s += `<line ${xy} stroke="${c}" stroke-width="4.6"/>`; } a = Math.max(a, o[1]); }
     for (const o of cut) s += `<line ${ln(g, o[0], o[1])} stroke="#f0c75e" stroke-width="2" stroke-dasharray="2 5" opacity=".9"/>`;
-    const m = (g.a + g.b) / 2, x = g.h ? m : g.at, y = g.h ? g.at : m; tg += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${all ? ' opacity=".55"' : ''}><rect x="-9.5" y="-9.5" width="19" height="19" rx="4" fill="#14110d" stroke="${c}" stroke-width="1.8"/><text y="4.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="${c}">${g.t === 'shoji' ? '襖' : '戸'}</text></g>`; }
+    const m = (g.a + g.b) / 2, x = g.h ? m : g.at, y = g.h ? g.at : m; if (!all) tg += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-9.5" y="-9.5" width="19" height="19" rx="4" fill="#14110d" stroke="${c}" stroke-width="1.8"/><text y="4.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="${c}">${g.t === 'shoji' ? '襖' : '戸'}</text></g>`; }
   return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity=".55" stroke-width="8.6">${sh}</g>${s}${tg}</g>`; }
 // v611：入れないマス（屋根・塀の中・川など）。境目に線を引き、中に斜線。向こうが見えない物（屋根など）は壁と同じ線、見える物（川・井戸など）は灰色の点線
 const blockAt = (fl, i) => { const h = i >= 0 && E.inFl(fl, i) ? E.HXI[fl][i] : null; return h && !h.walk && h.area !== 'void' ? h : null; };
@@ -267,14 +269,12 @@ function openSVG(st, fl) {
 
       // 外した戸は、となりの戸に重ねて引いてある
       const side = j + 1 < n && !op.has(j + 1) ? 1 : -1, [px, py] = at((j + .5 + side * .45) / n), nx = -(g[4] - g[2]) / L * 3, ny = (g[3] - g[1]) / L * 3;
-
-      /* v486：「開」の印は下で、開いた所の北側のマスの角の内側に置く */
     } });
-  /* v486：「開」の印。開いた所でとなり合う2マスのうち北側のマスの、開いた所にいちばん近い角の内側に小さく */
   const TU = new Set(toUnits(fl).map(u => u.i)); // v929：駒の札と重なる所では出さない
-  for (const key in KD) { const [f, a, b] = key.split(':').map(Number); if (f !== fl || TU.has(a) || TU.has(b)) continue; const px = (E.cx(a) + E.cx(b)) / 2, py = (E.cy(a) + E.cy(b)) / 2;
-    const c = E.cy(a) < E.cy(b) || (E.cy(a) === E.cy(b) && E.cx(a) < E.cx(b)) ? a : b, cx = E.cx(c), cy = E.cy(c), x = cx + (px - cx) * .72, y = cy + (py - cy) * .72; // v935（ダルマさん 2027-01-01 16:40「開のマークがズレ？」）：開いた所のすぐ内側、戸のまん中にそろえる（前は角に寄せていた）
-    top += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g transform="scale(${(MK * CS / PS).toFixed(3)})"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" ${KD[key] === 2 ? 'fill="#15100c" stroke="#d9c9a3"' : 'fill="#d9c9a3" stroke="#15100c"'} stroke-width="1.4"/><text y="2.8" text-anchor="middle" font-size="8" font-family="'Reggae One',serif" fill="${KD[key] === 2 ? '#d9c9a3' : '#15100c'}">${KD[key] === 2 ? '音' : '開'}</text></g></g>`; } // v684：聞こえただけの戸は「音」
+  const opTag = (x, y, v) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g transform="scale(${(MK * CS / PS).toFixed(3)})"><rect x="-5.6" y="-5.6" width="11.2" height="11.2" rx="1.4" ${v === 2 ? 'fill="#15100c" stroke="#d9c9a3"' : 'fill="#d9c9a3" stroke="#15100c"'} stroke-width="1.4"/><text y="2.8" text-anchor="middle" font-size="8" font-family="'Reggae One',serif" fill="${v === 2 ? '#d9c9a3' : '#15100c'}">${v === 2 ? '音' : '開'}</text></g></g>`;
+  // v936：「開」は、ひと続きに開いた所に1つだけ、戸の線のまん中に（前は、通れる辺ごとに1つずつ出て、1枚の戸に3つ並んだ）
+  const KS = new Set(Object.keys(KD).filter(k => +k.split(':')[0] === fl)); for (const g of doorList(fl)) for (const o of openRuns(g, fl, KD)) { if (!o.ks.some(k => k.split(':').slice(1).some(i => TU.has(+i)))) top += opTag(g.h ? (o[0] + o[1]) / 2 : g.at, g.h ? g.at : (o[0] + o[1]) / 2, o.ks.every(k => KD[k] === 2) ? 2 : 1); o.ks.forEach(k => KS.delete(k)); }
+  for (const key of KS) { const [, a, b] = key.split(':').map(Number); if (!TU.has(a) && !TU.has(b)) top += opTag((E.cx(a) + E.cx(b)) / 2, (E.cy(a) + E.cy(b)) / 2, KD[key]); }
   return s + top + '</g>'; }
 // v929（ダルマさん 2027-01-01 12:54「駒があるマスの戸が相手いるかがわからない」・13:07「う　太さを半分にする」・13:09「ok」・見本ウ）：戸に接したマスに立つ駒の、戸の側のふちに線と札。閉＝つながった線（戸はだいだい・襖は青）、開＝生成りの切れ目のある線。
 // 自分の側が知っている開け閉めだけ（knownDoors。聞こえただけの戸は「音」）。再生の間は出さない（駒が動いている先に出てしまうため）。線は駒の下、札は駒の上
