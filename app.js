@@ -437,6 +437,8 @@ function snLight(fl) { const st = G.st; if (!st.sn || G.me !== 'tosa' || !snDark
 // v825（ダルマさん 2026-12-28 23:39「ア」）：二つの一家の提灯。陣地のすぐ南の屋根に掛ける。灯が消えると煙、掛け替えられると相手の提灯
 function chLamp(nm, on, red, flat) { const id = 'chg' + (red ? 1 : 0), ch = [...nm], fs = ch.length > 2 ? 14 : ch.length > 1 ? 18 : 25, sp = ch.length > 2 ? 15 : 20, y0 = 43 - (ch.length - 1) * sp / 2; // v830：提灯は届いた絵（parts/chochin_*.png・tools/chochin.py）
   return `${on && !flat ? `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${red ? '#ff7a48' : '#ffc45a'}" stop-opacity=".8"/><stop offset="1" stop-color="#ffa030" stop-opacity="0"/></radialGradient></defs><circle cx="22" cy="42" r="58" fill="url(#${id})"/>` : ''}<image href="parts/chochin_${!on ? 'off' : red ? 'red' : 'on'}.png" x="-3" y="-14" width="50" height="96"/>${ch.map((c, i) => `<text x="22" y="${y0 + i * sp + fs * .36}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="${!on ? '#b9b2a6' : red ? '#fff4e0' : '#2a1206'}">${c}</text>`).join('')}`; }
+// v954（ダルマさん 2027-01-01 23:44「芹沢たちがどこにいるかがわかりにくくしている？」→ 23:46「い」・見本い）：大坂の力士乱闘だけ、住吉楼（茶屋三）の軒に店の名の提灯。両方の側に見える。中のどこにいるかは出さない
+const sumiSVG = fl => G.st.kind === 'rikishi' && fl === 4 ? `<g class="sumi" pointer-events="none" transform="translate(630 1070) scale(.62) translate(-22 -36)">${chLamp('住吉楼', 1, 0)}</g>` : '';
 const chNow = st => (G.playFrame && G.playFrame.ch) || st.ch;
 function chSVG(fl) { const st = G.st; if (!st || !st.ch || fl !== 4) return ''; const C = chNow(st);
   return [['tosa', '名張屋', 790, 1373], ['mima', '小鉄', 373, 1654]].map(([sd, nm, x, y]) => { const n = C[sd] || 0, own = n < 2, red = (sd === 'mima') === own; return `<g class="chlamp" pointer-events="none" transform="translate(${x} ${y}) scale(1.55) translate(-22 -36)">${chLamp(own ? nm : sd === 'tosa' ? '小鉄' : '名張屋', n !== 1, red)}</g>`; }).join(''); }
@@ -547,6 +549,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   const MAPSRC = (typeof meArtSrc === 'function' && meArtSrc(fl)) || (fl === 20 ? 'b23.jpg' : fl === 19 ? 'b22.jpg' : fl === 18 ? 'b21.jpg?v=717' : fl === 17 ? 'b20.jpg?v=717' : fl === 16 ? (snDark() ? 'b11n.jpg' : 'b11.jpg?v=690') : fl === 15 ? 'b19.jpg?v=613' : fl === 14 ? 'b18.jpg?v=669' : fl === 13 ? 'b17.jpg?v=669' : fl === 12 ? 'b10.jpg?v=671' : fl === 11 ? 'b16.jpg?v=847' : fl === 10 ? 'b9.jpg?v=671' : fl === 9 ? (snDark() ? 'b15n.jpg' : 'b15.jpg?v=690') : fl === 8 ? 'b14.jpg?v=334' : fl === 7 ? 'b13.jpg?v=331' : fl === 6 ? 'b12.jpg?v=426' : fl === 5 ? 'b6.jpg?v=323' : fl === 4 ? (st.kind === 'sanjo' || st.map === 'pontoyuki' ? 'b5y.jpg?v=659' : st.kind === 'aratame' ? 'b5t.jpg' : st.kind === 'honma' ? 'b5h.jpg' : 'b5.jpg?v=659') : fl === 3 ? 'b4.jpg?v=661' : fl === 2 ? 'b3.jpg?v=325' : fl ? 'b2.jpg?v=693' : 'b1.jpg?v=693'); // v268：編集した絵
   let s = '';
   if (G.phase !== 'plan' && G.phase !== 'setup') G.pick = false; // v676：巡のはじめは、だれも選んでいない
+  s += sumiSVG(fl); // v954：住吉楼の提灯（駒の下）
   if (G.pick && G.phase === 'setup') s += st.units[G.sel].fl === fl ? cellsSVG(fl, setupCells(st.units[G.sel])) : ''; else if (G.pick && G.phase === 'plan') s += reachSVG(fl); // v677：配置のあいだも、選んだときだけ
   s += partsSVG(st, fl); if (st.dc && fl === 7) s += dcLamp(); if (st.sn) s += snLight(fl); // v822（ダルマさん 22:36「ア」：マスごとに同じ濃さ）
   s += terrainSVG(st, fl, G.terrOn);
