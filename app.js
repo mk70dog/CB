@@ -173,12 +173,13 @@ function planDoorSVG(fl) { const M = planDoorMap(fl), TU = new Set(toUnits(fl).m
   return `<g class="plandoor" pointer-events="none" stroke-linecap="round">${h}</g>`; }
 // ひとつの戸の、知っている「開いた所」を続きごとにまとめる。[始まり, 終わり]＋ks（辺の名）
 function openRuns(g, fl, KD) { const cut = []; for (const o of g.es.filter(e => KD[dkey(fl, e.i, e.j)]).map(e => Object.assign([Math.max(g.a, e.c - e.w), Math.min(g.b, e.c + e.w)], { ks: [dkey(fl, e.i, e.j)] })).sort((x, y) => x[0] - y[0])) { const l = cut[cut.length - 1]; if (l && o[0] <= l[1] + 4) { l[1] = Math.max(l[1], o[1]); l.ks.push(...o.ks); } else cut.push(o); } return cut; }
+// v943（ダルマさん 2027-01-01 19:33〜19:34「実施」・見本ア）：「襖・戸」の字の四角と線を約7割に（四角19→13.7、線4.6→3.2）
 function doorSVG(fl) { const KD = knownDoors(); let sh = '', s = '', tg = ''; const ln = (g, a, b) => g.h ? `x1="${a.toFixed(1)}" y1="${g.at}" x2="${b.toFixed(1)}" y2="${g.at}"` : `x1="${g.at}" y1="${a.toFixed(1)}" x2="${g.at}" y2="${b.toFixed(1)}"`;
   for (const g of doorList(fl)) { const c = DOOR_COL[g.t], cut = openRuns(g, fl, KD);
-    let a = g.a + 2, all = true; for (const o of cut.concat([[g.b - 2, g.b - 2]])) { if (o[0] - a > 5) { all = false; const xy = ln(g, a, o[0]); sh += `<line ${xy}/>`; s += `<line ${xy} stroke="${c}" stroke-width="4.6"/>`; } a = Math.max(a, o[1]); }
+    let a = g.a + 2, all = true; for (const o of cut.concat([[g.b - 2, g.b - 2]])) { if (o[0] - a > 5) { all = false; const xy = ln(g, a, o[0]); sh += `<line ${xy}/>`; s += `<line ${xy} stroke="${c}" stroke-width="3.2"/>`; } a = Math.max(a, o[1]); }
     for (const o of cut) s += `<line ${ln(g, o[0], o[1])} stroke="#f0c75e" stroke-width="2" stroke-dasharray="2 5" opacity=".9"/>`;
-    const m = (g.a + g.b) / 2, x = g.h ? m : g.at, y = g.h ? g.at : m; if (!all) tg += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-9.5" y="-9.5" width="19" height="19" rx="4" fill="#14110d" stroke="${c}" stroke-width="1.8"/><text y="4.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="${c}">${g.t === 'shoji' ? '襖' : '戸'}</text></g>`; }
-  return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity=".55" stroke-width="8.6">${sh}</g>${s}${tg}</g>`; }
+    const m = (g.a + g.b) / 2, x = g.h ? m : g.at, y = g.h ? g.at : m; if (!all) tg += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(.72)"><rect x="-9.5" y="-9.5" width="19" height="19" rx="4" fill="#14110d" stroke="${c}" stroke-width="1.8"/><text y="4.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="${c}">${g.t === 'shoji' ? '襖' : '戸'}</text></g>`; }
+  return `<g pointer-events="none" stroke-linecap="round"><g stroke="#000" stroke-opacity=".55" stroke-width="6">${sh}</g>${s}${tg}</g>`; }
 // v611：入れないマス（屋根・塀の中・川など）。境目に線を引き、中に斜線。向こうが見えない物（屋根など）は壁と同じ線、見える物（川・井戸など）は灰色の点線
 const blockAt = (fl, i) => { const h = i >= 0 && E.inFl(fl, i) ? E.HXI[fl][i] : null; return h && !h.walk && h.area !== 'void' ? h : null; };
 const BLOCK_C = {};
