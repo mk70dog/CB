@@ -72,7 +72,7 @@ const NET = (() => {
   async function claudePut(t, plans, say) { await fbReq('PUT', `/g/${room}/turns/${t}/claude`, { p: JSON.stringify(plans), say: say || '' }); sysLog('通信', `T${t} Claude の札を部屋に置いた`); check(); }
   // v567：どの場面でも、2台とも始める前に配置（置ける所がある側）か向きを決め、それを部屋（setup/<slot>）に置く。全員そろったら両方の端末で同じ形にして始める
   function start(seed, mySide, kind, mine, judge, cfg, temax) { preKey = ''; newGame(mySide, seed, kind, cfg); G.net = true; G.st.judge = 'fuda'; G.st.temax = 4; G.netMsg = `部屋 ${room}`;
-    if (coop) { if (coop.lv && !coop.claude) G.st.aiLv = 1; /* v909：協力の相手も「手ごわい」にできる */ G.coop = coop; G.mine = mine.slice(); G.mateDone = false; const f = G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
+    if (coop) { if (coop.lv && !coop.claude) G.st.aiLv = 1; /* v909：協力の相手も「手ごわい」にできる */ G.coop = coop; G.mine = mine.slice(); G.mateDone = false; if (G.st.kg && coop.h && coop.g) { const U = G.st.units, on = L => L.filter(id => !U[id].wt); for (const [A, B] of [[coop.h, coop.g], [coop.g, coop.h]]) if (!on(A).length && on(B).length > 1) G.st.kg.heir = { [on(B).pop()]: A[0] }; } /* v921：受け持ちの浪人が、くじで1人もいないときは、相方の1人を受け持つ */ const f = G.st.units.find(u => mineU(u) && !u.wt) || G.st.units[G.mine[0]]; G.sel = f.id; G.floor = f.fl; }
     vsInit(); listen(); verCheck(); render(); }
   // v706：決定を取り消して、置き直せる画面へ戻る。相手（相方）がまだ決定していないときだけ。確かめの途中なら終わるのを待つ
   async function cancel() { if (!room || !(myPayload || mySetup)) return; for (let k = 0; busy && k < 60; k++) await new Promise(z => setTimeout(z, 100)); if (busy || !(myPayload || mySetup) || G.phase !== 'wait') return; busy = true; const w = coop ? '相方' : '相手';

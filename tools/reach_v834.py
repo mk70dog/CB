@@ -34,3 +34,4 @@ put('cards/k45.jpg','cards/r_k45.jpg',diagram(ADJ)) # v869：こっちを向け
 for n,g in((47,diagram(ADJ)),(48,diagram(ADJ)),(49,ring(8)),(50,ring(8))):put(f'cards/k{n}.jpg',f'cards/r_k{n}.jpg',g,*((22,98) if n>48 else (18,96))) # v871：からくり錠の札
 for n in('s_tobasu','s_nagi'):put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',diagram(ADJ)) # v874：突き飛ばす・なぎ払い
 put('cards/k53.jpg','cards/r_k53.jpg',far('12マスまで'),16,98) # 呼びこむ（v914 で絵を入れた）
+put('cards/s_mikawa.jpg','cards/r_s_mikawa.jpg',far('どこからも'),16,98) # v921：身をかわす（勝海舟）

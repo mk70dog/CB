@@ -6,5 +6,6 @@ const out = {}, add = (u, where) => { const f = fileOf(u); if (!f) return; const
   for (const x of u.sp || []) (o.sp[x] = o.sp[x] || new Set()).add(where); for (const x of u.tr || []) (o.tr[x] = o.tr[x] || new Set()).add(where); };
 for (const k of ['omiya', 'yagi', 'sakurada', 'brawl']) { try { for (const u of E.scenario(k).units) add(u, k); } catch (e) {} }
 for (const k in E.ROSTER) { const st = E.scenario('duel', { map: 'kawara', tosa: [k], mima: ['hijikata'] }); add(st.units[0], 'duel'); }
+{ const u = E.scenario('keigo').units[0]; add(Object.assign({}, u, { tr: ['kt'] }), 'keigo'); } // v921：勝海舟
 const J = {}; for (const f in out) { const o = out[f]; J[f] = { name: o.name, sp: Object.fromEntries(Object.entries(o.sp).map(([k, s]) => [k, [...s]])), tr: Object.fromEntries(Object.entries(o.tr).map(([k, s]) => [k, [...s]])) }; }
 console.log(JSON.stringify(J));

@@ -18,6 +18,7 @@ function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => 
   if (k === 'sannin') return { tosa: [W(U.find(u => u.short === '黒岩')), T('mima', 4, '浪人'), G('30巡守る')], mima: [G(wnGoal(st)), T('tosa', 2, '用心棒')] }; // v790・v835
   if (k === 'kadowakashi') return { tosa: [G('お蝶を外へ'), W(U.find(u => u.short === '新蔵'))], mima: [W(U[0]), T('tosa', 2, '戸面と母屋木', dn('tosa', u => u !== U[0]))] };
   if (k === 'karakuri') { const n = sd => dn(sd, u => !u.yt); return { tosa: [{ go: '大和屋と鍵を北の端へ', lo: '両方を北へ運ばれる' }, W(U[4]), T('mima', 3, '浪士', n('mima'))], mima: [{ go: '大和屋と鍵を南の端へ', lo: '両方を南へ運ばれる' }, W(U[0]), T('tosa', 3, '用心棒', n('tosa'))] }; } // v870
+  if (k === 'keigo') return { tosa: [G('勝が宿に着く'), { who: '浪人みな' }], mima: [W(U[0]), G('30巡たつ')] }; // v921：浪人の人数は出さない
   if (k === 'dochu') return { tosa: [G('豪商が伏見へ'), W(U.find(u => u.short === '黒岩'))], mima: [{ who: '大和屋' }, T('tosa', 2, '用心棒', dn('tosa', u => u.yojinbo)), G('30巡たつ')] }; // v788・v906
   if (k === 'rikishi') return { tosa: [T('mima', 4, '力士', dn('mima'))], mima: [W(U[0]), T('tosa', 2, '浪士組', dn('tosa'))] };
   if (k === 'shinobi') return { tosa: [G(snGoal(st))], mima: [T('tosa', 4, '用心棒の側'), G('30巡たつ')] };

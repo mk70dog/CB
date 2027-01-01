@@ -1701,5 +1701,20 @@
    "ikkatsu"
   ],
   "kago": false
+ },
+ "rs96": {
+  "name": "勝海舟",
+  "short": "勝",
+  "side": "tosa",
+  "atk": 0,
+  "def": 5,
+  "mor": 5,
+  "lead": false,
+  "armed": true,
+  "fist": false,
+  "sp": [
+   "mikawa"
+  ],
+  "kago": false
  }
 }
