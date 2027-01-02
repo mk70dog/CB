@@ -923,7 +923,7 @@ function waitHTML() { const w = G.coop ? '相方' : '相手', none = G.coop && !
   return `<div class="wwrap"><div class="wt">${cl ? 'Claude の札を待っています…' : md ? '2人とも決定しました' : `${w}の${set ? (G.st.deploy ? '配置' : '向き') : '決定'}を待っています…`}</div>${none ? '<div class="ws">自分の剣客はもういないので、決定は自動で進みます</div>' : ''}${msg ? `<div class="ws">${msg}</div>` : ''}${rows}${can && !md ? `<div class="ws">${w}が決めるまでは、取り消して直せます</div>` : ''}${logHTML()}<div class="wfoot">${can ? '<button class="wcan" onclick="NET.cancel()">決定を取り消す</button>' : ''}<button class="wre" onclick="NET.check()">⟳ 再確認</button></div></div>`; }
 function bottomButtons(u) {
   let tags = '';
-  return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">殺陣札完了${tags ? '' : '（同時に公開）'}</button></div>`; }
+  return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">完了</button></div>`; }
 // v654：間に合わなかった札の知らせは、味方の分だけ出す
 // v684：見えていない相手の戸の開け閉めは、聞こえたときだけ、だれとは言わずに知らせる
 const doorHid = e => e.d && e.d.type === 'dr' && !G.st.over && G.st.units[e.d.by].side !== G.me && e.d.h !== 1;
