@@ -27,11 +27,26 @@ def masks(w, h):
   out = bl(out, 2); ball = bl(ball, 5); ob = bl(ob, 7); wide = 1 - .42 * bl(((xx < 278) | (xx > 1225) | (yy > 2300)).astype(np.float32), 22)
   M = np.clip((bl((1 - hs) * (1 - rf), 3) + .45 * bl(gd, 14) * gd) * (1 - ball) * (1 - .72 * ob) * wide, 0, 1)
   return M, np.maximum(np.maximum(out, inn), ball)[..., None], bl(hs * (1 - gd), 3)[..., None], bl(B(TB).astype(np.float32), 2)[..., None]
+# v961（ダルマさん 2027-01-02 12:23「い1」）：本間精一郎暗殺だけ、HON_OFF の部屋（AN の番号）の灯を消し、軒の灯りを丸い提灯（art/maru_chochin.png＝路地の盤の絵から）にする。灯りを変えたら engine の HM_LAMP・HM_ROOM と kiri.js の b5h.jpg の A も直す
+HON_OFF = [1, 3, 5, 6, 8, 9]
+def kesu(A): # 部屋の明かりのむらを割り算で消し、行灯そのものも暗くする
+  f = A.shape[1] / 1525; A = A.copy()
+  for i in HON_OFF:
+    x, y, *r = AN[i]; a, b, c, d = [int(v * f) for v in r]; R = A[b:d, a:c]; s = cv2.resize(R, None, fx=.125, fy=.125, interpolation=cv2.INTER_AREA); g = cv2.GaussianBlur(cv2.medianBlur(s.astype(np.uint8), 5).astype(np.float32), (0, 0), 6) + 10
+    o = R * cv2.resize(np.clip((np.median(g.reshape(-1, 3).mean(1)) / g) ** .85, .2, 1.5), (R.shape[1], R.shape[0])); o = o.mean(2, keepdims=True) * .6 + o * .4; yg, xg = np.mgrid[0:o.shape[0], 0:o.shape[1]]
+    M = cv2.GaussianBlur((np.maximum(abs(xg - int(x * f) + a), abs(yg - int(y * f) + b)) < 14 * f).astype(np.float32), (0, 0), 3)[..., None]; A[b:d, a:c] = np.minimum(o * (1 - .55 * M) * .95, 120)
+  return A
+def maru(C):
+  f = C.shape[1] / 1525; L = np.asarray(Image.open('art/maru_chochin.png')).astype(np.float32); n = L.shape[0] // 2; m = L[..., 3:] / 255
+  for x, y in LP: X = int(x * f + (8 if x == 724 else -8)); Y = int(y * f); a = C[Y - n:Y + n, X - n:X + n]; a[:] = a * (1 - m) + L[..., :3] * m
+  return C
 if __name__ == '__main__':
   for src, dst in (('b5.jpg', 'b5h.jpg'), ('art/b5a_src.jpg', 'b5t.jpg')):
-    A = np.asarray(Image.open(src).convert('RGB')).astype(np.float32); h, w = A.shape[:2]; M, lit, I, T = masks(w, h)
+    A = np.asarray(Image.open(src).convert('RGB')).astype(np.float32); h, w = A.shape[:2]; M, lit, I, T = masks(w, h); hon = dst == 'b5h.jpg'
+    if hon: al = AN[:]; A = kesu(A); AN[:] = [v for i, v in enumerate(al) if i not in HON_OFF]; _, lit, I, T = masks(w, h); AN[:] = al
     C = A * (lit * np.float32((1.06, .97, .84)) + (1 - lit) * (I * np.float32(YAMI[1]) + (1 - I) * np.float32(YAMI[0])))
     if src == 'art/b5a_src.jpg': C = C * (1 - T) + A * T
+    if hon: C = maru(C)
     Image.fromarray(np.clip(C, 0, 255).astype(np.uint8)).save(dst, quality=86)
   m = cv2.resize(M, (717, 1132), interpolation=cv2.INTER_AREA); Image.merge('LA', (Image.new('L', (717, 1132), 255), Image.fromarray((m * 255).astype(np.uint8)))).save('parts/kiri_m5.png', optimize=True)
   k = lambda v: round(v / D, 1); print('LAMP', [[k(x), k(y), *((0, 209) if x < 300 else (538, 640))] for x, y in LP]); print('ANDON', [[k(v) for v in a] + ([34] if i > 7 else []) for i, a in enumerate(AN)])

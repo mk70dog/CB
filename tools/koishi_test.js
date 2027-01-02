@@ -4,6 +4,7 @@ const I = t => { for (let i = 0; i < E.N; i++) if (E.idOf(i) === t) return i; };
 const mk = () => { const st = E.scenario('shinobi'); st.seed = 5; st.judge = 'fuda'; st.temax = 4; E.prep(st); E.deploy(st, 'tosa', E.rng(5)); E.visibleTo(st, 'tosa'); return st; };
 let st = mk(), u = st.units[0]; u.i = I('AH18'); u.dir = 0; u.delay = 0; let best = 0; for (let d = 0; d < 6; d++) { const n = E.snStones(st, u, { fl: 9, i: u.i, dir: d }).length; if (n > best) { best = n; u.dir = d; } }
 const s = { fl: 9, i: u.i, dir: u.dir }, L = E.snStones(st, u, s); console.log('AH18 向き', u.dir, '選べる', L.map(E.idOf).join(' '));
+{ const q = []; while (q.length < 5 && E.canAdd(st, u, q, { c: 'koishi' })) q.push({ c: 'koishi' }); ok('1人2回まで', q.length === 2, q.length); u.spUsed = { koishi: 2 }; ok('使いきると置けない', !E.canAdd(st, u, [], { c: 'koishi' })); delete u.spUsed; } // v961
 ok('2〜8マス先だけ', L.every(j => E.dist(u.i, j) >= 2 && E.dist(u.i, j) <= 8)); ok('前方120度だけ', L.every(j => Math.abs(E.relA(u.i, u.dir, j)) <= 60.5)); ok('5マスより遠くへも投げられる', L.some(j => E.dist(u.i, j) > 5));
 ok('選ばなければ正面の遠く', L.includes(E.snStone(st, u, s))); const far = L.find(j => E.dist(u.i, j) > 5) ?? L[0]; ok('選んだマスに落ちる', E.snStone(st, u, s, far) === far); ok('届かないマスを選んだら、近くの届くマス', L.includes(E.snStone(st, u, s, 5)));
 ok('札を置ける', E.canAdd(st, u, [], { c: 'koishi', at: far })); ok('見張りの側は投げられない', E.snStone(st, st.units[6], s) === -1);
