@@ -23,7 +23,7 @@ async def main():
     for s in range(6):
       g = await go('sannin', 'mima'); n += await g.evaluate("G.st.units.filter(u=>u.side==='tosa'&&!/^(tatami|doma|wood|engawa)$/.test(E.HXI[u.fl][u.i].area)).length"); await g.close()
     ck('アプリの用心棒も建物の中から', n == 0, n)
-    for kd, sd in (('omiya', 'mima'), ('yagi', 'tosa'), ('abura', 'mima'), ('karakuri', 'tosa'), ('serizawa', 'tosa'), ('rikishi', 'tosa'), ('sannin', 'mima')):
+    for kd, sd in (('omiya', 'mima'), ('yagi', 'tosa'), ('abura', 'mima'), ('karakuri', 'tosa'), ('serizawa', 'tosa'), ('rikishi', 'tosa'), ('honma', 'tosa'), ('honma', 'mima'), ('sannin', 'mima')):
       g = await go(kd, sd); await g.evaluate("typeof wnMode==='function'&&G.wnMode&&wnMode(false);render();0"); print('   点線', await g.evaluate("!!document.querySelector('.dmasu')")); c = await g.evaluate("(()=>{const e=document.querySelector('.dzone');return e?e.getAttribute('stroke'):'なし'})()"); ck(f'{kd} {sd}', c in ('#b4b5ba', 'なし') and '緑の枠' not in await g.evaluate("document.body.innerText") and not g.er, [c, g.er]); await g.screenshot(path=f'{O}/{kd}_{sd}.png'); await g.close()
     print('だめ', bad); await b.close()
 asyncio.run(main())
