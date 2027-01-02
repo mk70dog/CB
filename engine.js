@@ -1077,10 +1077,11 @@ const ENG = (() => {
       const Z = nm => [...Array(N).keys()].filter(i => HXI[4][i] && HXI[4][i].walk && inFl(4, i) && nm.includes(HXI[4][i].name) && !U.some(u => u.i === i));
       return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: a('AL23') }, maxTurn: 0, dark: true, ch: { tosa: 0, mima: 0 }, deploy: { tosa: Z(['茶屋三', '茶屋三の台所', '茶屋三の前土間']), mima: Z(['土蔵の賭場', '蔵の庭']) } };
     }
-    if (kind === 'rikishi') { // v798（ダルマさん 2026-12-28 13:18・13:24「ア」・13:28「作り話やそれに近い記述は入れない」）：大坂の力士乱闘（文久三年六月三日）。史料に残ることだけで組む：居合わせた8人のうち5人（斎藤は腹痛）、脇差だけ、力士は樫の棒、名の残る力士は熊川熊次郎だけ
+    if (kind === 'rikishi') { // v798（ダルマさん 2026-12-28 13:18・13:24「ア」・13:28「作り話やそれに近い記述は入れない」）：大坂の力士乱闘（文久三年六月三日）。史料に残ることだけで組む：居合わせた8人のうち4人（斎藤は腹痛。v957 で平山を外した）、脇差だけ、力士は樫の棒、名の残る力士は熊川熊次郎だけ
       XOBS.clear(); const c = (r, q) => r * COLS + q, pp = (nm, sh, sd, at, look, a, d, m, o = {}) => P(nm, sd, 4, c(...at), angDir(c(...at), c(...look)), a, d, m, sd === 'tosa' ? 1 : 2, Object.assign({ short: sh, pic: null }, o));
       const ro = (k, at, look, o = {}) => { const r = ROSTER[k]; return pp(r.name, r.short, 'tosa', at, look, r.a, r.d, r.m, Object.assign({}, r.o, { wakiz: 1 }, o)); }, bo = { armed: false, stance: 'なし', fist: true, bou: 1, sp: ['bou', 'taiatari'] };
-      const U = [ro('serizawa', [36, 22], [36, 17], { lead: 1 }), pp('山南敬助', '山南', 'tosa', [37, 21], [36, 17], 5, 4, 8, { pic: 'yg05', wakiz: 1 }), ro('okita', [35, 21], [35, 17]), ro('nagakura', [38, 22], [38, 17]), pp('平山五郎', '平山', 'tosa', [39, 22], [38, 17], 5, 4, 8, { pic: 'yg01', wakiz: 1 }),
+      const U = [ro('serizawa', [36, 22], [36, 17], { lead: 1 }), pp('山南敬助', '山南', 'tosa', [37, 21], [36, 17], 5, 4, 8, { pic: 'yg05', wakiz: 1 }), ro('okita', [35, 21], [35, 17]), ro('nagakura', [38, 22], [38, 17]), // v957（ダルマさん 2027-01-02 09:11「あ」）：浪士組は4人（平山を外した）
+       
         pp('熊川熊次郎', '熊川', 'mima', [27, 16], [34, 16], 5, 4, 11, Object.assign({ lead: 1 }, bo)),
         ...[[26, 15], [28, 15], [25, 16], [45, 15], [46, 15], [47, 16]].map((at, k) => pp('力士 ' + '一二三四五六'[k], '力士' + '一二三四五六'[k], 'mima', at, [37, 16], 4, 3, 10, bo))];
       U.forEach((u, k) => { u.id = k; });
