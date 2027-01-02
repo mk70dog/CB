@@ -35,3 +35,4 @@ for n,g in((47,diagram(ADJ)),(48,diagram(ADJ)),(49,ring(8)),(50,ring(8))):put(f'
 for n in('s_tobasu','s_nagi'):put(f'cards/{n}.jpg',f'cards/r_{n}.jpg',diagram(ADJ)) # v874：突き飛ばす・なぎ払い
 put('cards/k53.jpg','cards/r_k53.jpg',far('12マスまで'),16,98) # 呼びこむ（v914 で絵を入れた）
 put('cards/s_mikawa.jpg','cards/r_s_mikawa.jpg',far('どこからも'),16,98) # v921：身をかわす（勝海舟）
+put('cards/s_bou.jpg','cards/r_s_bou.jpg',diagram(PIERCE)) # v958：棒で打つは、真正面の2マス先まで
