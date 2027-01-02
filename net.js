@@ -119,7 +119,7 @@ const NET = (() => {
       ['put', 'patch'].forEach(k => es.addEventListener(k, () => check()));
       es.addEventListener('auth_revoked', () => { fbAuth(true).then(listen); }); es.onerror = () => { sysLog('通信', 'つなぎ直し'); }; }).catch(e => sysLog('エラー', 'listen ' + e.message));
     clearInterval(poll); let pc = 0, idle = 0; poll = setInterval(() => { if (!G) return;
-      if (coop && room && G.phase === 'plan' && !G.revealing && !G.st.over && noneLeft()) { if (++idle >= 2) { idle = 0; sysLog('通信', `T${G.st.turn} 自分の剣客がいないので、自動で決定`); commit(); } } else idle = 0; /* v736（ダルマさん 2026-12-26 14:59）：協力で自分の剣客が全員倒れたら（逃げたら）、「行動を決定」を押さなくても進む */ if (++pc % 20 === 0) verCheck(); /* v211：相手が更新したら、版ちがいの知らせを消す */ if (G.phase === 'play' && (G.waitRoll || G.asking || (coop && G.judge && G.judge.length && !judgeMine())) || (coop && G.phase === 'setup')) check(); else if (pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
+      if (coop && room && G.phase === 'plan' && !G.revealing && !G.st.over && noneLeft()) { if (++idle >= 2) { idle = 0; sysLog('通信', `T${G.st.turn} 自分の剣客がいないので、自動で決定`); commit(); } } else idle = 0; /* v736（ダルマさん 2026-12-26 14:59）：協力で自分の剣客が全員倒れたら（逃げたら）、「殺陣札完了」を押さなくても進む */ if (++pc % 20 === 0) verCheck(); /* v211：相手が更新したら、版ちがいの知らせを消す */ if (G.phase === 'play' && (G.waitRoll || G.asking || (coop && G.judge && G.judge.length && !judgeMine())) || (coop && G.phase === 'setup')) check(); else if (pc % 3 === 0 && (G.phase === 'wait' || G.phase === 'plan')) check(); }, 1400);
   }
   let busyAt = 0;
   document.addEventListener('visibilitychange', () => { if (!document.hidden && room && typeof G !== 'undefined' && G) { listen(); check(); } }); // v736：iPad を開き直したら、つなぎ直してすぐ確かめる

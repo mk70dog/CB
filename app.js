@@ -238,7 +238,7 @@ function reachCells(u) { const st0 = G.st, vis = E.visibleTo(st0, u.side), hid =
 function reachRoute(u, fl, goal) { reachCells(u); const t = RCH.to && RCH.to.get(fl * E.N + goal); return t ? t[1].slice((G.plans[u.id] || []).length) : null; }
 function reachSVG(fl) { const u = G.st.units[G.sel]; if (!u || u.out || !myU(u) || stnOn()) return ''; const c = [...new Set([...reachCells(u)].filter(k => onFl(Math.floor(k / E.N), k % E.N, fl)).map(k => k % E.N))]; /* v707（ログ 2026-12-25 23:56）：階段のマスは、下の階を見ているときも出す */ return cellsSVG(fl, c); }
 // v677：配置では、選んだ駒を置けるマス（置く場所の決まっている場面・駒は、まわりのマス＝向きを変えられる所）
-function setupCells(u) { const st = G.st, z = E.zoneFor(st, u); if (!u || u.side !== G.me || u.kago || u.stay) return []; if (!z) return [...Array(E.N).keys()].filter(i => E.dist(i, u.i) <= 1); return z.filter(i => i === u.i || (st.kind === 'aratame' && u.side === 'tosa') || !st.units.some(w => w !== u && w.side === G.me && w.fl === u.fl && w.i === i)); }
+function setupCells(u) { const st = G.st, z = E.zoneFor(st, u); if (!u || u.side !== G.me || u.kago || u.stay) return []; if (!z) return []; /* v962（ダルマさん 2027-01-02 14:57「周りのマスの表示を非表示にする」）：向きだけ決める場面では、まわりのマスの枠を出さない */ return z.filter(i => i === u.i || (st.kind === 'aratame' && u.side === 'tosa') || !st.units.some(w => w !== u && w.side === G.me && w.fl === u.fl && w.i === i)); }
 function cellsSVG(fl, c) { c = c.filter(i => E.inFl(fl, i)); if (!c.length) return '';
   return `<path d="${c.map(i => hexPath(i)).join('')}" fill="#e8c46a" fill-opacity=".07" stroke="#c9bfa6" stroke-opacity=".75" stroke-width="1" pointer-events="none"/>` + (G.showIds ? `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#e9dfc6" fill-opacity=".6" pointer-events="none">${c.map(i => `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`).join('')}</g>` : ''); }
 const pickUnit = id => { const u = G.st.units[id]; if (G.pick && G.sel === id) G.pick = false; else { G.sel = id; G.pick = true; G.floor = u.fl; G.scrollTo = true; } render(); }; // 右の顔：もう一度押すと、選ぶのをやめる
@@ -249,6 +249,12 @@ const zMin = () => Math.max(0.2, (visW() - 2) / BW(G.floor)); // v329：いち�
 const visW = () => { const bw = $('#boardwrap'), p = $('#panel'); return G.panelOpen && p ? Math.max(200, bw.clientWidth - p.offsetWidth) : bw.clientWidth; };
 function togglePanel() { G.panelOpen = !G.panelOpen; render(); }
 function scrollToHex(i) { const bw = $('#boardwrap'); bw.scrollLeft = E.cx(i) * G.zoom - visW() / 2; bw.scrollTop = E.cy(i) * G.zoom - bw.clientHeight / 2; }
+// v962（ダルマさん 2027-01-02 14:07「決定して次の巡開始時に同じ画面で開始させる」）：決定したときの盤の位置・大きさ・階を覚え、次の巡の始めに戻す（再生で右の欄が閉じる・斬り合いを寄せる、で動いたまま始まっていた）
+function viewKeep() { const bw = $('#boardwrap'), u = G.st.units[G.sel]; G.view0 = { t: G.st.turn, z: G.zoom, x: bw.scrollLeft, y: bw.scrollTop, fl: G.floor, w: bw.clientWidth, h: bw.clientHeight, sel: G.sel, ufl: u && u.fl, on: u && unitOn(u) }; }
+const unitOn = u => { const bw = $('#boardwrap'), x = E.cx(u.i) * G.zoom - bw.scrollLeft, y = E.cy(u.i) * G.zoom - bw.scrollTop, m = 22 * G.zoom; return u.fl === G.floor && x >= m && x <= visW() - m && y >= m && y <= bw.clientHeight - m; };
+function viewBack(go) { jpopSync(); /* 判定の窓の余白を先に外す（残っていると盤の幅がちがって見え、戻せなかった） */ const V = G.view0, bw = $('#boardwrap'), u = G.st.units[G.sel]; G.view0 = null; if (!V || G.st.over || V.t !== G.st.turn - 1 || V.w !== bw.clientWidth || V.h !== bw.clientHeight || (V.sel === G.sel ? u && u.fl !== V.ufl : u && u.fl !== V.fl)) { followFloor(); go(); return; } // 選んでいる人が階を移ったとき・画面の向きを変えたときは、いままでどおり
+  G.zoom = V.z; G.floor = V.fl; G.scrollTo = false; go(); bw.scrollLeft = V.x; bw.scrollTop = V.y;
+  if (V.on && V.sel === G.sel && u && !unitOn(u)) { const m = 40 * G.zoom, x = E.cx(u.i) * G.zoom, y = E.cy(u.i) * G.zoom; bw.scrollLeft = Math.max(x + m - visW(), Math.min(x - m, V.x)); bw.scrollTop = Math.max(y + m - bw.clientHeight, Math.min(y - m, V.y)); } } // 見えていた人が画面の外へ出たときだけ、入る所まで動かす
 function scrollToUnit() { const u = G.st.units[G.sel], bw = $('#boardwrap'); if (!u) return; bw.scrollLeft = E.cx(u.i) * G.zoom - visW() / 2; bw.scrollTop = E.cy(u.i) * G.zoom - bw.clientHeight / 2; }
 const SIL = [0, 1, 2, 3, 4, 5, 6].map(k => { const im = new Image(); im.src = 's0' + k + '.png'; return im; });
 // 上から見た人（右向き）。両足→袴→羽織の肩→両腕→手と刀→頭（月代と髷）
@@ -795,8 +801,8 @@ function renderPanel() {
   if (u.out) { h += `<p>${uv.name}は${u.esc ? '逃げ切った' : '倒れている'}。</p>`; P.innerHTML = h + bottomButtons(); return; }
   h += `<div class="who"><b class="${vU(u).name.length > 6 ? 'long' : ''}">${vU(u).name}</b>　攻${uv.atk + u.mods.atk}・守${uv.def + u.mods.def}・胆${uv.life}/${uv.mor}　${unitStatus(uv)}${swordHint(u)}${cardOf(vU(u)) ? `<button class="pcb" onclick="showPCard('${cardOf(vU(u))}')">剣客札</button>` : ''}</div>`;
   if (st.judge === 'fuda') { const f = E.fudaSide(st, G.me), n = f.h.length, row = `<span class="hfuda"><small>勝負札</small>${f.h.slice().sort((a, b) => a - b).map(c => fudaHTML(c)).join('')}<small>残り<b>${f.d.length}</b></small></span>`; h = h.replace(/(<button class="pcb")/, row + '$1'); if (!h.includes('hfuda')) h += `<div class="who">${row}</div>`; } // v644：いまの手札3枚と、山の残り（見本ウ）
-  // v695（ダルマさん 2026-12-25 19:56「イ」）：萎縮の訳と防ぎ方。選んでいる人が萎縮しているときだけ
-  { const y = !u.out && u.ishukuW != null ? E.ishukuWhy(st, u) : null, wn = y && (y.w.short || y.w.name); if (y) h += `<div class="isy"><b>萎縮（1手遅れ）</b><span>${wn}の正面、2マス以内</span><span>${y.face ? `攻＋胆　${u.short || u.name} ${y.me} ＜ ${wn} ${y.him}` : `${wn}の方を向いていない`}</span><em>防ぐ：${!y.face && y.me >= y.him ? `${wn}の方を向く` : '正面を外す／3マス離れる'}</em></div>`; }
+  // v695（ダルマさん 2026-12-25 19:56「イ」）：萎縮の訳と防ぎ方。選んでいる人が萎縮しているときだけ。v962（ダルマさん 2027-01-02 14:31「赤枠を下バーに表示」）：右の欄でなく下のバー（G.barHint）に出す
+  let isy = ''; { const y = !u.out && u.ishukuW != null ? E.ishukuWhy(st, u) : null, wn = y && (y.w.short || y.w.name); if (y) isy = `<b class="isyb">萎縮（1手遅れ）</b>　${wn}の正面、2マス以内。${y.face ? `攻＋胆　${u.short || u.name} ${y.me} ＜ ${wn} ${y.him}` : `${wn}の方を向いていない`}<br><em class="isyf">防ぐ：${!y.face && y.me >= y.him ? `${wn}の方を向く` : '正面を外す／3マス離れる'}</em>`; }
   // タイムライン
   const t4 = (G.st.temax || 4) === 4 ? ' t4' : ''; /* v686（ダルマさん 2026-12-25：ウ）：4手のときは幅いっぱいに4枚、視界のボタンは札のすぐ下 */ let tl = `<div class="tl${t4}">`; let used = 0;
   for (let k = 0; k < u.delay && k < (G.st.temax || 4); k++) { tl += k < E.lagOf(u) ? `<div class="slot delay">遅れ</div>` : `<div class="slot cardslot kcs"><img src="${cardImg({ c: 'kuma' })}" alt="熊の胆の続き"><b>続</b></div>`; used++; } /* v841：熊の胆の続き（外せない） */
@@ -825,7 +831,7 @@ function renderPanel() {
   { const L = planLate(); if (L) { const c = E.CARDS[L.a.c], n = L.a.c === 'cut' ? L.a.t : L.a.c === 'stance' ? L.a.s + 'の構え' : c.n; hint = `<b>${vU(L.u).short || L.u.name}の「${n}」は、このままでは間に合いません。</b>先に戸を開ける人の予定が変わったときは、札を置き直してください。` + (hint ? '<br>' + hint : ''); } }
   if (G.msg) hint = G.msg; else if (!hint && !tip) tip = ['操作のコツ', '盤のマスをタップすると、そこまでの移動の殺陣札が自動で並びます。階段のマスをタップすると上り下りまで並びます。'];
   const tn = E.terrAt(st, s0.fl, s0.i); /* v939（ダルマさん 2027-01-01 17:25〜17:30「あ」・見本ア）：計画中の知らせは、右の欄でなく下のバーに（goal.js の drawHint）。押すボタンの入った物だけ、右の欄に残す */
-  const btn = hint.includes('<button'); G.barHint = [btn ? '' : hint, tn ? `${plan.length ? '行き先' : '足もと'}：${TERR[tn][3]}` : ''].filter(Boolean).join('<br>');
+  const btn = hint.includes('<button'); G.barHint = [btn ? '' : hint, isy, tn ? `${plan.length ? '行き先' : '足もと'}：${TERR[tn][3]}` : ''].filter(Boolean).join('<br>');
   if (btn) h += `<div class="hint">${hint}</div>`; else if (!hint && tip) h += tipHTML(tip[0], tip[1]);
   // 札は種類ごとのタブで、選んでいる種類だけを大きく出す
   const shown = [];
@@ -909,7 +915,7 @@ function waitHTML() { const w = G.coop ? '相方' : '相手', none = G.coop && !
   return `<div class="wwrap"><div class="wt">${cl ? 'Claude の札を待っています…' : md ? '2人とも決定しました' : `${w}の${set ? (G.st.deploy ? '配置' : '向き') : '決定'}を待っています…`}</div>${none ? '<div class="ws">自分の剣客はもういないので、決定は自動で進みます</div>' : ''}${msg ? `<div class="ws">${msg}</div>` : ''}${rows}${can && !md ? `<div class="ws">${w}が決めるまでは、取り消して直せます</div>` : ''}${logHTML()}<div class="wfoot">${can ? '<button class="wcan" onclick="NET.cancel()">決定を取り消す</button>' : ''}<button class="wre" onclick="NET.check()">⟳ 再確認</button></div></div>`; }
 function bottomButtons(u) {
   let tags = '';
-  return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">行動を決定${tags ? '' : '（同時に公開）'}</button></div>`; }
+  return `<div class="row gorow">${tags}<button class="big go" onclick="commit()">殺陣札完了${tags ? '' : '（同時に公開）'}</button></div>`; }
 // v654：間に合わなかった札の知らせは、味方の分だけ出す
 // v684：見えていない相手の戸の開け閉めは、聞こえたときだけ、だれとは言わずに知らせる
 const doorHid = e => e.d && e.d.type === 'dr' && !G.st.over && G.st.units[e.d.by].side !== G.me && e.d.h !== 1;
@@ -1033,7 +1039,7 @@ function aimRow(u) { const A = G.aimAt, p = G.plans[u.id] || []; if (!A || A.id 
 function stampAim() { for (const u of G.st.units) if (myU(u)) { const v = aimOf(u.id); G.plans[u.id] = (G.plans[u.id] || []).map(a => { if (E.CARDS[a.c].k !== 'atk') return a; const b = Object.assign({}, a), w = b.aim != null ? G.st.units[b.aim] : null; delete b.aim; if (w && !w.out) b.aim = w.id; else if (v) b.aim = v.id; return b; }); } }
 function commit() { G.arSeen = null; G.losSeg = 0; stampAim(); E.setView(null);
   if (G.thinking || G.revealing || G.phase === 'play' || G.st.over) { sysLog('操作', `T${G.st.turn} 決定を押したが、まだ進めない（${G.thinking ? '相手が考え中' : G.revealing ? '札を伏せている' : G.phase}）`); return; } /* v441：「行動を決定」を続けて押しても、1 巡だけ進む（2 度目で次の巡まで空で進んでいた） */
-  pinOff(); closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
+  viewKeep(); pinOff(); closeUnitMenu(); G.losWho = null; G.losFrom = null; E.setPre(null); // 相手の AI の読みには使わない
   if (G.net) return NET.send();
   const st = G.st;
   if (G.vs) return VS.send(); // v449：Claude との対戦（v463：決闘のほかのシナリオも）
@@ -1387,7 +1393,7 @@ function jstamp(k, hit) { const el = janim('st' + k), d = (G.judge[k] || {}).d |
 // 胆の判定の枠：2d6 を振って「胆−不利＋隊長」以下なら耐える
 function skipPlay() { if (G.fudaNet && G.fudaPend) { if (G.asking) return; if (G.net) NET.rolledMine('skip'); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.apTok = (G.apTok || 0) + 1; G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); G.rolled = null; G.rolling = false; G.jq = []; G.playIdx = G.frames.length; const pt = G.part; G.part = null; return fudaAsk(pt); } /* 2台では、札を選ぶ所まで飛ばす */ fudaFinish(); if (G.net && G.phase === 'play') NET.rolledMine('skip'); G.waitRoll = null; G.autoPend = false; rcGone(); duelGone(); clearTimeout(playTimer); G.animTok = (G.animTok || 0) + 1; G.rolled = null; G.rolling = false; G.judge = null; G.judgeLine = null; endPlay(); }
 function endPlay() { ghostGone(); arGone(); G.arTok = (G.arTok || 0) + 1; G.arPost = null; G.undo = null; G.waitRoll = null; G.autoPend = false; G.everSeen = null; G.playFrame = null; G.flash = null; G.phase = 'plan'; G.mateDone = false; G.panelOpen = true;
-  const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; followFloor(); render(); }
+  const mine = G.st.units.filter(u => myU(u) && !u.out); if (mine.length && G.st.units[G.sel].out) G.sel = mine[0].id; viewBack(render); }
 
 // 設定の窓（最初の画面）。選んだものは端末に覚える
 function showSettings() {
