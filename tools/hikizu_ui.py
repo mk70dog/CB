@@ -2,7 +2,7 @@
 import asyncio,sys,os
 from playwright.async_api import async_playwright
 O=sys.argv[1];os.makedirs(O,exist_ok=True)
-SET="""side=>{scAI('ai');scStart(side,'shinobi');deployDone();const st=G.st,I=t=>{for(let i=0;i<E.N;i++)if(E.idOf(i)===t)return i};st.units.forEach((w,k)=>{if(w.side==='mima'){w.fl=16;w.delay=9}});const u=st.units[0],h=st.units[6],o=st.units[1];o.i=I('AC14');u.i=I('AI19');h.fl=9;h.out=true;h.life=0;h.delay=0;let ok=0;for(let d=0;d<6&&!ok;d++){u.dir=d;const t=E.stepTo(9,u.i,d);if(!t||t[0]!==9||E.HXI[9][t[1]].name!=='廊下')continue;h.i=t[1];for(const s of ['l','r']){const p=[{c:'hikizu',s,q:1}],e=E.canAdd(st,u,[],p[0])&&E.applyPlan(st,u,p);if(e&&E.HXI[9][e.i].name==='客室')ok=1}}G.sel=0;G.floor=9;G.pick=side==='tosa';G.scrollTo=true;render();return [ok,E.idOf(u.i),E.idOf(h.i)]}"""
+SET="""side=>{scAI('ai');scStart(side,'shinobi');deployDone();const st=G.st,I=t=>{for(let i=0;i<E.N;i++)if(E.idOf(i)===t)return i};st.units.forEach((w,k)=>{if(w.side==='mima'){w.fl=16;w.delay=9}});const u=st.units[0],h=st.units[6],o=st.units[1];o.fl=u.fl=9;G.floor=9;o.i=I('AC14');u.i=I('AI19');h.fl=9;h.out=true;h.life=0;h.delay=0;let ok=0;for(let d=0;d<6&&!ok;d++){u.dir=d;const t=E.stepTo(9,u.i,d);if(!t||t[0]!==9||E.HXI[9][t[1]].name!=='廊下')continue;h.i=t[1];for(const s of ['l','r']){const p=[{c:'hikizu',s,q:1}],e=E.canAdd(st,u,[],p[0])&&E.applyPlan(st,u,p);if(e&&E.HXI[9][e.i].name==='客室')ok=1}}G.sel=0;G.floor=9;G.pick=side==='tosa';G.scrollTo=true;render();return [ok,E.idOf(u.i),E.idOf(h.i)]}"""
 async def m():
   async with async_playwright() as p:
     b=await p.chromium.launch();css=open('/tmp/rg.css').read() if os.path.exists('/tmp/rg.css') else ''

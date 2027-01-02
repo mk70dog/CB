@@ -421,17 +421,20 @@ const ENG = (() => {
     const V = visibleTo(st, u.side), k = st.units.filter(w => w.side !== u.side && !w.bound && alive(w) && !T.includes(w)).map(w => { if (V.has(w.id)) return w; const l = st.last[u.side + w.id]; return l && !l.gone && !l.cold ? l : null; }).filter(Boolean).sort((a, c) => (a.fl === u.fl ? dist(a.i, u.i) : 99) - (c.fl === u.fl ? dist(c.i, u.i) : 99))[0]; if (k) b.ryomaHint = { fl: k.fl, i: k.i }; /* 行き先は、いちばん近い敵の所（人質の所へ戻らない） */ return b; }
   // ---- v817・v822：密書を探せ（ダルマさん 2026-12-28 22:28 に筋を変えた）。夜中の3時、閉店後の暗い角屋 f9・f16。戸面と母屋木が、見張りの浪人に気づかれないように密書を探して持ち出す。どちらかが倒れると、お蝶が助けに来る ----
   // st.sn = { al:0 静か・1 怪しむ・2 騒ぎ, box:[{fl,i,nm,op}], real, by, at, got, lock:{表}, know:2, wp:{}, seenT 騒ぎのあと最後に見られた巡, help お蝶が来た巡 }
-  const SN_CRY = 3, SN_BOX = [[[9, 'F23', '松の間', 4, 3], [9, 'Y24', '松の間の十畳', -13, -4]], [[9, 'AG24', '客室', -9, 5], [9, 'AQ10', '台所', 0, 0]], [[16, 'X12', '青貝の間', 4, 4], [16, 'AQ8', '八景の間', 5, 0], [16, 'AT11', '馬の間', 11, -3]]], /* v875：部屋の奥の隅（ダルマさん 2026-12-30 13:45・13:56）。終わりの2つ＝絵を壁の内側へ寄せる分 */
-    SN_WAY = { 島村: ['L8', 'S14', 'G8', 'E16'], 堀: ['W18', 'AI18', 'AS20', 'AI18'], 森: ['AE9', 'AO13', 'AC7'], 赤松: ['H20', 'P20', 'I26', 'Q26'], 宇野: ['AH17', 'AS18', 'AO13', 'AD20'] }, SN_UP = '宇野', SN_CALM = 3, SN_GS = { 裏: 'E14', 表: 'AY4' };
+  const SN_CRY = 3, SN_UP = '宇野', SN_CALM = 3, SN_GS = { 裏: 'E14', 表: 'AY4' };
+  // v981（ダルマさん 2027-01-03 00:56〜01:32「ok」）：文箱は1つで、必ず密書が入っている。候補の部屋は毎回2か所（二階に1つ・一階に1つ）で、全部の部屋からくじ。[階, 隅のマス, 画面の名, 絵を壁の内側へ寄せる分 x,y, 盤の部屋の名（画面の名とちがうとき）]
+  const SN_ROOM = [[9, 'F23', '松の間', 4, 3], [9, 'T19', '松の間の八畳', 9, -3, '松の間　八畳'], [9, 'T30', '松の間の十二畳', -8, -4, '松の間　十二畳'], [9, 'Y24', '松の間の十畳', -13, -4, '松の間　十畳'], [9, 'AA17', '茶室', -9, -4], [9, 'AB12', '水屋', 6, 4], [9, 'AG24', '客室', -9, 5], [9, 'AQ10', '台所', 0, 0], [9, 'BD24', '網代の間', -8, -4], [9, 'BD7', '仲居部屋', 9, -3], [9, 'BD11', '女部屋', 9, -3], [9, 'AX17', '女仕事部屋', -9, 4],
+    [16, 'X12', '青貝の間', 4, 4], [16, 'AA23', '桧垣の間', -9, 4], [16, 'AG8', '梅の間', 6, 4], [16, 'AJ11', '囲の間', 9, -3], [16, 'AQ8', '八景の間', 5, 0], [16, 'AN11', '孔雀の間', 9, 4], [16, 'AN15', '三畳', 6, 4], [16, 'AT11', '馬の間', 11, -3], [16, 'AU12', '草花の間', 6, 4], [16, 'BD24', '緞子の間', -8, -4], [16, 'BD1', '扇の間', 6, -3], [16, 'BD7', '御簾の間の奥', 9, -3, '御簾の間　奥'], [16, 'BD17', '御簾の間の口', -9, -3, '御簾の間　口']];
+  // 見張りの見回りの道（v981：6人とも、部屋の中ものぞく。宇野と赤松が二階）。どこから・どちら回りかは種から（S.wp・S.wd）
+  const SN_WAY = { 島村: [[9, 'S14'], [9, 'L8'], [9, 'E16'], [9, 'Y14']], 堀: [[9, 'AI18'], [9, 'W18'], [9, 'S21'], [9, 'K26']], 森: [[9, 'AO13'], [9, 'AE9'], [9, 'AD14'], [9, 'AI22']], 黒岩: [[9, 'AT13'], [9, 'AZ21'], [9, 'BA9'], [9, 'BA12']], 宇野: [[16, 'AH17'], [16, 'AD20'], [16, 'AA14'], [16, 'AP9']], 赤松: [[16, 'AS18'], [16, 'AZ21'], [16, 'BB13'], [16, 'AW13']] };
   // v830（ダルマさん 2026-12-29 06:48〜07:36「ok」）：戸の灯り。はじめは裏も表も閂。密書を取ると、くじで決めた片方（S.door）が開き、会津小鉄の子分が灯りをともす。どちらの側も、戸の内側のマスがだれかの視野に入ると分かる（S.kd＝{tosa,mima}、値は見た戸の名）
   const SN_GI = {}; const snGateIn = nm => SN_GI[nm] || (SN_GI[nm] = [...Array(N).keys()].filter(i => HXI[9][i] && HXI[9][i].walk && inFl(9, i) && HXI[9][i].name === (nm === '裏' ? '主庭' : '門口') && [0, 1, 2, 3, 4, 5].some(d => { const j = NB[i * 6 + d]; return j >= 0 && HXI[9][j].walk && gateOf(9, i, j) === nm; })));
   const snExit = nm => { const I = new Set(snGateIn(nm)); return [...Array(N).keys()].filter(i => HXI[9][i] && HXI[9][i].walk && inFl(9, i) && !I.has(i) && [0, 1, 2, 3, 4, 5].some(d => { const j = NB[i * 6 + d]; return j >= 0 && I.has(j) && gateOf(9, i, j) === nm; })); };
-  // 文箱のありそうな部屋（組ごと）。S.pk[組][候補]＝のぞいた、S.bk[組]＝文箱の場所が分かった
-  const snCand = () => SN_BOX.map(G => G.map(([fl, id, nm]) => ({ fl, i: L2I(id), nm })));
-  const snXY = b => { const e = SN_BOX.flat().find(x => x[0] === b.fl && L2I(x[1]) === b.i) || [0, 0, 0, 0, 0]; return [cx(b.i) + e[3], cy(b.i) + e[4]]; }; // 絵を描く所
-  function snLook(st) { const S = st.sn, C = snCand(), own = st.units.filter(u => u.side === 'tosa' && alive(u) && !u.hid);
-    C.forEach((G, k) => { G.forEach((c, j) => { if (!S.pk[k][j] && own.some(u => canSee(u, c.fl, c.i))) S.pk[k][j] = 1; }); const b = S.box[k], r = G.findIndex(c => c.fl === b.fl && c.i === b.i); if (S.bk[k] && r >= 0) S.pk[k][r] = 1; if (S.pk[k][r]) S.bk[k] = 1; }); // v876：目で見るまで「？」のまま。残り1部屋になっても、アプリは先に教えない（ダルマさん 2026-12-30 14:03「実施」）
-   
+  // 文箱の候補の部屋（S.cd＝SN_ROOM の番号2つ）。S.pk[0][候補]＝用心棒が部屋に入った、S.bk[0]＝文箱のある部屋が分かった（片方に入れば、もう片方も分かる）。S.cd・S.box は見張りの側に渡さない
+  const snCand = S => [(S && S.cd || []).map(k => { const [fl, id, nm, , , rm] = SN_ROOM[k]; return { fl, i: L2I(id), nm, rm: rm || nm }; })];
+  const snXY = b => { const e = SN_ROOM.find(x => x[0] === b.fl && L2I(x[1]) === b.i) || [0, 0, 0, 0, 0]; return [cx(b.i) + e[3], cy(b.i) + e[4]]; }; // 絵を描く所
+  function snLook(st) { const S = st.sn, C = snCand(S)[0], own = st.units.filter(u => u.side === 'tosa' && alive(u) && !u.hid);
+    C.forEach((c, j) => { if (!S.pk[0][j] && own.some(u => u.fl === c.fl && (HXI[u.fl][u.i] || {}).name === c.rm)) S.pk[0][j] = 1; }); if (S.pk[0].some(x => x)) S.bk[0] = 1; // v981：のぞくだけでは分からない。部屋に入ると分かる
     if (S.got) for (const sd of ['tosa', 'mima']) if (!S.kd[sd]) for (const nm of sd === 'mima' ? [S.door] : ['裏', '表']) /* 見張りは、灯りのともった戸を見たときだけ気づく */ if (st.units.some(u => u.side === sd && alive(u) && !u.hid && snGateIn(nm).some(i => canSee(u, 9, i)))) { S.kd[sd] = nm; break; } }
   // v880（ダルマさん 2026-12-30 15:00「実施」）：小石は、前方120度・2〜8マス先・見通せるマスへ。落とす所は札の a.at（盤を押して選ぶ）。前は「正面の4マス先」だけ
   const SN_STONE = 8, SN_THROW = 8;
@@ -443,16 +446,17 @@ const ENG = (() => {
   // 探せる物：1＝落ちている密書、箱＝まだ開けていない文箱
   // v882（ダルマさんのログ 2026-12-30 15:18）：じかに手の届く所（同じマスか、壁・閉まった戸をはさまない1マス）。前は壁ごしでも、見張りが「着いた」と数えて止まり、文箱も壁の外から開けられた
   const snTouch = (fl, i, k) => fl === k.fl && (i === k.i || (dist(i, k.i) === 1 && cutOK(fl, i, k.i)));
-  function snBox(st, u, s) { const S = st.sn; if (!S || u.side !== 'tosa' || S.by != null) return null; if (S.at && snTouch(s.fl, s.i, S.at)) return 1; if (S.got) return null; const nr = b => snTouch(s.fl, s.i, b); return S.box.find(b => !b.op && nr(b)) || (snCand().some((G, k) => G.some((c, j) => !S.pk[k][j] && nr(c))) ? 2 : null); } // 2＝まだのぞいていない部屋（あるかどうか分からない）
+  function snBox(st, u, s) { const S = st.sn; if (!S || u.side !== 'tosa' || S.by != null) return null; if (S.at && snTouch(s.fl, s.i, S.at)) return 1; if (S.got) return null; const nr = b => snTouch(s.fl, s.i, b); return S.box.find(b => !b.op && nr(b)) || (snCand(S).some((G, k) => G.some((c, j) => !S.pk[k][j] && nr(c))) ? 2 : null); } // 2＝まだのぞいていない部屋（あるかどうか分からない）
   // 声を立てさせずに倒せるか：まだ騒ぎになっておらず、一家のだれにも見られていないか、相手が目つぶしで見えない
   const snQuiet = (st, u, v) => !!st.sn && st.sn.al < 2 && u.side === 'tosa' && v.side === 'mima' && (u.hidden || (!!v.snB && v.delay > 0));
   // 音：用心棒は忍び足。戸面は体が大きいので少し響く。走る・斬り合いはそのまま
   const snNz = (st, u, n, c) => !st.sn || u.side !== 'tosa' || c === 'run' ? n : u.name === '戸面雁之助' ? [Math.min(n[0], 2), Math.min(n[1], 5), n[2]] : [Math.min(n[0], 1), Math.min(n[1], 3), n[2]];
   const snDrop = (st, seg, say) => { const S = st.sn, c = S && S.by != null ? st.units[S.by] : null; if (c && c.out) { S.by = null; S.at = { fl: c.fl, i: c.i }; say(`${c.name}の持っていた密書が落ちた`, seg, 'drop'); } };
   function snPrep(st) { const S = st.sn; if (S.lot) { return; } S.lot = 1; const R = rng(Math.imul((st.seed >>> 0) + 817, 2654435761) >>> 0), pk = L => L[Math.floor(R() * L.length)];
-    S.box = SN_BOX.map(G => { const [fl, id, nm] = pk(G); return { fl, i: L2I(id), nm }; }); S.real = Math.floor(R() * 3); S.door = R() < .5 ? '裏' : '表';
-    const Z = st.deploy.tosa, far = i => Math.min(...Z.map(z => dist(i, z))); /* 茶室・水屋からの遠さ */ const h = S.box[Math.floor(R() * 3)], L = st.units.find(u => u.side === 'mima' && u.lead); L.fl = h.fl; L.i = [0, 1, 2, 3, 4, 5].map(d => stepTo(h.fl, h.i, d)).filter(t => t && t[0] === h.fl).map(t => t[1]).sort((a, b) => h.fl === 9 ? far(b) - far(a) || a - b : 0)[0]; L.dir = Math.floor(R() * 6); S.post = { fl: h.fl, i: h.i };
-    for (const u of st.units) { const W = SN_WAY[u.short]; if (!W || u.side !== 'mima') continue; const F1 = W.map((x, j) => j).filter(j => u.short === SN_UP || far(L2I(W[j])) > 5), F0 = F1.length ? F1 : [W.map((x, j) => j).sort((a, b) => far(L2I(W[b])) - far(L2I(W[a])) || a - b)[0]], k = F0[Math.floor(R() * F0.length)]; /* 始めから茶室のすぐそばには立たない */ u.i = L2I(W[k]); S.wp[u.id] = (k + 1) % W.length; u.dir = angVert(u.i, L2I(W[S.wp[u.id]])); } snLook(st); }
+    const no = f => SN_ROOM.map((r, k) => k).filter(k => SN_ROOM[k][0] === f); S.cd = [pk(no(16)), pk(no(9))]; const r = SN_ROOM[S.cd[R() < .5 ? 0 : 1]]; S.box = [{ fl: r[0], i: L2I(r[1]), nm: r[2] }]; S.real = 0; S.door = R() < .5 ? '裏' : '表'; S.wd = {};
+    for (const u of st.units) { const W = SN_WAY[u.short]; if (!W || u.side !== 'mima') continue; S.wp[u.id] = Math.floor(R() * W.length); S.wd[u.id] = R() < .5 ? 1 : W.length - 1; } snLook(st); }
+  // 見張りの AI が始める前に置く所：台所の中に、2マス以上ばらけて（v981）
+  function snDeploy(st, side, R) { const Z = st.deploy[side], used = []; for (const u of st.units.filter(u => u.side === side && !u.stay)) { const c = [3, 2, 1].map(r => Z.filter(i => used.every(j => dist(i, j) >= r))).find(L => L.length) || Z; u.i = c[Math.floor(R() * c.length)]; used.push(u.i); u.dir = side === 'tosa' ? 3 : Math.floor(R() * 6); } }
   // 手の終わり：見つけた一家の者は、次の巡の SN_CRY 手目の終わりに声を上げる（倒す・姿を消す・突き飛ばす、で取り消し。遅れ・目つぶしは、その分おそくなるだけ）。騒ぎは、SN_CALM 巡のあいだだれも見られなければ静まる
   function snSeg(st, seg, say) { const S = st.sn, U = st.units; for (const w of U) if (w.side === 'mima' && w.out && w.i >= 0 && U.some(g => g.side === 'mima' && alive(g) && canSee(g, w.fl, w.i))) (S.fd = S.fd || {})[w.id] = [w.fl, w.i]; /* v883：見張りの側が見つけた、倒れた仲間の場所 */ snDrop(st, seg, say); for (const id of visibleTo(st, 'mima')) if (st.last['mima' + id]) st.last['mima' + id].t = st.turn;
     for (const g of U) { if (g.side !== 'mima') continue; if (!alive(g)) { g.saw = 0; continue; } if (!(g.delay > 0)) g.snB = 0; if (S.al === 2) { g.saw = 0; continue; } if (g.stay || g.snB) continue;
@@ -475,18 +479,17 @@ const ENG = (() => {
   // 見張りの AI。静かなうちは決まった道を見回り、音がすれば近い1人が見に行く。騒ぎになったら、分からない敵には出口を固める。null＝ふつうの AI
   function snPlan(st, u) { if (!alive(u) || u.fl < 0) return [{ c: 'wait' }]; if (u.stay) return [{ c: 'wait' }]; if (u.side === 'tosa') return snTosa(st, u); const S = st.sn; const V = visibleTo(st, 'mima');
     const K = st.units.filter(w => w.side === 'tosa' && alive(w)).map(w => { if (V.has(w.id)) return S.al === 2 || sees(u, w) ? { fl: w.fl, i: w.i, v: 1 } : null; /* v820：声が上がるまでは、見つけた本人しか知らない */ const l = st.last['mima' + w.id]; return l && !l.gone && !l.cold && l.i >= 0 && st.turn - (l.t || st.turn) <= (S.al === 2 ? 5 : 2) ? { fl: l.fl, i: l.i, v: 0 } : null; }).filter(Boolean);
-    const at = (w, k) => (k.fl === w.fl ? 0 : 20) + dist(k.i, w.i), k0 = K.slice().sort((a, b) => at(u, a) - at(u, b))[0]; if (k0 && k0.v && sees(u, { fl: k0.fl, i: k0.i, side: 'tosa' })) return S.al === 2 || dist(u.i, k0.i) <= 1 ? null : snWatch(st, u, k0.i); if (S.al < 2 && u.saw) { const b = st.units.find(w => w.side === 'mima' && w.out && w.i >= 0 && canSee(u, w.fl, w.i)); if (b) return snWatch(st, u, b.fl === u.fl ? b.i : null, 1); }
+    const at = (w, k) => (k.fl === w.fl ? 0 : 20) + dist(k.i, w.i), k0 = K.slice().sort((a, b) => at(u, a) - at(u, b))[0]; if (k0 && k0.v && sees(u, { fl: k0.fl, i: k0.i, side: 'tosa' })) { if (S.al === 2 && dist(u.i, k0.i) >= 3) { /* v981：騒ぎのとき、離れた相手を見たまま受けて止まっていた。見えていれば、2マスまで寄って受ける */ const p = walkPlan(st, u, (f, j) => f === k0.fl && dist(j, k0.i) <= 2 && !occupied(st, f, j, u), null, [], 3); if (p.length) { const g = { c: u.stance === '下段' ? 'parry' : 'block' }; while (p.length < 4 && canAdd(st, u, p, g)) p.push(Object.assign({}, g)); return p; } } return S.al === 2 || dist(u.i, k0.i) <= 1 ? null : snWatch(st, u, k0.i); } if (S.al < 2 && u.saw) { const b = st.units.find(w => w.side === 'mima' && w.out && w.i >= 0 && canSee(u, w.fl, w.i)); if (b) return snWatch(st, u, b.fl === u.fl ? b.i : null, 1); }
     const M = st.units.filter(w => w.side === 'mima' && alive(w) && !w.stay), fin = p => { while (p.length < 4 && canAdd(st, u, p, { c: 'wait' })) p.push({ c: 'wait' }); return p.length ? p : [{ c: 'wait' }]; };
     const go = (fl, i, r, max) => { const p = walkPlan(st, u, (f, j) => f === fl && dist(j, i) <= r && !occupied(st, f, j, u), null, [], max); return p.length ? fin(p) : null; }, goT = (k, max) => { const p = walkPlan(st, u, (f, j) => snTouch(f, j, k) && !occupied(st, f, j, u), null, [], max); return p.length ? fin(p) : null; };
     if (k0) { const n = S.al === 2 ? 4 : k0.v ? 2 : 1, near = M.filter(w => S.al === 2 || !w.lead).sort((a, b) => at(a, k0) - at(b, k0) || a.id - b.id).slice(0, n); if (near.includes(u)) { const p = goT(k0, 4) || (snTouch(u.fl, u.i, k0) ? null : go(k0.fl, k0.i, 2, 4)); if (p) return p; return fin(faceTo(st, u, [], k0.i)); } }
     if (S.nz && S.al < 2 && !u.lead && u.fl === S.nz.fl && dist(u.i, S.nz.i) <= SN_STONE && M.filter(w => !w.lead && w.fl === S.nz.fl).sort((a, b) => dist(a.i, S.nz.i) - dist(b.i, S.nz.i) || a.id - b.id).slice(0, 2).includes(u)) { const p = goT(S.nz, 4); if (p) return p; }
     if (S.al === 2) { const n = M.indexOf(u), kg = S.kd.mima && S.door, g = kg ? (n % 3 < 2 ? SN_GS[kg] : null) : n % 3 === 0 ? SN_GS.裏 : n % 3 === 1 ? SN_GS.表 : null; if (g) { const p = go(9, L2I(g), 1, 4); if (p) return p; return fin(faceTo(st, u, [], L2I(g === SN_GS.裏 ? 'M12' : 'AT5'))); } }
     if (S.kd.mima && !u.lead && u.fl === 9 && M.filter(w => !w.lead && w.fl === 9).sort((a, b) => dist(a.i, L2I(SN_GS[S.door])) - dist(b.i, L2I(SN_GS[S.door])) || a.id - b.id).slice(0, 2).includes(u)) { const g = SN_GS[S.door], p = go(9, L2I(g), 1, 4); if (p) return p; return fin(faceTo(st, u, [], L2I(g === SN_GS.裏 ? 'M12' : 'AT5'))); } // v830：灯りに気づいたら、近い2人が戸の前を固める
-    if (u.lead) { const P = S.post; if (P && !(u.fl === P.fl && dist(u.i, P.i) <= 1)) { const p = go(P.fl, P.i, 1, 3); if (p) return p; } return fin((st.turn + u.id) % 2 ? [{ c: 'tr' }] : []); }
-    const W = SN_WAY[u.short]; if (!W) { const p = go(9, L2I('AI18'), 2, 3); return p || fin([{ c: 'tr' }]); }
-    const g = L2I(W[S.wp[u.id] || 0]), F = u.short === SN_UP ? 16 : 9; if (u.fl === F && dist(u.i, g) <= 1) { const nx = L2I(W[((S.wp[u.id] || 0) + 1) % W.length]); return fin(faceTo(st, u, [], nx)); }
+    const W = SN_WAY[u.short], nx = k => (k + ((S.wd || {})[u.id] || 1)) % W.length; if (!W) { const p = go(9, L2I('AI18'), 2, 3); return p || fin([{ c: 'tr' }]); }
+    const k1 = S.wp[u.id] || 0, [F, id] = W[k1], g = L2I(id); if (u.fl === F && dist(u.i, g) <= 1) { const n = W[nx(k1)]; return fin(n[0] === F ? faceTo(st, u, [], L2I(n[1])) : []); }
     return go(F, g, 1, 3) || fin([{ c: 'tr' }]); }
-  function snWalk(st) { const S = st.sn; for (const u of st.units) { const W = SN_WAY[u.short]; if (u.side === 'mima' && alive(u) && W && u.fl === (u.short === SN_UP ? 16 : 9) && dist(u.i, L2I(W[S.wp[u.id] || 0])) <= 1) S.wp[u.id] = ((S.wp[u.id] || 0) + 1) % W.length; } }
+  function snWalk(st) { const S = st.sn; for (const u of st.units) { const W = SN_WAY[u.short]; if (u.side !== 'mima' || !alive(u) || !W) continue; const k = S.wp[u.id] || 0; if (u.fl === W[k][0] && dist(u.i, L2I(W[k][1])) <= 1) S.wp[u.id] = (k + ((S.wd || {})[u.id] || 1)) % W.length; } }
   // 用心棒をアプリが動かすとき：手分けして文箱を探し、見つけたら裏木戸へ。だれにも見られていない敵が目の前にいれば倒す
   // v969（ダルマさん 2027-01-02 17:37〜17:44「ok」・見本イ）：計画の札ごとに、どこで・どんな音が出るか [{fl,i,n:[場所まで,気配だけ,音の名]}]。画面の「足音」の範囲。下の resolveTurn の noisy と同じ決まり（**音の決まりを変えたら、ここも直す**）
   // 札がないときは、いまの場所から歩いた場合。hid＝見えていない敵（いないものとして数える）
@@ -504,7 +507,7 @@ const ENG = (() => {
     if (snBox(st, u, u) && canAdd(st, u, [], { c: 'saga' })) return [{ c: 'saga' }];
     const M = st.units.filter(w => w.side === 'tosa' && alive(w) && !w.stay), to = (fl, i, r) => { const p = walkPlan(st, u, (f, j) => f === fl && dist(j, i) <= r && !occupied(st, f, j, u), null); return ok(p); }, toT = k => ok(walkPlan(st, u, (f, j) => snTouch(f, j, k) && !occupied(st, f, j, u), null)); /* v882 */
     if (S.at) { const p = toT(S.at); if (p) return p; }
-    if (S.by == null && !S.got) { const B = snCand().flatMap((G, k) => S.bk[k] ? (S.box[k].op ? [] : [S.box[k]]) : G.filter((c, j) => !S.pk[k][j])), d = (w, b) => (w.fl === b.fl ? 0 : 30) + dist(w.i, b.i), b = u === M[0] || B.length < 2 ? B[0] : B[B.length - 1]; if (b) { const p = toT(b); if (p) return p; } }
+    if (S.by == null && !S.got) { const B = snCand(S).flatMap((G, k) => S.bk[k] ? (S.box[k].op ? [] : [S.box[k]]) : G.filter((c, j) => !S.pk[k][j])), d = (w, b) => (w.fl === b.fl ? 0 : 30) + dist(w.i, b.i), b = u === M[0] || B.length < 2 ? B[0] : B[B.length - 1]; if (b) { const p = toT(b); if (p) return p; } }
     if (S.got) { if (S.kd.tosa) { const ex = new Set(snExit(S.door)), p = walkPlan(st, u, (fl, i) => fl === 9 && ex.has(i), null); if (p.length) return p; }
       else { const len = (w, g) => (bfs(st, w, (f, j) => f === 9 && dist(j, L2I(g)) <= 1) || { length: 999 }).length, c = S.by != null ? st.units[S.by] : M[0], near = c && len(c, SN_GS.裏) <= len(c, SN_GS.表) ? '裏' : '表', g = SN_GS[u === c ? near : near === '裏' ? '表' : '裏']; const p = to(9, L2I(g), 1); if (p) return p; } }
     return to(9, L2I(u === M[0] ? 'AC18' : 'S17'), 1) || [{ c: 'wait' }]; }
@@ -553,7 +556,7 @@ const ENG = (() => {
   // 側から見える分だけ：浪人には、まだ働いていない罠と、開けていない米びつの中身を入れない
   const wnMask = (S, cl) => cl === 'tosa' ? (S && S.pz ? Object.assign({}, S, { pz: null }) : S) : Object.assign({}, S, wnSide(S, 'mima'), { df: null, tr: Object.fromEntries(WN_K.filter(k => S.tr[k] && S.tr[k].dn).map(k => [k, S.tr[k]])), box: S.box.map(b => b.op ? b : Object.assign({}, b, { c: null })) });
   // AI に見せる盤。用心棒は、自分たちの罠のマスをふさがったマスとして避ける
-  function wnView(st, u) { wc(st); if (!st.wn || st.__wv) return st; return Object.assign({}, st, { __wv: 1 }, u.side === 'mima' ? { wn: wnMask(st.wn, 'mima') } : { tcell: (st.tcell || []).concat(['dobu', 'nawa', 'yuka'].filter(k => st.wn.tr[k] && !st.wn.tr[k].dn && st.wn.tr[k].i !== u.i).map(k => WC.fl * N + st.wn.tr[k].i)) }); }
+  function wnView(st, u) { wc(st); if (st.sn && u.side === 'mima' && !st.__wv) return Object.assign({}, st, { __wv: 1, sn: Object.assign({}, st.sn, { cd: null, box: [{ fl: -9, i: -1, nm: '' }], pk: [[0, 0]], bk: [0] }) }); /* v981：見張りの AI は、文箱の候補を使わない */ if (!st.wn || st.__wv) return st; return Object.assign({}, st, { __wv: 1 }, u.side === 'mima' ? { wn: wnMask(st.wn, 'mima') } : { tcell: (st.tcell || []).concat(['dobu', 'nawa', 'yuka'].filter(k => st.wn.tr[k] && !st.wn.tr[k].dn && st.wn.tr[k].i !== u.i).map(k => WC.fl * N + st.wn.tr[k].i)) }); }
   // 開けられる米びつ（浪人だけ）。1＝落ちている金
   function wnBox(st, u, s) { const S = st.wn; if (!S || S.k === 'sz' || s.fl !== WC.fl || s.kin) return null; const hand = i => i === s.i || dist(i, s.i) <= 1 && !!stepTo(WC.fl, s.i, dirTo(s.i, i)); if (S.by != null && (u.side === 'tosa' || st.units[S.by].side === 'mima')) return null; if (S.at != null && hand(S.at)) return 1; return u.side === 'mima' && S.box.find(b => !b.op && hand(b.i)) || null; }
   const wnTell = (st, u) => { st.last[(u.side === 'tosa' ? 'mima' : 'tosa') + u.id] = { fl: u.fl, i: u.i, heard: true, t: st.turn }; }; // 音で、居場所が知れる
@@ -902,6 +905,7 @@ const ENG = (() => {
     if (st.kind === 'sumiya' && st.deploy && st.deploy[side]) return sumiyaDeploy(st, side, R);
     if (st.kind === 'honma') return side === 'tosa' ? hmDeploy(st, R) : hmSet(st, R);
     if (st.kind === 'serizawa') return side === 'tosa' ? szDeploy(st, R) : undefined;
+    if (st.sn) return snDeploy(st, side, R); // v981
     if (st.wn && side === 'tosa') return wnDeploy(st, R);
     if (st.kk) return kkAuto(st, side, R); // v870
     if (st.dc) return dcDeploy(st, side, R); // v906
@@ -1139,15 +1143,15 @@ const ENG = (() => {
       return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 4, i: c('M22') }, maxTurn: 0, deploy: { tosa: ZT, mima: ZM } };
     }
     if (kind === 'shinobi') { // v817・v822：密書を探せ。角屋の盤（一階 9・二階 16）。お蝶は裏の道で控えていて、戸面か母屋木が倒れると来る
-      XOBS.clear(); const c = L2I, ro = (k, at, o = {}) => { const r = ROSTER[k]; return P(r.name, 'tosa', 9, c(at), angDir(c(at), c('O16')), r.a, r.d, r.m, 2, Object.assign({ short: r.short, yojinbo: 1 }, r.o, o)); };
+      XOBS.clear(); const c = L2I, ro = (k, at, o = {}) => { const r = ROSTER[k]; return P(r.name, 'tosa', k === 'oen' ? 9 : 16, c(at), k === 'oen' ? angDir(c(at), c('O16')) : 3, r.a, r.d, r.m, 2, Object.assign({ short: r.short, yojinbo: 1 }, r.o, o)); };
       const g = (nm, sh, fl, at, a, d, m, o = {}) => P(nm, 'mima', fl, c(at), 0, a, d, m, 1, Object.assign({ short: sh, pic: null }, o));
-      const U = [ro('daizen', 'Y14', { lead: 1 }), ro('gennai', 'AC14'), ro('oen', 'BA10', { stay: true, hid: 1, delay: 999 }), P('小鉄の子分', 'tosa', 9, c('AM4'), 0, 5, 4, 8, 2, { short: '子分', pic: 'rs74', stay: true, hid: 1, delay: 999 }),
-        g('黒岩源八郎', '黒岩', 16, 'AA15', 6, 5, 9, { lead: 1 }), g('島村伝蔵', '島村', 9, 'L8', 5, 4, 8), g('堀辰之助', '堀', 9, 'AI18', 5, 4, 8), g('森喜三次', '森', 9, 'AO13', 5, 5, 8), g('赤松兵庫', '赤松', 9, 'P20', 6, 4, 8), g('宇野十蔵', '宇野', 16, 'AS18', 5, 4, 8, { tr: ['yari'] })];
+      const U = [ro('daizen', 'V15', { lead: 1 }), ro('gennai', 'V16'), ro('oen', 'BA10', { stay: true, hid: 1, delay: 999 }), P('小鉄の子分', 'tosa', 9, c('AM4'), 0, 5, 4, 8, 2, { short: '子分', pic: 'rs74', stay: true, hid: 1, delay: 999 }),
+        g('黒岩源八郎', '黒岩', 9, 'AK12', 6, 5, 9, { lead: 1 }), g('島村伝蔵', '島村', 9, 'AE10', 5, 4, 8), g('堀辰之助', '堀', 9, 'AH14', 5, 4, 8), g('森喜三次', '森', 9, 'AO13', 5, 5, 8), g('赤松兵庫', '赤松', 9, 'AL15', 6, 4, 8), g('宇野十蔵', '宇野', 9, 'AG16', 5, 4, 8, { tr: ['yari'] })];
       U.forEach((u, k) => { u.id = k; });
       const W = i => HXI[9][i].walk && inFl(9, i), A = [...Array(N).keys()], ex = snExit('裏').concat(snExit('表'));
-      const ZT = A.filter(i => W(i) && ['茶室', '水屋'].includes(HXI[9][i].name));
-      return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 9, i: U[0].i }, maxTurn: 0, exitC: ex, deploy: { tosa: ZT },
-        sn: { al: 0, box: SN_BOX.map(([[fl, id, nm]]) => ({ fl, i: c(id), nm })), real: 0, by: null, at: null, got: 0, lock: { 裏: 1, 表: 1 }, door: '裏', help: 0, kd: { tosa: 0, mima: 0 }, pk: SN_BOX.map(G => G.map(() => 0)), bk: SN_BOX.map(() => 0), wp: {} } };
+      const ZT = A.filter(i => W(i) && HXI[9][i].name === '台所'), ZU = A.filter(i => HXI[16][i] && HXI[16][i].walk && inFl(16, i) && HXI[16][i].name === '露台'); // v981（ダルマさん 2027-01-03 00:56 の写真）：用心棒は二階の露台、浪人は一階の台所から
+      return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: 9, i: c('AI18') }, maxTurn: 0, exitC: ex, deploy: { tosa: ZU, mima: ZT, fl: { tosa: 16, mima: 9 } },
+        sn: { al: 0, cd: [12, 0], box: [{ fl: 9, i: c('F23'), nm: '松の間' }], real: 0, by: null, at: null, got: 0, lock: { 裏: 1, 表: 1 }, door: '裏', help: 0, kd: { tosa: 0, mima: 0 }, pk: [[0, 0]], bk: [0], wp: {}, wd: {} } };
     }
     if (kind === 'sannin' || kind === 'kadowakashi') { // v790（ダルマさん 2026-12-28「イ　ウ」）：用心棒の2人組と、謎の女お蝶の場面（作り話）
       XOBS.clear(); const c = (r, q) => r * COLS + q;
@@ -1769,9 +1773,9 @@ const ENG = (() => {
       case 'hiku': wnMakiFall(st, u, seg, say); break;
       case 'yobu': dcCall(st, u, seg, say); break; // v913
       case 'akari': if (st.dc && st.dc.by === u.id) { st.dc.on = st.dc.on ? 0 : 1; say(`${u.name}は提灯の灯を${st.dc.on ? 'つけた' : '消した'}`, seg, 'info', { type: 'ak', who: u.id }); useOpen(st); } break;
-      case 'saga': { if (st.wn) { wnOpen(st, u, seg, say); break; } const b = snBox(st, u, u), S = st.sn; if (b === 2) { snCand().forEach((G, k) => G.forEach((c, j) => { if (snTouch(u.fl, u.i, c)) S.pk[k][j] = 1; })); say(`${u.name}は文箱を見つけられなかった`, seg, 'info'); break; } if (!b) { say(`${u.name}は何も見つけられなかった`, seg, 'info'); break; }
-        if (b === 1) { S.by = u.id; S.at = null; say(`${u.name}が密書を拾った`, seg); break; } b.op = 1; S.bk[S.box.indexOf(b)] = 1;
-        if (S.box.indexOf(b) === S.real) { S.by = u.id; S.got = 1; S.lock[S.door] = 0; say(`${u.name}が${b.nm}の文箱から密書を見つけた`, seg); } else say(`${u.name}が${b.nm}の文箱を開けた。密書はない`, seg, 'info'); break; } // v817
+      case 'saga': { if (st.wn) { wnOpen(st, u, seg, say); break; } const b = snBox(st, u, u), S = st.sn; if (b === 2) {  say(`${u.name}は文箱を見つけられなかった`, seg, 'info'); break; } if (!b) { say(`${u.name}は何も見つけられなかった`, seg, 'info'); break; }
+        if (b === 1) { S.by = u.id; S.at = null; say(`${u.name}が密書を拾った`, seg, 'info', { type: 'sg' }); break; } b.op = 1; S.bk[S.box.indexOf(b)] = 1;
+        if (S.box.indexOf(b) === S.real) { S.by = u.id; S.got = 1; S.lock[S.door] = 0; say(`${u.name}が${b.nm}の文箱から密書を見つけた`, seg, 'info', { type: 'sg' }); } else say(`${u.name}が${b.nm}の文箱を開けた。密書はない`, seg, 'info'); break; } // v817
       case 'kane': { const K = st.kane; if (!K || K.by != null || K.fl !== u.fl || dist(K.i, u.i) > 1) { say(`${u.name}は金包みを取れなかった`, seg, 'info'); break; } K.by = u.id; u.norun = true; if (st.kind === 'serizawa') say(`${u.name}が${K.got ? '落ちていた金箱を拾った' : '蔵の金箱を奪った'}`, seg, 'drop', { type: 'kin', u: u.id, i: u.i }); else say(`${u.name}が${K.got ? '落ちていた' : '金箱の'}金包みを奪った`, seg, 'drop'); K.got = 1; break; } // v777
       case 'nuku': case 'kae': case 'tashi': case 'tsure': case 'kagi': kkAct(st, u, a, seg, say); break; // v870
       case 'ugokuna': arCall(st, u, seg, say); break; // v853
@@ -3162,7 +3166,7 @@ const ENG = (() => {
   const teamClock = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
   function teamView(st, side) { const V = visibleTo(st, side), b = JSON.parse(JSON.stringify(st)), op = side === 'tosa' ? 'mima' : 'tosa', un = new Set(); b.log = []; b.kd = null; b.lastPl = {}; delete b.repSig;
     if (b.wn && side === 'mima') { if (b.wn.k === 'sz') { for (const k in b.wn.tr) if (!b.wn.tr[k].dn) delete b.wn.tr[k]; } else b.wn = JSON.parse(JSON.stringify(wnMask(b.wn, 'mima'))); }
-    if (b.sn) { const S = b.sn; if (side === 'tosa') { if (!S.got) S.real = -1; S.box.forEach((x, k) => { if (!S.bk[k]) { x.fl = -9; x.i = -1; } }); } else { S.by = null; S.at = null; S.got = 0; S.real = -1; } if (!S.kd[side]) S.door = '裏'; } // 見ていない文箱・開いた戸・密書の持ち主
+    if (b.sn) { const S = b.sn; if (side === 'tosa') { if (!S.got) S.real = -1; S.box.forEach((x, k) => { if (!S.bk[k]) { x.fl = -9; x.i = -1; } }); } else { S.by = null; S.at = null; S.got = 0; S.real = -1; S.cd = null; S.box = [{ fl: -9, i: -1, nm: '' }]; S.bk = [0]; S.pk = [[0, 0]]; } if (!S.kd[side]) S.door = '裏'; } // 見ていない文箱・開いた戸・密書の持ち主
     if (b.kk) b.kk = kkMask(st, side); if (b.ar && side === 'mima') { delete b.ar.tm; for (const u of b.units) if (u.kyaku && !u.rev && !u.out) { for (const k of ['spy', 'fukuro', 'big', 'kwait', 'sp']) delete u[k]; Object.assign(u, { npc: true, atk: 5, def: 4, mor: 6, life: 6 }); } } // 正体の分からない客は、みなただの客とみなす
     if (b.hm) b.hm = side === 'mima' ? { see: b.hm.see, wp: b.hm.wp, amb: b.hm.amb } : { sk: b.hm.sk }; if (b.kg) b.kg = { n: 0, post: {}, see: side === 'mima' ? b.kg.see : {}, sk: side === 'tosa' ? b.kg.sk : {} };
     if (b.dc) { b.dc.post = {}; delete b.dc.rt; if (side === 'tosa') { delete b.dc.see; if (b.dc.yo) b.dc.yo.by = []; } else if (!V.has(b.dc.by)) b.dc.on = 0; }

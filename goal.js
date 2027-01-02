@@ -3,7 +3,7 @@
 // v820（ダルマさん 2026-12-28 20:47）：密書を見つけたら、だれが持っているかを金の札で出す。守る側には出さない
 function snGoal(st) { const S = st.sn, g = typeof G !== 'undefined' && G && G.st === st ? G : null, F = g && g.playFrame && g.playFrame.sn, by = F ? F.by : S.by, op = F && F.op ? F.op : S.box.map(b => b.op), chip = t => `<span class="gsho">密書 ${t}</span>`;
   if (g && g.me !== 'tosa') return '密書を持ち出される';
-  return by != null ? chip(st.units[by].short) + ((k => k ? S.door + 'の戸へ' : '開いた戸は？')((F && F.kd || S.kd || {}).tosa)) : S.at ? chip('落ちた') + '拾って外へ' : `密書を探す（残り${op.filter(x => !x).length}箱）`; }
+  return by != null ? chip(st.units[by].short) + ((k => k ? S.door + 'の戸へ' : '開いた戸は？')((F && F.kd || S.kd || {}).tosa)) : S.at ? chip('落ちた') + '拾って外へ' : ((F && F.bk || S.bk)[0] ? `密書は${S.box[0].nm}` : '密書を探す（候補は2部屋）'); }
 // v835：三人の用心棒。金がだれの手にあるか
 function wnGoal(st) { const g = typeof G !== 'undefined' && G && G.st === st ? G : null, S = g && typeof wnNow === 'function' ? wnNow() : st.wn; if (S.q) return '金を木戸の外へ（いまは用心棒の手に）'; if (S.by != null && st.units[S.by].side === 'tosa') return `金を木戸の外へ（いまは${st.units[S.by].short}の手に）`; return S.by != null ? `金は${st.units[S.by].short}の手に。木戸の外へ` : S.at != null ? '落ちた金を木戸の外へ' : '金を木戸の外へ'; }
 function goalsOf(st) { const U = st.units, k = st.kind, S = sd => U.filter(u => u.side === sd), dn = (sd, f) => S(sd).filter(u => u.out && !u.esc && (!f || f(u))).length, nm = u => u.short || u.name;
@@ -82,8 +82,7 @@ function drawAl() { const st = typeof G !== 'undefined' && G && G.st, gm = $('#g
   if (me) { const op = F.op || S.box.map(b => b.op ? 1 : 0), n = op.reduce((a, b) => a + b, 0), by = F.by, bk = (F.bk || S.bk).slice(), o = nw && G.boxS; G.boxS = { op, n, by, bk };
     if (o) { const k = op.findIndex((x, i) => x && !o.op[i]), hit = by != null && o.by == null, nb = bk.findIndex((x, i) => x && !o.bk[i] && !op[i]);
       if (hit) band('hit', n > o.n ? '密書を見つけた！' : '密書を拾った！', `${st.units[by].short}が持った。${kd ? `${S.door}の戸から外へ` : '戸が1つだけ開いた。灯りのともった戸を探せ'}`);
-      else if (k >= 0) band('', '空だった', `${S.box[k].nm}の文箱は空。残りの文箱は${op.filter(x => !x).length}つ`);
-      else if (nb >= 0) band('', '文箱を見つけた', `${S.box[nb].nm}にある。すぐそばで「探す」を置く`); }
+      else if (nb >= 0) { const r = E.snCand(S)[0].findIndex(c => c.fl === S.box[nb].fl && c.i === S.box[nb].i); (F.pk || S.pk)[0][r] ? band('hit', '文箱があった！', `${S.box[nb].nm}の隅。すぐそばで「探す」を置く`) : band('', 'ここにはない', `文箱は、もう片方の${S.box[nb].nm}にある`); }; }
     const h = F.help || 0, oh = G.helpS; G.helpS = h; if (nw && oh != null && h > oh) { if (h === 1) band('oen', 'お蝶が助けに来た！', '仲居部屋から出てきた。次の巡から動かせる'); else band('oen', '小鉄の子分が飛び出した！', `${S.got ? S.door + 'の戸から' : '台所の土間から'}出てきた。次の巡から動かせる`); } }
   if (nw && kd && !ok) { if (me) kd === S.door ? band('hit', `${kd}の戸に灯り！`, '小鉄の子分が閂を外した。ここから出られる') : band('', `${kd}の戸は暗い`, `閉まっている。開いているのは${S.door}の戸だ`); else band('hit', `${S.door}の戸に灯り！`, '閂が外れている。ここから逃げる気だ'); }
   if (al < 2) G.alS = 1; else if (G.alS) { G.alS = 0; const q = $('#alsplash') || document.body.appendChild(document.createElement('div')), who = F.who || S.who || '見張り'; q.id = 'alsplash'; q.onclick = () => q.remove(); q.innerHTML = `<b>騒ぎになった！</b><p>${alWhy(who, F.why || S.why, me)}${me ? '灯がともり、見張りがみな追ってくる。<br>3巡見つからなければ静まる。それまでは、声を立てさせずに倒すことはできない' : '灯がともり、仲間のみなが知った'}</p><i>押すと閉じる</i>`; Object.assign(q.style, { left: r.left + 'px', width: r.width + 'px', top: r.top + r.height * .3 + 'px' }); setTimeout(() => q.remove(), 6000); } }
