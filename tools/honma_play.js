@@ -13,7 +13,7 @@ if (cmd === 'init') { const me = a1, op = me === 'tosa' ? 'mima' : 'tosa', seed 
 const S = JSON.parse(fs.readFileSync(F)), { me, seed, st } = S, op = me === 'tosa' ? 'mima' : 'tosa'; E.useOpen(st); if (st.over) { console.log(st.over); process.exit(); } if (cmd === 'see') { line(st, me); process.exit(); }
 const O = JSON.parse(a1 || '{}'), G = O.g || {}, V = E.visibleTo(st, me), base = JSON.parse(JSON.stringify(st)); base.log = [];
 // 見えない敵：最後に見聞きした所。なければ始めの所の見当
-const GU = (me === 'tosa' ? ['AK13', 'AC21', 'U11', 'U10', 'AZ16', 'AZ17'] : ['I16']).map(L); const un = new Set();
+const GU = (me === 'tosa' ? ['AK13', 'AC21', 'U11', 'U10', 'AZ16', 'AZ17'] : ['J12']).map(L); const un = new Set();
 for (const u of base.units) if (u.side === op && !u.out && !V.has(u.id)) { un.add(u.id); u.life = u.mor; u.delay = 0; const l = st.last[me + u.id], free = i => !base.units.some(w => w !== u && !w.out && w.i === i); if (l && l.i >= 0 && free(l.i)) u.i = l.i; else { const g = GU.find(free); if (g != null) u.i = g; } u.queue = []; }
 const N = +process.env.N || 12, R = E.rng(seed * 13 + st.turn), bs = JSON.stringify(base), cl = () => JSON.parse(bs), sh = L0 => { for (let i = L0.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L0[i], L0[j]] = [L0[j], L0[i]]; } return L0; };
 const D = {}; for (const [n, c] of Object.entries(G)) { const m = new Map([[L(c), 0]]), q = [L(c)]; while (q.length) { const x = q.shift(); for (let d = 0; d < 6; d++) { const t = E.stepTo(4, x, d); if (!t || t[0] !== 4 || m.has(t[1])) continue; m.set(t[1], m.get(x) + 1); q.push(t[1]); } } D[n] = m; }
