@@ -734,11 +734,21 @@ const ENG = (() => {
   const hmWest = k => { if (k.i < 0 || k.age > 3 || k.vg) return false; /* 気配だけでは、四条通の手前を離れない */ const g = L => { const D = hmD(L); return D.has(k.i) ? D.get(k.i) : 99; }; return g(['BF3', 'BF4', 'BF5', 'BE1']) + 4 < g(['BE16', 'BE17', 'BE18', 'BE31']); };
   // v963（ダルマさん 2027-01-02 15:07「あ」・15:12「ok」）：河原から四条通へ石段で上がれる。本間が河原へ回ったのを見たら（聞いた場所でも。気配だけでは動かない）、弘瀬は石段の上（HM_K）で待つ
   const hmRiver = st => { const k = hmAt(st), m = ((st.hm || {}).see || {})[0], rv = i => i >= 0 && /^(河原|浅瀬|桟橋)$/.test(HXI[4][i].name); if (k.i >= 0 && !k.vg && k.age <= 8) return rv(k.i); return m && st.turn - m[1] <= 8 ? rv(m[0]) : st.turn >= 7; /* 7巡たっても行方が分からなければ、石段を見張る（水ぎわを走られると、だれにも見えずに橋へ抜けた） */ };
-  const hmHold = st => hmWest(hmAt(st)) ? HM_Wt : hmRiver(st) ? HM_K : HM_S;
+  // v965（ダルマさん 2027-01-02 16:39「実施」・ア）：仲間が近くに来るまで、1人で本間に近づかない（3局とも、先に倒れた1人は仲間より先に着いていた）。hmSolo＝本間から歩いて6マス以内の刺客が1人だけ。逃げ道まで8マス以内・本間が遅れているか傷が深いときは、1人でも行く
+  const HM_OUT = ['BE16', 'BE17', 'BE18', 'BF3', 'BF4', 'BF5', 'BE1', 'BE31'];
+  const hmSolo = st => { const k = hmAt(st), h = st.units[0]; if (k.i < 0 || !alive(h)) return false; const X = hmD(HM_OUT), D = floodD(4, [k.i], 6); return (X.has(k.i) ? X.get(k.i) : 99) > 8 && !(k.age === 0 && (lagOf(h) >= 2 || h.life <= 2)) && st.units.filter(w => w.side === 'mima' && alive(w) && D.has(w.i)).length < 2; };
+  // 前を向いたまま、仲間の方へ2マスまで下がって受ける。下がれなければその場で受ける
+  function hmBack(st, u, M, h) { const al = M.filter(w => w !== u && !HM_S[w.id]).map(w => w.i), A = al.length ? floodD(4, al, 60) : new Map(), sc = i => A.has(i) ? A.get(i) : 99, p = faceTo(st, u, [], h.i); for (let z = 0; z < 2; z++) { const s = applyPlan(st, u, p), c = ['l', 'r'].map(x => ({ c: 'back', s: x })).filter(a => canAdd(st, u, p, a)).map(a => ({ a, e: applyPlan(st, u, p.concat([a])) })).filter(o => o.e.ok !== false && o.e.i !== s.i && !occupied(st, 4, o.e.i, u) && dist(o.e.i, h.i) > dist(s.i, h.i)).sort((x, y) => sc(x.e.i) - sc(y.e.i) || x.e.i - y.e.i)[0]; if (!c) break; p.push(c.a); }
+    const g = { c: u.stance === '下段' ? 'parry' : 'block' }; while (p.length < 4 && canAdd(st, u, p, g)) p.push(Object.assign({}, g)); return p.length ? p : null; }
+  // ウ：木屋町通へ回ったのを見たら、見失っても5巡は弘瀬・田辺を西に残す（前は気配だけになるたびに戻った）
+  const hmWestM = st => { const k = hmAt(st), m = ((st.hm || {}).see || {})[0]; if (k.i >= 0 && !k.vg && k.age <= 3) return hmWest(k); return !!m && st.turn - m[1] <= 5 && hmWest({ i: m[0], age: 0 }); };
+  const hmHold = st => hmWestM(st) ? HM_Wt : hmRiver(st) ? HM_K : HM_S;
   function hmPlan(st, u) { if (u.side !== 'mima' || !alive(u) || u.fl !== 4 || !alive(st.units[0])) return null; const h = st.units[0], k = hmAt(st), M = st.units.filter(w => w.side === 'mima' && alive(w)), D = k.i >= 0 ? floodD(4, [k.i], 99) : new Map(), wk = w => D.has(w.i) ? D.get(w.i) : 99, row = i => Math.floor(i / COLS);
     const fin = p => { const g = { c: u.stance === '下段' ? 'parry' : 'block' }; while (p.length < 4 && canAdd(st, u, p, g)) p.push(Object.assign({}, g)); if (!p.length && canAdd(st, u, p, { c: 'wait' })) p.push({ c: 'wait' }); return p; }, look = (p, j) => fin(faceTo(st, u, p, j));
     const av = new Set(M.filter(w => w !== u).map(w => 4 * N + w.i)), go = (ok, j) => { const f = (fl, i) => fl === 4 && ok(i) && !occupied(st, 4, i, u), q = bfsAv(st, u, f, av), q0 = bfs(st, u, f), p = f(4, u.i) ? [] : chWalk(st, u, f, q && q0 && q.length <= q0.length + 5 ? av : null); return look(p, j); } /* 仲間をよけて遠回りしすぎない */, to = (t, j) => go(i => i === L2I(t), j);
     const mate = n => M.some(w => w !== u && wk(w) <= n);
+    const solo = hmSolo(st); if (solo && !HM_S[u.id] && !k.age && wk(u) <= 4) return wk(u) <= 1 ? null : hmBack(st, u, M, h);
+    if (solo && !HM_S[u.id] && k.age <= 2 && D.has(u.i) && wk(u) <= 12 && !mate(wk(u) + 2)) return wk(u) <= 5 ? look([], k.i) : go(i => D.has(i) && D.get(i) >= 5 && D.get(i) <= Math.max(6, wk(u) - 2), k.i); // 近づきすぎずに、仲間を待つ
     if (!k.age && wk(u) <= 3) return mate(5) || wk(u) <= 1 || lagOf(h) >= 2 ? null : look([], k.i); // 1人では斬りかからない（すぐそばに来られたら斬り合う）
     const help = !k.age && M.some(w => w !== u && wk(w) <= 2);
     if (HM_S[u.id] && !(u.id === 5 && help && wk(u) <= 10)) { const G = hmHold(st); return to(G[u.id], k.age <= 2 && wk(u) <= 14 ? k.i : L2I(G === HM_Wt ? 'AX5' : G === HM_K && u.id === 5 ? 'BC28' : 'AX17')); }
@@ -746,7 +756,7 @@ const ENG = (() => {
     if (u.id >= 3 && !help && k.age <= 2 && /路地/.test(HXI[4][u.i].name) && Math.abs(row(u.i) - row(L2I('U11'))) <= 1 && HXI[4][k.i].name === '先斗町通' && row(k.i) <= row(L2I('U10')) + 1 && M.length === 6) return look([], L2I(HM_AMB[u.id])); // 北の路地の2人は、本間が前を通り過ぎるまで出ない（後ろから斬る）
     if (k.vg && k.age <= 2 && !(H.indexOf(u) <= 1 && wk(u) <= 20) && (st.turn >= 7 || M.length < 6 || ((((st.hm || {}).see || {})[0] || [0, 99])[1] < st.turn - 3))) return to(HM_LOST[u.id][0], L2I(HM_LOST[u.id][1])); // 姿を見ないまま音だけ続くときは、残りの2人は逃げ道の口へ
     if (k.vg && k.age <= 2 && !(H.indexOf(u) <= 1 && wk(u) <= 20)) return look([], L2I(dist(u.i, L2I(HM_LOST[u.id][0])) <= 1 ? HM_LOST[u.id][1] : HM_AMB[u.id])); // 気配だけなら、近い2人までが見に行く
-    if (k.vg && k.age <= 2 && wk(u) > 2) return go(i => D.has(i) && D.get(i) <= 2, k.i);
+    if (k.vg && k.age <= 2 && wk(u) > 2) { const r = mate(wk(u) + 2) && !(solo && wk(u) <= 7 && !mate(7)) ? 2 : 5; return wk(u) <= r ? look([], k.i) : go(i => D.has(i) && D.get(i) <= r, k.i); }
     if (k.age <= 2 && (low || H.filter(w => wk(w) <= 12).length >= 2) || help && u.id === 5) { const n = H.indexOf(u), str = HXI[4][k.i].name === '先斗町通';
       const X = hmD(['BE16', 'BE17', 'BE18', 'BF3', 'BF4', 'BF5', 'BE1', 'BE31']), U0 = floodD(4, [u.i], 60), b = X.has(k.i) ? X.get(k.i) : 99, C = [...D].filter(([i, n2]) => n2 >= 2 && X.has(i) && n2 + X.get(i) <= b + 1 && U0.has(i) && U0.get(i) <= n2 * .8 && !occupied(st, 4, i, u)).sort((x, y) => (u.id === 1 && !str ? U0.get(x[0]) - U0.get(y[0]) : 0) || x[1] - y[1] || U0.get(x[0]) - U0.get(y[0]) || x[0] - y[0])[0]; // 逃げ道の先で先に着ける所があれば、そこへ（前から寄る）。通りの外なら、新兵衛はいちばん近い所で前をふさいで待つ
       if (C && !(u.id >= 3 && str && wk(u) <= 12) && (n > 1 || C[1] <= 8 || u.id === 1 && !str) && !(wk(u) <= 4 && !k.age)) return go(i => i === C[0], k.i);
@@ -3078,7 +3088,7 @@ const ENG = (() => {
   const T_KEY = { omiya: ['龍馬'], yagi: ['芹沢'], rikishi: ['芹沢'], honma: ['本間'], sumiya: ['丹波屋'], sanjo: ['菅野', '井上'], futatsu: ['新蔵', '小鉄'], sannin: ['黒岩'], karakuri: ['戸面', '黒岩'], kadowakashi: ['お蝶', '新蔵'], hikeshi: ['新吉', '辰五郎', '新蔵'], teradaya: ['龍馬'], hanaya: ['三浦'], serizawa: ['芹沢'], dochu: ['黒岩'], keigo: ['勝'] };
   const T_RUN = { omiya: '龍馬', yagi: '芹沢', honma: '本間', sumiya: '丹波屋', teradaya: '龍馬', hanaya: '三浦', kadowakashi: 'お蝶', hikeshi: '新吉', ikedaya: '*', abura: '*' }, T_ESC = ['ikedaya', 'abura'];
   // まだ斬り合いにならない所では、いつもの AI のまま（騒ぎの前の密書・約束の間と頭巾の下が分からない間のからくり錠）
-  const teamOff = (st, side) => !!(st.sn && st.sn.al < 2 || st.kk && (!st.kk.al || side === 'tosa' && st.units[8].hd));
+  const teamOff = (st, side) => !!(st.sn && st.sn.al < 2 || st.kk && (!st.kk.al || side === 'tosa' && st.units[8].hd) || st.kind === 'honma' && side === 'mima' && hmSolo(st) && !st.units.some(w => w.side === 'mima' && alive(w) && w.fl === 4 && dist(w.i, st.units[0].i) <= 1 && visibleTo(st, 'mima').has(0)));
   // 斬る相手に数えない人：縛られた人・ただの客・まだ正体の分からない客・連れて行く大和屋
   const teamFoe = (st, side, w) => !w.bound && !w.npc && !w.yt && !w.nt && !w.hid && !(side === 'mima' && w.kyaku && !(w.rev && w.spy));
   const teamAct = (st, side, u, foe) => !(st.sn && u.stay) && !u.bound && !u.sleep && !u.kago && !u.yt && !u.hid && !(u.kyaku && !u.rev && !foe.some(f => f.fl === u.fl && dist(f.i, u.i) <= 2)); // 正体の知れていない間者は、2マス以内に寄るまで客のふり
