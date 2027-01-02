@@ -1431,7 +1431,7 @@ function goTitle() {
   pinOff(); closeUnitMenu(); closeMini(); closeCardTip(); saveGame(); showTitle();
 }
 function againList() { showTitle(); $('#pk-list').style.display = 'flex'; } // v658：「もう一度」はシナリオの選択画面へ（ダルマさん 2026-12-24）
-function showTitle() { closeMini(); closeCardTip(); $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
+function showTitle() { pinOff(); closeUnitMenu(); closeMini(); closeCardTip(); if (G) G.wnTip = null; ['wntip', 'barmenu'].forEach(k => { const e = document.getElementById(k); if (e) e.remove(); }); /* v976（ダルマさんの写真 2027-01-02 21:28）：罠の解説の窓が、最初の画面に残っていた */ $('#game').style.display = 'none'; $('#title').style.display = ''; document.querySelectorAll('.tpop').forEach(e => e.style.display = 'none'); showResume(); }
 
 // ---------- 途中経過の自動保存（1台で遊ぶゲーム）。更新のあとは自動で続きから、ほかはタイトルの「続きから」 ----------
 const SAVEK = 'cb_game', SAVEV = 2; // 保存の形を変えたら SAVEV を上げる
