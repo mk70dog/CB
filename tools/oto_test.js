@@ -1,0 +1,15 @@
+// v969：「足音」の範囲（E.noiseList）が、本当の解決で敵に聞こえた音と合うか。1人だけ歩かせ、見えない所に聞き手を1人置く（対局はしない）。node tools/oto_test.js
+const fs = require('fs'), path = require('path'); process.chdir(path.join(__dirname, '..'));
+globalThis.MAPDATA = require('../mapdata_node.js'); const E = require('../engine.js');
+let n = 0, bad = 0, heard = 0; const kinds = {};
+for (const kd of ['honma', 'abura', 'omiya', 'ikedaya', 'dochu', 'sakurada', 'sannin', 'keigo']) { const R = E.rng(969); let m = 0;
+  for (let t = 0; t < 1500 && m < 250; t++) { const st = E.scenario(kd); st.seed = 5 + t; st.judge = 'fuda'; st.temax = 4; const A = st.units.filter(x => !x.out && x.i >= 0 && !x.bound && !x.hd && !x.merchant), u = A[Math.floor(R() * A.length)], w = A.filter(x => x.side !== u.side)[Math.floor(R() * A.filter(x => x.side !== u.side).length)]; if (!w) continue;
+    st.units.forEach(x => { if (x !== u && x !== w) { x.fl = u.fl === 1 ? 2 : 1; x.i = 5 * E.COLS + 3 + x.id; x.yt = 1; } }); u.delay = w.delay = 0; u.drunk = w.drunk = 0; u.hidden = w.hidden = false; st.last = {}; if (st.wn) { st.wn.tr = {}; }
+    const C = []; for (let i = 0; i < E.COLS * E.ROWS; i++) if (E.HXI[u.fl][i] && E.HXI[u.fl][i].walk) C.push(i); const pick = () => C[Math.floor(R() * C.length)]; if (t % 3) { u.i = pick(); w.fl = u.fl; w.i = pick(); } if (u.i === w.i || E.dist(u.i, w.i) < 2) continue; u.dir = Math.floor(R() * 6); w.dir = Math.floor(R() * 6);
+    const P = [], D = [{ c: 'fwd', s: 'l' }, { c: 'fwd', s: 'r' }, { c: 'run' }, { c: 'run', s: 'l' }, { c: 'back', s: 'l' }, { c: 'stepl' }, { c: 'tl' }, { c: 'tr' }, { c: 'open' }, { c: 'close' }, { c: 'block' }, { c: 'cut', t: '胴' }, { c: 'thrust' }, { c: 'fumi', s: 'l' }]; for (let k = 0; k < 7; k++) { const a = Object.assign({}, D[Math.floor(R() * D.length)]); if (E.canAdd(st, u, P, a)) P.push(a); } if (!P.length) continue;
+    const sees = () => E.visibleTo(st, w.side).has(u.id) || E.visibleTo(st, u.side).has(w.id); if (sees()) continue; const L = E.noiseList(st, u, P, () => true), pl = {}; st.units.forEach(x => pl[x.id] = []); pl[u.id] = P;
+    let want = null; for (const a of L) { const d = E.hearLv(Object.assign({}, st, { rain: false, kind: st.kind === 'sakurada' ? 'x' : st.kind }), w, a.fl, a.i, a.n); if (d) want = [d, a.fl, a.i, a.n[2]]; }
+    const res = E.resolveTurn(st, pl, E.rng(3)); const txt = res.ev.map(e => e.t).join('／'); if (sees() || /見つけた|倒れ|間に合わな|背を向け|ふさ|かか|おち|当た|逃げ/.test(txt)) continue;
+    const g = st.last[w.side + u.id]; m++; n++; if (g) heard++; const ok = !want ? !g : g && (want[0] === 2 ? !g.vague && g.fl === want[1] && g.i === want[2] : (g.vague && g.k === want[3] || st.wn && !g.vague && g.i === want[2])); if (want) kinds[want[3]] = (kinds[want[3]] || 0) + 1; if (!ok) { bad++; if (bad < 8) console.log('だめ', kd, u.name, E.idOf(u.i), '聞き手', E.idOf(w.i), JSON.stringify(P), '予想', JSON.stringify(want), '実際', JSON.stringify(g), txt.slice(0, 120)); } }
+  console.log(kd, m); }
+console.log('見た数', n, '聞こえた', heard, JSON.stringify(kinds)); console.log('だめ', bad); process.exit(bad ? 1 : 0);
