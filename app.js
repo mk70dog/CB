@@ -717,7 +717,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
       + (E.pairOf(fl) ? [E.pairOf(fl).lo, E.pairOf(fl).hi] : []).map(f => `<button class="floor ${f === fl ? 'on' : ''}" onclick="G.floor=${f};render()">${f === E.pairOf(fl).hi ? '二階' : '一階'}<span>${'●'.repeat(cnt(f))}</span></button>`).join('')
       + bar('eye', G.losMode ? (G.losWho != null ? st.units[G.losWho].short : '選んだ人') : '視界', "G.losMode=G.losMode?null:'one';G.losWho=null;render()", G.losMode ? 'on' : '')
       + (G.losTarget != null ? bar('cross', '線を消す', 'G.losTarget=null;G.tapMode=null;G.losFrom=null;render()') : '')
-      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + bar('oto', '足音', 'G.otoOn=!G.otoOn;render()', G.otoOn ? 'on' : '') + lateBar() + '<i class="barend"></i>' + bar('reload', up ? 'v' + NEWV + 'へ' : '更新', 'appUpdate()', 'barup' + (up ? ' new' : '')) + bar('home', '最初へ', 'goTitle()'); // v894（ダルマさん 2026-12-30 23:02〜23:05「実施」）：「視線」はやめ、更新・最初へを右端に
+      + (doorList(G.floor).length ? bar('door', '襖・戸', 'G.doorOn=!G.doorOn;render()', G.doorOn ? 'on' : '') : '') + bar('oto', '足音', 'G.otoOn=!G.otoOn;render()', G.otoOn ? 'on' : '') + junBar() + lateBar() + '<i class="barend"></i>' + bar('reload', up ? 'v' + NEWV + 'へ' : '更新', 'appUpdate()', 'barup' + (up ? ' new' : '')) + bar('home', '最初へ', 'goTitle()'); // v894（ダルマさん 2026-12-30 23:02〜23:05「実施」）：「視線」はやめ、更新・最初へを右端に
     fitLate(); drawBarMenu(); drawHandle(); }
   renderPanel(); pinSync(); if (G.slideFix) G.slideFix(); /* v923：すべっている途中の駒は、途中の所に描き直す */
 }
@@ -761,6 +761,8 @@ const tipHTML = (title, body) => `<div class="hint tip" onclick="toggleTip()"><b
 const lateW = w => { const o = []; for (const x of w.split('・')) { const l = o[o.length - 1]; if (l && l[0] === x) l[1]++; else o.push([x, 1]); } return o.map(([x, n]) => n > 1 ? `${x}×${n}` : x).join('・'); };
 const lateL = () => G.phase === 'plan' && !G.st.over ? G.st.units.filter(u => myU(u) && !u.out && u.late) : [];
 const lateIt = u => `<b>${vU(u).short}</b> ${lateW(u.late.w)}`, lateJ = L => L.map(lateIt).join('<i>／</i>');
+// v978（ダルマさん 2027-01-02 22:49〜22:59「い　実施」・見本い）：下のバーに今の巡。再生中は、再生している巡。配置の間は出さない
+function junBar() { const st = G.st; if (G.phase === 'setup' || !st) return ''; if (G.phase === 'plan' && !st.over) G.junT = st.turn; const mx = st.maxTurn || E.turnMax(st), n = Math.min(mx || 99, G.phase === 'plan' && !st.over || G.junT == null ? st.turn : G.junT); return `<div class="barjun" aria-label="${n}巡目"><b>${n}</b><i>巡${mx ? '／' + mx : '目'}</i></div>`; }
 function lateBar() { const L = lateL(); return L.length ? `<div class="latebar" onclick="lateAll(event)"><small>前の巡　間に合わず</small><p>${lateJ(L)}</p></div>` : ''; }
 function fitLate() { const d = document.querySelector('#floors .latebar'); if (!d) return; const p = d.querySelector('p'), L = lateL(), fb = $('#floors'), up = fb.querySelector('.barend'); d.style.display = 'none'; const q = d.previousElementSibling, fr = up.getBoundingClientRect().left - (q ? q.getBoundingClientRect().right : 0) - 14; d.style.display = ''; /* 勝ち負けの帯に255を残す。残せないときは、帯は盤の下の端へ移る */ const W = fr - 255 >= 150 ? Math.min(330, fr - 255) : Math.max(90, Math.min(330, fr)); d.style.maxWidth = W + 'px'; const over = () => p.scrollWidth > p.clientWidth + 1;
   for (let f = 14; f >= 11 && (p.style.fontSize = f + 'px', over()); f--); for (let n = L.length - 1; n > 0 && over(); n--) p.innerHTML = lateJ(L.slice(0, n)) + `<i>／</i>ほか${L.length - n}人`; }
