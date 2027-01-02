@@ -1861,6 +1861,15 @@ function showCardTip(btn) {
   P.addEventListener('click', ev => { if (fired) { fired = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
   P.addEventListener('contextmenu', ev => { const b = ev.target.closest('.hcard'); if (b) { ev.preventDefault(); showCardTip(b); } });
 }
+// v968（ダルマさん 2027-01-02 17:32「完了を選択したが反応しない」）：右の欄の赤いボタン（殺陣札完了・始める）は、押した所と離した所がボタンの上なら必ず効かせる。
+// 前は、押している間に画面が描き直されたとき（トラックパッド）と、指が横へ少しずれたとき（iPad が「引いた」とみなす）に、タップが消えていた。押したのに別の物が上にあったときは、システムログに残す
+{ let D = null, hit = 0, sy = 0; const go = () => document.querySelector('#panel button.go'), inb = (b, x, y, m) => { if (!b || b.disabled) return false; const r = b.getBoundingClientRect(); return r.width > 0 && x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m; };
+  const down = (t, x, y) => { const b = go(); D = null; if (!inb(b, x, y, 0)) return; const on = t && t.closest && t.closest('#panel button.go'); if (!on) { if (!(t && t.closest && t.closest('#umenu,#ctip,#mcard'))) sysLog('操作', `決定のボタンの上に別の物があった（${t ? t.tagName + '#' + (t.id || '') : 'なし'}）`); return; } D = { k: b.getAttribute('onclick'), n: hit }; };
+  const up = (x, y) => { const d = D; D = null; if (!d || !inb(go(), x, y, 14)) return; setTimeout(() => { const b = go(); if (hit !== d.n || !b || b.disabled || b.getAttribute('onclick') !== d.k) return; sysLog('操作', '決定の押しが消えたので、押したことにした'); b.click(); sy = Date.now(); }, 90); };
+  document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#panel button.go')) { if (Date.now() - sy < 500) { ev.stopPropagation(); ev.preventDefault(); return; } /* 遅れて届いた同じ押しで、2回進めない */ hit++; } }, true);
+  document.addEventListener('touchstart', ev => { if (ev.touches.length !== 1) { D = null; return; } down(ev.target, ev.touches[0].clientX, ev.touches[0].clientY); if (D) ev.target.addEventListener('touchend', e => { const p = e.changedTouches[0]; if (p) up(p.clientX, p.clientY); }, { once: true, passive: true }); /* 描き直しで押した物が消えても、離したことが分かるように */ }, { capture: true, passive: true });
+  document.addEventListener('touchend', ev => { const p = ev.changedTouches[0]; if (p) up(p.clientX, p.clientY); }, { capture: true, passive: true }); document.addEventListener('touchcancel', () => { D = null; }, true);
+  document.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse' && ev.button === 0) down(ev.target, ev.clientX, ev.clientY); }, true); document.addEventListener('pointerup', ev => { if (ev.pointerType === 'mouse') up(ev.clientX, ev.clientY); }, true); }
 // カーソルが手札と詳細の外に出たら閉じる（少し待つので、詳細へ移して引くこともできる）。指は外を触ると閉じる
 { let off = 0; const keep = el => el && el.closest && el.closest('.hcard, #ctip'), stay = () => { clearTimeout(off); off = 0; }, leave = () => { if (TIPC && !off) off = setTimeout(() => { off = 0; closeCardTip(); }, 400); };
   document.addEventListener('pointerover', ev => { if (ev.pointerType === 'mouse') keep(ev.target) ? stay() : leave(); });
