@@ -1027,7 +1027,7 @@ const ENG = (() => {
       const goal = L2I('BB17'), // v330：新しい先斗町の盤に合わせて置き直し
         H = (nm, sd, i, foe, a, d, m, rx, o) => P(nm, sd, 4, i, angDir(i, foe), a, d, m, rx, o);
       const U = [
-        H('本間精一郎', 'tosa', L2I('C17'), goal, 6, 5, 9, 2, { short: '本間', pic: 'rs36', drunk: 2 }),
+        H('本間精一郎', 'tosa', L2I('C17'), goal, 6, 5, 9, 2, { short: '本間', pic: 'rs36' })/* v967（ダルマさん 2027-01-02 17:15「本間　はじめの遅れをなくす」）：酔い（始めの2巡、2歩まで・攻め守り−1・足音2倍）をやめた */,
         H(R0('shinbei').name, 'mima', L2I('AK13'), L2I('AK16'), R0('shinbei').a, R0('shinbei').d, R0('shinbei').m, 1, Object.assign({ short: R0('shinbei').short }, R0('shinbei').o)),
         H(R0('izo').name, 'mima', L2I('AC21'), L2I('AC17'), /* v472：新しい絵で茶屋三と四のあいだが家になったので、茶屋二と三のあいだの抜け道に潜む */ R0('izo').a, R0('izo').d, R0('izo').m, 1, Object.assign({ short: R0('izo').short, lead: 1 }, R0('izo').o)),
         H('平井収二郎', 'mima', L2I('U11'), L2I('U15'), /* v586：北の路地は U の1列だけになった */ 5, 4, 7, 2, { short: '平井', pic: 'rs37' }),
