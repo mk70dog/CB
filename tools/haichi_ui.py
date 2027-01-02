@@ -15,7 +15,9 @@ async def main():
     for c, n in (('X13', '路地'), ('V14', '路地'), ('Z12', '井戸端・どぶ板')): ck(n + 'には置けない ' + c, (await put(c)) == ['V7', True], await put(c))
     ck('畳には置ける', (await put('S6'))[0] == 'S6'); ck('土間には置ける', (await put('X10'))[0] == 'X10', await put('X10'))
     ck('線は灰色', await g.evaluate("document.querySelector('.dzone').getAttribute('stroke')") == '#b4b5ba'); ck('家具は囲まない', await g.evaluate("(()=>{const d=document.querySelector('.dzone').getAttribute('d');const q=document.createElementNS('http://www.w3.org/2000/svg','path');q.setAttribute('d',d);return ['U8','R12'].every(c=>{const i=E.L2I(c),x=E.cx(i),y=E.cy(i);const P=(d.match(/-?[\\d.]+/g)||[]).map(Number);let n=0;for(let k=0;k<P.length;k+=2)if(Math.hypot(P[k]-x,P[k+1]-y)<24)n++;return n<1||c==='R12'&&n<9})})()"))
-    await g.evaluate("deployDone();0"); await g.wait_for_timeout(300); ck('始められる', await g.evaluate("G.phase") == 'plan' and not g.er, g.er); await g.close()
+    await g.evaluate("G.sel=0;G.pick=true;render();0"); N = "document.querySelectorAll('#boardwrap path[stroke=\"#c9bfa6\"]').length+[...document.querySelectorAll('#boardwrap text')].filter(e=>/^[A-Z]{1,2}[0-9]+$/.test(e.textContent)).length"; ck('配置の間はマス目も番号も出ない', await g.evaluate(N) == 0, await g.evaluate(N)); await g.screenshot(path=f'{O}/nagaya_sel.png')
+    await g.evaluate("(()=>{const s=G.st;s.deploy.tosa=s.deploy.tosa.concat(E.L2I('X14'));s.units[1].i=E.L2I('X14');saveGame();resumeGame()})()"); await g.wait_for_timeout(300); ck('前の版の続きも建物の中だけ', await g.evaluate("G.phase==='setup'&&!G.st.deploy.tosa.includes(E.L2I('X14'))&&E.idOf(G.st.units[1].i)==='Q11'"))
+    await g.evaluate("deployDone();0"); await g.wait_for_timeout(300); ck('始められる', await g.evaluate("G.phase") == 'plan' and not g.er, g.er); await g.evaluate("G.sel=0;G.pick=true;render();0"); ck('計画中の行けるマスは出る', await g.evaluate(N) > 0); await g.close()
     n = 0
     for s in range(6):
       g = await go('sannin', 'mima'); n += await g.evaluate("G.st.units.filter(u=>u.side==='tosa'&&!/^(tatami|doma|wood|engawa)$/.test(E.HXI[u.fl][u.i].area)).length"); await g.close()

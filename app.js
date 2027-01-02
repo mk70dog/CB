@@ -237,8 +237,6 @@ function reachCells(u) { const st0 = G.st, vis = E.visibleTo(st0, u.side), hid =
 // v735（ダルマさん 2026-12-26 14:30）：色の付いたマスなのに届かないことがあった。続けて下がる・ぬかるみ・戸の手間を、道の探し方が数えていなかった。色を付けたときの札の並びで行く
 function reachRoute(u, fl, goal) { reachCells(u); const t = RCH.to && RCH.to.get(fl * E.N + goal); return t ? t[1].slice((G.plans[u.id] || []).length) : null; }
 function reachSVG(fl) { const u = G.st.units[G.sel]; if (!u || u.out || !myU(u) || stnOn()) return ''; const c = [...new Set([...reachCells(u)].filter(k => onFl(Math.floor(k / E.N), k % E.N, fl)).map(k => k % E.N))]; /* v707（ログ 2026-12-25 23:56）：階段のマスは、下の階を見ているときも出す */ return cellsSVG(fl, c); }
-// v677：配置では、選んだ駒を置けるマス（置く場所の決まっている場面・駒は、まわりのマス＝向きを変えられる所）
-function setupCells(u) { const st = G.st, z = E.zoneFor(st, u); if (!u || u.side !== G.me || u.kago || u.stay) return []; if (!z) return []; /* v962（ダルマさん 2027-01-02 14:57「周りのマスの表示を非表示にする」）：向きだけ決める場面では、まわりのマスの枠を出さない */ return z.filter(i => i === u.i || (st.kind === 'aratame' && u.side === 'tosa') || !st.units.some(w => w !== u && w.side === G.me && w.fl === u.fl && w.i === i)); }
 function cellsSVG(fl, c) { c = c.filter(i => E.inFl(fl, i)); if (!c.length) return '';
   return `<path d="${c.map(i => hexPath(i)).join('')}" fill="#e8c46a" fill-opacity=".07" stroke="#c9bfa6" stroke-opacity=".75" stroke-width="1" pointer-events="none"/>` + (G.showIds ? `<g text-anchor="middle" font-size="${(E.S * .2).toFixed(1)}" font-family="sans-serif" font-weight="600" fill="#e9dfc6" fill-opacity=".6" pointer-events="none">${c.map(i => `<text x="${E.cx(i).toFixed(1)}" y="${(E.cy(i) - E.S * .58).toFixed(1)}">${E.idOf(i)}</text>`).join('')}</g>` : ''); }
 const pickUnit = id => { const u = G.st.units[id]; if (G.pick && G.sel === id) G.pick = false; else { G.sel = id; G.pick = true; G.floor = u.fl; G.scrollTo = true; } render(); }; // 右の顔：もう一度押すと、選ぶのをやめる
@@ -561,7 +559,7 @@ function render() { if (G && G.st) E.setView(G.phase === 'play' || G.st.over ? n
   let s = '';
   if (G.phase !== 'plan' && G.phase !== 'setup') G.pick = false; // v676：巡のはじめは、だれも選んでいない
   s += sumiSVG(fl); // v954：住吉楼の提灯（駒の下）
-  if (G.pick && G.phase === 'setup') s += st.units[G.sel].fl === fl ? cellsSVG(fl, setupCells(st.units[G.sel])) : ''; else if (G.pick && G.phase === 'plan') s += reachSVG(fl); // v677：配置のあいだも、選んだときだけ
+  if (G.pick && G.phase === 'plan') s += reachSVG(fl); // v974（ダルマさん 2027-01-02 21:01「マスを表示させない」）：配置の間は、マス目と番号を出さない（灰色の枠だけ）
   s += partsSVG(st, fl); if (st.dc && fl === 7) s += dcLamp(); if (st.sn) s += snLight(fl); // v822（ダルマさん 22:36「ア」：マスごとに同じ濃さ）
   s += terrainSVG(st, fl, G.terrOn);
   if (G.terrOn) s += blockSVG(fl) + edgeSVG(st, fl);
@@ -1459,6 +1457,7 @@ function resumeGame() {
   try {
     newGame(d.me, d.st.seed, d.st.kind); // 盤の置き物なども作り直してから、保存した状態を入れる
     E.setObs(d.st.obs); // 前の版で保存した続きは、そのときの置き物のまま遊ぶ
+    if (d.st.kind === 'sannin' && d.st.deploy && !d.st.deployed) { const n = E.scenario('sannin'); d.st.deploy = n.deploy; for (const u of d.st.units) if (u.side === 'tosa' && !n.deploy.tosa.includes(u.i)) { const o = n.units[u.id]; u.i = o.i; u.dir = o.dir; } } // v974：前の版で始めた配置の続きも、建物の中だけにする（路地に置いた人は、もとの所へ）
     G.st = d.st; G.phase = d.st.deploy && !d.st.deployed ? 'setup' : 'plan'; Object.assign(G.plans, d.plans); Object.assign(G.react, d.react); E.markGone(G.st); G.sel = d.sel; G.floor = d.floor; G.showIds = d.showIds !== false; G.scrollTo = true; G.vs = d.vs ? { gid: d.vs.gid, cfg: d.vs.cfg, side: d.vs.side, room: d.vs.room, kind: d.vs.kind, turn: d.vs.turn, mine: d.vs.mine, pos: d.vs.pos, strat: d.vs.strat, orders: d.vs.orders, mem: d.vs.mem, mur: d.vs.mur, preK: d.vs.preK, prev: d.vs.prev, seen: d.vs.seen } : null; if (d.vs && d.vs.wait && d.vs.turn === d.st.turn && d.vs.mine) { Object.assign(G.vs, { turn: d.vs.turn, mine: d.vs.mine, t0: Date.now(), n: 0, msg: '更新の前に送った巡の、Claude の札を待っています。' }); setTimeout(() => { G.phase = 'vswait'; render(); VS.check(); VS.poll(); }, 300); }
     for (const u of G.st.units) if ((u.sp || []).includes('oshidasu')) u.sp = u.sp.map(k => k === 'oshidasu' ? 'tobasu' : k); for (const id in G.plans) G.plans[id] = (G.plans[id] || []).filter(a => E.CARDS[a.c]); // v874：前の版の続き
     if (G.st.sn) { const S = G.st.sn, P = S.post; S.box.forEach((b, k) => { const c = E.snCand()[k].find(x => x.nm === b.nm); if (!c || c.i === b.i) return; if (P && P.fl === b.fl && P.i === b.i) P.i = c.i; b.i = c.i; }); S.box.forEach((b, k) => { const r = E.snCand()[k].findIndex(x => x.nm === b.nm); if (S.bk[k] && !b.op && !S.pk[k][r]) S.bk[k] = 0; }); } // v875：前の版の続きの文箱も、奥の隅へ。v876：見ていない文箱は「？」に戻す
