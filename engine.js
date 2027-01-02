@@ -1136,7 +1136,7 @@ const ENG = (() => {
           pp('黒岩源八郎', '黒岩', 'mima', at('AN12'), at('AK12'), 6, 5, 9, { lead: 1 }), pp('島村伝蔵', '島村', 'mima', at('AL11'), at('AJ11'), 5, 4, 8), pp('堀辰之助', '堀', 'mima', at('AL12'), at('AJ12'), 5, 4, 8),
           pp('森喜三次', '森', 'mima', at('AM9'), at('AK9'), 5, 5, 8), pp('赤松兵庫', '赤松', 'mima', at('AM14'), at('AK13'), 6, 4, 8), pp('宇野十蔵', '宇野', 'mima', at('AN9'), at('AK9'), 5, 4, 8, { tr: ['yari'] })];
         U.forEach((u, k) => { u.id = k; }); const ZT = [], ZM = [], bx = WN_BOX.map(b => L2I(b[1])), gt = L2I('AK11');
-        for (let i = 0; i < N; i++) { const h = HXI[WC.fl][i]; if (!h.walk || !inFl(WC.fl, i) || bx.includes(i)) continue; if (!NG_OUT.includes(h.name)) ZT.push(i); else if (h.name === '表の通り' && dist(i, gt) <= 7) ZM.push(i); }
+        for (let i = 0; i < N; i++) { const h = HXI[WC.fl][i]; if (!h.walk || !inFl(WC.fl, i) || bx.includes(i)) continue; if (/^(tatami|doma|wood|engawa)$/.test(h.area)) ZT.push(i); /* v973（ダルマさん 2027-01-02 20:49〜20:54「1 OK」）：用心棒を置けるのは建物の中だけ（路地・井戸端・どぶ板・稲荷社・湯船は不可） */ else if (h.name === '表の通り' && dist(i, gt) <= 7) ZM.push(i); }
         return { kind, obs: [], units: U, items: [], turn: 1, seed: 0, log: [], last: {}, over: null, ryomaHint: { fl: WC.fl, i: L2I('T6') }, maxTurn: 0, dark: true, deploy: { tosa: ZT, mima: ZM }, exitC: ['AK11', 'AK12', 'C28', 'C29'].map(L2I), wn: { box: [], tr: {}, by: null, at: null, got: 0 } };
       }
       // かどわかし：八木邸の盤（f3）。名張屋の一家にさらわれたお蝶を、戸面と母屋木が雨の夜に助け出す。お蝶は縛られている（すぐそばに味方が立つと縄が解ける）
